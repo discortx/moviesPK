@@ -29,6 +29,7 @@ import httpx
 
 API = "https://api.github.com"
 WORKFLOWS = ("scrape-full", "scrape-canary", "healthcheck", "export", "keepalive")
+WORKER_TRIGGER = "cron-worker"
 NOMINAL_GAP = timedelta(hours=12)
 ALERT_GAP = timedelta(hours=18)
 
@@ -50,6 +51,13 @@ class Run:
     conclusion: str | None
     created: datetime
     url: str
+    title: str = ""
+
+    @property
+    def automatic(self) -> bool:
+        """Started by a schedule: GitHub's own, or the cron Worker (ADR-0010), whose
+        dispatches carry ``(cron-worker)`` in the run name."""
+        return self.event == "schedule" or self.title.endswith(f"({WORKER_TRIGGER})")
 
 
 def fetch_runs(client: httpx.Client, workflow: str, since: datetime, until: datetime) -> list[Run]:
@@ -74,6 +82,7 @@ def fetch_runs(client: httpx.Client, workflow: str, since: datetime, until: date
                         r.get("conclusion"),
                         created,
                         r["html_url"],
+                        r.get("display_title") or "",
                     )
                 )
         if len(batch) < 100:
@@ -113,7 +122,10 @@ def longest_gap(
 
 def report(client: httpx.Client, since: datetime, until: datetime) -> str:
     lines = [f"### Window {iso(since)} → {iso(until)} UTC", ""]
-    lines += ["| Workflow | Runs | Scheduled | Success | Not success |", "|---|---|---|---|---|"]
+    lines += [
+        "| Workflow | Runs | GitHub schedule | Cron Worker | Manual | Success | Not success |",
+        "|---|---|---|---|---|---|---|",
+    ]
     problems: list[Run] = []
     full: list[Run] = []
     for wf in WORKFLOWS:
@@ -123,8 +135,12 @@ def report(client: httpx.Client, since: datetime, until: datetime) -> str:
         if wf == "scrape-full":
             full = runs
         scheduled = sum(r.event == "schedule" for r in runs)
+        worker = sum(r.automatic and r.event != "schedule" for r in runs)
+        manual = len(runs) - scheduled - worker
         ok = sum(r.conclusion == "success" for r in runs)
-        lines.append(f"| `{wf}` | {len(runs)} | {scheduled} | {ok} | {len(bad)} |")
+        lines.append(
+            f"| `{wf}` | {len(runs)} | {scheduled} | {worker} | {manual} | {ok} | {len(bad)} |"
+        )
 
     gap, start, end = longest_gap(
         [r.created for r in full if r.conclusion == "success"], since, until

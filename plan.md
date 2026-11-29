@@ -774,11 +774,13 @@ Adapters only parse. Fetching goes through `ctx.http`, which owns robots checks,
 |---|---|---|---|---|
 | `scrape-full.yml` | `7 * * * *` (hourly at :07, off the hour to reduce cron congestion; **owner decisions 2026-11-26 and 2026-11-28**: was `7 2,14 * * *`, then `7 */3 * * *`; GitHub delivered only a fraction of scheduled slots for this repo, see `docs/runbook.md`) | all enabled cinemas, 7 days ahead, image step 5a | 60 | `scrape` (shared with seats, so they never overlap) |
 | `scrape-seats.yml` | `37 */3 * * *` | cinemas with `seatsEnabled`, shows in the next 48 h | 30 | `scrape` |
-| `scrape-canary.yml` | `23 */4 * * *` (every 4 h since 2026-11-29: GitHub dropped the daily slot, P2-09) | robots/terms re-check, structural probe, staleness, storage (Atlas and R2), digest, **TMDB 6-month purge (daily) and orphan-image cleanup (day 1 of each month)** (§11.3.5) | 20 | `canary` |
+| `scrape-canary.yml` | `23 */4 * * *` (every 4 h since 2026-11-29: GitHub dropped the daily slot, P2-09; also started by the cron Worker, ADR-0010) | robots/terms re-check, structural probe, staleness, storage (Atlas and R2), digest, **TMDB 6-month purge (daily) and orphan-image cleanup (day 1 of each month)** (§11.3.5) | 20 | `canary` |
 | `healthcheck.yml` | `17 * * * *` | GET site `/` and `/api/v1/health` (bypassing the cache with a `no-store` request), and **one current poster URL from the Worker** | 5 | `health` |
 | `export.yml` | `41 3 * * 0` | weekly `mongoexport` → artifact (retention 60 days, §19) | 20 | `export` |
 | `keepalive.yml` | `53 5 1 * *` (monthly) + `workflow_dispatch` | REST `enable` for every scheduled workflow + monthly maintenance issue (P2-06) | 5 | `keepalive` |
 | `deploy-images-worker.yml` | push to `main` with path filter `images-worker/**`, plus `workflow_dispatch` | Wrangler deploy: dev first, then production after manual approval (§17.2) | 10 | `images-deploy` |
+
+**Clock (ADR-0010, 2026-11-29):** GitHub delivered about 15% of scheduled slots (P2-09), so the Worker `moviespk-cron` (Cloudflare Cron Trigger `7 * * * *`, Workers Free) also starts `scrape-full` and `healthcheck` hourly, the canary every 4 h, `export` on Sundays and `keepalive` on the 1st through the GitHub dispatch API. The `schedule:` lines stay as a backup.
 
 All scheduled workflows:
 - also have `workflow_dispatch` (scrape workflows take an optional `cinema` input);
@@ -1852,7 +1854,7 @@ L = likelihood, I = impact (H/M/L).
 | R5 | Silent data errors (wrong match, wrong day, wrong coordinates) | M / M | digest growth, user reports | Thresholds, alias YAML, PKT tests, map check, bounding box | Fix the alias or YAML; re-run; add a regression test |
 | R6 | Free-tier terms or limits change | M / H | provider notice, quarterly review | Z5 quarterly re-verification; minimal dependency count | Degrade (Z3) or move to another no-card provider with an ADR. Never pay for anything other than R2 within §7.4; any new paid item needs an owner decision. |
 | R7 | **Vercel Hobby quota exhaustion** (organic or a deliberate invocation flood) pauses the site | M / H | Vercel usage emails, 429/402-like pause pages | Bounded cache keys; 400 without a DB call; one Firewall rate-limit rule; no image optimization or analytics; images not served through Vercel; weekly usage check | Longer TTLs; wait out the pause; README notice; no paid upgrade |
-| R8 | GitHub schedules disabled or delayed | M / M | staleness alert, GitHub warning email | Keepalive (REST enable + maintenance issue + human commit); staleness alert; off-the-hour crons | Manual dispatch; re-enable |
+| R8 | GitHub schedules disabled or delayed (observed 2026-11-28/29: about 15% of slots delivered) | M / M | staleness alert, GitHub warning email | Cron Worker dispatch (ADR-0010); keepalive (REST enable + maintenance issue + human commit); staleness alert; off-the-hour crons | Manual dispatch; re-enable |
 | R9 | Atlas free-cluster limits (ops/s, transfer cap, connections) or pause | L / M | throttling, connection errors, pause email | Edge caching; bulk writes; small pools with `maxIdleTimeMS`; daily connections prevent the pause | Lengthen TTLs; reduce seat frequency; resume the cluster |
 | R10 | Secret leak in the public repo | L / H | push-protection or gitleaks alert | Push protection, gitleaks, a small env-scoped secret set (§6.3), read-only API user | Rotate immediately |
 | R11 | TMDB terms or coverage gaps for Pakistani and regional films | M / L | rising unmatched count | Provisional and local movies, alias YAML, attribution | Cinema-provided metadata; placeholder posters |

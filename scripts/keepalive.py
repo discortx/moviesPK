@@ -49,6 +49,8 @@ Monthly routine (plan §18.2). Tick each item, then close this issue.
       `docs/capacity.md` (actual vs §7.4.2); any charge on the invoice noted; buckets private
 - [ ] Worker request graph for the month (peak day vs 100,000/day)
 - [ ] Provider notices read (GitHub, Atlas, Vercel, Cloudflare, TMDB)
+- [ ] Cron Worker token (`GITHUB_DISPATCH_TOKEN`, ADR-0010) not expiring this month;
+      `(cron-worker)` runs still appear hourly in Actions
 - [ ] Open `[alert]` and `[digest]` issues handled
 """
 

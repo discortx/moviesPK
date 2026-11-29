@@ -1,4 +1,5 @@
 name: scrape-canary
+run-name: ${{ inputs.trigger && format('{0} ({1})', github.workflow, inputs.trigger) || github.workflow }}
 
 # The canary (plan §10.5, P2-03), every 4 hours: robots/terms re-check per enabled cinema, one
 # structural probe per adapter, count rule, staleness, Atlas storage and the unmatched-
@@ -16,6 +17,10 @@ on:
     - cron: "23 */4 * * *"
   workflow_dispatch:
     inputs:
+      trigger:
+        description: "Set by the cron Worker (ADR-0010); leave empty for a manual run"
+        required: false
+        default: ""
       dry_run:
         description: "Dry run: check everything, write nothing, post no issues"
         type: boolean
