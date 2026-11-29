@@ -1,4 +1,4 @@
-"""Daily canary (plan §10.5 ``scrape-canary``, §18.1, P2-03).
+"""Canary, every 4 hours (plan §10.5 ``scrape-canary``, §18.1, P2-03).
 
 Checks, each raising a GitHub-issue alert (``services/alerts.py``) and closing it again
 once the condition clears:

@@ -1,6 +1,6 @@
 name: scrape-canary
 
-# The daily canary (plan §10.5, P2-03): robots/terms re-check per enabled cinema, one
+# The canary (plan §10.5, P2-03), every 4 hours: robots/terms re-check per enabled cinema, one
 # structural probe per adapter, count rule, staleness, Atlas storage and the unmatched-
 # titles digest. Findings become GitHub issues ([alert] ..., [digest] ...); the job fails
 # only when a check itself could not run (for example the database is unreachable).
@@ -9,7 +9,11 @@ name: scrape-canary
 # record, monthly orphan cleanup). Never runs on pull_request (it uses secrets).
 on:
   schedule:
-    - cron: "23 4 * * *" # 09:23 PKT
+    # Every 4 hours at :23 (2026-11-29, P2-09): GitHub delivered about 1 in 6 hourly slots
+    # and dropped the single daily slot, so a daily-only canary could go days without
+    # running. Every step is idempotent (alerts and the dated digest dedupe, purged movies
+    # are skipped, the day-1 cleanup can repeat). About 8 polite requests per run.
+    - cron: "23 */4 * * *"
   workflow_dispatch:
     inputs:
       dry_run:

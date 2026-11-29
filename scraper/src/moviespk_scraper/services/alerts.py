@@ -164,13 +164,13 @@ class GitHubAlerter:
         resp.raise_for_status()
         return resp.json() if resp.content else None
 
-    def _list_open(self, label: str) -> dict[str, dict[str, Any]]:
+    def _list_open(self, label: str, state: str = "open") -> dict[str, dict[str, Any]]:
         issues: dict[str, dict[str, Any]] = {}
         for page in range(1, 11):
             batch = self._request(
                 "GET",
                 "/issues",
-                params={"state": "open", "labels": label, "per_page": 100, "page": page},
+                params={"state": state, "labels": label, "per_page": 100, "page": page},
             )
             for issue in batch:
                 if "pull_request" not in issue:
@@ -262,10 +262,11 @@ class GitHubAlerter:
     # --- digests ----------------------------------------------------------------------
 
     def post_digest(self, title: str, body: str) -> None:
-        """Create the digest issue unless one with this title is already open."""
+        """Create the digest issue unless one with this title exists, open or closed (the
+        canary runs several times a day; a digest the owner closed is not posted again)."""
         try:
             with self._lock:
-                if title in self._list_open("digest"):
+                if title in self._list_open("digest", state="all"):
                     self._log.info("digest.exists", title=title)
                     return
                 created = self._request(
