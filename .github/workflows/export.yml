@@ -1,4 +1,5 @@
 name: export
+run-name: ${{ inputs.trigger && format('{0} ({1})', github.workflow, inputs.trigger) || github.workflow }}
 
 # Weekly export (plan §10.5, §19, P2-05): movies, movie_aliases and cinemas as gzip JSON
 # plus manifest.json, kept as an artifact for 60 days (the TMDB 6-month rule, §11.3.5:
@@ -10,6 +11,11 @@ on:
   schedule:
     - cron: "41 3 * * 0" # Sundays 08:41 PKT
   workflow_dispatch:
+    inputs:
+      trigger:
+        description: "Set by the cron Worker (ADR-0010); leave empty for a manual run"
+        required: false
+        default: ""
 
 permissions:
   contents: read

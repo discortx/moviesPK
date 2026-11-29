@@ -1,4 +1,5 @@
 name: keepalive
+run-name: ${{ inputs.trigger && format('{0} ({1})', github.workflow, inputs.trigger) || github.workflow }}
 
 # Monthly keepalive (plan §10.5, P2-06; architecture §10.5). GitHub disables scheduled
 # workflows in a public repo after 60 days without "repository activity" (undefined).
@@ -10,6 +11,11 @@ on:
   schedule:
     - cron: "53 5 1 * *" # the 1st of each month, 10:53 PKT
   workflow_dispatch:
+    inputs:
+      trigger:
+        description: "Set by the cron Worker (ADR-0010); leave empty for a manual run"
+        required: false
+        default: ""
 
 permissions:
   contents: read

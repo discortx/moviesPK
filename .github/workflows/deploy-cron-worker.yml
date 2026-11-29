@@ -1,0 +1,56 @@
+name: deploy-cron-worker
+
+# Deploys the cron Worker `moviespk-cron` (ADR-0010) after the owner approves the
+# `images-approval` environment (required reviewer, branch `main` only). Credentials
+# (environment `production`): CF_WORKERS_DEPLOY_TOKEN (Workers Scripts Write) and the
+# variable R2_ACCOUNT_ID (the Cloudflare account id), exported to Wrangler only inside the
+# deploy step. The Worker's own secret GITHUB_DISPATCH_TOKEN is set once in the Cloudflare
+# dashboard and kept across deploys; it is never stored in GitHub. Never runs on
+# pull_request.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "cron-worker/**"
+      - ".github/workflows/deploy-cron-worker.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cron-deploy
+  cancel-in-progress: false
+
+jobs:
+  approve:
+    if: github.repository == 'discortx/moviesPK'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: images-approval
+    steps:
+      - run: echo "Cron Worker deploy approved by the owner."
+
+  deploy:
+    needs: approve
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production
+    defaults:
+      run:
+        working-directory: cron-worker
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: cron-worker/package-lock.json
+      - run: npm ci
+      - name: Deploy moviespk-cron
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_WORKERS_DEPLOY_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.R2_ACCOUNT_ID }}
+        run: npx wrangler deploy

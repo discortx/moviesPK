@@ -1,0 +1,16 @@
+// Worker `moviespk-cron` (ADR-0010, P2-09): starts the GitHub Actions schedules on time.
+// - Workers Free: one Cron Trigger (5 allowed per account), UTC. No fetch handler, no
+//   workers.dev URL, no preview URLs, no bindings.
+// - Secret GITHUB_DISPATCH_TOKEN is set once in the Cloudflare dashboard (Worker →
+//   Settings → Variables and Secrets); deploys keep it. Never in this file or in GitHub.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "moviespk-cron",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "send_metrics": false,
+  "workers_dev": false,
+  "preview_urls": false,
+  "triggers": { "crons": ["7 * * * *"] },
+  "vars": { "GITHUB_REPO": "discortx/moviesPK", "GITHUB_REF": "main" },
+}

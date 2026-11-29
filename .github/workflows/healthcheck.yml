@@ -1,4 +1,5 @@
 name: healthcheck
+run-name: ${{ inputs.trigger && format('{0} ({1})', github.workflow, inputs.trigger) || github.workflow }}
 
 # Hourly health check (plan §10.5, §18.1, P2-08): the site home page, /api/v1/health and
 # one current poster from the image Worker. A check that fails is retried after 2 minutes;
@@ -11,6 +12,10 @@ on:
     - cron: "17 * * * *"
   workflow_dispatch:
     inputs:
+      trigger:
+        description: "Set by the cron Worker (ADR-0010); leave empty for a manual run"
+        required: false
+        default: ""
       site_url:
         description: "Override the site URL (test: a non-existent path)"
         required: false

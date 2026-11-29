@@ -26,10 +26,12 @@ def ops() -> ModuleType:
     return module
 
 
-def run(n: int, hours: float, event: str = "schedule", conclusion: str = "success") -> dict:
+def run(
+    n: int, hours: float, event: str = "schedule", conclusion: str = "success", title: str = ""
+) -> dict:
     when = (T0 + timedelta(hours=hours)).strftime("%Y-%m-%dT%H:%M:%SZ")
     return {"run_number": n, "event": event, "conclusion": conclusion, "created_at": when,
-            "html_url": f"https://github.test/runs/{n}"}  # fmt: skip
+            "html_url": f"https://github.test/runs/{n}", "display_title": title}  # fmt: skip
 
 
 def fake(runs: dict[str, list[dict]], issues: list[dict[str, Any]]) -> httpx.MockTransport:
@@ -58,7 +60,10 @@ def test_report_lists_failures_freshness_and_issues(
     runs = {
         "scrape-full": [run(20, 1), run(21, 2), run(22, 5, conclusion="failure"), run(23, 20)],
         "scrape-canary": [run(5, 12)],
-        "healthcheck": [run(3, 0.5, event="workflow_dispatch")],
+        "healthcheck": [
+            run(3, 0.5, event="workflow_dispatch"),
+            run(4, 1.5, event="workflow_dispatch", title="healthcheck (cron-worker)"),
+        ],
     }
     issues = [
         {"number": 90, "title": "[alert] cinepax-ocean-mall: drift", "state": "closed",
@@ -74,8 +79,8 @@ def test_report_lists_failures_freshness_and_issues(
     )
     out = capsys.readouterr().out
     assert code == 0
-    assert "| `scrape-full` | 4 | 4 | 3 | 1 |" in out
-    assert "| `healthcheck` | 1 | 0 | 1 | 0 |" in out
+    assert "| `scrape-full` | 4 | 4 | 0 | 0 | 3 | 1 |" in out
+    assert "| `healthcheck` | 2 | 0 | 1 | 1 | 2 | 0 |" in out
     assert "longest gap without a successful run 18.0 h" in out and "over nominal 12 h" in out
     assert "`scrape-full` #22 (schedule, 2026-11-28 21:30): failure" in out
     assert "#90 [alert] cinepax-ocean-mall: drift (closed)" in out

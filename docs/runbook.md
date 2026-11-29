@@ -68,6 +68,34 @@ an unreviewed change. A robots.txt change that alters no verdict is only logged.
   issue. Never automate the commit.
 - **export:** see [Restore from export](#restore-from-export-p2-05-plan-173-19).
 
+### `moviespk-cron`: the clock (ADR-0010)
+
+GitHub delivered only about 15% of scheduled slots (P2-09), so a Cloudflare Worker with
+one Cron Trigger (`7 * * * *` UTC, Workers Free) starts the workflows through the GitHub
+API: `scrape-full` and `healthcheck` hourly, `scrape-canary` every 4 hours, `export` on
+Sundays (03 UTC), `keepalive` on the 1st (05 UTC). Those runs are named
+`<workflow> (cron-worker)`. GitHub's own schedules stay as a backup.
+
+**One-time setup (owner):**
+1. GitHub → Settings (your account) → Developer settings → Personal access tokens →
+   Fine-grained tokens → Generate new token. Name `moviespk-cron`; expiration up to 1 year
+   (note the date); Resource owner `discortx`; Repository access: **Only select
+   repositories** → `moviesPK`; Repository permissions: **Actions: Read and write**
+   (Metadata: Read is added automatically). Nothing else. Copy the token.
+2. Merge the PR, then approve `deploy-cron-worker` (environment `images-approval`).
+3. Cloudflare → Workers & Pages → `moviespk-cron` → Settings → Variables and Secrets →
+   Add → type **Secret**, name `GITHUB_DISPATCH_TOKEN`, value: the token → Deploy.
+   Deploys keep it; it is never stored in GitHub.
+4. Within the hour, Actions shows `scrape-full (cron-worker)` and `healthcheck
+   (cron-worker)` at about :07. The Worker's Logs/metrics in Cloudflare show each tick.
+
+**Token expiry or revocation:** ticks fail (Cloudflare shows failed invocations) and the
+canary's `stale` alert follows within 18 h if GitHub's backup schedules also miss. Make a
+new token as in step 1 and replace the secret (step 3).
+
+**Pause the Worker:** remove its Cron Trigger in Cloudflare (Settings → Triggers) or
+delete the secret; GitHub's schedules carry on.
+
 ### `healthcheck` (plan §10.5, §18.1, P2-08)
 
 - **Schedule:** `17 * * * *` UTC (hourly) or Actions → healthcheck → Run workflow.
@@ -238,9 +266,15 @@ every 4 hours (`23 */4 * * *`), so the staleness, robots/terms, storage and purg
 keep running even when GitHub drops most slots. A closed digest is no longer re-posted by
 a later run the same day. `scrape-full` and `healthcheck` schedules are unchanged.
 
+**Decision (2026-11-29, after 27 h):** the canary still had 0 runs and `scrape-full`
+about 15% of slots, so the owner chose the Cloudflare cron Worker (ADR-0010). **The window
+restarts** when the Worker's first ticks are confirmed; the rows above stay as the record
+of GitHub-only scheduling.
+
 | Day (UTC) | Report | Not-success runs and explanation | Freshness (longest gap) | Issues |
 |---|---|---|---|---|
-| 1 (11-28 16:30 → 11-29 09:48, partial) | scrape-full 3/3 ok (all scheduled: 18:51, 00:27, 08:37); healthcheck 2/2 ok (22:29, 03:43); **canary 0** (04:23 slot not delivered) | none | 8.2 h (00:27 → 08:37): ok | none |
+| 1 (11-28 16:30 → 11-29 16:30) | scrape-full 3/3 ok (18:51, 00:27, 08:37); healthcheck 3/3 ok (22:29, 03:43, 13:17); export 1/1 ok (12:34, slot 03:41); **canary 0** (daily 04:23 slot, then 12:23 and 16:23 after the 4-hourly change at 10:17, none delivered) | none | 8.2 h (00:27 → 08:37): ok; data as of 17:41 for all 5 cinemas | none |
+| 2 (11-29 16:30 → , in progress at 19:17) | scrape-full 1/1 ok (17:40); canary 0 | none | so far 1.6 h | none |
 
 ## Live observations (P1-13 acceptance)
 
