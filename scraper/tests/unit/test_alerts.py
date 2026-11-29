@@ -50,7 +50,12 @@ class FakeGitHub:
         if self.fail:
             return httpx.Response(500)
         label = request.url.params["labels"]
-        open_ = [i for i in self.issues.values() if i["state"] == "open" and label in i["labels"]]
+        state = request.url.params.get("state", "open")
+        open_ = [
+            i
+            for i in self.issues.values()
+            if (state == "all" or i["state"] == state) and label in i["labels"]
+        ]
         return httpx.Response(200, json=open_)
 
     def create_issue(self, request: httpx.Request) -> httpx.Response:
@@ -207,6 +212,15 @@ def test_digest_is_posted_once_per_title(github: FakeGitHub) -> None:
         alerter.close()
     assert github.created == 1
     assert github.issues[1]["labels"] == ["digest"]
+
+
+def test_a_closed_digest_is_not_posted_again(github: FakeGitHub) -> None:
+    alerter = GitHubAlerter("token", REPO)
+    alerter.post_digest("[digest] unmatched titles 2026-11-29", "first run")
+    github.issues[1]["state"] = "closed"  # the owner reviewed it
+    alerter.post_digest("[digest] unmatched titles 2026-11-29", "four hours later")
+    alerter.close()
+    assert github.created == 1
 
 
 def test_digests_close_after_7_days(github: FakeGitHub) -> None:

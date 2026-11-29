@@ -23,7 +23,8 @@ here.
 
 ### `scrape-canary` (plan §10.5, P2-03)
 
-- **Schedule:** `23 4 * * *` UTC (09:23 PKT), daily. Manual: Actions → scrape-canary → Run
+- **Schedule:** `23 */4 * * *` UTC (every 4 hours; daily until 2026-11-29, changed because
+  GitHub dropped the single daily slot, see P2-09). Manual: Actions → scrape-canary → Run
   workflow (`dry_run` checks everything, writes nothing, posts no issues). Same
   `SCRAPE_ENVIRONMENT`, environment secrets and `scrape` concurrency group as `scrape-full`.
 - **Local dry run:** `python -m moviespk_scraper run --job canary --dry-run` (reads the
@@ -228,8 +229,18 @@ hourly cron took effect (workflow change 2026-11-28 11:44 UTC), no scheduled
 about 13 three-hourly slots arrived. The window measures this; the canary's `stale` alert
 (18 h) is the safety net.
 
+**Delivery observed, day 1:** about 18% of hourly `scrape-full` slots (3 of ~17) and
+`healthcheck` slots (2 of ~17) arrived; the daily canary slot did not. Freshness stayed
+within the 12 h nominal only because the gaps happened to stay under 9 h.
+
+**Fix during the window (2026-11-29):** `scrape-canary` moved from daily (`23 4 * * *`) to
+every 4 hours (`23 */4 * * *`), so the staleness, robots/terms, storage and purge checks
+keep running even when GitHub drops most slots. A closed digest is no longer re-posted by
+a later run the same day. `scrape-full` and `healthcheck` schedules are unchanged.
+
 | Day (UTC) | Report | Not-success runs and explanation | Freshness (longest gap) | Issues |
 |---|---|---|---|---|
+| 1 (11-28 16:30 → 11-29 09:48, partial) | scrape-full 3/3 ok (all scheduled: 18:51, 00:27, 08:37); healthcheck 2/2 ok (22:29, 03:43); **canary 0** (04:23 slot not delivered) | none | 8.2 h (00:27 → 08:37): ok | none |
 
 ## Live observations (P1-13 acceptance)
 
