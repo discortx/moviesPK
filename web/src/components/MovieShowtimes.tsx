@@ -15,9 +15,10 @@ import {
   type TimeWindow,
 } from "../features/showtimes/filters";
 import { browserGet } from "../lib/api";
-import { addDays, formatPktDay, pktDate } from "../lib/time";
+import { pktDate } from "../lib/time";
 import type { Cinema, Movie, Showtime } from "../lib/types";
 import { CinemaShowtimeList, type CinemaShows } from "./CinemaShowtimeList";
+import { DateTabs, validDate } from "./DateTabs";
 
 /**
  * A movie's showtimes for one city and date (plan P3-07, §9.3), loaded in the browser from
@@ -25,8 +26,6 @@ import { CinemaShowtimeList, type CinemaShows } from "./CinemaShowtimeList";
  * sorted by approximate distance when the user's point is known. Date, format, language and
  * time window live in the URL.
  */
-export const DAYS_AHEAD = 7;
-
 interface Payload {
   movie: Movie;
   city: string;
@@ -44,9 +43,7 @@ export function MovieShowtimes({ slug, title }: { slug: string; title: string })
   const today = pktDate();
   const urlCity = params.get("city");
   const city = location.cities.find((c) => c.slug === urlCity) ?? location.city;
-  const rawDate = params.get("date");
-  const date =
-    rawDate !== null && rawDate >= today && rawDate <= addDays(today, DAYS_AHEAD) ? rawDate : today;
+  const date = validDate(params.get("date"), today);
   const urlFilters = parseShowtimeFilters(new URLSearchParams(params.toString()));
 
   const setParam = (key: string, value: string | null) => {
@@ -96,21 +93,7 @@ export function MovieShowtimes({ slug, title }: { slug: string; title: string })
       </h2>
       <CityPicker onCityChosen={(slug) => setParam("city", slug)} />
 
-      <nav aria-label="Date" className="flex gap-2 overflow-x-auto pb-1">
-        {Array.from({ length: DAYS_AHEAD + 1 }, (_, i) => addDays(today, i)).map((d, i) => (
-          <button
-            key={d}
-            type="button"
-            aria-pressed={d === date}
-            onClick={() => setParam("date", d === today ? null : d)}
-            className={`shrink-0 rounded-md border px-3 py-2 text-sm ${
-              d === date ? "border-foreground font-semibold" : "border-border"
-            }`}
-          >
-            {i === 0 ? "Today" : i === 1 ? "Tomorrow" : formatPktDay(d)}
-          </button>
-        ))}
-      </nav>
+      <DateTabs value={date} onChange={(d) => setParam("date", d)} />
 
       <form
         className="flex flex-wrap items-end gap-3"
