@@ -1518,10 +1518,11 @@ Format: **ID — title** · Priority (Must / Should / Could) · Estimate in work
   - Tests: frontend unit.
   - Done 2026-11-30: `app/search/page.tsx` + `SearchPage` (`noindex`; typing filters the city's loaded movies, including original titles, and cinemas with the API's word-prefix rule, `features/search/match.ts`; Search calls `/search?q&city` and puts `q` in the URL; nothing under 2 characters reaches the API; at most 18 w185 posters); header links to Search and Near me. 5 unit tests (`web/test/search.test.tsx`) and a real-data E2E (no request while typing, one on submit).
 
-- [ ] **P3-10 — SEO** · Should · 1.0 d · deps: P3-06, P3-07, P3-08
+- [x] **P3-10 — SEO** · Should · 1.0 d · deps: P3-06, P3-07, P3-08
   - Details: per-page metadata, canonical URLs from `NEXT_PUBLIC_SITE_URL`, JSON-LD (`Movie`, `MovieTheater`, `ScreeningEvent`) with escaping, `sitemap.ts`, `robots.ts`.
   - Accept: the JSON-LD snapshot test passes; the sitemap lists all cities, now-showing movies and cinemas with absolute URLs.
   - Tests: frontend unit (snapshot).
+  - Done 2026-11-30: `web/src/lib/seo.ts` (absolute URLs from `NEXT_PUBLIC_SITE_URL`; `Movie`, `MovieTheater`, `ScreeningEvent` builders; `serializeJsonLd` escapes `<` as `<` and U+2028/U+2029, lossless), `JsonLdScript`, JSON-LD on the movie page (Movie) and the cinema page (MovieTheater + today's ScreeningEvents, at most 60); page metadata with canonical URLs and Open Graph; `app/sitemap.ts` (home, every city, every enabled cinema, today's movies across cities, deduplicated; hourly) and `app/robots.ts` (disallow `/api/`, `/e2e/`). 8 unit tests incl. the snapshot (`web/test/seo.test.tsx`, `__snapshots__/seo.test.tsx.snap`); E2E checks `/robots.txt` and `/sitemap.xml`, with real movies and cinemas against the live API.
 
 - [ ] **P3-11 — `/status`, `/about`, `/privacy`** · Must · 1.0 d · deps: P3-01, P3-04
   - Details: content per §9.3. `/about` states: data comes from the cinemas' public sites within their robots.txt rules; times can change, so check the cinema's booking page; seat status only where available; TMDB attribution; the public image base for API consumers; non-commercial; contact and data-removal email. `/privacy` discloses that posters load from Cloudflare.

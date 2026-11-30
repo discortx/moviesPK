@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { JsonLdScript } from "../../../components/JsonLdScript";
 import { MovieShowtimes } from "../../../components/MovieShowtimes";
 import { Poster } from "../../../components/Poster";
 import { LANGUAGE_NAMES } from "../../../features/movies/filters";
 import { ApiRequestError, serverGet } from "../../../lib/api";
+import { posterUrl } from "../../../lib/images";
+import { movieJsonLd } from "../../../lib/seo";
 import type { Movie } from "../../../lib/types";
 
 /**
@@ -27,10 +30,19 @@ async function loadMovie(slug: string): Promise<Movie> {
 
 export async function generateMetadata({ params }: PageProps<"/movies/[slug]">): Promise<Metadata> {
   const movie = await loadMovie((await params).slug);
+  // w342, not w780: social crawlers fetch it from the image Worker too (§11.3.4 budget).
+  const image = movie.poster ? posterUrl(movie.poster.key, 342) : null;
   return {
     title: movie.year ? `${movie.title} (${movie.year})` : movie.title,
     description: movie.synopsis?.slice(0, 160) ?? `Showtimes for ${movie.title} in Pakistan.`,
     alternates: { canonical: `/movies/${movie.slug}` },
+    openGraph: {
+      type: "video.movie",
+      title: movie.title,
+      url: `/movies/${movie.slug}`,
+      ...(movie.synopsis ? { description: movie.synopsis.slice(0, 200) } : {}),
+      ...(image ? { images: [{ url: image, width: 342 }] } : {}),
+    },
   };
 }
 
@@ -48,6 +60,7 @@ export default async function MoviePage({ params }: PageProps<"/movies/[slug]">)
 
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-col gap-8 px-4 py-8">
+      <JsonLdScript data={movieJsonLd(movie)} />
       <article className="grid gap-6 sm:grid-cols-[minmax(0,220px)_1fr]">
         <div className="mx-auto w-48 sm:w-full">
           <Poster

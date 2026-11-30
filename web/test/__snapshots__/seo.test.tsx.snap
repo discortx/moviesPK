@@ -1,0 +1,66 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`JSON-LD > Movie, MovieTheater and ScreeningEvent match the snapshot 1`] = `
+{
+  "events": [
+    {
+      "@context": "https://schema.org",
+      "@type": "ScreeningEvent",
+      "endDate": "2026-11-30T16:49:00.000Z",
+      "eventStatus": "https://schema.org/EventScheduled",
+      "inLanguage": "pa",
+      "location": {
+        "@id": "https://moviespk.example/cinemas/cinestar-township-lahore#theater",
+        "@type": "MovieTheater",
+        "name": "CineStar Township",
+      },
+      "name": "Sanjog at CineStar Township",
+      "offers": {
+        "@type": "Offer",
+        "url": "https://cinestar.pk/Ticketing/visSelectTickets.aspx?cinemacode=0005&txtSessionId=33101",
+      },
+      "startDate": "2026-11-30T14:45:00.000Z",
+      "videoFormat": "2D",
+      "workPresented": {
+        "@type": "Movie",
+        "name": "Sanjog",
+        "url": "https://moviespk.example/movies/sanjog-2026",
+      },
+    },
+  ],
+  "movie": {
+    "@context": "https://schema.org",
+    "@type": "Movie",
+    "alternateName": "ਸੰਜੋਗ",
+    "contentRating": "U",
+    "datePublished": "2026-11-27",
+    "description": "Destiny brings people together.",
+    "duration": "PT2H4M",
+    "genre": [
+      "romance",
+      "comedy",
+    ],
+    "image": "https://img.example.test/img/movies/6b08dee190bcf1349ae4a3f2/poster-296c08d5-w342.webp",
+    "name": "Sanjog",
+    "url": "https://moviespk.example/movies/sanjog-2026",
+  },
+  "theater": {
+    "@context": "https://schema.org",
+    "@id": "https://moviespk.example/cinemas/cinestar-township-lahore#theater",
+    "@type": "MovieTheater",
+    "address": {
+      "@type": "PostalAddress",
+      "addressCountry": "PK",
+      "streetAddress": "Township, Lahore",
+    },
+    "geo": {
+      "@type": "GeoCoordinates",
+      "latitude": 31.450402964635277,
+      "longitude": 74.31080216763247,
+    },
+    "name": "CineStar Township",
+    "sameAs": "https://cinestar.pk",
+    "url": "https://moviespk.example/cinemas/cinestar-township-lahore",
+  },
+}
+`;

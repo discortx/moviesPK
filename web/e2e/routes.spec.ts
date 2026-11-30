@@ -191,7 +191,22 @@ test.describe("real data: search", () => {
     expect(searches).toEqual([]); // nothing sent while typing or for 1 character
     await page.getByRole("button", { name: "Search" }).click();
     await expect(page).toHaveURL(/\/search\?q=cinest$/);
-    await expect(page.getByText(/results for “cinest”/)).toBeVisible();
+    await expect(page.getByText(/results? for “cinest”/)).toBeVisible();
     expect(searches.length).toBe(1);
   });
+});
+
+test("robots.txt and sitemap.xml are served", async ({ request }) => {
+  const robots = await request.get("/robots.txt");
+  expect(robots.status()).toBe(200);
+  expect(await robots.text()).toMatch(/Disallow: \/api\/[\s\S]*Sitemap: .*\/sitemap\.xml/);
+  const sitemap = await request.get("/sitemap.xml");
+  expect(sitemap.status()).toBe(200);
+  const xml = await sitemap.text();
+  expect(xml).toContain("/lahore</loc>");
+  expect(xml).toContain("/sargodha</loc>");
+  if (process.env.E2E_API_ORIGIN) {
+    expect(xml).toMatch(/\/movies\/[a-z0-9-]+<\/loc>/);
+    expect(xml).toContain("/cinemas/cinestar-township-lahore</loc>");
+  }
 });

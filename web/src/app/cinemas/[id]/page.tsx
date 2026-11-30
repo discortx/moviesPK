@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CinemaShowtimes, type CinemaShowtimesPayload } from "../../../components/CinemaShowtimes";
+import { JsonLdScript } from "../../../components/JsonLdScript";
 import { ApiRequestError, serverGet, serverGetOrNull } from "../../../lib/api";
 import { directionsUrl } from "../../../lib/maps";
+import { screeningEventsJsonLd, theaterJsonLd } from "../../../lib/seo";
 import { asOfLabel } from "../../../lib/time";
 import type { Cinema } from "../../../lib/types";
 
@@ -30,6 +32,7 @@ export async function generateMetadata({ params }: PageProps<"/cinemas/[id]">): 
     title: cinema.name,
     description: `Showtimes at ${cinema.name}, ${cinema.address}.`,
     alternates: { canonical: `/cinemas/${cinema.id}` },
+    openGraph: { type: "website", title: cinema.name, url: `/cinemas/${cinema.id}` },
   };
 }
 
@@ -42,6 +45,9 @@ export default async function CinemaPage({ params }: PageProps<"/cinemas/[id]">)
   const asOf = cinema.lastScrapedAt;
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-col gap-8 px-4 py-8">
+      <JsonLdScript
+        data={[theaterJsonLd(cinema), ...screeningEventsJsonLd(cinema, today?.data.movies ?? [])]}
+      />
       <header className="flex flex-col gap-2">
         <h1 className="text-2xl font-semibold sm:text-3xl">{cinema.name}</h1>
         <p className="text-muted">{cinema.address}</p>
