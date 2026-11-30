@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { PLACEHOLDER_POSTER, posterSources, type PosterRef, type PosterSet } from "../lib/images";
 
 /**
@@ -15,6 +15,8 @@ export interface PosterProps {
   set?: PosterSet;
   sizes?: string;
   priority?: boolean;
+  /** Load at once without raising priority (posters in the first row). */
+  eager?: boolean;
   className?: string;
 }
 
@@ -26,9 +28,16 @@ export function Poster({
   set = "list",
   sizes = "(min-width: 640px) 185px, 45vw",
   priority = false,
+  eager = false,
   className,
 }: PosterProps) {
   const [failed, setFailed] = useState(false);
+  // An image that failed before React hydrated fired its error event with no handler
+  // attached (the server sent the <img>, the browser tried it first). On mount, a finished
+  // load with no pixels means exactly that: show the placeholder.
+  const checkEarlyFailure = useCallback((img: HTMLImageElement | null) => {
+    if (img?.complete && img.naturalWidth === 0) setFailed(true);
+  }, []);
   const sources = poster && !failed ? posterSources(poster.key, set) : null;
   const width = poster?.width ?? 342;
   const height = poster?.height ?? Math.round(width * RATIO);
@@ -49,9 +58,10 @@ export function Poster({
       srcSet={sources.srcSet}
       sizes={sizes}
       alt={`Poster: ${title}`}
-      loading={priority ? "eager" : "lazy"}
+      loading={priority || eager ? "eager" : "lazy"}
       decoding="async"
       fetchPriority={priority ? "high" : undefined}
+      ref={checkEarlyFailure}
       onError={() => setFailed(true)}
     />
   );

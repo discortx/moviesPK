@@ -26,7 +26,9 @@ for (const scheme of SCHEMES) {
       await page.emulateMedia({ colorScheme: scheme });
       await page.setViewportSize({ width, height: 900 });
       await page.goto("/");
-      await expect(page.getByRole("heading", { name: "MoviesPK", level: 1 })).toBeVisible();
+      await expect(
+        page.getByRole("heading", { level: 1, name: /Now showing in Lahore/ }),
+      ).toBeVisible();
       await expect(page.getByText(/uses the TMDB API but is not endorsed/)).toBeVisible();
       for (const name of ["About", "Privacy", "Status"])
         await expect(page.getByRole("link", { name, exact: true })).toBeVisible();
@@ -104,6 +106,8 @@ test("a forced render error shows the error page; Try again and Home work; no im
   await expect(page.getByRole("heading", { name: "Something went wrong" })).toBeVisible();
   await page.getByRole("link", { name: "Go to the home page" }).click();
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole("heading", { name: "MoviesPK", level: 1 })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: /Now showing in Lahore/ }),
+  ).toBeVisible();
   expect(images).toEqual([]);
 });

@@ -53,7 +53,8 @@ export interface LocationValue {
   city: City;
   /** True once the client has read storage (false during the server render). */
   restored: boolean;
-  requestLocation: () => void;
+  /** Ask the browser (after a click). `onChosen` gets the data city when it succeeds. */
+  requestLocation: (onChosen?: (slug: string) => void) => void;
   pickCity: (slug: string) => void;
   forget: () => void;
   cities: readonly City[];
@@ -110,30 +111,34 @@ export function LocationProvider({
     setAttempt("idle");
   }, []);
 
-  const requestLocation = useCallback(() => {
-    if (typeof navigator === "undefined" || !navigator.geolocation) {
-      setAttempt("unavailable");
-      return;
-    }
-    setAttempt("locating");
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const point = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-        const citySlug = nearestCity(point, cities)?.slug ?? defaultCity;
-        choose({ point, source: "gps", citySlug });
-      },
-      (err) => {
-        setAttempt(
-          err.code === err.PERMISSION_DENIED
-            ? "denied"
-            : err.code === err.TIMEOUT
-              ? "timeout"
-              : "unavailable",
-        );
-      },
-      GEO_OPTIONS,
-    );
-  }, [cities, defaultCity, choose]);
+  const requestLocation = useCallback(
+    (onChosen?: (slug: string) => void) => {
+      if (typeof navigator === "undefined" || !navigator.geolocation) {
+        setAttempt("unavailable");
+        return;
+      }
+      setAttempt("locating");
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const point = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+          const citySlug = nearestCity(point, cities)?.slug ?? defaultCity;
+          choose({ point, source: "gps", citySlug });
+          onChosen?.(citySlug);
+        },
+        (err) => {
+          setAttempt(
+            err.code === err.PERMISSION_DENIED
+              ? "denied"
+              : err.code === err.TIMEOUT
+                ? "timeout"
+                : "unavailable",
+          );
+        },
+        GEO_OPTIONS,
+      );
+    },
+    [cities, defaultCity, choose],
+  );
 
   const pickCity = useCallback(
     (slug: string) => {
