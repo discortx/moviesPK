@@ -228,6 +228,32 @@ and `MONGODB_DB` in the shell only (never printed).
   the cinema id (or pass `--yes`); anything else aborts with nothing deleted. Exit codes:
   0 done, 1 aborted, 2 invalid or refused. Record the run in the related issue.
 
+## Traffic flood (plan §18.4, R7; P3-03)
+
+Signs: Vercel usage email, a sudden function-invocation or request spike in the project's
+Usage or Observability page, many 429s in Firewall → Traffic, `[alert] site: down`.
+
+1. **Look first:** Vercel → project → **Firewall** → Traffic (last 10 minutes and 24
+   hours): which paths, which IPs or JA4 fingerprints, how many requests the
+   `api-rate-limit` rule already answers with 429.
+2. **One source or a few:** add a custom rule (Hobby: 3 in all) with action **Deny** on that
+   IP or JA4 digest. Save; it takes effect within seconds and can be rolled back from
+   Firewall → View Audit Log.
+3. **Many sources (distributed):** **Attack Mode**. Vercel → `moviespk-web` → **Firewall**
+   → the **⋯** menu at the top right of the overview → **Enable Attack Mode** → **Enable
+   for 1 Hour** (or 6 or 24 hours from the menu beside the button). Every browser must pass
+   a challenge; search engines and our own projects pass. It switches itself off. Turn it
+   on for `moviespk-api` too only if the flood hits `moviespk-api.vercel.app` directly.
+   Challenged and blocked requests are free.
+4. **If the account is near a Hobby limit:** raise the edge TTLs (`api/src/policies.ts`),
+   pause `healthcheck` and the cron Worker's healthcheck dispatch, and wait. Never upgrade
+   to a paid plan (R7).
+5. Record it in an issue labelled `incident`: times, source, the rules or modes used, and
+   when they were removed.
+
+**Tuning the rate limit** (after P4-03): Firewall → the rule → Edit. Change the limit or
+window, save; Vercel keeps the change in the audit log.
+
 ## Maintenance log (monthly human commit, P2-06)
 
 | Month | By | What |
