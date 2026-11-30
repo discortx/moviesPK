@@ -1,0 +1,198 @@
+import { cleanup, render } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+/** P3-10: JSON-LD (snapshot and escaping), sitemap and robots (plan §9.3 "SEO"). */
+
+vi.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(""),
+  usePathname: () => "/",
+  useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
+  notFound: () => {
+    throw new Error("NEXT_NOT_FOUND");
+  },
+}));
+
+const seo = await import("../src/lib/seo");
+const { CITIES } = await import("../src/lib/cities");
+const sitemap = (await import("../src/app/sitemap")).default;
+const robots = (await import("../src/app/robots")).default;
+type Movie = import("../src/lib/types").Movie;
+type Cinema = import("../src/lib/types").Cinema;
+type Showtime = import("../src/lib/types").Showtime;
+
+const SITE = "https://moviespk.example";
+
+const SANJOG: Movie = {
+  id: "6b08dee190bcf1349ae4a3f2",
+  tmdbId: 1795122,
+  slug: "sanjog-2026",
+  title: "Sanjog",
+  originalTitle: "ਸੰਜੋਗ",
+  year: 2026,
+  synopsis: "Destiny brings people together.",
+  genres: ["romance", "comedy"],
+  runtimeMin: 124,
+  languages: ["pa"],
+  rating: { certification: "U" },
+  poster: { key: "movies/6b08dee190bcf1349ae4a3f2/poster-296c08d5", width: 780, height: 1171 },
+  releaseDate: "2026-11-27",
+  matchStatus: "matched",
+  nowShowing: true,
+};
+
+const TOWNSHIP: Cinema = {
+  id: "cinestar-township-lahore",
+  chain: "cinestar",
+  name: "CineStar Township",
+  city: "lahore",
+  address: "Township, Lahore",
+  websiteUrl: "https://cinestar.pk",
+  facilities: [],
+  seatsEnabled: false,
+  health: { status: "ok" },
+  location: { lat: 31.450402964635277, lng: 74.31080216763247 },
+};
+
+const SHOW: Showtime = {
+  id: "a".repeat(40),
+  cinemaId: TOWNSHIP.id,
+  movieId: SANJOG.id,
+  startsAt: "2026-11-30T14:45:00.000Z",
+  endsAt: "2026-11-30T16:49:00.000Z",
+  hall: "Screen 1",
+  format: "2D",
+  language: "pa",
+  seats: { status: "unknown" },
+  bookingUrl:
+    "https://cinestar.pk/Ticketing/visSelectTickets.aspx?cinemacode=0005&txtSessionId=33101",
+  status: "active",
+  cinema: { name: "CineStar Township", city: "lahore" },
+  movie: { title: "Sanjog", slug: "sanjog-2026", posterKey: null, genres: [] },
+};
+
+beforeEach(() => {
+  vi.stubEnv("NEXT_PUBLIC_SITE_URL", `${SITE}/`);
+  vi.stubEnv("NEXT_PUBLIC_IMAGE_BASE", "https://img.example.test/img");
+  vi.stubEnv("NEXT_PUBLIC_IMAGES_ENABLED", "true");
+});
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
+
+describe("JSON-LD", () => {
+  it("Movie, MovieTheater and ScreeningEvent match the snapshot", () => {
+    expect({
+      movie: seo.movieJsonLd(SANJOG),
+      theater: seo.theaterJsonLd(TOWNSHIP),
+      events: seo.screeningEventsJsonLd(TOWNSHIP, [{ movie: SANJOG, showtimes: [SHOW] }]),
+    }).toMatchSnapshot();
+  });
+
+  it("is escaped: no data can close the <script> element", () => {
+    const hostile = {
+      ...SANJOG,
+      title: "</script><script>alert(1)</script>",
+      synopsis: `a${String.fromCharCode(0x2028)}b`,
+    };
+    const out = seo.serializeJsonLd(seo.movieJsonLd(hostile));
+    expect(out).not.toContain("<");
+    const separators = new RegExp(`[${String.fromCharCode(0x2028)}${String.fromCharCode(0x2029)}]`);
+    expect(out).not.toMatch(separators);
+    expect(JSON.parse(out).name).toBe(hostile.title); // the escape is lossless
+  });
+
+  it("durations and absolute URLs", () => {
+    expect(seo.isoDuration(124)).toBe("PT2H4M");
+    expect(seo.isoDuration(60)).toBe("PT1H");
+    expect(seo.isoDuration(45)).toBe("PT45M");
+    expect(seo.absoluteUrl("/lahore")).toBe(`${SITE}/lahore`);
+  });
+
+  it("caps the number of ScreeningEvents", () => {
+    const shows = Array.from({ length: 80 }, (_, i) => ({
+      ...SHOW,
+      id: String(i).padStart(40, "0"),
+    }));
+    expect(seo.screeningEventsJsonLd(TOWNSHIP, [{ movie: SANJOG, showtimes: shows }])).toHaveLength(
+      seo.MAX_EVENTS,
+    );
+  });
+
+  it("the movie page carries the Movie JSON-LD", async () => {
+    vi.stubEnv("API_ORIGIN", "https://api.example.test");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.resolve(Response.json({ data: SANJOG, meta: {} }))),
+    );
+    const page = await import("../src/app/movies/[slug]/page");
+    const { QueryClient, QueryClientProvider } = await import("@tanstack/react-query");
+    const { LocationProvider } = await import("../src/features/location/LocationProvider");
+    const { container } = render(
+      <QueryClientProvider client={new QueryClient()}>
+        <LocationProvider cities={CITIES}>
+          {await page.default({ params: Promise.resolve({ slug: "sanjog-2026" }) } as never)}
+        </LocationProvider>
+      </QueryClientProvider>,
+    );
+    const script = container.querySelector('script[type="application/ld+json"]');
+    expect(JSON.parse(script?.textContent ?? "{}")).toMatchObject({
+      "@type": "Movie",
+      name: "Sanjog",
+      url: `${SITE}/movies/sanjog-2026`,
+      duration: "PT2H4M",
+    });
+  });
+});
+
+describe("sitemap and robots", () => {
+  it("lists every city, every cinema and today's movies, with absolute URLs", async () => {
+    vi.stubEnv("API_ORIGIN", "https://api.example.test");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string) =>
+        Promise.resolve(
+          Response.json(
+            url.endsWith("/cinemas")
+              ? { data: [TOWNSHIP, { ...TOWNSHIP, id: "cinepax-ocean-mall" }], meta: {} }
+              : url.includes("city=lahore")
+                ? { data: [{ slug: "sanjog-2026" }, { slug: "verity" }], meta: {} }
+                : url.includes("city=karachi")
+                  ? { data: [{ slug: "sanjog-2026" }, { slug: "belkis-2026" }], meta: {} }
+                  : { data: [], meta: {} },
+          ),
+        ),
+      ),
+    );
+    const urls = (await sitemap()).map((e) => e.url);
+    expect(urls.every((u) => u.startsWith(`${SITE}/`))).toBe(true);
+    expect(urls).toContain(`${SITE}/`);
+    for (const c of CITIES) expect(urls).toContain(`${SITE}/${c.slug}`);
+    expect(urls).toContain(`${SITE}/cinemas/cinestar-township-lahore`);
+    expect(urls).toContain(`${SITE}/cinemas/cinepax-ocean-mall`);
+    expect(urls.filter((u) => u.includes("/movies/"))).toEqual([
+      `${SITE}/movies/belkis-2026`,
+      `${SITE}/movies/sanjog-2026`, // once, although showing in two cities
+      `${SITE}/movies/verity`,
+    ]);
+  });
+
+  it("API down: the home page and the cities are still listed", async () => {
+    vi.stubEnv("API_ORIGIN", "https://api.example.test");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.reject(new Error("down"))),
+    );
+    const urls = (await sitemap()).map((e) => e.url);
+    expect(urls).toHaveLength(1 + CITIES.length);
+  });
+
+  it("robots: everything but the API and test routes; points at the sitemap", () => {
+    expect(robots()).toEqual({
+      rules: [{ userAgent: "*", allow: "/", disallow: ["/api/", "/e2e/"] }],
+      sitemap: `${SITE}/sitemap.xml`,
+    });
+  });
+});

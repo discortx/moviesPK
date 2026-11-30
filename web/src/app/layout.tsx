@@ -12,6 +12,8 @@ export const metadata: Metadata = {
   title: { default: "MoviesPK", template: "%s · MoviesPK" },
   description: "Movies playing at cinemas near you in Pakistan.",
   ...(siteUrl ? { metadataBase: new URL(siteUrl) } : {}),
+  openGraph: { siteName: "MoviesPK", locale: "en_PK", type: "website" },
+  twitter: { card: "summary" },
 };
 
 // Light and dark follow the system setting (plan §9.3 "Theme"): no toggle, no stored choice.

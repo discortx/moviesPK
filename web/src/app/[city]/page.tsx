@@ -25,6 +25,7 @@ export async function generateMetadata({ params }: PageProps<"/[city]">): Promis
     title: `Movies in ${city.name}`,
     description: `What is showing today at cinemas in ${city.name}, with showtimes.`,
     alternates: { canonical: `/${city.slug}` },
+    openGraph: { title: `Movies in ${city.name}`, url: `/${city.slug}` },
   };
 }
 
