@@ -1,20 +1,62 @@
 /**
- * Server-side API access (plan §9.2, §9.3). Server components call the API project's
- * production domain directly (`API_ORIGIN`); browsers use the same-origin `/api/*`
- * rewrite in next.config.ts. A failed call returns `null` so pages render a fallback
- * instead of failing the build or the request.
+ * Typed API client (plan §9.2, §9.3). Two explicit variants rather than "is this the
+ * server?" detection:
+ * - {@link serverGet} for server components and ISR: the API project's production domain
+ *   (`API_ORIGIN`) with a `revalidate` matching the API's edge cache.
+ * - {@link browserGet} for client components (TanStack Query): the same-origin
+ *   `/api/v1/...` rewrite (next.config.ts), so the browser contacts no other origin.
+ * Server pages use {@link serverGetOrNull} and render a fallback instead of failing.
  */
 
-export interface City {
-  slug: string;
-  name: string;
-  center: { lat: number; lng: number };
-  defaultRadiusKm: number;
-}
+import type { City, Envelope } from "./types";
+
+export type { City } from "./types";
 
 export function apiOrigin(): string | null {
   const origin = process.env.API_ORIGIN?.trim().replace(/\/+$/, "");
   return origin ? origin : null;
+}
+
+const relative = (path: string): string => `/api/v1/${path.replace(/^\/+/, "")}`;
+
+export class ApiRequestError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+    this.name = "ApiRequestError";
+  }
+}
+
+async function getJson<T>(url: string, init: RequestInit, path: string): Promise<Envelope<T>> {
+  const res = await fetch(url, init);
+  if (!res.ok) throw new ApiRequestError(res.status, `API ${res.status} for ${path}`);
+  return (await res.json()) as Envelope<T>;
+}
+
+/** Server side: `API_ORIGIN` + path, cached by Next for `revalidate` seconds. */
+export function serverGet<T>(path: string, revalidate: number): Promise<Envelope<T>> {
+  const origin = apiOrigin();
+  if (origin === null) return Promise.reject(new ApiRequestError(0, "API_ORIGIN is not set"));
+  return getJson<T>(`${origin}${relative(path)}`, { next: { revalidate } } as RequestInit, path);
+}
+
+/** Server side, for pages: `null` instead of an error. */
+export async function serverGetOrNull<T>(
+  path: string,
+  revalidate: number,
+): Promise<Envelope<T> | null> {
+  try {
+    return await serverGet<T>(path, revalidate);
+  } catch {
+    return null;
+  }
+}
+
+/** Browser side: the same-origin rewrite. Throws {@link ApiRequestError}. */
+export function browserGet<T>(path: string): Promise<Envelope<T>> {
+  return getJson<T>(relative(path), {}, path);
 }
 
 function isCity(value: unknown): value is City {
@@ -32,15 +74,7 @@ function isCity(value: unknown): value is City {
 
 /** `GET /api/v1/cities`, revalidated hourly like the API's edge cache. */
 export async function fetchCities(): Promise<City[] | null> {
-  const origin = apiOrigin();
-  if (origin === null) return null;
-  try {
-    const res = await fetch(`${origin}/api/v1/cities`, { next: { revalidate: 3600 } });
-    if (!res.ok) return null;
-    const body: unknown = await res.json();
-    const data = (body as { data?: unknown }).data;
-    return Array.isArray(data) && data.every(isCity) ? data : null;
-  } catch {
-    return null;
-  }
+  const body = await serverGetOrNull<unknown>("cities", 3600);
+  const data = body?.data;
+  return Array.isArray(data) && data.every(isCity) ? data : null;
 }
