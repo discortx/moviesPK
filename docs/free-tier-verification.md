@@ -186,6 +186,7 @@ email to the last editor of a cron line when a schedule is disabled.
 
 | Date (UTC) | Evidence | Result |
 |---|---|---|
+| 2026-11-30 13:57 | Cron Worker `moviespk-cron` (ADR-0010), deployed by deploy-cron-worker #1 (2026-11-29 19:48); `scrape-full (cron-worker)` #20 (20:07) onwards | **OK.** A fine-grained token with only **Actions: read and write** on this repository dispatches workflows (GitHub's docs name no fine-grained permission for the endpoint). 18 of 18 hourly ticks delivered by 13:07, each at :07:16. |
 | 2026-11-28 15:14 | keepalive run #1 (manual dispatch), https://github.com/discortx/moviesPK/actions/runs/46158831344 ; issue #73 `[maintenance] 2026-11` | **OK.** `GITHUB_TOKEN` with `actions: write` enabled all four scheduled workflows (`export`, `keepalive`, `scrape-canary`, `scrape-full`: HTTP 204, state `active`); the issue was opened and assigned to the owner. |
 
 ---
