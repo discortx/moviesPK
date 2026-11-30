@@ -27,3 +27,11 @@ export function cacheHeaders(policy: CachePolicy): RequestHandler {
     next();
   };
 }
+
+/** `/health` only (plan §9.2): never cached anywhere. */
+export function noStore(): RequestHandler {
+  return (_req, res, next) => {
+    res.set("Cache-Control", "no-store");
+    next();
+  };
+}

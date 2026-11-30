@@ -1,14 +1,12 @@
 import { Router } from "express";
 import type { Document } from "mongodb";
-import { z } from "zod";
+import type { z } from "zod";
 import { dbAccess } from "../db.js";
 import { notFoundError } from "../lib/errors.js";
-import { CityParam, dateParam, slugOr404 } from "../lib/params.js";
+import { slugOr404 } from "../lib/params.js";
 import { cinemaItem, movieItem, showtimeItem } from "../lib/serialize.js";
-import { cacheHeaders } from "../middleware/cacheHeaders.js";
-import { validateQuery } from "../middleware/validate.js";
-import { BOUNDS, RADIUS_KM } from "../schemas/vocab.js";
-import { MAX_SHOWTIMES, SHOWTIME_CACHE, showtimeWindow } from "./movies.js";
+import { capOf, policy, type CinemasQuery, type DateQuery, type NearbyQuery } from "../policies.js";
+import { showtimeWindow } from "./movies.js";
 
 /**
  * Cinema endpoints (plan §9.1):
@@ -22,8 +20,6 @@ import { MAX_SHOWTIMES, SHOWTIME_CACHE, showtimeWindow } from "./movies.js";
  */
 export const cinemasRouter = Router();
 
-const ListQuery = z.strictObject({ city: CityParam.optional() });
-
 const scrapedAt = (docs: Document[]): string | undefined =>
   docs
     .map((d) => d.lastScrapedAt as unknown)
@@ -31,61 +27,31 @@ const scrapedAt = (docs: Document[]): string | undefined =>
     .sort((a, b) => b.getTime() - a.getTime())[0]
     ?.toISOString();
 
-cinemasRouter.get(
-  "/api/v1/cinemas",
-  validateQuery(ListQuery),
-  cacheHeaders({ cdnTtl: 3600, swr: 86400 }),
-  async (_req, res, next) => {
-    try {
-      const { city } = res.locals.query as z.infer<typeof ListQuery>;
-      const db = await dbAccess.getDb();
-      const docs = await db
-        .collection("cinemas")
-        .find({ enabled: true, ...(city ? { city } : {}) })
-        .sort({ name: 1 })
-        .toArray();
-      const asOf = scrapedAt(docs);
-      res.json({
-        data: docs.map(cinemaItem),
-        meta: { generatedAt: new Date().toISOString(), ...(asOf ? { dataAsOf: asOf } : {}) },
-      });
-    } catch (error) {
-      next(error);
-    }
-  },
-);
+cinemasRouter.get("/api/v1/cinemas", ...policy("/api/v1/cinemas"), async (_req, res, next) => {
+  try {
+    const { city } = res.locals.query as z.infer<typeof CinemasQuery>;
+    const db = await dbAccess.getDb();
+    const docs = await db
+      .collection("cinemas")
+      .find({ enabled: true, ...(city ? { city } : {}) })
+      .sort({ name: 1 })
+      .limit(capOf("/api/v1/cinemas"))
+      .toArray();
+    const asOf = scrapedAt(docs);
+    res.json({
+      data: docs.map(cinemaItem),
+      meta: { generatedAt: new Date().toISOString(), ...(asOf ? { dataAsOf: asOf } : {}) },
+    });
+  } catch (error) {
+    next(error);
+  }
+});
 
 // --- /cinemas/nearby ------------------------------------------------------------------
 
-/** A coordinate on the 0.05° grid: at most 2 decimals, a multiple of 0.05, in bounds. */
-function snapped(min: number, max: number, name: string) {
-  return z
-    .string()
-    .regex(/^-?\d{1,3}(\.\d{1,2})?$/, `${name} must have at most 2 decimal places`)
-    .transform(Number)
-    .refine((v) => Math.round(v * 100) % 5 === 0, `${name} must be a multiple of 0.05`)
-    .refine((v) => v >= min && v <= max, `${name} is outside the service area`);
-}
-
-export const NearbyQuery = z.strictObject({
-  lat: snapped(BOUNDS.minLat, BOUNDS.maxLat, "lat"),
-  lng: snapped(BOUNDS.minLng, BOUNDS.maxLng, "lng"),
-  radiusKm: z
-    .enum(RADIUS_KM.map(String) as [string, ...string[]])
-    .default("25")
-    .transform(Number),
-  limit: z
-    .string()
-    .regex(/^\d{1,2}$/, "limit must be 1-50")
-    .transform(Number)
-    .refine((v) => v >= 1 && v <= 50, "limit must be 1-50")
-    .default(20),
-});
-
 cinemasRouter.get(
   "/api/v1/cinemas/nearby",
-  validateQuery(NearbyQuery),
-  cacheHeaders({ cdnTtl: 3600 }),
+  ...policy("/api/v1/cinemas/nearby"),
   async (_req, res, next) => {
     try {
       const { lat, lng, radiusKm, limit } = res.locals.query as z.infer<typeof NearbyQuery>;
@@ -102,7 +68,7 @@ cinemasRouter.get(
               query: { enabled: true },
             },
           },
-          { $limit: limit },
+          { $limit: Math.min(limit, capOf("/api/v1/cinemas/nearby")) },
         ])
         .toArray();
       res.json({
@@ -129,8 +95,7 @@ async function enabledCinema(id: string): Promise<Document> {
 
 cinemasRouter.get(
   "/api/v1/cinemas/:id",
-  validateQuery(z.strictObject({})),
-  cacheHeaders({ cdnTtl: 3600 }),
+  ...policy("/api/v1/cinemas/:id"),
   async (req, res, next) => {
     try {
       const doc = await enabledCinema(slugOr404(req.params.id, "Cinema not found"));
@@ -145,12 +110,9 @@ cinemasRouter.get(
   },
 );
 
-const DateQuery = z.strictObject({ date: dateParam() });
-
 cinemasRouter.get(
   "/api/v1/cinemas/:id/showtimes",
-  validateQuery(DateQuery),
-  cacheHeaders(SHOWTIME_CACHE),
+  ...policy("/api/v1/cinemas/:id/showtimes"),
   async (req, res, next) => {
     try {
       const cinema = await enabledCinema(slugOr404(req.params.id, "Cinema not found"));
@@ -160,7 +122,7 @@ cinemasRouter.get(
         .collection("showtimes")
         .find({ cinemaId: cinema._id, status: "active", startsAt: showtimeWindow(date) })
         .sort({ startsAt: 1, _id: 1 })
-        .limit(MAX_SHOWTIMES)
+        .limit(capOf("/api/v1/cinemas/:id/showtimes"))
         .toArray();
       const byMovie = new Map<string, Document[]>();
       for (const show of shows) {

@@ -1,9 +1,7 @@
 import { Router } from "express";
 import type { Document } from "mongodb";
-import { z } from "zod";
 import { dbAccess } from "../db.js";
-import { cacheHeaders } from "../middleware/cacheHeaders.js";
-import { validateQuery } from "../middleware/validate.js";
+import { capOf, policy } from "../policies.js";
 
 /**
  * `GET /api/v1/status` (plan §9.1, F9): per enabled cinema its health and last 7 runs.
@@ -13,7 +11,7 @@ import { validateQuery } from "../middleware/validate.js";
  */
 export const statusRouter = Router();
 
-export const RUNS_PER_CINEMA = 7;
+export const RUNS_PER_CINEMA = capOf("/api/v1/status");
 export const SUMMARY_MAX = 120;
 const MAX_ERRORS = 3;
 
@@ -41,51 +39,46 @@ function runItem(run: Document): Record<string, unknown> {
   };
 }
 
-statusRouter.get(
-  "/api/v1/status",
-  validateQuery(z.strictObject({})),
-  cacheHeaders({ cdnTtl: 300 }),
-  async (_req, res, next) => {
-    try {
-      const db = await dbAccess.getDb();
-      const cinemas = await db
-        .collection("cinemas")
-        .find({ enabled: true })
-        .sort({ city: 1, name: 1 })
-        .toArray();
-      const data = await Promise.all(
-        cinemas.map(async (c) => {
-          const runs = await db
-            .collection("scrape_runs")
-            .find({ cinemaId: c._id })
-            .sort({ startedAt: -1 })
-            .limit(RUNS_PER_CINEMA)
-            .toArray();
-          const health = (c.health ?? {}) as Document;
-          const lastSuccess = iso(health.lastSuccessAt);
-          const lastScraped = iso(c.lastScrapedAt);
-          return {
-            id: c._id,
-            name: c.name,
-            city: c.city,
-            status: health.status ?? "unknown",
-            ...(lastSuccess ? { lastSuccessAt: lastSuccess } : {}),
-            ...(lastScraped ? { lastScrapedAt: lastScraped } : {}),
-            runs: runs.map(runItem),
-          };
-        }),
-      );
-      const newest = data
-        .map((d) => d.lastScrapedAt)
-        .filter((d): d is string => d !== undefined)
-        .sort()
-        .at(-1);
-      res.json({
-        data,
-        meta: { generatedAt: new Date().toISOString(), ...(newest ? { dataAsOf: newest } : {}) },
-      });
-    } catch (error) {
-      next(error);
-    }
-  },
-);
+statusRouter.get("/api/v1/status", ...policy("/api/v1/status"), async (_req, res, next) => {
+  try {
+    const db = await dbAccess.getDb();
+    const cinemas = await db
+      .collection("cinemas")
+      .find({ enabled: true })
+      .sort({ city: 1, name: 1 })
+      .toArray();
+    const data = await Promise.all(
+      cinemas.map(async (c) => {
+        const runs = await db
+          .collection("scrape_runs")
+          .find({ cinemaId: c._id })
+          .sort({ startedAt: -1 })
+          .limit(RUNS_PER_CINEMA)
+          .toArray();
+        const health = (c.health ?? {}) as Document;
+        const lastSuccess = iso(health.lastSuccessAt);
+        const lastScraped = iso(c.lastScrapedAt);
+        return {
+          id: c._id,
+          name: c.name,
+          city: c.city,
+          status: health.status ?? "unknown",
+          ...(lastSuccess ? { lastSuccessAt: lastSuccess } : {}),
+          ...(lastScraped ? { lastScrapedAt: lastScraped } : {}),
+          runs: runs.map(runItem),
+        };
+      }),
+    );
+    const newest = data
+      .map((d) => d.lastScrapedAt)
+      .filter((d): d is string => d !== undefined)
+      .sort()
+      .at(-1);
+    res.json({
+      data,
+      meta: { generatedAt: new Date().toISOString(), ...(newest ? { dataAsOf: newest } : {}) },
+    });
+  } catch (error) {
+    next(error);
+  }
+});
