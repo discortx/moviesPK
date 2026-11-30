@@ -1,0 +1,31 @@
+{
+  "ci": {
+    "collect": {
+      "url": ["http://127.0.0.1:3100/"],
+      "startServerCommand": "node e2e/serve.mjs",
+      "startServerReadyPattern": "Ready in",
+      "startServerReadyTimeout": 300000,
+      "numberOfRuns": 3,
+      "settings": {
+        "onlyCategories": ["performance"],
+        "skipAudits": ["uses-http2"]
+      }
+    },
+    "assert": {
+      "assertions": {
+        "largest-contentful-paint": [
+          "error",
+          { "maxNumericValue": 2500, "aggregationMethod": "median-run" }
+        ],
+        "resource-summary:script:size": [
+          "error",
+          { "maxNumericValue": 204800, "aggregationMethod": "median-run" }
+        ]
+      }
+    },
+    "upload": {
+      "target": "filesystem",
+      "outputDir": ".lighthouseci/reports"
+    }
+  }
+}
