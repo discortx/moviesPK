@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { TMDB_NOTICE } from "../../components/SiteFooter";
+import { TmdbLogo } from "../../components/TmdbLogo";
 import { imageBase } from "../../lib/images";
 import { CONTACT_EMAIL } from "../../lib/site";
 
@@ -59,6 +60,7 @@ export default function AboutPage() {
           </a>
           . {TMDB_NOTICE}
         </p>
+        <TmdbLogo idSuffix="about" className="h-5 w-auto self-start" />
       </section>
 
       <section className="flex flex-col gap-2">

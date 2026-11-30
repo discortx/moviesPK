@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { TmdbLogo } from "./TmdbLogo";
 
 /**
  * Site footer (plan P3-04, §11.3.5): TMDB attribution (logo and notice) and the links to
@@ -17,9 +18,9 @@ export function SiteFooter() {
             target="_blank"
             rel="noopener noreferrer"
             aria-label="The Movie Database (TMDB)"
-            className="rounded border border-border px-2 py-1 font-bold tracking-wide no-underline"
+            className="shrink-0"
           >
-            TMDB
+            <TmdbLogo idSuffix="footer" className="h-3 w-auto" />
           </a>
           <p>{TMDB_NOTICE}</p>
         </div>

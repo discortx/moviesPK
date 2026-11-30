@@ -1,0 +1,145 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { expect, test, type Page } from "@playwright/test";
+
+/**
+ * The three user flows of plan §13 (P3-12), against the mock API (e2e/mock-api.mjs):
+ * 1. grant geolocation → nearest cinemas and their showtimes;
+ * 2. deny → pick a city → open a movie → its showtimes;
+ * 3. filters → URL and results (and a reload keeps them).
+ * Throughout: no request URL contains the user's coordinates; a 15:30Z show reads 8:30 PM
+ * (PKT) although the browser runs in New York time; poster requests are intercepted and
+ * answered with a local fixture image, and stay within the §11.3.4 budget.
+ */
+
+const IMAGE_BASE = "https://img.e2e.invalid/img";
+const POSTER = readFileSync(join(__dirname, "fixtures", "poster.webp"));
+const USER = { latitude: 31.4504, longitude: 74.3108 }; // next to CineStar Township
+
+interface Traffic {
+  all: string[];
+  posters: string[];
+}
+
+async function watch(page: Page): Promise<Traffic> {
+  const traffic: Traffic = { all: [], posters: [] };
+  page.on("request", (r) => traffic.all.push(r.url()));
+  await page.route(`${IMAGE_BASE}/**`, (route) => {
+    traffic.posters.push(route.request().url());
+    return route.fulfill({ status: 200, contentType: "image/webp", body: POSTER });
+  });
+  return traffic;
+}
+
+function expectNoCoordinates(urls: readonly string[]) {
+  const leaks = urls.filter((u) =>
+    /31\.450|74\.310|31\.45\b|74\.31\b|[?&](lat|lng|latitude|longitude)=/.test(u),
+  );
+  expect(leaks, "a request carried the user's coordinates").toEqual([]);
+}
+
+function expectPosterBudget(posters: readonly string[], max: number, hero = false) {
+  expect(posters.length).toBeLessThanOrEqual(max);
+  for (const url of posters) {
+    expect(url.startsWith(`${IMAGE_BASE}/movies/`), url).toBe(true);
+    if (!hero) expect(url, "w780 is only for the movie hero").not.toContain("-w780.webp");
+  }
+}
+
+test("flow 1: grant geolocation → nearest cinemas and showtimes", async ({ page, context }) => {
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation(USER);
+  const traffic = await watch(page);
+
+  await page.goto("/near-me");
+  await page.getByRole("button", { name: "Use my location" }).click();
+
+  const cinemas = page.getByRole("heading", { level: 2 });
+  await expect(cinemas.first()).toHaveText("CineStar Township");
+  await expect(cinemas).toHaveText([
+    "CineStar Township",
+    "Universal Cinemas Emporium Mall",
+    "Cinepax Packages Mall",
+    "Cinepax World Trade Center",
+    "Cinepax Ocean Mall",
+  ]);
+  const township = page
+    .getByRole("listitem")
+    .filter({ has: page.getByRole("heading", { name: "CineStar Township" }) });
+  await expect(township.getByText("8:30 PM").first()).toBeVisible(); // 15:30Z in PKT
+  await expect(township.getByText("Seats available").first()).toBeVisible();
+  await expect(township.getByText("· as of 1:00 PM PKT").first()).toBeVisible(); // 08:00Z
+
+  await page.waitForTimeout(500); // let lazy posters settle
+  expectPosterBudget(traffic.posters, 18);
+  for (const url of traffic.posters) expect(url).toMatch(/-w185\.webp$/); // /near-me: w185 only
+  expectNoCoordinates(traffic.all);
+});
+
+test("flow 2: deny → pick a city → open a movie → its showtimes", async ({ page }) => {
+  // No permission granted: the browser denies geolocation.
+  const traffic = await watch(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Use my location" }).click();
+  await expect(
+    page.getByText("Location permission was denied. Choose your city instead."),
+  ).toBeVisible();
+
+  await page.getByLabel("City", { exact: true }).selectOption("karachi");
+  await expect(page).toHaveURL(/\/karachi$/);
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Now showing in Karachi" }),
+  ).toBeVisible();
+
+  await page
+    .getByRole("link", { name: /Sanjog/ })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/\/movies\/sanjog$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Sanjog" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "Showtimes in Karachi" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 3, name: "Cinepax Ocean Mall" })).toBeVisible();
+  await expect(page.getByText("8:30 PM").first()).toBeVisible();
+  await expect(page.getByText("Seat status not available")).toBeVisible();
+
+  const book = page.getByRole("link", { name: /^Book 8:30 PM/ }).first();
+  expect(await book.getAttribute("target")).toBe("_blank");
+  expect(await book.getAttribute("rel")).toBe("noopener noreferrer");
+
+  // The movie page's single hero may use w780 and high priority; nothing else does.
+  expect(await page.locator('img[fetchpriority="high"]').count()).toBe(1);
+  expectNoCoordinates(traffic.all);
+});
+
+test("flow 3: filters update the URL and the results; reload keeps them", async ({ page }) => {
+  const traffic = await watch(page);
+  await page.goto("/lahore");
+  const cards = page.locator("main ul > li");
+  await expect(cards).toHaveCount(18); // 22 movies in Lahore: 18, then "Show more"
+  await page.waitForTimeout(500);
+  expectPosterBudget(traffic.posters, 18);
+
+  await page.getByLabel("Genre", { exact: true }).selectOption("comedy");
+  await expect(page).toHaveURL(/\/lahore\?genre=comedy$/);
+  await expect(page.getByText("5 of 22 movies match")).toBeVisible();
+  await expect(cards).toHaveCount(5);
+
+  await page.reload();
+  await expect(page.getByLabel("Genre", { exact: true })).toHaveValue("comedy");
+  await expect(cards).toHaveCount(5);
+
+  await page.getByRole("button", { name: "Clear filters" }).click();
+  await expect(page).toHaveURL(/\/lahore$/);
+  await page.getByRole("button", { name: /Show more \(4 more\)/ }).click();
+  await expect(cards).toHaveCount(22);
+
+  // Movie page filters: the time window goes into the URL and filters the shows.
+  await page.goto("/movies/hexed?city=lahore");
+  await expect(page.getByText("10:15 PM").first()).toBeVisible();
+  await page.getByLabel("Time", { exact: true }).selectOption("evening");
+  await expect(page).toHaveURL(/[?&]time=evening/);
+  await expect(page.getByText("10:15 PM")).toHaveCount(0); // 17:15Z = 22:15 PKT is night
+  await expect(page.getByText("8:30 PM").first()).toBeVisible();
+  await page.getByLabel("Format", { exact: true }).selectOption("3D");
+  await expect(page).toHaveURL(/[?&]format=3D/);
+});

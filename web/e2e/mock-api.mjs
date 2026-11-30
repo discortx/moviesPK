@@ -1,0 +1,226 @@
+// Mock MoviesPK API for the E2E specs (plan §13, P3-12). The Next server (server components)
+// and the browser (through the site's /api rewrite) both reach it, so every page renders
+// from the same fixture data and CI never calls the real API. Dates are relative to "today
+// in PKT" so the fixtures never go stale. Plain Node, no dependencies.
+//
+//   node e2e/mock-api.mjs            # listens on 127.0.0.1:3200 (MOCK_API_PORT to change)
+
+import { createServer } from "node:http";
+import { readFileSync } from "node:fs";
+
+const PORT = Number(process.env.MOCK_API_PORT ?? 3200);
+const CITIES = JSON.parse(
+  readFileSync(new URL("../../shared/constants/cities.json", import.meta.url), "utf8"),
+);
+
+const PKT_MS = 5 * 3600 * 1000;
+const today = () => new Date(Date.now() + PKT_MS).toISOString().slice(0, 10);
+const addDays = (d, n) =>
+  new Date(Date.parse(`${d}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+const at = (date, hhmmZ) => `${date}T${hhmmZ}:00.000Z`; // a UTC instant on that date
+
+const hex = (n, len) => n.toString(16).padStart(len, "0");
+
+// --- cinemas (real names and coordinates) -----------------------------------------------
+const CINEMAS = [
+  [
+    "cinepax-packages-mall",
+    "Cinepax Packages Mall",
+    "lahore",
+    "Packages Mall, Walton Road, Lahore",
+    31.47168923714777,
+    74.35692149646812,
+  ],
+  [
+    "cinestar-township-lahore",
+    "CineStar Township",
+    "lahore",
+    "Township, Lahore",
+    31.450402964635277,
+    74.31080216763247,
+  ],
+  [
+    "universal-emporium-mall-lahore",
+    "Universal Cinemas Emporium Mall",
+    "lahore",
+    "Nishat Emporium Mall, Lahore",
+    31.467151031607372,
+    74.26677349646782,
+  ],
+  [
+    "cinepax-ocean-mall",
+    "Cinepax Ocean Mall",
+    "karachi",
+    "Ocean Mall, Clifton, Karachi",
+    24.82401989059472,
+    67.03598697114558,
+  ],
+  [
+    "cinepax-world-trade-center",
+    "Cinepax World Trade Center",
+    "islamabad",
+    "World Trade Center, Islamabad",
+    33.5215501394146,
+    73.15827985420117,
+  ],
+].map(([id, name, city, address, lat, lng]) => ({
+  id,
+  chain: id.split("-")[0],
+  name,
+  city,
+  address,
+  websiteUrl: "https://cinema.example.test",
+  facilities: [],
+  seatsEnabled: id === "cinestar-township-lahore",
+  lastScrapedAt: at(today(), "08:08"),
+  health: { status: "ok", lastSuccessAt: at(today(), "08:08") },
+  location: { lat, lng },
+}));
+const cinema = (id) => CINEMAS.find((c) => c.id === id);
+
+// --- movies -----------------------------------------------------------------------------
+const GENRES = ["horror", "comedy", "action", "romance", "drama"];
+const LANGS = ["ur", "en", "pa"];
+const MOVIES = Array.from({ length: 22 }, (_, i) => {
+  const n = i + 1;
+  const title =
+    n === 1 ? "Sanjog" : n === 2 ? "Hexed" : `Fixture Film ${String(n).padStart(2, "0")}`;
+  return {
+    id: hex(n, 24),
+    slug: title.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+    title,
+    year: 2026,
+    synopsis: `A fixture synopsis for ${title}.`,
+    genres: [GENRES[i % GENRES.length]],
+    runtimeMin: 100 + i,
+    languages: [LANGS[i % LANGS.length]],
+    rating: { certification: "U" },
+    poster: { key: `movies/${hex(n, 24)}/poster-${hex(n, 8)}`, width: 780, height: 1170 },
+    matchStatus: "matched",
+    nowShowing: true,
+  };
+});
+const movie = (slug) => MOVIES.find((m) => m.slug === slug);
+
+// Which movies play where: Lahore gets all 22 (to exercise the 18-poster cap), the others a few.
+const PROGRAMME = {
+  "cinestar-township-lahore": MOVIES.slice(0, 22),
+  "cinepax-packages-mall": MOVIES.slice(0, 6),
+  "universal-emporium-mall-lahore": MOVIES.slice(2, 8),
+  "cinepax-ocean-mall": MOVIES.slice(0, 3),
+  "cinepax-world-trade-center": MOVIES.slice(1, 3),
+};
+
+let showN = 0;
+function shows(cinemaId, m, date) {
+  // 15:30Z = 8:30 PM PKT (the PKT display assertion); 17:15Z = 10:15 PM; Hexed also in 3D.
+  const base = [
+    { startsAt: at(date, "15:30"), format: "2D" },
+    { startsAt: at(date, "17:15"), format: m.slug === "hexed" ? "3D" : "2D" },
+  ];
+  const c = cinema(cinemaId);
+  return base.map((s) => ({
+    id: hex(++showN, 40),
+    cinemaId,
+    movieId: m.id,
+    startsAt: s.startsAt,
+    format: s.format,
+    language: m.languages[0],
+    hall: "Screen 1",
+    seats:
+      cinemaId === "cinestar-township-lahore"
+        ? { status: "available", asOf: at(date, "08:00") }
+        : { status: "unknown" },
+    bookingUrl: `https://cinema.example.test/book/${showN}`,
+    status: "active",
+    cinema: { name: c.name, city: c.city },
+    movie: { title: m.title, slug: m.slug, posterKey: m.poster.key, genres: m.genres },
+  }));
+}
+
+const listItem = (m, city) => {
+  const ids = CINEMAS.filter((c) => c.city === city && PROGRAMME[c.id].includes(m)).map(
+    (c) => c.id,
+  );
+  return { ...m, formats: m.slug === "hexed" ? ["2D", "3D"] : ["2D"], cinemaIds: ids };
+};
+
+// --- routes -------------------------------------------------------------------------------
+function route(path, q) {
+  const date = q.get("date") ?? today();
+  if (path === "/api/v1/health") return { status: "ok", db: "ok", version: "e2e" };
+  if (path === "/api/v1/cities") return CITIES;
+  if (path === "/api/v1/cinemas") {
+    const city = q.get("city");
+    return CINEMAS.filter((c) => !city || c.city === city);
+  }
+  if (path === "/api/v1/movies") {
+    const city = q.get("city");
+    const inCity = CINEMAS.filter((c) => c.city === city).flatMap((c) => PROGRAMME[c.id]);
+    return [...new Set(inCity)].map((m) => listItem(m, city));
+  }
+  if (path === "/api/v1/search") {
+    const term = (q.get("q") ?? "").toLowerCase();
+    return {
+      query: term,
+      movies: MOVIES.filter((m) => m.title.toLowerCase().includes(term)).slice(0, 10),
+      cinemas: CINEMAS.filter((c) => c.name.toLowerCase().includes(term)).slice(0, 10),
+    };
+  }
+  if (path === "/api/v1/status")
+    return CINEMAS.map((c) => ({
+      id: c.id,
+      name: c.name,
+      city: c.city,
+      status: "ok",
+      lastSuccessAt: c.lastScrapedAt,
+      lastScrapedAt: c.lastScrapedAt,
+      runs: [{ job: "full", status: "ok", startedAt: at(today(), "08:07"), errors: [] }],
+    }));
+  let m = path.match(/^\/api\/v1\/movies\/([a-z0-9-]+)\/showtimes$/);
+  if (m) {
+    const mv = movie(m[1]);
+    if (!mv) return null;
+    const city = q.get("city");
+    const groups = CINEMAS.filter((c) => c.city === city && PROGRAMME[c.id].includes(mv)).map(
+      (c) => ({ cinema: c, showtimes: shows(c.id, mv, date) }),
+    );
+    return { movie: mv, city, date, cinemas: groups };
+  }
+  m = path.match(/^\/api\/v1\/movies\/([a-z0-9-]+)$/);
+  if (m) return movie(m[1]) ?? null;
+  m = path.match(/^\/api\/v1\/cinemas\/([a-z0-9-]+)\/showtimes$/);
+  if (m) {
+    const c = cinema(m[1]);
+    if (!c) return null;
+    return {
+      cinema: c,
+      date,
+      movies: PROGRAMME[c.id].map((mv) => ({ movie: mv, showtimes: shows(c.id, mv, date) })),
+    };
+  }
+  m = path.match(/^\/api\/v1\/cinemas\/([a-z0-9-]+)$/);
+  if (m) return cinema(m[1]) ?? null;
+  return undefined;
+}
+
+createServer((req, res) => {
+  const url = new URL(req.url ?? "/", `http://127.0.0.1:${PORT}`);
+  const data = route(url.pathname, url.searchParams);
+  res.setHeader("Content-Type", "application/json");
+  if (data === undefined || data === null) {
+    res.statusCode = 404;
+    res.end(JSON.stringify({ error: { code: "not_found", message: "Not found" } }));
+    return;
+  }
+  res.end(
+    JSON.stringify({
+      data,
+      meta: { generatedAt: new Date().toISOString(), dataAsOf: at(today(), "08:08") },
+    }),
+  );
+}).listen(PORT, "127.0.0.1", () => {
+  console.log(
+    `mock API on http://127.0.0.1:${PORT} (today ${today()} PKT, tomorrow ${addDays(today(), 1)})`,
+  );
+});
