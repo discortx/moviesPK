@@ -46,3 +46,6 @@ web/playwright-report/
 
 # Lighthouse CI (P3-13)
 web/.lighthouseci/
+
+# E2E kill-switch build (P3-14)
+web/.next-noimg/

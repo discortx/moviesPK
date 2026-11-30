@@ -1,5 +1,6 @@
 # Build and test output (never formatted)
 .next/
+.next-noimg/
 node_modules/
 test-results/
 playwright-report/

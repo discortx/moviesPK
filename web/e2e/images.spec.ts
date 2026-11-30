@@ -1,0 +1,209 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { expect, test, type Page } from "@playwright/test";
+
+/**
+ * Image checks (plan §11.3.4, P3-14) against the mock API:
+ * - `/` and `/[city]`: no `-w780.webp`, at most 18 poster requests before "Show more"
+ *   (after scrolling to the bottom, so lazy posters count too);
+ * - `/movies/[slug]`: exactly one hero request (w342 or w780), with `fetchpriority=high`;
+ * - a poster answered with 404, or Cloudflare's Error 1027 (HTTP 429), shows the placeholder;
+ * - the kill-switch build (port 3101, `NEXT_PUBLIC_IMAGES_ENABLED=false`) makes zero requests
+ *   to the image host;
+ * - every cross-origin image request starts with `NEXT_PUBLIC_IMAGE_BASE`;
+ * - the CSP `img-src` holds the image host and no other external origin.
+ */
+
+const IMAGE_BASE = "https://img.e2e.invalid/img";
+const IMAGE_ORIGIN = new URL(IMAGE_BASE).origin;
+const KILL_SWITCH = "http://127.0.0.1:3101";
+const POSTER = readFileSync(join(__dirname, "fixtures", "poster.webp"));
+const PLACEHOLDER = "/placeholder-poster.svg";
+const SANJOG_KEY = `movies/${(1).toString(16).padStart(24, "0")}/poster-${(1).toString(16).padStart(8, "0")}`;
+
+type Answer = "ok" | "404" | "1027";
+
+interface Traffic {
+  /** Every request to the image host, whatever its type. */
+  imageHost: string[];
+  /** Every request of type image, any origin. */
+  images: string[];
+  cspViolations: string[];
+}
+
+async function watch(page: Page, answer: Answer = "ok"): Promise<Traffic> {
+  const t: Traffic = { imageHost: [], images: [], cspViolations: [] };
+  page.on("request", (r) => {
+    if (r.url().startsWith(IMAGE_ORIGIN)) t.imageHost.push(r.url());
+    if (r.resourceType() === "image") t.images.push(r.url());
+  });
+  page.on("console", (m) => {
+    if (/Content Security Policy/i.test(m.text())) t.cspViolations.push(m.text());
+  });
+  await page.route(`${IMAGE_ORIGIN}/**`, (route) => {
+    if (answer === "404") return route.fulfill({ status: 404, body: "Not found" });
+    if (answer === "1027")
+      // What the Worker returns once the Workers Free daily limit is used up (R21).
+      return route.fulfill({
+        status: 429,
+        contentType: "text/html",
+        body: "<html><body>Error 1027: This website has been temporarily rate limited</body></html>",
+      });
+    return route.fulfill({ status: 200, contentType: "image/webp", body: POSTER });
+  });
+  return t;
+}
+
+/** Scroll to the bottom in steps so every lazy poster is requested, then let it settle. */
+async function scrollToBottom(page: Page) {
+  await page.evaluate(async () => {
+    for (let y = 0; y < document.body.scrollHeight; y += 400) {
+      window.scrollTo(0, y);
+      await new Promise((r) => setTimeout(r, 50));
+    }
+    window.scrollTo(0, document.body.scrollHeight);
+  });
+  await page.waitForLoadState("networkidle");
+}
+
+const posters = (t: Traffic) => t.imageHost.filter((u) => u.startsWith(`${IMAGE_BASE}/movies/`));
+
+for (const viewport of [
+  { name: "desktop", width: 1280, height: 900, deviceScaleFactor: 1 },
+  { name: "phone", width: 360, height: 780, deviceScaleFactor: 3 },
+]) {
+  for (const path of ["/", "/lahore"]) {
+    test(`${path} (${viewport.name}): ≤ 18 poster requests before Show more, no w780`, async ({
+      browser,
+    }) => {
+      const context = await browser.newContext({
+        viewport: { width: viewport.width, height: viewport.height },
+        deviceScaleFactor: viewport.deviceScaleFactor,
+      });
+      const page = await context.newPage();
+      const t = await watch(page);
+      await page.goto(path);
+      await expect(page.getByRole("button", { name: /Show more \(4 more\)/ })).toBeVisible();
+      await scrollToBottom(page);
+      expect(posters(t).length).toBeGreaterThan(0);
+      expect(posters(t).length).toBeLessThanOrEqual(18);
+      expect(posters(t).filter((u) => u.includes("-w780.webp"))).toEqual([]);
+      await context.close();
+    });
+  }
+}
+
+test("/movies/[slug]: exactly one hero request (w342 or w780) with fetchpriority=high", async ({
+  page,
+}) => {
+  const t = await watch(page);
+  await page.goto("/movies/sanjog?city=lahore");
+  const hero = page.locator('img[fetchpriority="high"]');
+  await expect(hero).toHaveCount(1);
+  await expect(hero).toHaveAttribute("alt", "Poster: Sanjog");
+  await expect // the fixture decoded
+    .poll(() => hero.evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBeGreaterThan(0);
+  await scrollToBottom(page);
+  expect(posters(t)).toHaveLength(1);
+  expect(posters(t)[0]).toMatch(new RegExp(`^${IMAGE_BASE}/${SANJOG_KEY}-w(342|780)\\.webp$`));
+  expect(await hero.evaluate((img: HTMLImageElement) => img.currentSrc)).toBe(posters(t)[0]);
+});
+
+for (const answer of ["404", "1027"] as const) {
+  test(`a poster answered with ${answer === "1027" ? "Error 1027 (HTTP 429)" : "404"} shows the placeholder`, async ({
+    page,
+  }) => {
+    const t = await watch(page, answer);
+    await page.goto("/movies/sanjog?city=lahore");
+    const placeholder = page.getByRole("img", { name: "Sanjog (no poster)" });
+    await expect(placeholder).toBeVisible();
+    await expect(placeholder).toHaveAttribute("src", PLACEHOLDER);
+    await expect(page.locator('img[alt="Poster: Sanjog"]')).toHaveCount(0);
+    expect(posters(t)).toHaveLength(1); // one failed try, then no retry
+
+    // A list too: the first row's posters fall back one by one.
+    await page.goto("/lahore");
+    await expect(page.getByRole("img", { name: "Sanjog (no poster)" })).toBeVisible();
+    await expect(page.getByRole("img", { name: "Hexed (no poster)" })).toBeVisible();
+  });
+}
+
+test("kill-switch build: zero requests to the image host, placeholders everywhere", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({ latitude: 31.4504, longitude: 74.3108 });
+  const t = await watch(page);
+  for (const path of [
+    "/",
+    "/lahore",
+    "/movies/hexed?city=lahore",
+    "/cinemas/cinestar-township-lahore",
+    "/search?q=fixture",
+  ]) {
+    await page.goto(KILL_SWITCH + path);
+    await scrollToBottom(page);
+  }
+  await page.goto(`${KILL_SWITCH}/lahore`);
+  await expect(page.getByRole("img", { name: /\(no poster\)$/ })).toHaveCount(18);
+  await expect(page.locator('img[alt^="Poster:"]')).toHaveCount(0);
+  await page.goto(`${KILL_SWITCH}/near-me`);
+  await page.getByRole("button", { name: "Use my location" }).click();
+  await expect(page.getByRole("heading", { level: 2 }).first()).toHaveText("CineStar Township");
+  await scrollToBottom(page);
+  expect(t.imageHost).toEqual([]);
+  for (const url of t.images) expect(url.startsWith(KILL_SWITCH), url).toBe(true);
+});
+
+test("every image request starts with NEXT_PUBLIC_IMAGE_BASE or is the site's own", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({ latitude: 31.4504, longitude: 74.3108 });
+  const t = await watch(page);
+  for (const path of [
+    "/",
+    "/lahore",
+    "/movies/hexed?city=lahore",
+    "/cinemas/cinestar-township-lahore",
+    "/search?q=fixture",
+    "/about",
+  ]) {
+    await page.goto(path);
+    await scrollToBottom(page);
+  }
+  await page.goto("/near-me");
+  await page.getByRole("button", { name: "Use my location" }).click();
+  await expect(page.getByRole("heading", { level: 2 }).first()).toHaveText("CineStar Township");
+  await scrollToBottom(page);
+
+  expect(t.images.length).toBeGreaterThan(0);
+  const external = t.images.filter((u) => !u.startsWith(baseURL!));
+  expect(external.length).toBeGreaterThan(0);
+  for (const url of external) expect(url.startsWith(`${IMAGE_BASE}/`), url).toBe(true);
+  expect(t.imageHost.every((u) => u.startsWith(`${IMAGE_BASE}/`))).toBe(true);
+  expect(t.cspViolations).toEqual([]);
+});
+
+function imgSrcOrigins(csp: string | undefined): string[] {
+  const directive = (csp ?? "")
+    .split(";")
+    .map((d) => d.trim().split(/\s+/))
+    .find(([name]) => name === "img-src");
+  expect(directive, `no img-src in CSP: ${csp}`).toBeDefined();
+  return directive!.slice(1).filter((s) => s !== "'self'" && s !== "data:");
+}
+
+test("CSP img-src: the image host and no other external origin", async ({ request }) => {
+  for (const path of ["/", "/lahore", "/movies/hexed", "/near-me", "/about", "/no-such-page"]) {
+    const res = await request.get(path);
+    expect(imgSrcOrigins(res.headers()["content-security-policy"]), path).toEqual([IMAGE_ORIGIN]);
+  }
+  // The kill-switch build allows no external image origin at all.
+  const res = await request.get(`${KILL_SWITCH}/`);
+  expect(imgSrcOrigins(res.headers()["content-security-policy"])).toEqual([]);
+});
