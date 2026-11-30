@@ -87,9 +87,9 @@ test("an unknown route returns HTTP 404 with the custom page and no images", asy
     .evaluateAll((els) => els.map((e) => e.getAttribute("content") ?? ""));
   expect(robots.length).toBeGreaterThan(0);
   for (const r of robots) expect(r).toMatch(/noindex/); // Next adds its own noindex on 404s
+  expect(images).toEqual([]); // on the error page itself; home (with posters) comes next
   await page.getByRole("link", { name: "Go to the home page" }).click();
   await expect(page).toHaveURL(/\/$/);
-  expect(images).toEqual([]);
 });
 
 test("a forced render error shows the error page; Try again and Home work; no images", async ({
@@ -104,10 +104,10 @@ test("a forced render error shows the error page; Try again and Home work; no im
   );
   await page.getByRole("button", { name: "Try again" }).click(); // retries the render
   await expect(page.getByRole("heading", { name: "Something went wrong" })).toBeVisible();
+  expect(images).toEqual([]); // on the error page itself; home (with posters) comes next
   await page.getByRole("link", { name: "Go to the home page" }).click();
   await expect(page).toHaveURL(/\/$/);
   await expect(
     page.getByRole("heading", { level: 1, name: /Now showing in Lahore/ }),
   ).toBeVisible();
-  expect(images).toEqual([]);
 });

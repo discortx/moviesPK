@@ -145,6 +145,8 @@ describe("footer and 404", () => {
     render(<SiteFooter />);
     expect(screen.getByText(TMDB_NOTICE)).toBeTruthy();
     expect(screen.getByRole("link", { name: "The Movie Database (TMDB)" })).toBeTruthy();
+    // The official logo is inline SVG: no image request on any page (error pages included).
+    expect(screen.getByRole("img", { name: "TMDB" }).tagName.toLowerCase()).toBe("svg");
     for (const [name, href] of [
       ["About", "/about"],
       ["Privacy", "/privacy"],

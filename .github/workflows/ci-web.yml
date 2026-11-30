@@ -2,7 +2,8 @@ name: ci-web
 
 # See ci-scraper.yml for why path filtering lives in the `changes` job.
 # Never use the secrets context in this workflow (it runs on pull_request).
-# E2E (Playwright) and Lighthouse CI are added in Phase 3.
+# E2E: Playwright against a production build and the mock API (web/e2e/, P3-12); no
+# real API or image Worker traffic. Lighthouse CI comes with P3-13.
 on:
   pull_request:
   push:
@@ -44,7 +45,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.run == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     defaults:
       run:
         working-directory: web
@@ -66,3 +67,17 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm audit --omit=dev --audit-level=high
+      - name: Install Playwright's Chromium
+        run: npx playwright install --with-deps chromium
+      - name: E2E (Playwright, mock API)
+        run: npx playwright test
+      - name: Upload the Playwright report
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report-${{ github.run_id }}
+          path: |
+            web/playwright-report/
+            web/test-results/
+          retention-days: 7
+          if-no-files-found: ignore
