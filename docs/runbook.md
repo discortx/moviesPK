@@ -355,16 +355,37 @@ Worker token (expires 2027-11-01, monthly checklist).
    (`https://moviespk-img-dev.moviespk.workers.dev/img`, Production and Preview) and
    redeployed; posters load. Step 5 of "Switching from dev to production" moves it to the
    production Worker with the data.
-2. **Just after midnight PKT, "today" can show the previous day for about 15 min.**
-   Request URLs without `date` mean "today"; the copy cached before 00:00 PKT (no shows
-   left that evening) is served until the edge TTL (300 s) and stale window run out, and
-   the city pages regenerate every 300 s. Observed on 12-01: every city page showed "No showtimes found" until 00:14–00:15 PKT, while the API itself returned today's 23 Lahore movies from 00:03 (three cache layers: the API edge, the Next data cache and the 300 s page regeneration). Impact
-   is small (late-night traffic, the empty-state message is shown, no wrong showtimes).
-   Carried to Phase 4: consider sending an explicit `date` from the web so each PKT day has
-   its own cache key.
+2. **Just after midnight PKT, "today" could show the previous day for about 15 min.**
+   Request URLs without `date` meant "today"; the copy cached before 00:00 PKT (no shows
+   left that evening) was served until the edge TTL (300 s) and stale window ran out, and
+   the city pages regenerate every 300 s. Observed on 12-01: every city page showed "No
+   showtimes found" until 00:14–00:15 PKT, while the API itself returned today's 23 Lahore
+   movies from 00:03 (three cache layers: the API edge, the Next data cache and the 300 s
+   page regeneration). **Fixed** on branch `fix/midnight-date-rollover`: the server-side
+   requests of the city and cinema pages carry the PKT date (a cache entry per day); city
+   pages check the day in the browser and load the new day's list by its date when the
+   page was built the day before (`web/src/components/CityMovies.tsx`; a device clock more
+   than a day off is ignored; on an error the server's list stays); the API accepts
+   yesterday (always empty) so a request built at 23:59:59 that arrives after midnight is
+   not a 400. Tests: API (yesterday → 200 and empty, two days back → 400, the window never
+   starts before now), web unit (same day: no request; after midnight: the new day by date;
+   wrong clock; error fallback), E2E `web/e2e/midnight.spec.ts` (browser clock at 00:05 PKT
+   tomorrow on a page built today → tomorrow's list). Live check across a real midnight
+   after the deploy: see "Midnight rollover check" below.
 
 **G3 decision: PASSED, 2026-12-01.** Carried forward: the production switch-over (data,
-image base, healthcheck) and finding 2.
+image base, healthcheck) and the live midnight check of finding 2.
+
+### Midnight rollover check (after the fix is deployed)
+
+Just after 00:00 PKT, open `/lahore` in a browser: it should list the new day's movies at
+once (or "Loading today's showtimes…" for a moment), not "No showtimes found". In the
+network panel, one request `/api/v1/movies?city=lahore&date=<new day>` appears when the
+page was built before midnight.
+
+| Date (PKT) | Result |
+|---|---|
+| _pending_ | |
 
 ## Live observations (P1-13 acceptance)
 

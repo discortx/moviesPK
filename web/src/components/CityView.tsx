@@ -1,21 +1,25 @@
 import { Suspense } from "react";
 import { serverGetOrNull } from "../lib/api";
 import type { City } from "../lib/cities";
-import { asOfLabel } from "../lib/time";
+import { asOfLabel, pktDate } from "../lib/time";
 import type { Cinema, MovieListItem } from "../lib/types";
+import { CityMovieList, CityMovies } from "./CityMovies";
 import { CityPanel } from "./CityPanel";
-import { MovieGrid, StaticMovieGrid } from "./MovieGrid";
 
 /**
  * What is showing today in one city (plan §9.3): used by `/` (Lahore) and `/[city]`.
  * Server-rendered from the API (ISR); the filters run in the browser on the same payload.
- * The page's date is "today in PKT" at render time; ISR refreshes it every 5 minutes.
+ * The page's date is "today in PKT" at render time; ISR refreshes it every 5 minutes. The
+ * request carries that date, so each PKT day has its own cache entry (the API's edge cache
+ * and Next's data cache) and a new day never gets the previous day's cached answer; the
+ * browser covers the rest (`CityMovies`).
  */
 export const SHOWTIMES_REVALIDATE = 300;
 
 export async function CityView({ city, heading }: { city: City; heading: string }) {
+  const date = pktDate();
   const [movies, cinemas] = await Promise.all([
-    serverGetOrNull<MovieListItem[]>(`movies?city=${city.slug}`, SHOWTIMES_REVALIDATE),
+    serverGetOrNull<MovieListItem[]>(`movies?city=${city.slug}&date=${date}`, SHOWTIMES_REVALIDATE),
     serverGetOrNull<Cinema[]>(`cinemas?city=${city.slug}`, 3600),
   ]);
   const list = movies?.data ?? null;
@@ -36,17 +40,9 @@ export async function CityView({ city, heading }: { city: City; heading: string 
 
       <CityPanel pageCity={city.slug} />
 
-      {list === null ? (
-        <p role="status">Showtimes are not available right now. Please try again shortly.</p>
-      ) : list.length === 0 ? (
-        <p role="status">
-          No showtimes found for today in {city.name}. Cinemas in this city may not be covered yet.
-        </p>
-      ) : (
-        <Suspense fallback={<StaticMovieGrid movies={list} />}>
-          <MovieGrid movies={list} />
-        </Suspense>
-      )}
+      <Suspense fallback={<CityMovieList cityName={city.name} movies={list} interactive={false} />}>
+        <CityMovies citySlug={city.slug} cityName={city.name} serverDate={date} movies={list} />
+      </Suspense>
     </main>
   );
 }

@@ -157,7 +157,10 @@ function route(path, q) {
   if (path === "/api/v1/movies") {
     const city = q.get("city");
     const inCity = CINEMAS.filter((c) => c.city === city).flatMap((c) => PROGRAMME[c.id]);
-    return [...new Set(inCity)].map((m) => listItem(m, city));
+    const list = [...new Set(inCity)].map((m) => listItem(m, city));
+    // Other days have a shorter programme, so a spec can tell which day a page shows
+    // (the midnight rollover spec: tomorrow in Lahore is Sanjog, Hexed, Fixture Film 03).
+    return date === today() ? list : list.slice(0, 3);
   }
   if (path === "/api/v1/search") {
     const term = (q.get("q") ?? "").toLowerCase();

@@ -4,6 +4,7 @@ import request from "supertest";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import app from "../src/app.js";
+import { showtimeWindow } from "../src/routes/movies.js";
 import { dbAccess, resetDb } from "../src/db.js";
 import { addDays, pktDate } from "../src/lib/dates.js";
 import { CinemaResponse, Meta, Movie, Showtime } from "../src/schemas/contract.js";
@@ -187,11 +188,24 @@ describe("GET /api/v1/movies", () => {
 
   it.each([
     [addDays(TODAY, 8), 400],
-    [addDays(TODAY, -1), 400],
+    [addDays(TODAY, -2), 400],
+    [addDays(TODAY, -1), 200], // a request that crossed midnight (see dateParam)
     ["2026-02-30", 400],
     [addDays(TODAY, 7), 200],
   ])("date %s → %i", async (date, status) => {
     expect((await request(app).get(`/api/v1/movies?city=lahore&date=${date}`)).status).toBe(status);
+  });
+
+  it("yesterday is accepted but always empty: its shows are over", async () => {
+    const late = show(BELKIS, "packages", pkt(addDays(TODAY, -1), "23:30")) as { _id: string };
+    await db.collection("showtimes").insertOne(late as never);
+    try {
+      const res = await request(app).get(`/api/v1/movies?city=lahore&date=${addDays(TODAY, -1)}`);
+      expect(res.status).toBe(200);
+      expect(res.body.data).toEqual([]);
+    } finally {
+      await db.collection("showtimes").deleteOne({ _id: late._id as never });
+    }
   });
 
   it("an unknown parameter is a 400 with no DB call", async () => {
@@ -251,5 +265,25 @@ describe("GET /api/v1/cities", () => {
     const res = await request(app).get("/api/v1/cities");
     expect(res.status).toBe(200);
     expect(spy).not.toHaveBeenCalled();
+  });
+});
+
+describe("showtimeWindow: never before now", () => {
+  const now = pkt("2026-12-01", "00:05"); // just after midnight PKT
+
+  it("today starts at now", () => {
+    expect(showtimeWindow("2026-12-01", now)).toEqual({
+      $gte: now,
+      $lt: pkt("2026-12-02", "00:00"),
+    });
+  });
+
+  it("a future day starts at its midnight", () => {
+    expect(showtimeWindow("2026-12-03", now).$gte).toEqual(pkt("2026-12-03", "00:00"));
+  });
+
+  it("yesterday is an empty window", () => {
+    const w = showtimeWindow("2026-11-30", now);
+    expect(w.$gte >= w.$lt).toBe(true);
   });
 });

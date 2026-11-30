@@ -614,7 +614,7 @@ Further fields: `cinemaId` · `movieId` · `startsAt` (UTC) · `endsAt?` · `hal
 | `GET /cinemas` | `city?` (enum) | 3600 s, SWR 86400 | All enabled cinemas with `location: {lat, lng}`, `health`, `lastScrapedAt` (and `phone` when present). The website loads all of them once (about 100 or fewer docs). |
 | `GET /cinemas/nearby` | `lat`, `lng`: decimals with at most 2 places, multiples of 0.05, inside the bounding box; `radiusKm` ∈ {5, 10, 25, 50}; `limit` ≤ 50 | 3600 s | `$geoNear` on `cinemas`; for API consumers (statement §5.2). The website does not use it. Each item: the `/cinemas` item fields plus `distanceKm`, with `location: {lat, lng}`. |
 | `GET /cinemas/:id` | id slug (≤80 chars, `[a-z0-9-]`) | 3600 s | |
-| `GET /cinemas/:id/showtimes` | `date` (YYYY-MM-DD PKT, today…today+7) | 300 s, SWR 600, stale-if-error 86400 | Grouped by movie |
+| `GET /cinemas/:id/showtimes` | `date` (YYYY-MM-DD PKT, yesterday…today+7; yesterday only for requests that cross midnight and is always empty, since past shows are hidden) | 300 s, SWR 600, stale-if-error 86400 | Grouped by movie |
 | `GET /movies` | `city` (enum, required), `date` (as above) | 300 s, SWR 600, SIE 86400 | Now-showing movies in the city on that date, each with genres, languages, formats, cinema IDs and `poster {key, width, height}`. Filters are applied client-side. |
 | `GET /movies/:slug` | slug | 3600 s | Movie detail |
 | `GET /movies/:slug/showtimes` | `city` (required), `date` | 300 s, SWR 600, SIE 86400 | Showtimes grouped by cinema (unsorted by distance; the client sorts) |

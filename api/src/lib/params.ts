@@ -11,8 +11,12 @@ const citySlugs = CITIES.map((c) => c.slug) as [string, ...string[]];
 export const CityParam = z.enum(citySlugs);
 
 /**
- * `date`: `YYYY-MM-DD` PKT, from today to today + 7 (inclusive); defaults to today.
+ * `date`: `YYYY-MM-DD` PKT, from yesterday to today + 7 (inclusive); defaults to today.
  * Evaluated per request, so "today" is always the current PKT date.
+ *
+ * Yesterday is accepted for requests that cross midnight: the site puts the PKT date it
+ * computed into the URL (so each day has its own cache key), and a request built at 23:59:59
+ * can arrive after 00:00. It gets an empty list (see `showtimeWindow`), not a 400.
  */
 export function dateParam(now: () => Date = () => new Date()) {
   return z
@@ -22,10 +26,11 @@ export function dateParam(now: () => Date = () => new Date()) {
     .transform((value, ctx) => {
       const today = pktDate(now());
       const date = value ?? today;
-      if (date < today || date > addDays(today, MAX_DAYS_AHEAD)) {
+      const first = addDays(today, -1);
+      if (date < first || date > addDays(today, MAX_DAYS_AHEAD)) {
         ctx.addIssue({
           code: "custom",
-          message: `date must be between ${today} and ${addDays(today, MAX_DAYS_AHEAD)} (PKT)`,
+          message: `date must be between ${first} and ${addDays(today, MAX_DAYS_AHEAD)} (PKT)`,
         });
         return z.NEVER;
       }

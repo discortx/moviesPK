@@ -155,7 +155,7 @@ describe("cinema page", () => {
   it("info, directions, website, as-of; today's programme from the server", async () => {
     const today = pktDate();
     const fetchMock = stubApi((url) =>
-      url.endsWith("/showtimes")
+      url.includes("/showtimes?")
         ? {
             data: {
               cinema: TOWNSHIP,
@@ -184,7 +184,8 @@ describe("cinema page", () => {
     expect(screen.getByRole("link", { name: "Film 1" })).toBeTruthy();
     expect(fetchMock.mock.calls.map((c) => c[0])).toEqual([
       "https://api.example.test/api/v1/cinemas/cinestar-township-lahore",
-      "https://api.example.test/api/v1/cinemas/cinestar-township-lahore/showtimes",
+      // the PKT date is in the URL: each day has its own cache entry (the midnight fix)
+      `https://api.example.test/api/v1/cinemas/cinestar-township-lahore/showtimes?date=${today}`,
     ]); // no browser fetch for today: the server data is used
   });
 
