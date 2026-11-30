@@ -1,0 +1,6 @@
+# Build and test output (never formatted)
+.next/
+node_modules/
+test-results/
+playwright-report/
+next-env.d.ts

@@ -1,0 +1,109 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+
+/**
+ * P3-04 acceptance (plan): both colour schemes at 360 px and 1280 px (screenshots in
+ * test-results/screenshots for the PR), AA contrast for body text, links and seat badges,
+ * the footer, the custom 404 with HTTP 404, the error boundary with working "Try again"
+ * and home links, and zero image requests on the error pages.
+ */
+
+const SCHEMES = ["light", "dark"] as const;
+const WIDTHS = [360, 1280] as const;
+const BACKGROUND = { light: "rgb(255, 255, 255)", dark: "rgb(11, 11, 15)" } as const;
+
+function imageRequests(page: Page): string[] {
+  const urls: string[] = [];
+  page.on("request", (r) => {
+    if (r.resourceType() === "image") urls.push(r.url());
+  });
+  return urls;
+}
+
+for (const scheme of SCHEMES) {
+  for (const width of WIDTHS) {
+    test(`home renders in ${scheme} at ${width}px`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/");
+      await expect(page.getByRole("heading", { name: "MoviesPK", level: 1 })).toBeVisible();
+      await expect(page.getByText(/uses the TMDB API but is not endorsed/)).toBeVisible();
+      for (const name of ["About", "Privacy", "Status"])
+        await expect(page.getByRole("link", { name, exact: true })).toBeVisible();
+      const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+      expect(bg).toBe(BACKGROUND[scheme]);
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(overflow).toBeLessThanOrEqual(0); // no horizontal scroll at 360 px
+      await page.screenshot({
+        path: `test-results/screenshots/home-${scheme}-${width}.png`,
+        fullPage: true,
+      });
+    });
+
+    test(`AA contrast in ${scheme} at ${width}px (text, links, seat badges)`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.setViewportSize({ width, height: 900 });
+      for (const path of ["/", "/e2e/tokens", "/no-such-page"]) {
+        await page.goto(path);
+        const results = await new AxeBuilder({ page }).withRules(["color-contrast"]).analyze();
+        expect(results.violations, `${path}: ${JSON.stringify(results.violations)}`).toEqual([]);
+      }
+      await expect(page.getByText("Sold out")).toHaveCount(0); // last page was the 404
+      await page.goto("/e2e/tokens");
+      await expect(page.getByText("Seats available")).toBeVisible();
+      await expect(page.getByText("Sold out")).toBeVisible();
+      await page.screenshot({ path: `test-results/screenshots/tokens-${scheme}-${width}.png` });
+    });
+  }
+}
+
+test("no theme state: the page follows the system preference only", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/");
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe(
+    BACKGROUND.dark,
+  );
+  await page.emulateMedia({ colorScheme: "light" }); // switching the system setting...
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe(
+    BACKGROUND.light, // ...applies at once, with no reload and no stored choice
+  );
+  expect(await page.evaluate(() => Object.keys(localStorage))).toEqual([]);
+  expect(await page.evaluate(() => document.cookie)).toBe("");
+  const html = await page.evaluate(() => document.documentElement.outerHTML.slice(0, 200));
+  expect(html).not.toMatch(/data-theme|class="[^"]*\bdark\b/);
+});
+
+test("an unknown route returns HTTP 404 with the custom page and no images", async ({ page }) => {
+  const images = imageRequests(page);
+  const res = await page.goto("/no-such-page");
+  expect(res?.status()).toBe(404);
+  await expect(page.getByRole("heading", { name: "This page isn't showing" })).toBeVisible();
+  const robots = await page
+    .locator('meta[name="robots"]')
+    .evaluateAll((els) => els.map((e) => e.getAttribute("content") ?? ""));
+  expect(robots.length).toBeGreaterThan(0);
+  for (const r of robots) expect(r).toMatch(/noindex/); // Next adds its own noindex on 404s
+  await page.getByRole("link", { name: "Go to the home page" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  expect(images).toEqual([]);
+});
+
+test("a forced render error shows the error page; Try again and Home work; no images", async ({
+  page,
+}) => {
+  const images = imageRequests(page);
+  await page.goto("/e2e/error-boundary");
+  await expect(page.getByRole("heading", { name: "Something went wrong" })).toBeVisible();
+  await expect(page.getByText(/Forced render error/)).toHaveCount(0); // no error text or stack
+  expect(await page.locator('meta[name="robots"]').first().getAttribute("content")).toMatch(
+    /noindex/,
+  );
+  await page.getByRole("button", { name: "Try again" }).click(); // retries the render
+  await expect(page.getByRole("heading", { name: "Something went wrong" })).toBeVisible();
+  await page.getByRole("link", { name: "Go to the home page" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole("heading", { name: "MoviesPK", level: 1 })).toBeVisible();
+  expect(images).toEqual([]);
+});

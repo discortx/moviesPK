@@ -1,0 +1,42 @@
+import Link from "next/link";
+
+/**
+ * Site footer (plan P3-04, §11.3.5): TMDB attribution (logo and notice) and the links to
+ * /about, /privacy and /status. The notice wording is TMDB's required one.
+ */
+export const TMDB_NOTICE =
+  "This product uses the TMDB API but is not endorsed or certified by TMDB.";
+
+export function SiteFooter() {
+  return (
+    <footer className="mt-auto border-t border-border bg-surface">
+      <div className="mx-auto flex max-w-5xl flex-col gap-3 px-4 py-6 text-sm text-muted sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-3">
+          <a
+            href="https://www.themoviedb.org/"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="The Movie Database (TMDB)"
+            className="rounded border border-border px-2 py-1 font-bold tracking-wide no-underline"
+          >
+            TMDB
+          </a>
+          <p>{TMDB_NOTICE}</p>
+        </div>
+        <nav aria-label="Site information">
+          <ul className="flex gap-4">
+            <li>
+              <Link href="/about">About</Link>
+            </li>
+            <li>
+              <Link href="/privacy">Privacy</Link>
+            </li>
+            <li>
+              <Link href="/status">Status</Link>
+            </li>
+          </ul>
+        </nav>
+      </div>
+    </footer>
+  );
+}

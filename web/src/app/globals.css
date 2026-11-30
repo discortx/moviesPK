@@ -1,29 +1,87 @@
 @import "tailwindcss";
 
+/*
+ * Design tokens (plan P3-04, §9.3 "Theme"). Light values here, dark values under
+ * `prefers-color-scheme: dark`: the site follows the system setting only (no toggle, no
+ * stored preference). Tailwind v4's `dark:` variant uses the same media query by default
+ * (the v4 equivalent of `darkMode: "media"`). Every text/background pair below meets
+ * WCAG AA (4.5:1) in both schemes; the Playwright axe check in e2e/ verifies it.
+ */
 :root {
+  color-scheme: light dark;
   --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --surface: #f4f4f5;
+  --foreground: #18181b;
+  --muted: #52525b;
+  --border: #d4d4d8;
+  --link: #1d4ed8;
+  --focus: #2563eb;
+  --accent: #b91c1c;
+  --seat-available-bg: #dcfce7;
+  --seat-available-fg: #14532d;
+  --seat-filling-bg: #fef3c7;
+  --seat-filling-fg: #78350f;
+  --seat-soldout-bg: #fee2e2;
+  --seat-soldout-fg: #7f1d1d;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --background: #0b0b0f;
+    --surface: #18181b;
+    --foreground: #f4f4f5;
+    --muted: #a1a1aa;
+    --border: #3f3f46;
+    --link: #93c5fd;
+    --focus: #60a5fa;
+    --accent: #f87171;
+    --seat-available-bg: #14532d;
+    --seat-available-fg: #dcfce7;
+    --seat-filling-bg: #78350f;
+    --seat-filling-fg: #fef3c7;
+    --seat-soldout-bg: #7f1d1d;
+    --seat-soldout-fg: #fee2e2;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family:
-    system-ui,
-    -apple-system,
-    "Segoe UI",
-    Roboto,
-    sans-serif;
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-link: var(--link);
+  --color-focus: var(--focus);
+  --color-accent: var(--accent);
+  --color-seat-available-bg: var(--seat-available-bg);
+  --color-seat-available-fg: var(--seat-available-fg);
+  --color-seat-filling-bg: var(--seat-filling-bg);
+  --color-seat-filling-fg: var(--seat-filling-fg);
+  --color-seat-soldout-bg: var(--seat-soldout-bg);
+  --color-seat-soldout-fg: var(--seat-soldout-fg);
+}
+
+/* Base styles live in the base layer so Tailwind utilities (for example a link with
+ * `text-foreground`) override them. */
+@layer base {
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family:
+      system-ui,
+      -apple-system,
+      "Segoe UI",
+      Roboto,
+      sans-serif;
+  }
+
+  a {
+    color: var(--link);
+    text-underline-offset: 2px;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
 }

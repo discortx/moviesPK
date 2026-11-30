@@ -1,0 +1,181 @@
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import NotFound, { metadata as notFoundMetadata } from "../src/app/not-found";
+import { Poster } from "../src/components/Poster";
+import { SiteFooter, TMDB_NOTICE } from "../src/components/SiteFooter";
+import { browserGet, serverGet, serverGetOrNull } from "../src/lib/api";
+import { PLACEHOLDER_POSTER, imagesEnabled, posterSources, posterUrl } from "../src/lib/images";
+import { addDays, asOfLabel, formatPktDay, formatPktTime, pktDate } from "../src/lib/time";
+
+/** P3-04: images, time, API client, footer, 404 (plan §9.3, §11.3.4). */
+
+const BASE = "https://img.example.test/img";
+const KEY = "movies/6b0ad79304040967adf0d459/poster-c5a0d7b2";
+const POSTER = { key: KEY, width: 780, height: 1170 };
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
+
+function images(enabled: string | undefined, base: string | undefined = BASE) {
+  vi.stubEnv("NEXT_PUBLIC_IMAGE_BASE", base ?? "");
+  vi.stubEnv("NEXT_PUBLIC_IMAGES_ENABLED", enabled ?? "");
+}
+
+describe("lib/images", () => {
+  it("builds <base>/<key>-w<w>.webp", () => {
+    images("true", `${BASE}/`);
+    expect(posterUrl(KEY, 342)).toBe(`${BASE}/${KEY}-w342.webp`);
+  });
+
+  it("srcset per use: list 185+342, small 185, hero 342+780 (w780 only on the hero)", () => {
+    images("true");
+    expect(posterSources(KEY, "list")).toEqual({
+      src: `${BASE}/${KEY}-w342.webp`,
+      srcSet: `${BASE}/${KEY}-w185.webp 185w, ${BASE}/${KEY}-w342.webp 342w`,
+    });
+    expect(posterSources(KEY, "small")?.srcSet).toBe(`${BASE}/${KEY}-w185.webp 185w`);
+    expect(posterSources(KEY, "hero")?.srcSet).toContain("-w780.webp 780w");
+    expect(posterSources(KEY, "list")?.srcSet).not.toContain("780");
+  });
+
+  it("kill switch, missing base or a bad key: no URL at all", () => {
+    images("false");
+    expect(imagesEnabled()).toBe(false);
+    expect(posterUrl(KEY, 342)).toBeNull();
+    images("true", "");
+    expect(posterUrl(KEY, 342)).toBeNull();
+    images("true");
+    expect(posterUrl("../../secret", 342)).toBeNull();
+    expect(posterUrl("movies/x/poster-1", 342)).toBeNull();
+  });
+});
+
+describe("<Poster>", () => {
+  it("renders the srcset image, lazy unless priority", () => {
+    images("true");
+    render(<Poster poster={POSTER} title="Sanjog" />);
+    const img = screen.getByRole("img", { name: "Poster: Sanjog" });
+    expect(img.getAttribute("src")).toBe(`${BASE}/${KEY}-w342.webp`);
+    expect(img.getAttribute("srcset")).toContain("185w");
+    expect(img.getAttribute("loading")).toBe("lazy");
+    expect(img.getAttribute("width")).toBe("780");
+    expect(img.getAttribute("height")).toBe("1170");
+  });
+
+  it("the hero is eager with fetchpriority high", () => {
+    images("true");
+    render(<Poster poster={POSTER} title="Sanjog" set="hero" priority />);
+    const img = screen.getByRole("img", { name: "Poster: Sanjog" });
+    expect(img.getAttribute("loading")).toBe("eager");
+    expect(img.getAttribute("fetchpriority")).toBe("high");
+  });
+
+  it.each([
+    ["no poster", "true", null],
+    ["kill switch off", "false", POSTER],
+  ])("%s → the placeholder, no remote URL", (_name, enabled, poster) => {
+    images(enabled);
+    const { container } = render(<Poster poster={poster} title="Belkis" />);
+    const img = container.querySelector("img");
+    expect(img?.getAttribute("src")).toBe(PLACEHOLDER_POSTER);
+    expect(img?.hasAttribute("srcset")).toBe(false);
+    expect(container.innerHTML).not.toContain("img.example.test");
+  });
+
+  it("a failed load falls back to the placeholder", () => {
+    images("true");
+    render(<Poster poster={POSTER} title="Sanjog" />);
+    fireEvent.error(screen.getByRole("img", { name: "Poster: Sanjog" }));
+    expect(screen.getByRole("img", { name: "Sanjog (no poster)" }).getAttribute("src")).toBe(
+      PLACEHOLDER_POSTER,
+    );
+  });
+});
+
+describe("lib/time (PKT)", () => {
+  it("formats instants in PKT whatever the device zone", () => {
+    expect(formatPktTime("2026-11-30T14:30:00Z")).toBe("7:30 PM");
+    expect(formatPktTime("2026-11-30T19:15:00Z")).toBe("12:15 AM"); // next PKT day
+    expect(asOfLabel("2026-11-30T03:05:00Z")).toBe("as of 8:05 AM PKT");
+  });
+
+  it("PKT dates and day labels", () => {
+    expect(pktDate(new Date("2026-11-30T18:59:59Z"))).toBe("2026-11-30");
+    expect(pktDate(new Date("2026-11-30T19:00:00Z"))).toBe("2026-12-01");
+    expect(addDays("2026-11-30", 2)).toBe("2026-12-02");
+    expect(formatPktDay("2026-11-30")).toMatch(/Mon.*30.*Nov/);
+  });
+});
+
+describe("lib/api", () => {
+  it("server calls use API_ORIGIN with revalidate; browser calls are same-origin", async () => {
+    vi.stubEnv("API_ORIGIN", "https://api.example.test/");
+    const fetchMock = vi.fn(() => Promise.resolve(Response.json({ data: [], meta: {} })));
+    vi.stubGlobal("fetch", fetchMock);
+    await serverGet("cinemas?city=lahore", 3600);
+    await browserGet("/movies?city=lahore");
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      1,
+      "https://api.example.test/api/v1/cinemas?city=lahore",
+      { next: { revalidate: 3600 } },
+    );
+    expect(fetchMock).toHaveBeenNthCalledWith(2, "/api/v1/movies?city=lahore", {});
+  });
+
+  it("errors: browserGet throws, serverGetOrNull returns null", async () => {
+    vi.stubEnv("API_ORIGIN", "https://api.example.test");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.resolve(new Response("", { status: 503 }))),
+    );
+    await expect(browserGet("status")).rejects.toThrow("API 503");
+    expect(await serverGetOrNull("status", 300)).toBeNull();
+    vi.stubEnv("API_ORIGIN", "");
+    await expect(serverGet("status", 300)).rejects.toThrow("API_ORIGIN");
+  });
+});
+
+describe("footer and 404", () => {
+  it("footer: TMDB notice and the about/privacy/status links", () => {
+    render(<SiteFooter />);
+    expect(screen.getByText(TMDB_NOTICE)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "The Movie Database (TMDB)" })).toBeTruthy();
+    for (const [name, href] of [
+      ["About", "/about"],
+      ["Privacy", "/privacy"],
+      ["Status", "/status"],
+    ])
+      expect(screen.getByRole("link", { name }).getAttribute("href")).toBe(href);
+  });
+
+  it("404 page: link home, noindex, no images", () => {
+    const { container } = render(<NotFound />);
+    expect(screen.getByRole("link", { name: "Go to the home page" }).getAttribute("href")).toBe(
+      "/",
+    );
+    expect(notFoundMetadata.robots).toEqual({ index: false, follow: false });
+    expect(container.querySelector("img")).toBeNull();
+  });
+});
+
+describe("the Worker host is in no source file (plan §11.3.4)", () => {
+  it("only environment configuration names it", () => {
+    const files: string[] = [];
+    const walk = (dir: string): void => {
+      for (const name of readdirSync(dir)) {
+        const path = join(dir, name);
+        if (statSync(path).isDirectory()) walk(path);
+        else files.push(path);
+      }
+    };
+    walk(join(__dirname, "..", "src"));
+    walk(join(__dirname, "..", "public"));
+    const hits = files.filter((f) => /workers\.dev/.test(readFileSync(f, "utf8")));
+    expect(hits).toEqual([]);
+  });
+});
