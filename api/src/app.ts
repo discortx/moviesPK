@@ -7,6 +7,8 @@ import { cinemasRouter } from "./routes/cinemas.js";
 import { citiesRouter } from "./routes/cities.js";
 import { API_VERSION, healthRouter } from "./routes/health.js";
 import { moviesRouter } from "./routes/movies.js";
+import { searchRouter } from "./routes/search.js";
+import { statusRouter } from "./routes/status.js";
 
 // Vercel's builder type-checks this entry file with its own module settings, under which
 // helmet's default import is typed as a non-callable namespace (TS2349), even though our
@@ -28,6 +30,8 @@ app.use(healthRouter);
 app.use(citiesRouter);
 app.use(cinemasRouter);
 app.use(moviesRouter);
+app.use(searchRouter);
+app.use(statusRouter);
 
 app.use(notFound);
 app.use(errorHandler);
