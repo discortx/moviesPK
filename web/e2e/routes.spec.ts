@@ -170,3 +170,28 @@ test.describe("real data: cinema page and near me", () => {
     await page.screenshot({ path: "test-results/screenshots/near-me-dark-390.png" });
   });
 });
+
+test.describe("real data: search", () => {
+  test.skip(!process.env.E2E_API_ORIGIN, "set E2E_API_ORIGIN to run against a real API");
+
+  test("typing filters today's matches; Search queries the API; a cinema is found", async ({
+    page,
+  }) => {
+    const searches: string[] = [];
+    page.on("request", (r) => {
+      if (r.url().includes("/api/v1/search")) searches.push(r.url());
+    });
+    await page.goto("/search");
+    const box = page.getByLabel(/Movie or cinema in/);
+    await box.fill("s");
+    await page.getByRole("button", { name: "Search" }).click();
+    await expect(page.getByText("Type at least 2 characters.")).toBeVisible();
+    await box.fill("cinest");
+    await expect(page.getByRole("link", { name: "CineStar Township" })).toBeVisible();
+    expect(searches).toEqual([]); // nothing sent while typing or for 1 character
+    await page.getByRole("button", { name: "Search" }).click();
+    await expect(page).toHaveURL(/\/search\?q=cinest$/);
+    await expect(page.getByText(/results for “cinest”/)).toBeVisible();
+    expect(searches.length).toBe(1);
+  });
+});

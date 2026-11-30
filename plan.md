@@ -1512,10 +1512,11 @@ Format: **ID — title** · Priority (Must / Should / Could) · Estimate in work
   - Tests: frontend unit.
   - Done 2026-11-30: `app/cinemas/[id]/page.tsx` (ISR 300 s; info, OpenStreetMap directions `lib/maps.ts`, website, "as of", seat note; today's programme in the HTML, other dates via `CinemaShowtimes` + shared `DateTabs`; at most 12 posters), `app/near-me/page.tsx` + `NearMe` (`noindex`; nearest 5 by client-side distance; requests carry no coordinates; at most 18 w185 posters via `allocatePosters`). 8 unit tests (`web/test/cinema.test.tsx`); real-data E2E: Township's directions URL, and /near-me with a granted geolocation lists Township first.
 
-- [ ] **P3-09 — Search page** · Should · 1.0 d · deps: P3-04, P3-01
+- [x] **P3-09 — Search page** · Should · 1.0 d · deps: P3-04, P3-01
   - Details: `app/search/page.tsx`: client-side filtering of the loaded city list first, `/search` on submit; `noindex`.
   - Accept: matching titles and cinemas show; `q` shorter than 2 chars does not call the API.
   - Tests: frontend unit.
+  - Done 2026-11-30: `app/search/page.tsx` + `SearchPage` (`noindex`; typing filters the city's loaded movies, including original titles, and cinemas with the API's word-prefix rule, `features/search/match.ts`; Search calls `/search?q&city` and puts `q` in the URL; nothing under 2 characters reaches the API; at most 18 w185 posters); header links to Search and Near me. 5 unit tests (`web/test/search.test.tsx`) and a real-data E2E (no request while typing, one on submit).
 
 - [ ] **P3-10 — SEO** · Should · 1.0 d · deps: P3-06, P3-07, P3-08
   - Details: per-page metadata, canonical URLs from `NEXT_PUBLIC_SITE_URL`, JSON-LD (`Movie`, `MovieTheater`, `ScreeningEvent`) with escaping, `sitemap.ts`, `robots.ts`.
