@@ -5,11 +5,13 @@ import { defineConfig, devices } from "@playwright/test";
  * API (`e2e/mock-api.mjs`), then builds and starts Next on port 3100 against it, with:
  * - `MOVIESPK_E2E=1`, which turns on the test-only routes under /e2e (a 404 otherwise);
  * - an image base on a reserved `.invalid` host; specs that need posters intercept those
- *   requests and answer with `e2e/fixtures/poster.webp` (no real Worker traffic in CI).
+ *   requests and answer with `e2e/fixtures/poster.webp` (no real Worker traffic in CI);
+ * - a second build with the image kill switch on port 3101 (P3-14, `e2e/images.spec.ts`).
  * `E2E_API_ORIGIN=https://moviespk-api.vercel.app` runs against the real API instead (the
  * "real data" specs; never in CI).
  */
 const PORT = 3100;
+const KILL_SWITCH_PORT = 3101;
 
 export default defineConfig({
   testDir: "./e2e",
@@ -33,6 +35,7 @@ export default defineConfig({
     env: {
       MOVIESPK_E2E: "1",
       E2E_PORT: String(PORT),
+      E2E_KILL_SWITCH_PORT: String(KILL_SWITCH_PORT),
       ...(process.env.E2E_API_ORIGIN ? { E2E_API_ORIGIN: process.env.E2E_API_ORIGIN } : {}),
       NEXT_PUBLIC_IMAGE_BASE: "https://img.e2e.invalid/img",
       NEXT_PUBLIC_IMAGES_ENABLED: "true",

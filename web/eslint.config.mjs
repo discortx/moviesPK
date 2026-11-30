@@ -15,6 +15,9 @@ const eslintConfig = defineConfig([
     // Playwright output (P3-04)
     "test-results/**",
     "playwright-report/**",
+    // The E2E kill-switch build (P3-14) and Lighthouse output (P3-13)
+    ".next-noimg/**",
+    ".lighthouseci/**",
   ]),
 ]);
 

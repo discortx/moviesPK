@@ -1536,11 +1536,11 @@ Format: **ID — title** · Priority (Must / Should / Could) · Estimate in work
   - Tests: E2E.
   - Done 2026-11-30 (CI `web-test` green on the merge of PR #99): `web/e2e/mock-api.mjs` (plain Node mock on 127.0.0.1:3200, fixture dates relative to today in PKT) started by `web/e2e/serve.mjs` before `next build`. A server instead of route interception because server components and ISR pre-render fetch via `API_ORIGIN`, which the browser-side interception cannot reach. Posters on the reserved host `img.e2e.invalid` are intercepted and answered with `web/e2e/fixtures/poster.webp`. `web/e2e/flows.spec.ts`: flow 1 (grant → nearest-first cinemas, 8:30 PM PKT, seat badge with "as of", w185 only, ≤ 18 posters), flow 2 (deny → message → Karachi → Sanjog → showtimes, booking link `noopener noreferrer`, one high-priority hero), flow 3 (genre filter in the URL, count and cards, reload keeps it, Clear, Show more; movie-page time and format filters). Every flow asserts that no request carries the coordinates; the browser runs in `America/New_York` so the PKT assertion is meaningful. `ci-web.yml` installs Chromium and runs Playwright (report and traces uploaded on failure, 7 days). Locally 27 passed (6 real-data specs skipped; they pass with `E2E_API_ORIGIN`). Also resolves the P3-11 TMDB logo: `web/public/tmdb-logo.svg` inlined as `TmdbLogo` in the footer and on `/about`.
 
-- [ ] **P3-13 — Lighthouse CI budgets** · Should · 0.5 d · deps: P3-12
+- [x] **P3-13 — Lighthouse CI budgets** · Should · 0.5 d · deps: P3-12
   - Details: `web/lighthouserc.json` (mobile, LCP under 2.5 s, total JS under 200 KB gzipped on `/`); a CI step that fails on a breach.
   - Accept: CI fails on an injected oversize bundle; current numbers are in `docs/performance.md`.
   - Tests: non-functional.
-  - Done 2026-11-30 (box ticked once the CI run is green): `web/lighthouserc.json` (`@lhci/cli` 0.16.1; mobile, simulated 4G, 3 runs on `/`, median; `largest-contentful-paint` ≤ 2,500 ms and `resource-summary:script:size` ≤ 204,800 B, both `error`). The server is `web/e2e/serve.mjs` with the mock API, which now also answers poster URLs with the fixture WebP so LCP includes image loads. `ci-web.yml` runs `npx lhci autorun` after the E2E step and uploads `.lighthouseci/` on failure. Local numbers: LCP 759 ms median, script 170,426 B gzipped (83% of the budget). An injected ~120 KB client bundle made the same command exit 1 (found 294,610 B). Details in `docs/performance.md` §5.
+  - Done 2026-11-30 (CI `web-test` green on the merge of PR #101): `web/lighthouserc.json` (`@lhci/cli` 0.16.1; mobile, simulated 4G, 3 runs on `/`, median; `largest-contentful-paint` ≤ 2,500 ms and `resource-summary:script:size` ≤ 204,800 B, both `error`). The server is `web/e2e/serve.mjs` with the mock API, which now also answers poster URLs with the fixture WebP so LCP includes image loads. `ci-web.yml` runs `npx lhci autorun` after the E2E step and uploads `.lighthouseci/` on failure. Local numbers: LCP 759 ms median, script 170,426 B gzipped (83% of the budget). An injected ~120 KB client bundle made the same command exit 1 (found 294,610 B). Details in `docs/performance.md` §5.
 
 - [ ] **P3-14 — Image e2e checks (v2.1)** · Must · 0.5 d · deps: P3-12, P1-21
   - Details: Playwright specs that assert the §11.3.4 budget and rules:
@@ -1552,6 +1552,7 @@ Format: **ID — title** · Priority (Must / Should / Could) · Estimate in work
     - the CSP `img-src` contains the image host and no other external origin.
   - Accept: all pass in CI.
   - Tests: E2E.
+  - Done 2026-11-30 (box ticked once the CI run is green): `web/e2e/images.spec.ts`, 10 tests against the mock API: `/` and `/lahore` at 1280 px (DPR 1) and 360 px (DPR 3), scrolled to the bottom, make 1–18 poster requests and no `-w780`; `/movies/sanjog` makes exactly one hero request (w342 or w780) from the only `fetchpriority=high` image; a poster answered with 404 or with Cloudflare's Error 1027 (HTTP 429, HTML) shows the placeholder with one try and no retry, on the movie page and on a list; a second build with `NEXT_PUBLIC_IMAGES_ENABLED=false` (`web/e2e/serve.mjs`, `.next-noimg` on port 3101, built after the main build; the tracked `next-env.d.ts` and `tsconfig.json` are restored) makes zero image-host requests across `/`, `/lahore`, a movie, a cinema, search and near-me, with 18 placeholders on `/lahore`; every cross-origin image request on those pages starts with `NEXT_PUBLIC_IMAGE_BASE`, with no CSP console errors; the CSP `img-src` on six routes (incl. the 404) is `'self'`, the image origin and `data:` only, and has no external origin in the kill-switch build. The CSP header was added for this task: `web/next.config.ts` sends `Content-Security-Policy: img-src 'self' <image origin> data:` (origin from `NEXT_PUBLIC_IMAGE_BASE` at build time, left out with the kill switch); the rest of the policy remains P4-02. Lighthouse (P3-13) re-run with the header: 18 posters load, no console errors, LCP 759 ms, script 171,254 B.
 
 ### Phase 4 — Launch (5.5 d + watch week)
 
@@ -1571,7 +1572,7 @@ Format: **ID — title** · Priority (Must / Should / Could) · Estimate in work
   - Tests: manual audit.
 
 - [ ] **P4-02 — Security headers and CSP** · Must · 0.5 d (re-estimated, unchanged) · deps: P4-01
-  - Details: `web/next.config.js` headers per §12.3, with `img-src` derived from `NEXT_PUBLIC_IMAGE_BASE`; helmet settings on the API.
+  - Details: `web/next.config.js` headers per §12.3, with `img-src` derived from `NEXT_PUBLIC_IMAGE_BASE` (already sent since P3-14 as the only directive, in `web/next.config.ts`; extend that header); helmet settings on the API.
   - Accept: all routes load with no CSP violations in the console; posters load from the Worker; header tests assert the image host is the only external `img-src` origin; `securityheaders`-style manual check recorded.
   - Tests: E2E smoke against the preview; header unit test.
 
