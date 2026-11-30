@@ -1,0 +1,135 @@
+import { cleanup, render, screen } from "@testing-library/react";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import AboutPage from "../src/app/about/page";
+import PrivacyPage from "../src/app/privacy/page";
+import StatusPage from "../src/app/status/page";
+import { CONTACT_EMAIL } from "../src/lib/site";
+
+/** P3-11: /about, /privacy and /status render the required content (plan §9.3), and the
+ * privacy text matches what the code does. */
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
+
+describe("/about", () => {
+  it("states sources, robots, booking check, seats, TMDB, image base, non-commercial, contact", () => {
+    vi.stubEnv("NEXT_PUBLIC_IMAGE_BASE", "https://img.example.test/img");
+    const { container } = render(<AboutPage />);
+    const text = container.textContent ?? "";
+    expect(text).toMatch(/each cinema's own public website/);
+    expect(text).toMatch(/robots\.txt allows it/);
+    expect(text).toMatch(/check the cinema's booking page/);
+    expect(text).toMatch(/Seat availability is shown only where a cinema publishes it/);
+    expect(text).toMatch(/uses the TMDB API but is not endorsed or certified by TMDB/);
+    expect(text).toMatch(/non-commercial/);
+    expect(screen.getByText("https://img.example.test/img")).toBeTruthy(); // from configuration
+    expect(screen.getByRole("link", { name: CONTACT_EMAIL }).getAttribute("href")).toBe(
+      `mailto:${CONTACT_EMAIL}`,
+    );
+    expect(container.querySelector("img")).toBeNull(); // no image requests (§11.3.4)
+  });
+});
+
+describe("/privacy", () => {
+  it("says what the site does", () => {
+    const { container } = render(<PrivacyPage />);
+    const text = container.textContent ?? "";
+    expect(text).toMatch(/only when you press “Use my location”/);
+    expect(text).toMatch(/never sent to MoviesPK or anyone else: no request contains them/);
+    expect(text).toMatch(/local storage/);
+    expect(text).toMatch(/no analytics, no advertising, no cookies and no third-party scripts/);
+    expect(text).toMatch(/Poster images load from Cloudflare \(a workers\.dev address\)/);
+    expect(container.querySelector("img")).toBeNull();
+  });
+
+  it("matches the code: no cookies, no analytics, no third-party scripts in the web source", () => {
+    const files: string[] = [];
+    const walk = (dir: string): void => {
+      for (const name of readdirSync(dir)) {
+        const path = join(dir, name);
+        if (statSync(path).isDirectory()) walk(path);
+        else if (/\.(tsx?|css)$/.test(name)) files.push(path);
+      }
+    };
+    walk(join(__dirname, "..", "src"));
+    const offenders = files.filter((f) => {
+      const src = readFileSync(f, "utf8");
+      return (
+        /document\.cookie\s*=/.test(src) ||
+        /googletagmanager|google-analytics|gtag\(|@vercel\/analytics|plausible|posthog|sentry/i.test(
+          src,
+        ) ||
+        /<script[^>]+src=/.test(src) ||
+        /next\/script/.test(src)
+      );
+    });
+    expect(offenders).toEqual([]);
+    const pkg = JSON.parse(readFileSync(join(__dirname, "..", "package.json"), "utf8"));
+    expect(Object.keys(pkg.dependencies)).toEqual(
+      expect.not.arrayContaining(["@vercel/analytics", "@vercel/speed-insights"]),
+    );
+  });
+});
+
+describe("/status", () => {
+  const STATUS = [
+    {
+      id: "cinestar-township-lahore",
+      name: "CineStar Township",
+      city: "lahore",
+      status: "ok",
+      lastSuccessAt: "2026-11-30T14:08:00.000Z",
+      lastScrapedAt: "2026-11-30T14:08:00.000Z",
+      runs: [
+        { job: "full", status: "ok", startedAt: "2026-11-30T14:07:00.000Z", errors: [] },
+        {
+          job: "full",
+          status: "drift",
+          startedAt: "2026-11-30T13:07:00.000Z",
+          errors: [{ type: "SchemaDriftError", summary: "vista: no div.film-list" }],
+        },
+      ],
+    },
+    {
+      id: "cinepax-ocean-mall",
+      name: "Cinepax Ocean Mall",
+      city: "karachi",
+      status: "blocked",
+      runs: [],
+    },
+  ];
+
+  it("each cinema: status as text, freshness, and the runs' type and summary", async () => {
+    vi.stubEnv("API_ORIGIN", "https://api.example.test");
+    const fetchMock = vi.fn(() => Promise.resolve(Response.json({ data: STATUS, meta: {} })));
+    vi.stubGlobal("fetch", fetchMock);
+    render(await StatusPage());
+    expect(screen.getByRole("link", { name: "CineStar Township" }).getAttribute("href")).toBe(
+      "/cinemas/cinestar-township-lahore",
+    );
+    expect(screen.getByText("Up to date")).toBeTruthy();
+    expect(screen.getByText("Blocked by the site")).toBeTruthy();
+    expect(screen.getByText(/Showtimes last refreshed .*7:08 PM PKT/)).toBeTruthy();
+    expect(screen.getByText("Showtimes not refreshed yet")).toBeTruthy();
+    expect(screen.getByText(/\(SchemaDriftError: vista: no div\.film-list\)/)).toBeTruthy();
+    expect(screen.getByText("· Karachi")).toBeTruthy();
+    expect(fetchMock).toHaveBeenCalledWith("https://api.example.test/api/v1/status", {
+      next: { revalidate: 300 },
+    });
+  });
+
+  it("API down → a message", async () => {
+    vi.stubEnv("API_ORIGIN", "https://api.example.test");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.reject(new Error("down"))),
+    );
+    render(await StatusPage());
+    expect(screen.getByText("The status is not available right now.")).toBeTruthy();
+  });
+});

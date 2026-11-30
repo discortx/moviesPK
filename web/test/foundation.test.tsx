@@ -175,7 +175,9 @@ describe("the Worker host is in no source file (plan §11.3.4)", () => {
     };
     walk(join(__dirname, "..", "src"));
     walk(join(__dirname, "..", "public"));
-    const hits = files.filter((f) => /workers\.dev/.test(readFileSync(f, "utf8")));
+    // A Worker host (<worker>.<account>.workers.dev), not the word: /privacy names workers.dev.
+    const host = /[a-z0-9-]+\.[a-z0-9-]+\.workers\.dev/i;
+    const hits = files.filter((f) => host.test(readFileSync(f, "utf8")));
     expect(hits).toEqual([]);
   });
 });
