@@ -1,17 +1,21 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { SearchPage } from "../../components/SearchPage";
 
-/** `/search` (plan §9.3). Placeholder from P3-06 so the route exists (static segments take
- * priority over `/[city]`); the content comes with P3-09. */
+/** `/search` (plan §9.3, P3-09): client-rendered, `noindex`. */
 export const metadata: Metadata = {
   title: "Search",
+  description: "Find a movie or a cinema.",
   robots: { index: false, follow: true },
 };
 
-export default function SearchPage() {
+export default function Search() {
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-3 px-4 py-12">
+    <main className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-8">
       <h1 className="text-2xl font-semibold">Search</h1>
-      <p className="text-muted">Search for a movie or a cinema. Coming soon.</p>
+      <Suspense fallback={<p role="status">Loading…</p>}>
+        <SearchPage />
+      </Suspense>
     </main>
   );
 }

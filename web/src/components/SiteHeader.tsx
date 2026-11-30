@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-/** Site header (plan P3-04). Navigation to search and "near me" arrives with those pages. */
+/** Site header (plan P3-04): the wordmark and the two tools, search and "near me". */
 export function SiteHeader() {
   return (
     <header className="border-b border-border bg-surface">
@@ -8,7 +8,16 @@ export function SiteHeader() {
         <Link href="/" className="text-lg font-semibold text-foreground no-underline">
           Movies<span className="text-accent">PK</span>
         </Link>
-        <p className="text-sm text-muted">Showtimes at cinemas in Pakistan</p>
+        <nav aria-label="Main">
+          <ul className="flex gap-4 text-sm font-medium">
+            <li>
+              <Link href="/search">Search</Link>
+            </li>
+            <li>
+              <Link href="/near-me">Near me</Link>
+            </li>
+          </ul>
+        </nav>
       </div>
     </header>
   );
