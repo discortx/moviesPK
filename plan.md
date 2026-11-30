@@ -1474,10 +1474,11 @@ Format: **ID — title** · Priority (Must / Should / Could) · Estimate in work
   - Tests: API.
   - Done 2026-11-30: `api/src/policies.ts` (route → strict schema, edge policy, payload cap; every route uses `policy()`), a data `ETag` (`middleware/etag.ts`: hashes `data` and `dataAsOf`, so `generatedAt` does not change it; `If-None-Match` → 304); `api/test/policies.test.ts`: headers of every route, every registered route has a policy, caps (305 shows → 300), ETag/304, 100 seeded randomized invalid requests → 400/404 with zero DB calls.
 
-- [ ] **P3-03 — Abuse protection** · Should · 0.5 d · deps: P0-05, P3-02
+- [x] **P3-03 — Abuse protection** · Should · 0.5 d · deps: P0-05, P3-02
   - Details: a Vercel Firewall rate-limit rule on `/api/*` (Hobby allows 1 within 3 custom rules [V]; about 300 req/60 s/IP; tune after P4-03) and documented "attack challenge mode" steps.
   - Accept: the rule is visible in project settings (screenshot in `docs/infrastructure.md`).
   - Tests: a burst test from one IP in P4-03.
+  - Done 2026-11-30: `moviespk-web` rule `api-rate-limit` (`/api/` prefix, 300/60 s/IP, 429) and `moviespk-api` rule `api-rate-limit-observe` (same, **Log** only: the client IP behind the cross-project rewrite is undocumented); screenshots `docs/img/firewall-web.png`, `docs/img/firewall-api.png`; Attack Mode steps in the runbook ("Traffic flood"). A one-IP burst was challenged by Vercel's built-in protection after ~85 requests (403 `X-Vercel-Mitigated: challenge`), before the 429 rule; the 429 rule and the rewrite-IP question move to P4-03 (`docs/infrastructure.md`).
 
 - [ ] **P3-04 — Web foundation** · Must · **2.0 d (re-estimated from 1.5 d: +0.5 d for error pages and the light/dark verification)** · deps: P1-16, P0-06
   - Details: `app/layout.tsx`, Header and Footer (TMDB logo and notice, links to `/about`, `/privacy`, `/status`), Tailwind tokens, `lib/api.ts` (typed client; server-side uses `API_ORIGIN`, client-side uses relative `/api/v1`), **`lib/images.ts` (the §11.3.4 URL builder using only `NEXT_PUBLIC_IMAGE_BASE`, the `NEXT_PUBLIC_IMAGES_ENABLED` kill switch, a `Poster` component with placeholder and `onError`)**, `lib/time.ts` (PKT formatting), TanStack Query provider.
