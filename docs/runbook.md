@@ -236,7 +236,10 @@ and `MONGODB_DB` in the shell only (never printed).
 
 ## Unattended operations run (P2-09, gate G2)
 
-**Window:** 2026-11-28 16:30 UTC → 2026-12-01 16:30 UTC, on **dev** (owner decision
+**Window (restarted, ADR-0010):** 2026-11-29 20:07 UTC (the cron Worker's first tick) →
+2026-12-02 20:07 UTC. Report: `python scripts/ops_report.py --since 2026-11-29T20:07Z`.
+
+**First window (GitHub cron only, abandoned):** 2026-11-28 16:30 UTC → 2026-11-29 19:48 UTC, on **dev** (owner decision
 2026-11-28; the plan says production, which comes after G2 via "Switching from dev to
 production"). No manual dispatches of scheduled workflows during the window: only the
 schedules count. Fixes go through normal PRs.
@@ -270,6 +273,12 @@ a later run the same day. `scrape-full` and `healthcheck` schedules are unchange
 about 15% of slots, so the owner chose the Cloudflare cron Worker (ADR-0010). **The window
 restarts** when the Worker's first ticks are confirmed; the rows above stay as the record
 of GitHub-only scheduling.
+
+**Restarted window (cron Worker):**
+
+| Day (UTC) | Runs (cron Worker / GitHub schedule / manual) | Not-success runs and explanation | Freshness (longest gap) | Issues |
+|---|---|---|---|---|
+| 1 (11-29 20:07 → , in progress at 11-30 13:57) | scrape-full 20 (18 / 2 / 0), healthcheck 20 (18 / 2 / 0), canary 7 (5 / 2 / 0); every hourly tick since 20:07 delivered | none | 1.0 h: ok | none |
 
 | Day (UTC) | Report | Not-success runs and explanation | Freshness (longest gap) | Issues |
 |---|---|---|---|---|
