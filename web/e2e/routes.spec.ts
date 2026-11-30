@@ -210,3 +210,42 @@ test("robots.txt and sitemap.xml are served", async ({ request }) => {
     expect(xml).toContain("/cinemas/cinestar-township-lahore</loc>");
   }
 });
+
+test("about, privacy and status: AA contrast in both schemes, linked from the footer", async ({
+  page,
+}) => {
+  const { default: AxeBuilder } = await import("@axe-core/playwright");
+  for (const scheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    for (const path of ["/about", "/privacy", "/status"]) {
+      await page.goto(path);
+      const r = await new AxeBuilder({ page }).withRules(["color-contrast"]).analyze();
+      expect(r.violations, `${path} ${scheme}`).toEqual([]);
+    }
+  }
+  await page.goto("/");
+  for (const [name, path] of [
+    ["About", "/about"],
+    ["Privacy", "/privacy"],
+    ["Status", "/status"],
+  ]) {
+    await page.getByRole("contentinfo").getByRole("link", { name, exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`${path}$`));
+    await page.goBack();
+  }
+});
+
+test.describe("real data: status", () => {
+  test.skip(!process.env.E2E_API_ORIGIN, "set E2E_API_ORIGIN to run against a real API");
+  test("every enabled cinema is listed with a status", async ({ page }) => {
+    await page.goto("/status");
+    await expect(page.getByRole("heading", { level: 2 })).toHaveCount(5);
+    await expect(
+      page.getByText(/Up to date|Partly updated|failed|Blocked|Site changed|Not checked/).first(),
+    ).toBeVisible();
+    await page.screenshot({
+      path: "test-results/screenshots/status-light-1280.png",
+      fullPage: true,
+    });
+  });
+});
