@@ -1,0 +1,281 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+/** P3-07: showtime filters, chips, seat rules, the cinema list and the movie page's client
+ * showtimes (plan §9.3, §10.6). */
+
+const nav = vi.hoisted(() => ({ search: "", path: "/movies/sanjog-2026", replace: vi.fn() }));
+vi.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(nav.search),
+  usePathname: () => nav.path,
+  useRouter: () => ({
+    replace: (url: string) => {
+      nav.replace(url);
+      nav.search = url.includes("?") ? url.slice(url.indexOf("?") + 1) : "";
+    },
+    push: vi.fn(),
+  }),
+  notFound: () => {
+    throw new Error("NEXT_NOT_FOUND");
+  },
+}));
+
+const { CITIES } = await import("../src/lib/cities");
+const { LocationProvider } = await import("../src/features/location/LocationProvider");
+const { STORAGE_KEY } = await import("../src/features/location/storage");
+const sf = await import("../src/features/showtimes/filters");
+const { ShowtimeChip } = await import("../src/components/ShowtimeChip");
+const { CinemaShowtimeList } = await import("../src/components/CinemaShowtimeList");
+const { MovieShowtimes } = await import("../src/components/MovieShowtimes");
+const moviePage = await import("../src/app/movies/[slug]/page");
+type Showtime = import("../src/lib/types").Showtime;
+type Cinema = import("../src/lib/types").Cinema;
+
+function cinema(id: string, lat: number, lng: number, extra: Partial<Cinema> = {}): Cinema {
+  return {
+    id,
+    chain: "x",
+    name: id.replace(/-/g, " "),
+    city: "lahore",
+    address: "Lahore",
+    websiteUrl: "https://example.pk",
+    facilities: [],
+    seatsEnabled: false,
+    health: { status: "ok" },
+    location: { lat, lng },
+    ...extra,
+  };
+}
+
+let n = 0;
+function show(startsAt: string, extra: Partial<Showtime> = {}): Showtime {
+  n += 1;
+  return {
+    id: n.toString(16).padStart(40, "0"),
+    cinemaId: "x",
+    movieId: "6b08dee190bcf1349ae4a3f2",
+    startsAt,
+    format: "2D",
+    language: "ur",
+    seats: { status: "unknown" },
+    status: "active",
+    cinema: { name: "x", city: "lahore" },
+    movie: { title: "Sanjog", slug: "sanjog-2026", posterKey: null, genres: [] },
+    ...extra,
+  };
+}
+
+const PACKAGES = cinema("cinepax-packages-mall", 31.4717, 74.3569);
+const TOWNSHIP = cinema("cinestar-township-lahore", 31.4504, 74.3108, { seatsEnabled: true });
+
+beforeEach(() => {
+  nav.search = "";
+  nav.replace.mockClear();
+  localStorage.clear();
+});
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
+
+describe("showtime filters", () => {
+  it("time windows use the PKT hour", () => {
+    expect(sf.pktHour("2026-11-30T14:30:00Z")).toBe(19); // 7:30 PM PKT
+    expect(sf.pktHour("2026-11-30T19:15:00Z")).toBe(0); // 00:15 PKT next day
+    const evening = sf.parseShowtimeFilters(new URLSearchParams("time=evening"));
+    expect(sf.matchesShowtime(show("2026-11-30T14:30:00Z"), evening)).toBe(true);
+    expect(sf.matchesShowtime(show("2026-11-30T16:30:00Z"), evening)).toBe(false); // 21:30
+    expect(sf.parseShowtimeFilters(new URLSearchParams("time=dawn")).time).toBeNull();
+  });
+
+  it("format and language", () => {
+    const f = sf.parseShowtimeFilters(new URLSearchParams("format=3D&lang=en"));
+    expect(
+      sf.matchesShowtime(show("2026-11-30T14:30:00Z", { format: "3D", language: "en" }), f),
+    ).toBe(true);
+    expect(
+      sf.matchesShowtime(show("2026-11-30T14:30:00Z", { format: "2D", language: "en" }), f),
+    ).toBe(false);
+  });
+});
+
+describe("ShowtimeChip and seat rules (§9.3, §10.6)", () => {
+  it("PKT time and a booking link in a new tab", () => {
+    render(
+      <ul>
+        <ShowtimeChip
+          show={show("2026-11-30T14:30:00Z", {
+            format: "3D",
+            hall: "Screen 2",
+            bookingUrl: "https://cinema.example/book/1",
+          })}
+        />
+      </ul>,
+    );
+    const link = screen.getByRole("link", { name: /Book 7:30 PM, 3D, Urdu, Screen 2/ });
+    expect(link.getAttribute("href")).toBe("https://cinema.example/book/1");
+    expect(link.getAttribute("target")).toBe("_blank");
+    expect(link.getAttribute("rel")).toBe("noopener noreferrer");
+  });
+
+  it("unknown seats: no badge, never 'sold out'", () => {
+    const { container } = render(
+      <ul>
+        <ShowtimeChip show={show("2026-11-30T14:30:00Z", { seats: { status: "unknown" } })} />
+      </ul>,
+    );
+    expect(container.textContent).not.toMatch(/sold out|available|filling/i);
+  });
+
+  it("known seats: text and an 'as of' time", () => {
+    render(
+      <ul>
+        <ShowtimeChip
+          show={show("2026-11-30T14:30:00Z", {
+            seats: { status: "sold_out", asOf: "2026-11-30T13:05:00Z" },
+          })}
+        />
+      </ul>,
+    );
+    expect(screen.getByText("Sold out")).toBeTruthy();
+    expect(screen.getByText(/as of 6:05 PM PKT/)).toBeTruthy();
+  });
+
+  it("seat-less cinemas say 'Seat status not available'; seat-enabled ones do not", () => {
+    render(
+      <CinemaShowtimeList
+        groups={[
+          { cinema: PACKAGES, showtimes: [show("2026-11-30T14:30:00Z")] },
+          { cinema: TOWNSHIP, showtimes: [show("2026-11-30T15:30:00Z")], distanceKm: 1.04 },
+        ]}
+      />,
+    );
+    const [first, second] = screen.getAllByRole("listitem").filter((li) => li.querySelector("h3"));
+    expect(within(first as HTMLElement).getByText("Seat status not available")).toBeTruthy();
+    expect(within(second as HTMLElement).queryByText("Seat status not available")).toBeNull();
+    expect(within(second as HTMLElement).getByText("1.0 km")).toBeTruthy();
+    expect(
+      within(second as HTMLElement).getByText("(approx. straight-line distance)"),
+    ).toBeTruthy();
+  });
+});
+
+describe("MovieShowtimes (client)", () => {
+  function setup(payload: object) {
+    const fetchMock = vi.fn<(url: string) => Promise<Response>>(() =>
+      Promise.resolve(Response.json(payload)),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const ui = (node: ReactNode) => (
+      <QueryClientProvider client={client}>
+        <LocationProvider cities={CITIES}>{node}</LocationProvider>
+      </QueryClientProvider>
+    );
+    return { fetchMock, ui };
+  }
+
+  const payload = {
+    data: {
+      movie: {},
+      city: "lahore",
+      date: "x",
+      cinemas: [
+        {
+          cinema: PACKAGES,
+          showtimes: [show("2026-11-30T14:30:00Z"), show("2026-11-30T17:00:00Z")],
+        },
+        {
+          cinema: TOWNSHIP,
+          showtimes: [show("2026-11-30T15:30:00Z", { seats: { status: "unknown" } })],
+        },
+      ],
+    },
+    meta: { generatedAt: "2026-11-30T12:00:00Z" },
+  };
+
+  it("loads from the same-origin API for the city and date; sorts by the user's distance", async () => {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        point: { lat: 31.45, lng: 74.3 },
+        citySlug: "lahore",
+        source: "gps",
+        savedAt: "x",
+      }),
+    );
+    const { fetchMock, ui } = setup(payload);
+    render(ui(<MovieShowtimes slug="sanjog-2026" title="Sanjog" />));
+    const headings = await screen.findAllByRole("heading", { level: 3 });
+    expect(headings.map((h) => h.textContent)).toEqual([
+      "cinestar township lahore", // 1.0 km
+      "cinepax packages mall", // 5.9 km
+    ]);
+    const url = String(fetchMock.mock.calls[0]?.[0]);
+    expect(url).toMatch(
+      /^\/api\/v1\/movies\/sanjog-2026\/showtimes\?city=lahore&date=\d{4}-\d{2}-\d{2}$/,
+    );
+    expect(url).not.toMatch(/lat|lng|31\.45|74\.3/); // the location never leaves the browser
+    expect(screen.queryByText(/sold out/i)).toBeNull(); // unknown seats
+  });
+
+  it("without a location: by name; a time window filters; a date tab updates the URL", async () => {
+    const { ui } = setup(payload);
+    const { rerender } = render(ui(<MovieShowtimes slug="sanjog-2026" title="Sanjog" />));
+    await screen.findAllByRole("heading", { level: 3 });
+    expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([
+      "cinepax packages mall",
+      "cinestar township lahore",
+    ]);
+    fireEvent.change(screen.getByLabelText("Time"), { target: { value: "night" } });
+    expect(nav.replace).toHaveBeenLastCalledWith("/movies/sanjog-2026?time=night");
+    rerender(ui(<MovieShowtimes slug="sanjog-2026" title="Sanjog" />));
+    expect(await screen.findByText("10:00 PM")).toBeTruthy(); // 17:00Z
+    expect(screen.queryByText("7:30 PM")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Tomorrow" }));
+    expect(nav.replace).toHaveBeenLastCalledWith(
+      expect.stringMatching(/[?&]date=\d{4}-\d{2}-\d{2}/),
+    );
+  });
+
+  it("no showtimes → a message", async () => {
+    const { ui } = setup({ data: { ...payload.data, cinemas: [] }, meta: payload.meta });
+    render(ui(<MovieShowtimes slug="sanjog-2026" title="Sanjog" />));
+    expect(await screen.findByText("Sanjog has no showtimes in Lahore on this day.")).toBeTruthy();
+  });
+});
+
+describe("movie page (server)", () => {
+  it("an unknown slug is the custom 404; a malformed one never calls the API", async () => {
+    vi.stubEnv("API_ORIGIN", "https://api.example.test");
+    const fetchMock = vi.fn(() => Promise.resolve(new Response("", { status: 404 })));
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(
+      moviePage.default({ params: Promise.resolve({ slug: "nope" }) } as never),
+    ).rejects.toThrow("NEXT_NOT_FOUND");
+    fetchMock.mockClear();
+    await expect(
+      moviePage.default({ params: Promise.resolve({ slug: "Bad_Slug" }) } as never),
+    ).rejects.toThrow("NEXT_NOT_FOUND");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("an API failure is an error, not a 404 (ISR keeps the last good page)", async () => {
+    vi.stubEnv("API_ORIGIN", "https://api.example.test");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.resolve(new Response("", { status: 503 }))),
+    );
+    await expect(
+      moviePage.default({ params: Promise.resolve({ slug: "sanjog-2026" }) } as never),
+    ).rejects.toThrow("API 503");
+  });
+
+  it("ISR 3600 s", () => {
+    expect(moviePage.revalidate).toBe(3600);
+  });
+});
