@@ -61,6 +61,29 @@ Verify with `python scripts/check_db_access.py` (prints OK/FAIL only).
 | `moviespk-api` | `MONGODB_URI_API`, `MONGODB_DB`, `CORS_ALLOWED_ORIGINS`, `LOG_LEVEL` | `https://moviespk-api.vercel.app` (checked 2026-11-25) |
 | `moviespk-web` | `API_ORIGIN`, `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_IMAGE_BASE`, `NEXT_PUBLIC_IMAGES_ENABLED` | `https://moviespk-web.vercel.app` (checked 2026-11-25); `API_ORIGIN=https://moviespk-api.vercel.app` |
 
+### Vercel Firewall: rate limiting (P3-03, plan §11.2, A4, R7)
+
+Hobby allows **one rate-limit rule per project**, within 3 custom rules, with 1,000,000
+allowed requests; keys IP or JA4; fixed window 10 s to 10 min; actions 429, Deny,
+Challenge or Log. Traffic that a rule blocks costs no CDN requests or data transfer
+(Vercel docs, checked 2026-11-30). Abuse protection otherwise rests on bounded cache keys
+and validation before any DB call (P3-02); in-memory limiting is not used (A4).
+
+| Project | Rule name | Condition | Limit (key, window) | Action | Why |
+|---|---|---|---|---|---|
+| `moviespk-web` | `api-rate-limit` | Request Path starts with `/api/` | 300 requests, IP, 60 s fixed window | **Too Many Requests (429)** | The public front door: browsers reach the API through the site's `/api` rewrite, so the rule sees each visitor's own IP. |
+| `moviespk-api` | `api-rate-limit-observe` | Request Path starts with `/api/` | 300 requests, IP, 60 s fixed window | **Log** (blocks nothing) | Vercel's docs do not say which client IP a project sees for requests that arrive through another project's rewrite. If it were Vercel's address, an enforced per-IP rule here would throttle the whole site. The log shows it; P4-03 decides whether to enforce. |
+
+Values are a starting point (plan: "about 300 req/60 s/IP; tune after P4-03"). A page view
+makes a handful of API calls, most of them edge hits.
+
+Screenshots: `docs/img/firewall-web.png`, `docs/img/firewall-api.png` (rule visible in the
+project's Firewall settings; the acceptance evidence for P3-03).
+
+**Attack Mode** (free on all plans; challenged requests are not billed): see the runbook
+section "Traffic flood". It challenges every visitor's browser; known bots and the
+account's own projects pass. Standalone API clients may be blocked while it is on.
+
 ## Cloudflare (P0-12)
 
 Owner-checked 2026-11-25.
