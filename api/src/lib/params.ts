@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { CITIES } from "./cities.js";
 import { addDays, isIsoDate, pktDate } from "./dates.js";
+import { notFoundError } from "./errors.js";
 
 /** Query parameters shared by the endpoints (plan §9.1). All schemas are strict. */
 
@@ -30,4 +31,14 @@ export function dateParam(now: () => Date = () => new Date()) {
       }
       return date;
     });
+}
+
+/** Path ids and slugs: lowercase slug, at most 80 characters. */
+export const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+
+/** A path segment that is a valid slug, otherwise a 404 (never a DB query). */
+export function slugOr404(value: unknown, message: string): string {
+  const slug = String(value);
+  if (slug.length > 80 || !SLUG.test(slug)) throw notFoundError(message);
+  return slug;
 }

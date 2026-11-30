@@ -1462,10 +1462,11 @@ Format: **ID — title** · Priority (Must / Should / Could) · Estimate in work
 
 ### Phase 3 — API completion and frontend (18.0 d)
 
-- [ ] **P3-01 — Remaining endpoints** · Must · 2.0 d · deps: P1-15
+- [x] **P3-01 — Remaining endpoints** · Must · 2.0 d · deps: P1-15
   - Details: `/cinemas/nearby` (snapped input, `$geoNear`, `distanceKm`), `/cinemas/:id`, `/cinemas/:id/showtimes`, `/movies/:slug`, `/search`, `/status` per §9.1.
   - Accept: each route matches its schema; nearby is ordered and radius-limited; non-canonical `lat=31.523` → 400; `/status` exposes no raw error text beyond type and summary.
   - Tests: API, Contract.
+  - Done 2026-11-30: `routes/cinemas.ts` (nearby, `:id`, `:id/showtimes`), `routes/movies.ts` (`:slug`), `routes/search.ts`, `routes/status.ts`; response schemas in `api/src/schemas/responses.ts`; 27 tests in `api/test/p3-endpoints.test.ts` (in-memory MongoDB with the real 2dsphere and text indexes).
 
 - [ ] **P3-02 — Parameter bounding and cache policy hardening** · Must · 1.5 d · deps: P3-01
   - Details: one central `policies.ts` table route → `{schema, cdnTtl, swr, sie}`, emitted as `Vercel-CDN-Cache-Control` (§9.2); reject unknown parameters everywhere; payload caps; `ETag`.

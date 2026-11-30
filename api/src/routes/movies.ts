@@ -4,13 +4,14 @@ import { z } from "zod";
 import { dbAccess } from "../db.js";
 import { pktDate, pktDayRange } from "../lib/dates.js";
 import { notFoundError } from "../lib/errors.js";
-import { CityParam, dateParam } from "../lib/params.js";
+import { CityParam, dateParam, slugOr404 } from "../lib/params.js";
 import { cinemaItem, movieItem, showtimeItem } from "../lib/serialize.js";
 import { cacheHeaders } from "../middleware/cacheHeaders.js";
 import { validateQuery } from "../middleware/validate.js";
 
 /**
- * `GET /api/v1/movies?city&date` and `GET /api/v1/movies/:slug/showtimes?city&date`
+ * `GET /api/v1/movies?city&date`, `GET /api/v1/movies/:slug` (detail, edge 1 h) and
+ * `GET /api/v1/movies/:slug/showtimes?city&date`
  * (plan §9.1). A show belongs to PKT day D when `D 00:00 PKT <= startsAt < D+1 00:00 PKT`;
  * for today the lower bound is "now", so past shows are hidden. Only `active` showtimes
  * of enabled cinemas are listed. Edge 5 min, SWR 10 min, stale-if-error 1 day.
@@ -18,8 +19,7 @@ import { validateQuery } from "../middleware/validate.js";
 export const moviesRouter = Router();
 
 export const MAX_SHOWTIMES = 300;
-const SHOWTIME_CACHE = { cdnTtl: 300, swr: 600, sie: 86400 } as const;
-const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+export const SHOWTIME_CACHE = { cdnTtl: 300, swr: 600, sie: 86400 } as const;
 
 const Query = z.strictObject({ city: CityParam, date: dateParam() });
 type QueryValue = z.infer<typeof Query>;
@@ -97,8 +97,7 @@ moviesRouter.get(
   cacheHeaders(SHOWTIME_CACHE),
   async (req, res, next) => {
     try {
-      const slug = String(req.params.slug);
-      if (!SLUG.test(slug) || slug.length > 80) throw notFoundError("Movie not found");
+      const slug = slugOr404(req.params.slug, "Movie not found");
       const { city, date } = res.locals.query as QueryValue;
       const db = await dbAccess.getDb();
       const movie = await db.collection("movies").findOne({ slug });
@@ -141,6 +140,23 @@ moviesRouter.get(
         },
         meta: { generatedAt: new Date().toISOString() },
       });
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+moviesRouter.get(
+  "/api/v1/movies/:slug",
+  validateQuery(z.strictObject({})),
+  cacheHeaders({ cdnTtl: 3600 }),
+  async (req, res, next) => {
+    try {
+      const slug = slugOr404(req.params.slug, "Movie not found");
+      const db = await dbAccess.getDb();
+      const movie = await db.collection("movies").findOne({ slug });
+      if (movie === null) throw notFoundError("Movie not found");
+      res.json({ data: movieItem(movie), meta: { generatedAt: new Date().toISOString() } });
     } catch (error) {
       next(error);
     }
