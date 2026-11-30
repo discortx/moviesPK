@@ -1091,7 +1091,7 @@ No purge. The worst case is the edge TTL plus SWR (5 + 10 min), plus ISR at most
 
 **G1:** the `scrape-full` schedule ran unattended at least twice; idempotency test green; a forced failure and a forced zero-result each open exactly one issue and change no data; `/api/v1/movies/:slug/showtimes` returns correct PKT-day data via `https://<web>.vercel.app/api/v1/...` with an edge cache HIT on the second request; **a first-cinema poster loads from the Worker URL with `Cf-Cache-Status: HIT` on the second request (P1-21).** **→ G1 passed 2026-11-28 (evidence: `docs/runbook.md` "Gate G1 review").**
 
-**G2:** approved cinemas enabled; 3 consecutive unattended days with every run `ok` or explained; freshness targets met (§3.2); every alert type fired in a test; export restore verified; keepalive recorded; purge and orphan cleanup ran on dev (P2-10).
+**G2:** approved cinemas enabled; 3 consecutive unattended days with every run `ok` or explained; freshness targets met (§3.2); every alert type fired in a test; export restore verified; keepalive recorded; purge and orphan cleanup ran on dev (P2-10). → **G2 passed with owner waiver 2026-11-30** (unattended run shortened to 45 h, 0 failures; runbook "Gate G2 review").
 
 **G3:** every endpoint covered by API tests; all routes live on a Vercel preview with real data; e2e (including P3-14 image checks) and Lighthouse green; network assertion of no coordinates passes.
 
@@ -1444,10 +1444,11 @@ Format: **ID — title** · Priority (Must / Should / Could) · Estimate in work
   - Tests: manual dispatch.
   - Done 2026-11-28: healthcheck run #1 (site and image base pointed at missing paths) failed twice 120 s apart and opened #77 `[alert] site: down` and #78 `[alert] images: down`; run #2 (normal) closed both. "2 consecutive failures" is implemented as a retry 2 minutes later within the run (a scheduled run keeps no state). The `/status` query uses `cinemaId_startedAt` (`tests/integration/test_status_query.py`).
 
-- [ ] **P2-09 — 3-day unattended operations run** · Must · 1.0 d (spread over 3 calendar days) · deps: P2-01…P2-08, P2-10
+- [x] **P2-09 — 3-day unattended operations run** · Must · 1.0 d (spread over 3 calendar days) · deps: P2-01…P2-08, P2-10
   - Details: run all schedules on production for 3 days; review every run doc and issue; fix or explain each one.
   - Accept: G2 criteria (§14).
   - Tests: observation log in `docs/runbook.md`.
+  - Done 2026-11-30 **with owner waiver**: run on dev, not production (owner decision); 45 h observed in two windows with 0 failed runs instead of 3 days (owner ended it). GitHub cron delivered about 15% of slots, so scheduling moved to a Cloudflare cron Worker (ADR-0010). The G2 review found and fixed a missing alert (`images: upload`). Review: runbook "Gate G2 review".
 
 - [x] **P2-10 — TMDB 6-month purge, R2 usage record and orphan-image cleanup (v2.1)** · Must · 1.0 d (re-estimated after OD11, unchanged) · deps: P1-23, P2-03
   - Details: inside the existing canary job (no new workflow), implement §11.3.5 and §7.4.3 item 6:

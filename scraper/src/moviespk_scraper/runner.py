@@ -43,6 +43,7 @@ from .pipeline.validate import validate
 from .services.alerts import Alert, Alerter, run_url
 from .services.health import RunError, RunRecord, github_run_id, last_success, record_run
 from .services.images import ImageStep
+from .services.r2 import MAX_UPLOADS_PER_RUN
 
 MAX_PARALLEL_CINEMAS = 3
 SHOWTIME_DAYS = 7
@@ -352,4 +353,47 @@ def run_job(
                 cinemas,
             )
         )
+    if services is not None and job == "full":
+        report_image_failures(services, [c.id for c in cinemas], started)
     return RunReport(job=job, dry_run=dry_run, started_at=started, results=results)
+
+
+def upload_cap_alert() -> Alert:
+    """``[alert] images: upload-cap``: the 200-uploads-per-run cap was hit (§18.1)."""
+    return Alert(
+        cinema_id="images",
+        type="upload-cap",
+        summary=f"The {MAX_UPLOADS_PER_RUN}-uploads-per-run cap was reached; "
+        "remaining posters wait for the next run.",
+        state="upload-cap",
+        run_url=run_url(),
+    )
+
+
+def report_image_failures(services: Services, cinema_ids: Sequence[str], now: datetime) -> None:
+    """``[alert] images: upload`` (§18.1): poster uploads failed for a cinema in this run
+    and its previous one; closed by a run in which no cinema has two failing runs in a row.
+    Only when the image step is configured (otherwise nothing is uploaded or judged)."""
+    if services.db is None or services.alerter is None or services.images is None:
+        return
+    failing = []
+    for cinema_id in cinema_ids:
+        recent = repo.recent_image_failures(services.db, cinema_id, 2)
+        if len(recent) == 2 and all(n > 0 for n in recent):
+            failing.append(f"{cinema_id} ({recent[0]}, then {recent[1]} before)")
+    if not failing:
+        services.alerter.resolve("images", now, ("upload",))
+        return
+    services.alerter.raise_alert(
+        Alert(
+            cinema_id="images",
+            type="upload",
+            summary="Poster uploads failed in two consecutive runs: "
+            + "; ".join(failing)
+            + ". Movies keep their previous poster or the placeholder; see the run log "
+            "(`images.failed`).",
+            state="upload:" + ",".join(sorted(f.split(" ")[0] for f in failing)),
+            run_url=run_url(),
+        ),
+        now,
+    )

@@ -31,12 +31,12 @@ from .pipeline.canary import CanaryReport, run_canary
 from .pipeline.match import Alias, AliasTable, Matcher
 from .pipeline.normalize import NormalizedShowtime
 from .pipeline.sync_cinemas import sync_cinemas
-from .runner import CinemaResult, RunReport, Services, run_job
-from .services.alerts import Alert, Alerter, GitHubAlerter, PrintAlerter, run_url
+from .runner import CinemaResult, RunReport, Services, run_job, upload_cap_alert
+from .services.alerts import Alerter, GitHubAlerter, PrintAlerter
 from .services.export import count_documents, write_export
 from .services.health import RunError, RunRecord, github_run_id, run_document
 from .services.images import ImageStep
-from .services.r2 import MAX_UPLOADS_PER_RUN, R2Bucket, R2Settings, R2Store, make_client
+from .services.r2 import R2Bucket, R2Settings, R2Store, make_client
 from .services.tmdb import TmdbClient
 
 JOBS = ("full", "seats", "canary", "export")
@@ -149,17 +149,7 @@ def _image_step(
 
     def cap_alert() -> None:
         if alerter is not None:
-            alerter.raise_alert(
-                Alert(
-                    cinema_id="images",
-                    type="upload-cap",
-                    summary=f"The {MAX_UPLOADS_PER_RUN}-uploads-per-run cap was reached; "
-                    "remaining posters wait for the next run.",
-                    state="upload-cap",
-                    run_url=run_url(),
-                ),
-                datetime.now(UTC),
-            )
+            alerter.raise_alert(upload_cap_alert(), datetime.now(UTC))
 
     return ImageStep(
         tmdb=tmdb,
