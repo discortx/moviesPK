@@ -614,7 +614,7 @@ Further fields: `cinemaId` · `movieId` · `startsAt` (UTC) · `endsAt?` · `hal
 | `GET /cinemas` | `city?` (enum) | 3600 s, SWR 86400 | All enabled cinemas with `location: {lat, lng}`, `health`, `lastScrapedAt` (and `phone` when present). The website loads all of them once (about 100 or fewer docs). |
 | `GET /cinemas/nearby` | `lat`, `lng`: decimals with at most 2 places, multiples of 0.05, inside the bounding box; `radiusKm` ∈ {5, 10, 25, 50}; `limit` ≤ 50 | 3600 s | `$geoNear` on `cinemas`; for API consumers (statement §5.2). The website does not use it. Each item: the `/cinemas` item fields plus `distanceKm`, with `location: {lat, lng}`. |
 | `GET /cinemas/:id` | id slug (≤80 chars, `[a-z0-9-]`) | 3600 s | |
-| `GET /cinemas/:id/showtimes` | `date` (YYYY-MM-DD PKT, today…today+7) | 300 s, SWR 600, stale-if-error 86400 | Grouped by movie |
+| `GET /cinemas/:id/showtimes` | `date` (YYYY-MM-DD PKT, yesterday…today+7; yesterday only for requests that cross midnight and is always empty, since past shows are hidden) | 300 s, SWR 600, stale-if-error 86400 | Grouped by movie |
 | `GET /movies` | `city` (enum, required), `date` (as above) | 300 s, SWR 600, SIE 86400 | Now-showing movies in the city on that date, each with genres, languages, formats, cinema IDs and `poster {key, width, height}`. Filters are applied client-side. |
 | `GET /movies/:slug` | slug | 3600 s | Movie detail |
 | `GET /movies/:slug/showtimes` | `city` (required), `date` | 300 s, SWR 600, SIE 86400 | Showtimes grouped by cinema (unsorted by distance; the client sorts) |
@@ -1093,7 +1093,7 @@ No purge. The worst case is the edge TTL plus SWR (5 + 10 min), plus ISR at most
 
 **G2:** approved cinemas enabled; 3 consecutive unattended days with every run `ok` or explained; freshness targets met (§3.2); every alert type fired in a test; export restore verified; keepalive recorded; purge and orphan cleanup ran on dev (P2-10). → **G2 passed with owner waiver 2026-11-30** (unattended run shortened to 45 h, 0 failures; runbook "Gate G2 review").
 
-**G3:** every endpoint covered by API tests; all routes live on a Vercel preview with real data; e2e (including P3-14 image checks) and Lighthouse green; network assertion of no coordinates passes.
+**G3:** every endpoint covered by API tests; all routes live on a Vercel preview with real data; e2e (including P3-14 image checks) and Lighthouse green; network assertion of no coordinates passes. → **G3 passed 2026-12-01** (checked on the production deployment of `main` with dev data; runbook "Gate G3 review").
 
 ---
 
@@ -1542,7 +1542,7 @@ Format: **ID — title** · Priority (Must / Should / Could) · Estimate in work
   - Tests: non-functional.
   - Done 2026-11-30 (CI `web-test` green on the merge of PR #101): `web/lighthouserc.json` (`@lhci/cli` 0.16.1; mobile, simulated 4G, 3 runs on `/`, median; `largest-contentful-paint` ≤ 2,500 ms and `resource-summary:script:size` ≤ 204,800 B, both `error`). The server is `web/e2e/serve.mjs` with the mock API, which now also answers poster URLs with the fixture WebP so LCP includes image loads. `ci-web.yml` runs `npx lhci autorun` after the E2E step and uploads `.lighthouseci/` on failure. Local numbers: LCP 759 ms median, script 170,426 B gzipped (83% of the budget). An injected ~120 KB client bundle made the same command exit 1 (found 294,610 B). Details in `docs/performance.md` §5.
 
-- [ ] **P3-14 — Image e2e checks (v2.1)** · Must · 0.5 d · deps: P3-12, P1-21
+- [x] **P3-14 — Image e2e checks (v2.1)** · Must · 0.5 d · deps: P3-12, P1-21
   - Details: Playwright specs that assert the §11.3.4 budget and rules:
     - on `/` and `/[city]`: no request for `-w780.webp`, and at most 18 poster requests before "Show more";
     - `/movies/[slug]`: exactly one w342/w780 hero request with `fetchpriority=high`;
@@ -1552,7 +1552,7 @@ Format: **ID — title** · Priority (Must / Should / Could) · Estimate in work
     - the CSP `img-src` contains the image host and no other external origin.
   - Accept: all pass in CI.
   - Tests: E2E.
-  - Done 2026-11-30 (box ticked once the CI run is green): `web/e2e/images.spec.ts`, 10 tests against the mock API: `/` and `/lahore` at 1280 px (DPR 1) and 360 px (DPR 3), scrolled to the bottom, make 1–18 poster requests and no `-w780`; `/movies/sanjog` makes exactly one hero request (w342 or w780) from the only `fetchpriority=high` image; a poster answered with 404 or with Cloudflare's Error 1027 (HTTP 429, HTML) shows the placeholder with one try and no retry, on the movie page and on a list; a second build with `NEXT_PUBLIC_IMAGES_ENABLED=false` (`web/e2e/serve.mjs`, `.next-noimg` on port 3101, built after the main build; the tracked `next-env.d.ts` and `tsconfig.json` are restored) makes zero image-host requests across `/`, `/lahore`, a movie, a cinema, search and near-me, with 18 placeholders on `/lahore`; every cross-origin image request on those pages starts with `NEXT_PUBLIC_IMAGE_BASE`, with no CSP console errors; the CSP `img-src` on six routes (incl. the 404) is `'self'`, the image origin and `data:` only, and has no external origin in the kill-switch build. The CSP header was added for this task: `web/next.config.ts` sends `Content-Security-Policy: img-src 'self' <image origin> data:` (origin from `NEXT_PUBLIC_IMAGE_BASE` at build time, left out with the kill switch); the rest of the policy remains P4-02. Lighthouse (P3-13) re-run with the header: 18 posters load, no console errors, LCP 759 ms, script 171,254 B.
+  - Done 2026-11-30 (CI `web-test` green on PR #102 and on main after the merge): `web/e2e/images.spec.ts`, 10 tests against the mock API: `/` and `/lahore` at 1280 px (DPR 1) and 360 px (DPR 3), scrolled to the bottom, make 1–18 poster requests and no `-w780`; `/movies/sanjog` makes exactly one hero request (w342 or w780) from the only `fetchpriority=high` image; a poster answered with 404 or with Cloudflare's Error 1027 (HTTP 429, HTML) shows the placeholder with one try and no retry, on the movie page and on a list; a second build with `NEXT_PUBLIC_IMAGES_ENABLED=false` (`web/e2e/serve.mjs`, `.next-noimg` on port 3101, built after the main build; the tracked `next-env.d.ts` and `tsconfig.json` are restored) makes zero image-host requests across `/`, `/lahore`, a movie, a cinema, search and near-me, with 18 placeholders on `/lahore`; every cross-origin image request on those pages starts with `NEXT_PUBLIC_IMAGE_BASE`, with no CSP console errors; the CSP `img-src` on six routes (incl. the 404) is `'self'`, the image origin and `data:` only, and has no external origin in the kill-switch build. The CSP header was added for this task: `web/next.config.ts` sends `Content-Security-Policy: img-src 'self' <image origin> data:` (origin from `NEXT_PUBLIC_IMAGE_BASE` at build time, left out with the kill switch); the rest of the policy remains P4-02. Lighthouse (P3-13) re-run with the header: 18 posters load, no console errors, LCP 759 ms, script 171,254 B.
 
 ### Phase 4 — Launch (5.5 d + watch week)
 

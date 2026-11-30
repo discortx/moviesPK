@@ -337,6 +337,56 @@ health check and the 12-01 maintenance issue cover it. Carried forward: the prod
 switch-over ("Switching from dev to production"); scheduling now depends on the cron
 Worker token (expires 2027-11-01, monthly checklist).
 
+## Gate G3 review (plan §14), 2026-12-01
+
+| Criterion | Status | Evidence |
+|---|---|---|
+| Every endpoint covered by API tests | **Met** | All 11 routes of `api/src/policies.ts` appear in at least two test files (`api/test/health.test.ts`, `cities.test.ts`, `endpoints.test.ts`, `p3-endpoints.test.ts`), plus the per-route policy table test (`policies.test.ts`: schema, cache headers, payload cap, 400 on unknown parameters) and the contract test against `shared/` schemas; 153 tests, `ci-api` green on `main` (#100 fixed the flaky in-memory MongoDB start). |
+| All routes live with real data | **Met** (2026-11-30 19:00–19:15 UTC) | `https://moviespk-web.vercel.app` (production deployment of `main` f9c0776, reading `moviespk_dev`): `/`, `/lahore`, `/karachi`, `/islamabad`, `/movies/sanjog-2026`, `/cinemas/cinestar-township-lahore`, `/cinemas/cinepax-ocean-mall`, `/near-me`, `/search`, `/about`, `/privacy`, `/status`, `/sitemap.xml`, `/robots.txt` → 200; `/no-such-page` → 404. Posters from `moviespk-img-dev` (200 `image/webp`, 16–45 KB); the movie hero is the only `fetchpriority="high"` image and the only w780 candidate; CSP `img-src 'self' https://moviespk-img-dev.moviespk.workers.dev data:`. City lists after the midnight refresh (00:15 PKT): `/` and `/lahore` 16 posters, `/karachi` 10, `/islamabad` 3, none w780 (limit 18). |
+| E2E (including P3-14 image checks) and Lighthouse green | **Met** | `ci-web` #192 (PR #102) and #193 (`main`): unit tests, 37 Playwright tests (3 user flows, foundation, routes, 10 image checks incl. the kill-switch build), Lighthouse CI on `/` (LCP 759 ms, script 171 KB gzipped of 200 KB; `docs/performance.md` §5). |
+| Network assertion of no coordinates | **Met** | `web/e2e/flows.spec.ts` flow 1 and flow 2 check every request URL of the page for the user's coordinates (none); green in CI. |
+
+**Findings during the review:**
+
+1. **Production web had no posters** (fixed by the owner, 2026-11-30). The live site
+   rendered the placeholder for every poster. First the production build had no usable
+   image base; then `NEXT_PUBLIC_IMAGE_BASE` pointed at the production Worker
+   (`moviespk-img`), which returns 404 for the dev bucket's keys. Set to the dev Worker
+   (`https://moviespk-img-dev.moviespk.workers.dev/img`, Production and Preview) and
+   redeployed; posters load. Step 5 of "Switching from dev to production" moves it to the
+   production Worker with the data.
+2. **Just after midnight PKT, "today" could show the previous day for about 15 min.**
+   Request URLs without `date` meant "today"; the copy cached before 00:00 PKT (no shows
+   left that evening) was served until the edge TTL (300 s) and stale window ran out, and
+   the city pages regenerate every 300 s. Observed on 12-01: every city page showed "No
+   showtimes found" until 00:14–00:15 PKT, while the API itself returned today's 23 Lahore
+   movies from 00:03 (three cache layers: the API edge, the Next data cache and the 300 s
+   page regeneration). **Fixed** on branch `fix/midnight-date-rollover`: the server-side
+   requests of the city and cinema pages carry the PKT date (a cache entry per day); city
+   pages check the day in the browser and load the new day's list by its date when the
+   page was built the day before (`web/src/components/CityMovies.tsx`; a device clock more
+   than a day off is ignored; on an error the server's list stays); the API accepts
+   yesterday (always empty) so a request built at 23:59:59 that arrives after midnight is
+   not a 400. Tests: API (yesterday → 200 and empty, two days back → 400, the window never
+   starts before now), web unit (same day: no request; after midnight: the new day by date;
+   wrong clock; error fallback), E2E `web/e2e/midnight.spec.ts` (browser clock at 00:05 PKT
+   tomorrow on a page built today → tomorrow's list). Live check across a real midnight
+   after the deploy: see "Midnight rollover check" below.
+
+**G3 decision: PASSED, 2026-12-01.** Carried forward: the production switch-over (data,
+image base, healthcheck) and the live midnight check of finding 2.
+
+### Midnight rollover check (after the fix is deployed)
+
+Just after 00:00 PKT, open `/lahore` in a browser: it should list the new day's movies at
+once (or "Loading today's showtimes…" for a moment), not "No showtimes found". In the
+network panel, one request `/api/v1/movies?city=lahore&date=<new day>` appears when the
+page was built before midnight.
+
+| Date (PKT) | Result |
+|---|---|
+| _pending_ | |
+
 ## Live observations (P1-13 acceptance)
 
 | Date (UTC) | Check | Run | Result |

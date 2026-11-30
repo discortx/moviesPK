@@ -2,7 +2,7 @@ import { Router } from "express";
 import type { Document, ObjectId } from "mongodb";
 import type { z } from "zod";
 import { dbAccess } from "../db.js";
-import { pktDate, pktDayRange } from "../lib/dates.js";
+import { pktDayRange } from "../lib/dates.js";
 import { notFoundError } from "../lib/errors.js";
 import { slugOr404 } from "../lib/params.js";
 import { cinemaItem, movieItem, showtimeItem } from "../lib/serialize.js";
@@ -20,11 +20,14 @@ export const moviesRouter = Router();
 export const MAX_SHOWTIMES = capOf("/api/v1/movies/:slug/showtimes");
 type QueryValue = z.infer<typeof CityDateQuery>;
 
-/** The `startsAt` window for PKT day `date`, starting at "now" when the day is today. */
+/**
+ * The `startsAt` window for PKT day `date`, never before "now": past shows are hidden.
+ * Today starts at now, a future day at its midnight, and yesterday (accepted for requests
+ * that cross midnight, see `dateParam`) is empty.
+ */
 export function showtimeWindow(date: string, now = new Date()): { $gte: Date; $lt: Date } {
   const { start, end } = pktDayRange(date);
-  const from = date === pktDate(now) && now > start ? now : start;
-  return { $gte: from, $lt: end };
+  return { $gte: now > start ? now : start, $lt: end };
 }
 
 async function enabledCinemaIds(city: string): Promise<string[]> {

@@ -6,7 +6,7 @@ import { JsonLdScript } from "../../../components/JsonLdScript";
 import { ApiRequestError, serverGet, serverGetOrNull } from "../../../lib/api";
 import { directionsUrl } from "../../../lib/maps";
 import { screeningEventsJsonLd, theaterJsonLd } from "../../../lib/seo";
-import { asOfLabel } from "../../../lib/time";
+import { asOfLabel, pktDate } from "../../../lib/time";
 import type { Cinema } from "../../../lib/types";
 
 /**
@@ -39,7 +39,7 @@ export async function generateMetadata({ params }: PageProps<"/cinemas/[id]">): 
 export default async function CinemaPage({ params }: PageProps<"/cinemas/[id]">) {
   const cinema = await loadCinema((await params).id);
   const today = await serverGetOrNull<CinemaShowtimesPayload>(
-    `cinemas/${cinema.id}/showtimes`,
+    `cinemas/${cinema.id}/showtimes?date=${pktDate()}`, // a cache entry per PKT day
     revalidate,
   );
   const asOf = cinema.lastScrapedAt;

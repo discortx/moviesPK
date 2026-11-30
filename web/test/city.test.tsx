@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -36,6 +37,8 @@ const { CityPanel } = await import("../src/components/CityPanel");
 const { LocationProvider } = await import("../src/features/location/LocationProvider");
 const { STORAGE_KEY } = await import("../src/features/location/storage");
 const filters = await import("../src/features/movies/filters");
+const { CityMovies } = await import("../src/components/CityMovies");
+const { pktDate } = await import("../src/lib/time");
 const cityPage = await import("../src/app/[city]/page");
 type MovieListItem = import("../src/lib/types").MovieListItem;
 
@@ -62,7 +65,11 @@ const SAMPLE = [
   movie(3, { title: "Resident Evil", genres: ["horror"], languages: ["en"] }),
 ];
 
-const wrap = (ui: ReactNode) => <LocationProvider cities={CITIES}>{ui}</LocationProvider>;
+const wrap = (ui: ReactNode) => (
+  <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <LocationProvider cities={CITIES}>{ui}</LocationProvider>
+  </QueryClientProvider>
+);
 
 beforeEach(() => {
   nav.search = "";
@@ -208,9 +215,11 @@ describe("CityView (server) and CityPanel", () => {
     expect(screen.getByText(/Today at 3 cinemas in Lahore · as of 7:08 PM PKT/)).toBeTruthy();
     for (const title of ["Sanjog", "Hexed", "Resident Evil"])
       expect(screen.getByText(title)).toBeTruthy();
-    expect(fetchMock).toHaveBeenCalledWith("https://api.example.test/api/v1/movies?city=lahore", {
-      next: { revalidate: 300 },
-    });
+    // The PKT date is in the URL: each day has its own cache entry (the midnight fix).
+    expect(fetchMock).toHaveBeenCalledWith(
+      `https://api.example.test/api/v1/movies?city=lahore&date=${pktDate()}`,
+      { next: { revalidate: 300 } },
+    );
   });
 
   it("API down → a message; empty city → a message", async () => {
@@ -247,5 +256,96 @@ describe("CityView (server) and CityPanel", () => {
     expect(within(panel).getByRole("link", { name: "Show Islamabad" }).getAttribute("href")).toBe(
       "/islamabad",
     );
+  });
+});
+
+describe("CityMovies: a new PKT day after the page was built", () => {
+  const SERVER_DAY = "2026-11-30";
+  const AFTER_MIDNIGHT = new Date("2026-12-01T00:05:00+05:00");
+
+  function browserApi(handler: (url: string) => Response | Error) {
+    const fetchMock = vi.fn((url: string) => {
+      const r = handler(url);
+      return r instanceof Error ? Promise.reject(r) : Promise.resolve(r);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    return fetchMock;
+  }
+  const envelope = (data: unknown) => Response.json({ data, meta: { generatedAt: "x" } });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function at(now: Date) {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(now);
+  }
+
+  it("same day: shows the server's list and makes no request", async () => {
+    at(new Date("2026-11-30T23:50:00+05:00"));
+    const fetchMock = browserApi(() => envelope([]));
+    await act(async () => {
+      render(
+        wrap(
+          <CityMovies citySlug="lahore" cityName="Lahore" serverDate={SERVER_DAY} movies={[]} />,
+        ),
+      );
+    });
+    expect(screen.getByText(/No showtimes found for today in Lahore/)).toBeTruthy();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("after midnight: loads the new day by its date and replaces the empty list", async () => {
+    at(AFTER_MIDNIGHT);
+    const fetchMock = browserApi(() => envelope(SAMPLE));
+    await act(async () => {
+      render(
+        wrap(
+          <CityMovies citySlug="lahore" cityName="Lahore" serverDate={SERVER_DAY} movies={[]} />,
+        ),
+      );
+    });
+    expect(await screen.findByText("Hexed")).toBeTruthy();
+    expect(screen.queryByText(/No showtimes found/)).toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(String(fetchMock.mock.calls[0]?.[0])).toBe("/api/v1/movies?city=lahore&date=2026-12-01");
+  });
+
+  it("a device clock that is days off keeps the server's list", async () => {
+    at(new Date("2026-12-05T12:00:00+05:00"));
+    const fetchMock = browserApi(() => envelope([]));
+    await act(async () => {
+      render(
+        wrap(
+          <CityMovies
+            citySlug="lahore"
+            cityName="Lahore"
+            serverDate={SERVER_DAY}
+            movies={SAMPLE}
+          />,
+        ),
+      );
+    });
+    expect(screen.getByText("Sanjog")).toBeTruthy();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("if the new day cannot be loaded, the server's list stays", async () => {
+    at(AFTER_MIDNIGHT);
+    browserApi(() => new Error("offline"));
+    await act(async () => {
+      render(
+        wrap(
+          <CityMovies
+            citySlug="lahore"
+            cityName="Lahore"
+            serverDate={SERVER_DAY}
+            movies={SAMPLE}
+          />,
+        ),
+      );
+    });
+    expect(await screen.findByText("Sanjog")).toBeTruthy();
   });
 });
