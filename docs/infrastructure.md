@@ -77,6 +77,22 @@ and validation before any DB call (P3-02); in-memory limiting is not used (A4).
 Values are a starting point (plan: "about 300 req/60 s/IP; tune after P4-03"). A page view
 makes a handful of API calls, most of them edge hits.
 
+**Published 2026-11-30** (both rules enabled; owner screenshots below).
+
+**Burst check, 2026-11-30 14:54 UTC** (320 requests, 16 in parallel, from one IP, to
+`https://moviespk-web.vercel.app/api/v1/cities`): 85 × 200, then 235 × **403** with
+`X-Vercel-Mitigated: challenge` and the "Vercel Security Checkpoint" page
+(`Retry-After: 30`). Vercel's **built-in platform protection** challenged the scripted
+burst after about 85 requests in 12 s, before our 300/60 s rule could answer 429; the IP
+stayed challenged for several minutes, including the home page; the direct
+`moviespk-api.vercel.app` domain still answered 200. Consequences:
+- crude single-source floods are stopped by the platform for free (challenged requests
+  are not billed); browsers pass the challenge automatically;
+- a scripted burst cannot demonstrate our 429 rule, and the question of which IP the API
+  project sees behind the rewrite stays open: both move to **P4-03** (load test with
+  several sources and browser-like pacing; read `api-rate-limit-observe` in the API
+  project's Firewall → Traffic).
+
 Screenshots: `docs/img/firewall-web.png`, `docs/img/firewall-api.png` (rule visible in the
 project's Firewall settings; the acceptance evidence for P3-03).
 
