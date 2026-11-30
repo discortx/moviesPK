@@ -15,7 +15,9 @@ const MESSAGES: Partial<Record<string, string>> = {
   unavailable: "Your location is not available. Choose your city instead.",
 };
 
-export function CityPicker() {
+/** `onCityChosen` is called after an explicit choice (menu or location button), never when
+ * a saved location is restored, so a page can navigate on user action only. */
+export function CityPicker({ onCityChosen }: { onCityChosen?: (slug: string) => void } = {}) {
   const { city, cities, status, source, requestLocation, pickCity, forget } = useLocation();
   const id = useId();
   const message = MESSAGES[status];
@@ -29,7 +31,10 @@ export function CityPicker() {
           <select
             id={id}
             value={city.slug}
-            onChange={(e) => pickCity(e.target.value)}
+            onChange={(e) => {
+              pickCity(e.target.value);
+              onCityChosen?.(e.target.value);
+            }}
             className="rounded-md border border-border bg-background px-3 py-2 text-foreground"
           >
             {cities.map((c) => (
@@ -41,7 +46,7 @@ export function CityPicker() {
         </div>
         <button
           type="button"
-          onClick={requestLocation}
+          onClick={() => requestLocation(onCityChosen)}
           disabled={status === "locating"}
           className="rounded-md border border-border px-3 py-2 font-medium disabled:opacity-60"
         >

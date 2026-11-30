@@ -1,0 +1,108 @@
+import { expect, test } from "@playwright/test";
+
+/**
+ * P3-06 route checks against `next build` (plan §9.3 "Static routes vs /[city]"): each
+ * reserved path renders its own page, `/lahore` renders the city page, and an unknown
+ * single-segment path is the custom 404.
+ */
+
+const RESERVED = [
+  ["/about", "About MoviesPK"],
+  ["/privacy", "Privacy"],
+  ["/status", "Scraper status"],
+  ["/search", "Search"],
+  ["/near-me", "Near me"],
+] as const;
+
+for (const [path, heading] of RESERVED) {
+  test(`${path} renders its own page, not the city page`, async ({ page }) => {
+    const res = await page.goto(path);
+    expect(res?.status()).toBe(200);
+    await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
+    await expect(page.getByText(/Now showing in/)).toHaveCount(0);
+  });
+}
+
+test("/lahore renders the city page", async ({ page }) => {
+  const res = await page.goto("/lahore");
+  expect(res?.status()).toBe(200);
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Now showing in Lahore" }),
+  ).toBeVisible();
+  await expect(page.getByLabel("City", { exact: true })).toHaveValue("lahore");
+});
+
+test("every bundled city has a page", async ({ page }) => {
+  for (const slug of ["karachi", "islamabad", "sargodha"]) {
+    const res = await page.goto(`/${slug}`);
+    expect(res?.status(), slug).toBe(200);
+  }
+});
+
+for (const path of ["/not-a-city", "/LAHORE", "/lahore-city"]) {
+  test(`${path} is the custom 404`, async ({ page }) => {
+    const res = await page.goto(path);
+    expect(res?.status()).toBe(404);
+    await expect(page.getByRole("heading", { name: "This page isn't showing" })).toBeVisible();
+  });
+}
+
+test("choosing a city in the picker goes to its page", async ({ page }) => {
+  await page.goto("/lahore");
+  await page.getByLabel("City", { exact: true }).selectOption("karachi");
+  await expect(page).toHaveURL(/\/karachi$/);
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Now showing in Karachi" }),
+  ).toBeVisible();
+});
+
+// --- with real data (only when E2E_API_ORIGIN points at an API) ---------------------------------
+
+test.describe("real data", () => {
+  test.skip(!process.env.E2E_API_ORIGIN, "set E2E_API_ORIGIN to run against a real API");
+
+  test("Lahore shows movies; a filter updates the URL and the results; reload keeps it", async ({
+    page,
+  }) => {
+    await page.goto("/lahore");
+    const cards = page.locator("main ul > li");
+    await expect(cards.first()).toBeVisible();
+    const total = await cards.count();
+    expect(total).toBeGreaterThan(0);
+    expect(total).toBeLessThanOrEqual(18);
+
+    // Every poster ends as a loaded image or the placeholder, never a broken image: the test
+    // image host does not exist, so every poster fails, some before React hydrates.
+    await expect
+      .poll(() =>
+        page.locator("main img").evaluateAll((imgs) =>
+          imgs
+            .map((i) => i as HTMLImageElement)
+            .filter(
+              (i) =>
+                i.complete && i.naturalWidth === 0 && !i.src.endsWith("/placeholder-poster.svg"),
+            )
+            .map((i) => i.alt),
+        ),
+      )
+      .toEqual([]);
+    expect(await page.locator("main img[src$='/placeholder-poster.svg']").count()).toBeGreaterThan(
+      0,
+    );
+
+    const lang = page.getByLabel("Language");
+    const options = await lang
+      .locator("option")
+      .evaluateAll((os) => os.map((o) => (o as HTMLOptionElement).value).filter(Boolean));
+    test.skip(options.length < 2, "only one language today");
+    const choice = options[0] ?? "";
+    await lang.selectOption(choice);
+    await expect(page).toHaveURL(new RegExp(`[?&]lang=${choice}`));
+    const filtered = await cards.count();
+    expect(filtered).toBeLessThanOrEqual(total);
+
+    await page.reload();
+    await expect(page.getByLabel("Language")).toHaveValue(choice);
+    await expect(cards).toHaveCount(filtered);
+  });
+});

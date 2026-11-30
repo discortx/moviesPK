@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import { Providers } from "../components/Providers";
 import { SiteFooter } from "../components/SiteFooter";
 import { SiteHeader } from "../components/SiteHeader";
+import { LocationProvider } from "../features/location/LocationProvider";
+import { CITIES } from "../lib/cities";
 import "./globals.css";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
@@ -26,9 +28,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className="h-full antialiased">
       <body className="flex min-h-full flex-col">
         <Providers>
-          <SiteHeader />
-          <div className="flex flex-1 flex-col">{children}</div>
-          <SiteFooter />
+          <LocationProvider cities={CITIES}>
+            <SiteHeader />
+            <div className="flex flex-1 flex-col">{children}</div>
+            <SiteFooter />
+          </LocationProvider>
         </Providers>
       </body>
     </html>
