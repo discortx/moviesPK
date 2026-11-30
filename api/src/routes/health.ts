@@ -1,7 +1,6 @@
 import { Router } from "express";
-import { z } from "zod";
 import { pingDb } from "../db.js";
-import { validateQuery } from "../middleware/validate.js";
+import { policy } from "../policies.js";
 
 export const API_VERSION = "0.1.0";
 
@@ -11,9 +10,8 @@ export const API_VERSION = "0.1.0";
  */
 export const healthRouter = Router();
 
-healthRouter.get("/api/v1/health", validateQuery(z.strictObject({})), async (_req, res) => {
+healthRouter.get("/api/v1/health", ...policy("/api/v1/health"), async (_req, res) => {
   const dbOk = await pingDb();
-  res.set("Cache-Control", "no-store");
   res.status(dbOk ? 200 : 503).json({
     data: { status: dbOk ? "ok" : "degraded", db: dbOk ? "ok" : "down", version: API_VERSION },
     meta: { generatedAt: new Date().toISOString() },

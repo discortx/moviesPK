@@ -1468,10 +1468,11 @@ Format: **ID — title** · Priority (Must / Should / Could) · Estimate in work
   - Tests: API, Contract.
   - Done 2026-11-30: `routes/cinemas.ts` (nearby, `:id`, `:id/showtimes`), `routes/movies.ts` (`:slug`), `routes/search.ts`, `routes/status.ts`; response schemas in `api/src/schemas/responses.ts`; 27 tests in `api/test/p3-endpoints.test.ts` (in-memory MongoDB with the real 2dsphere and text indexes).
 
-- [ ] **P3-02 — Parameter bounding and cache policy hardening** · Must · 1.5 d · deps: P3-01
+- [x] **P3-02 — Parameter bounding and cache policy hardening** · Must · 1.5 d · deps: P3-01
   - Details: one central `policies.ts` table route → `{schema, cdnTtl, swr, sie}`, emitted as `Vercel-CDN-Cache-Control` (§9.2); reject unknown parameters everywhere; payload caps; `ETag`.
   - Accept: a table test asserts the headers of every route; 100 randomized invalid requests make zero DB calls (spy).
   - Tests: API.
+  - Done 2026-11-30: `api/src/policies.ts` (route → strict schema, edge policy, payload cap; every route uses `policy()`), a data `ETag` (`middleware/etag.ts`: hashes `data` and `dataAsOf`, so `generatedAt` does not change it; `If-None-Match` → 304); `api/test/policies.test.ts`: headers of every route, every registered route has a policy, caps (305 shows → 300), ETag/304, 100 seeded randomized invalid requests → 400/404 with zero DB calls.
 
 - [ ] **P3-03 — Abuse protection** · Should · 0.5 d · deps: P0-05, P3-02
   - Details: a Vercel Firewall rate-limit rule on `/api/*` (Hobby allows 1 within 3 custom rules [V]; about 300 req/60 s/IP; tune after P4-03) and documented "attack challenge mode" steps.

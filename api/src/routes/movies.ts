@@ -1,13 +1,12 @@
 import { Router } from "express";
 import type { Document, ObjectId } from "mongodb";
-import { z } from "zod";
+import type { z } from "zod";
 import { dbAccess } from "../db.js";
 import { pktDate, pktDayRange } from "../lib/dates.js";
 import { notFoundError } from "../lib/errors.js";
-import { CityParam, dateParam, slugOr404 } from "../lib/params.js";
+import { slugOr404 } from "../lib/params.js";
 import { cinemaItem, movieItem, showtimeItem } from "../lib/serialize.js";
-import { cacheHeaders } from "../middleware/cacheHeaders.js";
-import { validateQuery } from "../middleware/validate.js";
+import { capOf, policy, type CityDateQuery } from "../policies.js";
 
 /**
  * `GET /api/v1/movies?city&date`, `GET /api/v1/movies/:slug` (detail, edge 1 h) and
@@ -18,11 +17,8 @@ import { validateQuery } from "../middleware/validate.js";
  */
 export const moviesRouter = Router();
 
-export const MAX_SHOWTIMES = 300;
-export const SHOWTIME_CACHE = { cdnTtl: 300, swr: 600, sie: 86400 } as const;
-
-const Query = z.strictObject({ city: CityParam, date: dateParam() });
-type QueryValue = z.infer<typeof Query>;
+export const MAX_SHOWTIMES = capOf("/api/v1/movies/:slug/showtimes");
+type QueryValue = z.infer<typeof CityDateQuery>;
 
 /** The `startsAt` window for PKT day `date`, starting at "now" when the day is today. */
 export function showtimeWindow(date: string, now = new Date()): { $gte: Date; $lt: Date } {
@@ -40,61 +36,56 @@ async function enabledCinemaIds(city: string): Promise<string[]> {
   return docs.map((d) => String(d._id));
 }
 
-moviesRouter.get(
-  "/api/v1/movies",
-  validateQuery(Query),
-  cacheHeaders(SHOWTIME_CACHE),
-  async (_req, res, next) => {
-    try {
-      const { city, date } = res.locals.query as QueryValue;
-      const db = await dbAccess.getDb();
-      const cinemaIds = await enabledCinemaIds(city);
-      const groups = await db
-        .collection("showtimes")
-        .aggregate<{ _id: ObjectId; formats: string[]; cinemaIds: string[] }>([
-          {
-            $match: {
-              cinemaId: { $in: cinemaIds },
-              status: "active",
-              startsAt: showtimeWindow(date),
-            },
+moviesRouter.get("/api/v1/movies", ...policy("/api/v1/movies"), async (_req, res, next) => {
+  try {
+    const { city, date } = res.locals.query as QueryValue;
+    const db = await dbAccess.getDb();
+    const cinemaIds = await enabledCinemaIds(city);
+    const groups = await db
+      .collection("showtimes")
+      .aggregate<{ _id: ObjectId; formats: string[]; cinemaIds: string[] }>([
+        {
+          $match: {
+            cinemaId: { $in: cinemaIds },
+            status: "active",
+            startsAt: showtimeWindow(date),
           },
-          {
-            $group: {
-              _id: "$movieId",
-              formats: { $addToSet: "$format" },
-              cinemaIds: { $addToSet: "$cinemaId" },
-            },
+        },
+        {
+          $group: {
+            _id: "$movieId",
+            formats: { $addToSet: "$format" },
+            cinemaIds: { $addToSet: "$cinemaId" },
           },
-        ])
-        .toArray();
-      const byId = new Map(groups.map((g) => [g._id.toHexString(), g]));
-      const movies = await db
-        .collection("movies")
-        .find({ _id: { $in: groups.map((g) => g._id) } })
-        .sort({ title: 1 })
-        .toArray();
-      res.json({
-        data: movies.map((m: Document) => {
-          const g = byId.get((m._id as ObjectId).toHexString());
-          return {
-            ...movieItem(m),
-            formats: [...(g?.formats ?? [])].sort(),
-            cinemaIds: [...(g?.cinemaIds ?? [])].sort(),
-          };
-        }),
-        meta: { generatedAt: new Date().toISOString() },
-      });
-    } catch (error) {
-      next(error);
-    }
-  },
-);
+        },
+      ])
+      .toArray();
+    const byId = new Map(groups.map((g) => [g._id.toHexString(), g]));
+    const movies = await db
+      .collection("movies")
+      .find({ _id: { $in: groups.map((g) => g._id) } })
+      .sort({ title: 1 })
+      .limit(capOf("/api/v1/movies"))
+      .toArray();
+    res.json({
+      data: movies.map((m: Document) => {
+        const g = byId.get((m._id as ObjectId).toHexString());
+        return {
+          ...movieItem(m),
+          formats: [...(g?.formats ?? [])].sort(),
+          cinemaIds: [...(g?.cinemaIds ?? [])].sort(),
+        };
+      }),
+      meta: { generatedAt: new Date().toISOString() },
+    });
+  } catch (error) {
+    next(error);
+  }
+});
 
 moviesRouter.get(
   "/api/v1/movies/:slug/showtimes",
-  validateQuery(Query),
-  cacheHeaders(SHOWTIME_CACHE),
+  ...policy("/api/v1/movies/:slug/showtimes"),
   async (req, res, next) => {
     try {
       const slug = slugOr404(req.params.slug, "Movie not found");
@@ -148,8 +139,7 @@ moviesRouter.get(
 
 moviesRouter.get(
   "/api/v1/movies/:slug",
-  validateQuery(z.strictObject({})),
-  cacheHeaders({ cdnTtl: 3600 }),
+  ...policy("/api/v1/movies/:slug"),
   async (req, res, next) => {
     try {
       const slug = slugOr404(req.params.slug, "Movie not found");

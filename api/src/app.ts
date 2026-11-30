@@ -21,6 +21,8 @@ export { API_VERSION };
 
 const app = express();
 app.disable("x-powered-by");
+// Our own data ETag (middleware/etag.ts) replaces Express`s whole-body one (P3-02).
+app.set("etag", false);
 app.set("query parser", "simple");
 app.use(requestLogger());
 app.use(helmet());
