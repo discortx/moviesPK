@@ -124,7 +124,35 @@ _Target: per §11.3.2 / §7.4.2 forecast; no Error 1027._
 
 _Target: LCP under 2.5 s (mobile, simulated 4G); landing JS under 200 KB gzipped._
 
-No measurements yet.
+### 2026-11-30 17:04 UTC: local production build (`next build` + `next start`), mock API
+
+- **Method:** `cd web && npx lhci autorun` (`web/lighthouserc.json`; Lighthouse 13.6.0,
+  `@lhci/cli` 0.16.1, Chrome on Windows). Mobile form factor, simulated throttling
+  (Lighthouse's default slow-4G and 4× CPU), performance category only, 3 runs on `/`,
+  median run asserted. The page is served by `web/e2e/serve.mjs` against the mock API
+  (`web/e2e/mock-api.mjs`, 22 movies in Lahore, so the home page shows 18 posters), with
+  `NEXT_PUBLIC_IMAGE_BASE=http://127.0.0.1:3200/img`: the mock answers every poster with
+  the fixture WebP, so LCP includes real image loads but not real poster sizes or
+  Worker latency. The same step runs in `ci-web.yml` on every web change.
+- **Raw numbers (3 runs):**
+
+  | Run | Perf score | LCP | FCP | TBT | CLS | Script transfer (12 files) | Images |
+  |---|---|---|---|---|---|---|---|
+  | 1 | 0.99 | 770 ms | 770 ms | 121 ms | 0 | 170,426 B | 18 requests |
+  | 2 | 1.00 | 759 ms | 759 ms | 92 ms | 0 | 170,426 B | 18 requests |
+  | 3 | 1.00 | 758 ms | 758 ms | 72 ms | 0 | 170,426 B | 18 requests |
+
+  Script transfer is gzipped (`next start` compresses): 170,426 B over the wire,
+  541,121 B uncompressed. The two framework chunks are 73.8 KB and 49.4 KB of it.
+- **Breach check (acceptance):** ~120 KB of incompressible client JS was added to `/`
+  temporarily (then reverted). `lhci autorun` exited 1:
+  `resource-summary.script.size failure for maxNumericValue assertion, expected <=204800,
+  found 294610`.
+- **Verdict:** LCP **Pass** (759 ms median, target < 2,500 ms). JS **Pass** (166 KB of
+  200 KB, 83% of the budget: little headroom, so a new client dependency on `/` should
+  be checked against this step). Re-measure on a Vercel preview with real posters (P3-14 /
+  G3); simulated throttling on localhost does not include the network distance to Vercel
+  or the image Worker.
 
 ## 6. Load test p95 hit/miss (P4-03)
 

@@ -204,8 +204,21 @@ function route(path, q) {
   return undefined;
 }
 
+// Posters for Lighthouse (P3-13), which cannot intercept requests: with
+// NEXT_PUBLIC_IMAGE_BASE=http://127.0.0.1:3200/img every poster is this fixture, sent with
+// the same immutable caching as the real Worker. The Playwright specs use their own
+// `.invalid` base and route interception instead.
+const POSTER = readFileSync(new URL("./fixtures/poster.webp", import.meta.url));
+const POSTER_PATH = /^\/img\/movies\/[0-9a-f]{24}\/poster-[0-9a-f]{8}-w(185|342|780)\.webp$/;
+
 createServer((req, res) => {
   const url = new URL(req.url ?? "/", `http://127.0.0.1:${PORT}`);
+  if (POSTER_PATH.test(url.pathname)) {
+    res.setHeader("Content-Type", "image/webp");
+    res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+    res.end(POSTER);
+    return;
+  }
   const data = route(url.pathname, url.searchParams);
   res.setHeader("Content-Type", "application/json");
   if (data === undefined || data === null) {

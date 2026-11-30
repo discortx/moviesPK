@@ -3,4 +3,5 @@
 node_modules/
 test-results/
 playwright-report/
+.lighthouseci/
 next-env.d.ts

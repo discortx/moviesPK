@@ -3,7 +3,7 @@ name: ci-web
 # See ci-scraper.yml for why path filtering lives in the `changes` job.
 # Never use the secrets context in this workflow (it runs on pull_request).
 # E2E: Playwright against a production build and the mock API (web/e2e/, P3-12); no
-# real API or image Worker traffic. Lighthouse CI comes with P3-13.
+# real API or image Worker traffic. Lighthouse CI budgets on `/` (web/lighthouserc.json, P3-13).
 on:
   pull_request:
   push:
@@ -71,7 +71,15 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: E2E (Playwright, mock API)
         run: npx playwright test
-      - name: Upload the Playwright report
+      # P3-13: mobile Lighthouse (simulated 4G) on `/`, 3 runs, median; fails when LCP is
+      # 2.5 s or more or script transfer (gzipped) exceeds 200 KB. Same build + mock API as
+      # the E2E step; posters come from the mock so LCP includes real image loads.
+      - name: Lighthouse CI (LCP < 2.5 s, JS <= 200 KB gzipped on /)
+        env:
+          NEXT_PUBLIC_IMAGE_BASE: http://127.0.0.1:3200/img
+          NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3100
+        run: npx lhci autorun
+      - name: Upload the Playwright and Lighthouse reports
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -79,5 +87,6 @@ jobs:
           path: |
             web/playwright-report/
             web/test-results/
+            web/.lighthouseci/
           retention-days: 7
           if-no-files-found: ignore

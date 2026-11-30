@@ -43,3 +43,6 @@ Thumbs.db
 # Playwright (P3-04)
 web/test-results/
 web/playwright-report/
+
+# Lighthouse CI (P3-13)
+web/.lighthouseci/
