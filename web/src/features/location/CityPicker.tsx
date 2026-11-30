@@ -1,0 +1,61 @@
+"use client";
+
+import { useId } from "react";
+import { useLocation } from "./useLocation";
+
+/**
+ * City choice and the location button (plan §9.3). "Use my location" asks the browser only
+ * when clicked; when that is denied, times out or is unavailable, a message explains it and
+ * the select remains the way to choose. Labelled controls, status in text (not colour).
+ */
+const MESSAGES: Partial<Record<string, string>> = {
+  locating: "Finding your location…",
+  denied: "Location permission was denied. Choose your city instead.",
+  timeout: "Finding your location took too long. Choose your city instead.",
+  unavailable: "Your location is not available. Choose your city instead.",
+};
+
+export function CityPicker() {
+  const { city, cities, status, source, requestLocation, pickCity, forget } = useLocation();
+  const id = useId();
+  const message = MESSAGES[status];
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="flex flex-col gap-1">
+          <label htmlFor={id} className="text-sm text-muted">
+            City
+          </label>
+          <select
+            id={id}
+            value={city.slug}
+            onChange={(e) => pickCity(e.target.value)}
+            className="rounded-md border border-border bg-background px-3 py-2 text-foreground"
+          >
+            {cities.map((c) => (
+              <option key={c.slug} value={c.slug}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        </div>
+        <button
+          type="button"
+          onClick={requestLocation}
+          disabled={status === "locating"}
+          className="rounded-md border border-border px-3 py-2 font-medium disabled:opacity-60"
+        >
+          Use my location
+        </button>
+        {source !== null ? (
+          <button type="button" onClick={forget} className="px-1 py-2 text-sm underline">
+            Forget my location
+          </button>
+        ) : null}
+      </div>
+      <p role="status" aria-live="polite" className="min-h-5 text-sm text-muted">
+        {message ?? (source === "gps" ? `Showing ${city.name}, the city nearest to you.` : "")}
+      </p>
+    </div>
+  );
+}

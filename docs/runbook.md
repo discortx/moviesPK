@@ -123,7 +123,13 @@ delete the secret; GitHub's schedules carry on.
    `moviespk_dev` while the scraper writes to dev), then **Redeploy**. The API reads
    whichever database this names: with the wrong one, every list is empty (seen on
    2026-11-26). A redeploy also discards edge-cached responses of the old deployment.
-5. Check `/api/v1/cinemas` and `/api/v1/movies?city=lahore` on the site.
+5. Vercel → `moviespk-web` → Environment Variables → `NEXT_PUBLIC_IMAGE_BASE` =
+   `https://moviespk-img.moviespk.workers.dev/img` (it is the dev Worker,
+   `https://moviespk-img-dev.moviespk.workers.dev/img`, while the data is dev: posters live
+   in the same environment's bucket), then **Redeploy** (`NEXT_PUBLIC_*` values are fixed
+   at build time). The `healthcheck` image base follows `SCRAPE_ENVIRONMENT` by itself.
+6. Check `/api/v1/cinemas` and `/api/v1/movies?city=lahore` on the site, and that a
+   poster loads.
 
 ## Alias review (weekly, P2-04)
 
