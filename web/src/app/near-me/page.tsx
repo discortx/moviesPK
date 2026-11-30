@@ -1,17 +1,18 @@
 import type { Metadata } from "next";
+import { NearMe } from "../../components/NearMe";
 
-/** `/near-me` (plan §9.3). Placeholder from P3-06 so the route exists (static segments take
- * priority over `/[city]`); the content comes with P3-10. */
+/** `/near-me` (plan §9.3, P3-08): client-rendered, `noindex`. */
 export const metadata: Metadata = {
   title: "Near me",
+  description: "Cinemas nearest to you and what they show today.",
   robots: { index: false, follow: true },
 };
 
 export default function NearMePage() {
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-3 px-4 py-12">
+    <main className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-8">
       <h1 className="text-2xl font-semibold">Near me</h1>
-      <p className="text-muted">Cinemas nearest to you and what they show. Coming soon.</p>
+      <NearMe />
     </main>
   );
 }

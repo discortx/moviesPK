@@ -1506,10 +1506,11 @@ Format: **ID — title** · Priority (Must / Should / Could) · Estimate in work
   - Tests: frontend unit.
   - Done 2026-11-30: `app/movies/[slug]/page.tsx` (ISR 3600 s; hero poster w342/w780 with `fetchpriority="high"`; unknown slug → 404, API failure → error so ISR keeps the last good page), `MovieShowtimes` (TanStack Query, same-origin API; `?city=` or the user's city; cinemas by distance when the GPS point is known, else by name; date tabs today…+7, format, language and PKT time-window filters in the URL; seats never filter), `CinemaShowtimeList`, `ShowtimeChip` (PKT time, booking link in a new tab with `noopener noreferrer`). 12 unit tests (`web/test/movie.test.tsx`) and a real-data E2E against the live API.
 
-- [ ] **P3-08 — Cinema page and `/near-me`** · Must · 1.0 d · deps: P3-05
+- [x] **P3-08 — Cinema page and `/near-me`** · Must · 1.0 d · deps: P3-05
   - Details: `app/cinemas/[id]/page.tsx` (info, "Directions" link `https://www.openstreetmap.org/?mlat=<lat>&mlon=<lng>#map=17/<lat>/<lng>`, "data as of", date switcher); `app/near-me/page.tsx` (nearest cinemas with today's showtimes; `noindex`).
   - Accept: the pages render; the directions link opens the right location.
   - Tests: frontend unit.
+  - Done 2026-11-30: `app/cinemas/[id]/page.tsx` (ISR 300 s; info, OpenStreetMap directions `lib/maps.ts`, website, "as of", seat note; today's programme in the HTML, other dates via `CinemaShowtimes` + shared `DateTabs`; at most 12 posters), `app/near-me/page.tsx` + `NearMe` (`noindex`; nearest 5 by client-side distance; requests carry no coordinates; at most 18 w185 posters via `allocatePosters`). 8 unit tests (`web/test/cinema.test.tsx`); real-data E2E: Township's directions URL, and /near-me with a granted geolocation lists Township first.
 
 - [ ] **P3-09 — Search page** · Should · 1.0 d · deps: P3-04, P3-01
   - Details: `app/search/page.tsx`: client-side filtering of the loaded city list first, `/search` on submit; `noindex`.

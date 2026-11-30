@@ -135,3 +135,38 @@ test.describe("real data: movie page", () => {
     });
   });
 });
+
+test.describe("real data: cinema page and near me", () => {
+  test.skip(!process.env.E2E_API_ORIGIN, "set E2E_API_ORIGIN to run against a real API");
+
+  test("the cinema page shows info, a directions link at the cinema, and showtimes", async ({
+    page,
+  }) => {
+    const res = await page.goto("/cinemas/cinestar-township-lahore");
+    expect(res?.status()).toBe(200);
+    await expect(page.getByRole("heading", { level: 1, name: "CineStar Township" })).toBeVisible();
+    const href = await page
+      .getByRole("link", { name: "Directions (OpenStreetMap)" })
+      .getAttribute("href");
+    expect(href).toBe(
+      "https://www.openstreetmap.org/?mlat=31.450403&mlon=74.310802#map=17/31.450403/74.310802",
+    );
+    await expect(page.getByText(/Showtimes as of .* PKT/)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Tomorrow" })).toBeVisible();
+    await page.screenshot({
+      path: "test-results/screenshots/cinema-light-1280.png",
+      fullPage: true,
+    });
+  });
+
+  test("/near-me with a location near Township lists it first", async ({ page, context }) => {
+    await context.grantPermissions(["geolocation"]);
+    await context.setGeolocation({ latitude: 31.4504, longitude: 74.3108 });
+    await page.goto("/near-me");
+    await page.getByRole("button", { name: "Use my location" }).click();
+    const first = page.getByRole("heading", { level: 2 }).first();
+    await expect(first).toHaveText("CineStar Township");
+    await expect(page.getByText(/^0?\.?\d+ (m|km) ·/).first()).toBeVisible();
+    await page.screenshot({ path: "test-results/screenshots/near-me-dark-390.png" });
+  });
+});
