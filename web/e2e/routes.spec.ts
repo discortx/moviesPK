@@ -106,3 +106,32 @@ test.describe("real data", () => {
     await expect(cards).toHaveCount(filtered);
   });
 });
+
+test.describe("real data: movie page", () => {
+  test.skip(!process.env.E2E_API_ORIGIN, "set E2E_API_ORIGIN to run against a real API");
+
+  test("a movie from /lahore shows its details and Lahore showtimes", async ({ page }) => {
+    await page.goto("/lahore");
+    const first = page.locator("main ul > li a").first();
+    const title = (await first.textContent())?.trim() ?? "";
+    await first.click();
+    await expect(page).toHaveURL(/\/movies\/[a-z0-9-]+$/);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 2, name: "Showtimes in Lahore" }),
+    ).toBeVisible();
+    // Showtimes or the "no showtimes" message, never stuck loading.
+    await expect(
+      page
+        .getByRole("heading", { level: 3 })
+        .first()
+        .or(page.getByText(/has no showtimes/)),
+    ).toBeVisible();
+    expect(await page.locator('img[fetchpriority="high"]').count()).toBeLessThanOrEqual(1);
+    expect(title.length).toBeGreaterThan(0);
+    await page.screenshot({
+      path: "test-results/screenshots/movie-light-1280.png",
+      fullPage: true,
+    });
+  });
+});
