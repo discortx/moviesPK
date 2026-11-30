@@ -134,6 +134,17 @@ def recent_ok_showtime_counts(db: DB, cinema_id: str, limit: int) -> list[int]:
     return [int(d["counts"]["showtimes"]) for d in cursor if "counts" in d]
 
 
+def recent_image_failures(db: DB, cinema_id: str, limit: int = 2) -> list[int]:
+    """``counts.imagesFailed`` of the cinema's latest ``full`` runs, newest first."""
+    cursor = (
+        db[SCRAPE_RUNS]
+        .find({"cinemaId": cinema_id, "job": "full"}, {"counts.imagesFailed": 1})
+        .sort("startedAt", -1)
+        .limit(limit)
+    )
+    return [int((d.get("counts") or {}).get("imagesFailed", 0)) for d in cursor]
+
+
 def status_streak(db: DB, cinema_id: str, job: str, status: str, limit: int = 20) -> int:
     """How many of the cinema's latest ``job`` runs in a row have ``status``."""
     cursor = (

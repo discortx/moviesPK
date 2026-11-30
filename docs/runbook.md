@@ -278,12 +278,32 @@ of GitHub-only scheduling.
 
 | Day (UTC) | Runs (cron Worker / GitHub schedule / manual) | Not-success runs and explanation | Freshness (longest gap) | Issues |
 |---|---|---|---|---|
-| 1 (11-29 20:07 → , in progress at 11-30 13:57) | scrape-full 20 (18 / 2 / 0), healthcheck 20 (18 / 2 / 0), canary 7 (5 / 2 / 0); every hourly tick since 20:07 delivered | none | 1.0 h: ok | none |
+| 1 (11-29 20:07 → 11-30 14:13, ended early by the owner) | scrape-full 21 (19 / 2 / 0), healthcheck 21 (19 / 2 / 0), canary 7 (5 / 2 / 0); every hourly tick delivered | none | 1.0 h: ok; all 5 cinemas `ok`, data as of 14:09 | none (open: #67 digest of 11-28) |
 
 | Day (UTC) | Report | Not-success runs and explanation | Freshness (longest gap) | Issues |
 |---|---|---|---|---|
 | 1 (11-28 16:30 → 11-29 16:30) | scrape-full 3/3 ok (18:51, 00:27, 08:37); healthcheck 3/3 ok (22:29, 03:43, 13:17); export 1/1 ok (12:34, slot 03:41); **canary 0** (daily 04:23 slot, then 12:23 and 16:23 after the 4-hourly change at 10:17, none delivered) | none | 8.2 h (00:27 → 08:37): ok; data as of 17:41 for all 5 cinemas | none |
 | 2 (11-29 16:30 → , in progress at 19:17) | scrape-full 1/1 ok (17:40); canary 0 | none | so far 1.6 h | none |
+
+## Gate G2 review (plan §14), 2026-11-30
+
+| Criterion | Status | Evidence |
+|---|---|---|
+| Approved cinemas enabled | **Met** | All 5 venues of the P0-08 approval enabled and scraped hourly (`docs/cinema-investigation/README.md`, Scope column); all `ok` at 14:09 UTC. Seats (P2-02) stay gated: no cinema has seats allowed. |
+| 3 consecutive unattended days, every run `ok` or explained | **Not met: shortened by owner decision** (waiver, 2026-11-30) | Observed 45 h unattended in two windows, **0 failed runs**: GitHub cron only, 11-28 16:30 → 11-29 19:48 (scrape-full 4/4, healthcheck 3/3, export 1/1 ok; canary never delivered); cron Worker, 11-29 20:07 → 11-30 14:13 (scrape-full 21/21, healthcheck 21/21, canary 7/7 ok). The owner ended the window after 18 h of the restarted run. Two scheduled events of the full window were not observed live: `keepalive` on 12-01 05:07 (dispatched by the Worker; the workflow itself verified by run #1, P2-06) and the day-1 orphan cleanup on 12-01 (verified against the dev bucket, P2-10). Re-check both in the 12-01 maintenance issue. |
+| Freshness targets met (§3.2) | **Met** | Longest gap without a successful full run: 9.1 h on GitHub cron, **1.0 h** with the cron Worker (target 12 h, alert 18 h); seats not enabled. |
+| Every alert type fired in a test | **Met** (after a fix, 2026-11-30) | failed/blocked/drift (`test_cli.py`, `test_reconcile.py`, live #34, #61); `:drop` escalation (`test_blocked_streak.py`); robots, terms-changed, probe, low-results, stale, stale-seats, atlas storage, digest (`test_canary.py`, `test_canary_db.py`, live digest #67); r2 storage (`test_maintenance.py`); site/images down (`test_healthcheck.py`, live #77, #78); upload-cap and **images: upload** (`test_image_alerts.py`). The review found `[alert] images: upload` (§18.1: uploads failing in 2 consecutive runs) **not implemented**; added in `runner.report_image_failures` with tests before passing this row. |
+| Export restore verified | **Met** | Drill 2026-11-28 ("Restore from export" log): restore, live full run, local API. |
+| Keepalive recorded | **Met** | keepalive #1 (2026-11-28), issue #73; `docs/free-tier-verification.md` §8.1. |
+| Purge and orphan cleanup ran on dev (P2-10) | **Met** | integration-r2 #2 against `moviespk-dev` (91 vs 89 days; 8-day orphan deleted, referenced and 1-day objects kept); scrape-canary runs with the maintenance hook since 11-28. |
+
+**G2 decision: PASSED WITH OWNER WAIVER, 2026-11-30.** All criteria are met except the
+length of the unattended run, which the owner shortened from 3 days to the 45 h observed
+(0 failures). Accepted risk: a fault that shows only over several days (token expiry,
+monthly jobs, slow drift) was not seen in the window; the canary (every 4 h), the hourly
+health check and the 12-01 maintenance issue cover it. Carried forward: the production
+switch-over ("Switching from dev to production"); scheduling now depends on the cron
+Worker token (expires 2027-11-01, monthly checklist).
 
 ## Live observations (P1-13 acceptance)
 
