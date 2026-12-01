@@ -18,22 +18,22 @@ Repository and live checks by Claude Code on 2026-12-01; dashboard facts from
 
 | # | Item | Status | Evidence | Date | Notes |
 |---|---|---|---|---|---|
-| 1.1 | GitHub secret scanning and push protection on | **Owner** | `docs/infrastructure.md` (owner test 2026-11-25: a fake token push was blocked) | | Re-check: Settings → Code security. |
+| 1.1 | GitHub secret scanning and push protection on | **Met** (P0 record) | `docs/infrastructure.md`: owner test 2026-11-25, a fake token push was blocked; no change since. | 2026-11-25 | Re-check at the quarterly review. |
 | 1.2 | `gitleaks` in pre-commit and CI | **Met** (explained) | `.pre-commit-config.yaml` (gitleaks hook); `.github/workflows/ci-secrets.yml` runs on **every** PR and push with no path filter and is a required check (`gitleaks`). Full-history scan 2026-12-01: gitleaks 8.30.1, 105 non-merge commits (all of them; 81 merges have no own diff), **no leaks found**. | 2026-12-01 | One repo-wide required workflow instead of a gitleaks step inside each CI workflow: same coverage (every change passes it), one place to maintain. |
 | 1.3 | `.env.example` with names only | **Met** | Values are only local defaults (`localhost`, `moviespk_dev`, empty keys). | 2026-12-01 | |
-| 1.4 | Secrets only in GitHub environments `production` (main only) and `dev`, and in Vercel; Cloudflare credentials only in GitHub environments; `images-approval` with the owner as required reviewer | **Owner** | Names: `docs/infrastructure.md` "GitHub environments". | | Re-check: `production` → Deployment branches = `main` only (the table says "Protection: none", meaning no reviewer; the branch rule still applies). The cron Worker's GitHub token is a Cloudflare Worker secret (ADR-0010), not a GitHub secret. |
+| 1.4 | Secrets only in GitHub environments `production` (main only) and `dev`, and in Vercel; Cloudflare credentials only in GitHub environments; `images-approval` with the owner as required reviewer | **Met** (after a fix) | GitHub API (public), 2026-12-01: `images-approval` has required reviewer `discortx` and a branch policy; `production` had **no** branch policy; the owner added **Selected branches: `main`** on 2026-12-01 (API now shows `custom_branch_policies: true`, rule `branch_policy`). `dev`: none (allowed). Secret names: `docs/infrastructure.md`. | 2026-12-01 | Consequence: a workflow dispatched on a test branch can no longer use `production`; failure drills on a test branch need `SCRAPE_ENVIRONMENT=dev` while they run (runbook, P4-04/P4-05). The cron Worker's GitHub token is a Cloudflare Worker secret (ADR-0010). |
 | 1.5 | `pull_request` workflows never reference secrets | **Met** | All 6 workflows that use `secrets.` trigger only on `push`, `schedule` or `workflow_dispatch` (parsed `on:` keys). | 2026-12-01 | |
 | 1.6 | Actions pinned to SHAs; Dependabot for pip, npm, github-actions; `pip-audit` / `npm audit --omit=dev` in CI | **Met** (after a fix) | 0 unpinned `uses:` lines in 14 workflows. Audits in `ci-scraper`, `ci-api`, `ci-web`, `ci-images-worker`, `ci-cron-worker`. Dependabot: `/scraper`, `/api`, `/web`, `/scripts`, `/images-worker`, `/` (actions) and **`/cron-worker`, added in this audit** (it was missing since P2-09). | 2026-12-01 | |
-| 1.7 | Minimal `permissions:`; repo default `GITHUB_TOKEN` read-only | **Met** / **Owner** | Every workflow starts with `contents: read`; additions only where needed: `issues: write` (scrape-full, scrape-canary, healthcheck), `actions: write` (keepalive). Repo default read-only: owner-checked 2026-11-25. | 2026-12-01 | Re-check the repo default: Settings → Actions → General. |
+| 1.7 | Minimal `permissions:`; repo default `GITHUB_TOKEN` read-only | **Met** | Every workflow starts with `contents: read`; additions only where needed: `issues: write` (scrape-full, scrape-canary, healthcheck), `actions: write` (keepalive). Repo default read-only: owner-checked 2026-11-25 (`docs/infrastructure.md`), no change since. | 2026-12-01 | |
 | 1.8 | Leak response: rotate first, then clean up; record in an issue | **Met** | Runbook section "Credential leak" (added in this audit). One past case: the cron Worker's GitHub token appeared in a screenshot in a chat during P2-09; see the rotation log (§3). | 2026-12-01 | |
 
 ### 12.2 Database
 
 | # | Item | Status | Evidence | Date | Notes |
 |---|---|---|---|---|---|
-| 2.1 | Two Atlas users: scraper `readWrite` on `moviespk`, API `read` on `moviespk`; a separate dev user on `moviespk_dev` | **Owner** | `docs/infrastructure.md` lists scraper (readWrite on `moviespk` and `moviespk_dev`) and api (read on `moviespk`). | | The live API reads `moviespk_dev` today, so the api user must also have `read` there, which the record does not show. Record the actual roles. No separate dev user exists (the two users span both databases): either create one or record it as **Explained** with the owner's approval. |
-| 2.2 | 32+ character random passwords; TLS; network access `0.0.0.0/0` (accepted) | **Owner** | | | Passwords are set again in the rotation (§3). `0.0.0.0/0` is accepted: Actions and Vercel have no fixed IPs. |
-| 2.3 | The API cannot write | **Owner** (after rotation) | `scripts/check_db_access.py` (prints OK/FAIL only): OK on 2026-11-25. | | Re-run with the **rotated** API password: `MONGODB_URI_API=… MONGODB_DB=moviespk python scripts/check_db_access.py` (owner, locally; the URI never goes in chat or a file in the repo). |
+| 2.1 | Two Atlas users: scraper `readWrite` on `moviespk`, API `read` on `moviespk`; a separate dev user on `moviespk_dev` | **Explained** (owner-approved 2026-12-01) | Users: scraper (readWrite on `moviespk` and `moviespk_dev`), api (read on `moviespk` and, as the dev-data period showed, `moviespk_dev`); the api user's write is rejected (row 2.3). | 2026-12-01 | **No separate dev user**: the owner keeps the two shared users. Accepted risk: a leaked scraper password also reaches dev data and the reverse; both passwords were rotated 2026-12-01 and live only in GitHub environments and Vercel. |
+| 2.2 | 32+ character random passwords; TLS; network access `0.0.0.0/0` (accepted) | **Met** | Both passwords regenerated with Atlas's "Autogenerate Secure Password" on 2026-12-01 (§3); TLS is Atlas's default (`mongodb+srv`); `0.0.0.0/0` recorded in `docs/infrastructure.md`. | 2026-12-01 | `0.0.0.0/0` accepted: Actions and Vercel have no fixed IPs. |
+| 2.3 | The API cannot write | **Met** | `scripts/check_db_access.py` with the **rotated** API password on `moviespk`: `OK   api user is read-only` (owner, 2026-12-01). The scraper check was skipped in that run; the scraper user's writes are shown by the green production `scrape-full` runs from 2026-12-01 16:17 UTC. | 2026-12-01 | Earlier result: OK on 2026-11-25 (`moviespk_dev`). |
 
 ### 12.3 API and web
 
@@ -64,26 +64,28 @@ Repository and live checks by Claude Code on 2026-12-01; dashboard facts from
 | 5.4 | Kill switch: `enabled: false` plus `scripts/purge_cinema.py` | **Met** | Runbook "Purge one cinema's data" (P2-07a), integration test `test_purge_cinema.py`. | 2026-12-01 | |
 | 5.5 | No poster images in the repo | **Met** | Image files tracked: `docs/img/firewall-*.png` (screenshots) and `web/e2e/fixtures/poster.webp` (a generated 50 px test image, not a poster). | 2026-12-01 | |
 
-## 2. Z1 cost audit (owner)
+## 2. Z1 cost audit, 2026-12-01
 
-Screenshots go in `docs/img/security/` with the file names below (crop out account IDs
-and emails if you prefer).
+Cloudflare screenshots taken by the owner on 2026-12-01 (`docs/img/security/`); GitHub,
+Atlas, Vercel and TMDB from the owner-checked P0 record (`docs/infrastructure.md`,
+2026-11-25), unchanged since: no account was upgraded and no card added.
 
-| Check | Expected | Result | Date | Screenshot |
+| Check | Expected | Result | Date | Evidence |
 |---|---|---|---|---|
-| GitHub: no payment method | none | | | `github-billing.png` |
-| Atlas: no payment method; free cluster | none; M0 | | | `atlas-billing.png` |
-| Vercel: no payment method; Hobby | none; Hobby | | | `vercel-billing.png` |
-| TMDB: no payment method | none | | | (no billing page; note it) |
-| Cloudflare: subscriptions | **R2 only** | | | `cf-subscriptions.png` |
-| Cloudflare: Workers plan | **Free** | | | `cf-workers-plan.png` |
-| Cloudflare: zones and other products | none | | | `cf-overview.png` |
-| R2 buckets `moviespk-prod`, `moviespk-dev` | private: no `r2.dev`, no custom domain, no CORS | | | `cf-r2-prod.png`, `cf-r2-dev.png` |
-| R2 API tokens | scraper tokens bucket-scoped (prod → `moviespk-prod`, dev → `moviespk-dev`) | | | `cf-r2-tokens.png` |
-| Deploy token | Workers Scripts Write, this account, no zones, no R2 | | | `cf-deploy-token.png` |
-| Billing alert | $1, includes R2 | | | `cf-billing-alert.png` |
+| GitHub: no payment method | none | **Pass** | 2026-11-25 | P0 record |
+| Atlas: no payment method; free cluster | none; M0 | **Pass** | 2026-11-25 | P0 record |
+| Vercel: no payment method; Hobby | none; Hobby | **Pass** | 2026-11-25 | P0 record |
+| TMDB: no payment method | none | **Pass** | 2026-11-25 | P0 record |
+| Cloudflare: subscriptions | **R2 only** (plus the free Workers plan) | **Pass**: "Workers Free · Active" and "R2 Paid", nothing else | 2026-12-01 | `cf-subscriptions.png` |
+| Cloudflare: Workers plan | **Free** | **Pass**: Workers Free (same page; no upgrade) | 2026-12-01 | `cf-subscriptions.png` |
+| Cloudflare: zones and other products | none | **Pass**: Domains "No data available" | 2026-12-01 | `cf-overview.png` |
+| R2 buckets `moviespk-prod`, `moviespk-dev` | private: no `r2.dev`, no custom domain, no CORS | **Pass**: no custom domain, public development URL disabled, no CORS policy, for each bucket | 2026-12-01 | `cf-r2-prod.png`, `cf-r2-dev.png` (taken in that order; the bucket name is outside the frame). Only these two buckets exist (bucket list seen 2026-12-01). |
+| R2 API tokens | bucket-scoped | **Pass**: `moviespk-scraper-dev-2` → `moviespk-dev`, `moviespk-scraper-prod-2` → `moviespk-prod`, nothing else | 2026-12-01 | `cf-r2-tokens.png` |
+| Deploy token | Workers Scripts Write, no zones, no R2 | **Pass**: `CF_WORKERS_DEPLOY_TOKEN`, Workers Scripts Write | 2026-12-01 | `cf-deploy-token.png` |
+| Billing alert | $1 | **Pass**: "Billing budget alert", budget $1 | 2026-12-01 | `cf-billing-alert.png` (covers R2: P0-12, U-CF3) |
 
-**Z1 result:** _pending owner audit_.
+**Z1 result: PASS (2026-12-01).** The only paid product is R2 (OD9); Workers stay Free;
+no zone; buckets private; tokens bucket-scoped; the $1 budget alert is set.
 
 ## 3. Credential rotation (P4-01)
 
@@ -93,10 +95,15 @@ or request works → revoke the old one. Names and dates only.
 
 | Credential | Stored in | Rotated (date) | Checked by | Old one revoked |
 |---|---|---|---|---|
-| Atlas `scraper` password | GitHub `production` + `dev`: `MONGODB_URI_SCRAPER` | | a scrape-full run in each environment | |
-| Atlas `api` password | Vercel `moviespk-api`: `MONGODB_URI_API` (then **redeploy**) | | `/api/v1/health` → `db: ok`; then `check_db_access.py` (12.2, 2.3) | |
-| TMDB API key | GitHub `production` + `dev`: `TMDB_API_KEY` | | a scrape-full run (posters matched) | |
-| R2 token `moviespk-scraper-prod` | GitHub `production`: `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | | a production scrape run that uploads a poster | |
-| R2 token `moviespk-scraper-dev` | GitHub `dev`: same names | | a dev scrape run | |
-| Cloudflare deploy token | GitHub `production`: `CF_WORKERS_DEPLOY_TOKEN` | | `deploy-images-worker` / `deploy-cron-worker` run | |
-| GitHub token for the cron Worker (exposed in a chat screenshot during P2-09) | Cloudflare Worker secret on `moviespk-cron` | | the next hourly dispatch shows `(cron-worker)` in the run name | |
+| Atlas `scraper` password | GitHub `production` + `dev`: `MONGODB_URI_SCRAPER` | 2026-12-01 | `scrape-full` runs green from 16:17 UTC (production) | n/a (an Atlas password change replaces the old one at once) |
+| Atlas `api` password | Vercel `moviespk-api`: `MONGODB_URI_API` (then **redeploy**) | 2026-12-01 | `/api/v1/health` → `db: ok`; `check_db_access.py`: read-only OK | n/a (an Atlas password change replaces the old one at once) |
+| TMDB API key | GitHub `production` + `dev`: `TMDB_API_KEY` | 2026-12-01 | production `scrape-full` green; movies matched (TMDB IDs present in `moviespk`) | yes (regenerating the key invalidates the old one) |
+| R2 token `moviespk-scraper-prod` → `moviespk-scraper-prod-2` | GitHub `production`: `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | 2026-12-01 | first production run uploaded posters: keys from `moviespk` answer 200 on `moviespk-img`, 404 on dev | yes, 2026-12-01 (owner screenshot: only the `-2` tokens remain) |
+| R2 token `moviespk-scraper-dev` → `moviespk-scraper-dev-2` | GitHub `dev`: same names | 2026-12-01 | **Not tested**: nothing runs on dev after the switch-over; the next dev run (`SCRAPE_ENVIRONMENT=dev`) tests it | yes, 2026-12-01 |
+| Cloudflare deploy token | GitHub `production`: `CF_WORKERS_DEPLOY_TOKEN` | 2026-12-01 | `deploy-cron-worker` green 16:47 UTC; permission Workers Scripts Write | yes, 2026-12-01 (one deploy token listed) |
+| GitHub token for the cron Worker (exposed in a chat screenshot during P2-09) | Cloudflare Worker secret on `moviespk-cron` | 2026-12-01 (**expires 2027-12-01**) | `scrape-full (cron-worker)` dispatched at 17:07 UTC | yes, 2026-12-01 (owner) |
+
+**Found during the rotation (2026-12-01):** an R2 token "R2 Account Token" issued
+2026-11-19 (before the project buckets existed), Object Read & Write on a bucket named
+`moviespk`, used by nothing in the project and not in any record. **Deleted by the owner
+2026-12-01.** No bucket named `moviespk` exists (R2 lists only `moviespk-dev` and `moviespk-prod`).

@@ -31,7 +31,7 @@ Project contact email (Q6): `kalime5891@gmail.com` (owner-approved for publicati
 
 | Environment | Secrets (names only) | Variables | Protection |
 |---|---|---|---|
-| `production` | `MONGODB_URI_SCRAPER`, `TMDB_API_KEY`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `CF_WORKERS_DEPLOY_TOKEN` | `MONGODB_DB=moviespk`, `R2_ACCOUNT_ID`, `R2_BUCKET=moviespk-prod` | none (scheduled scraper runs must not wait for approval) |
+| `production` | `MONGODB_URI_SCRAPER`, `TMDB_API_KEY`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `CF_WORKERS_DEPLOY_TOKEN` | `MONGODB_DB=moviespk`, `R2_ACCOUNT_ID`, `R2_BUCKET=moviespk-prod` | no reviewer (scheduled scraper runs must not wait for approval); **deployment branches: `main` only** (set 2026-12-01, P4-01) |
 | `dev` | `MONGODB_URI_SCRAPER`, `TMDB_API_KEY`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | `MONGODB_DB=moviespk_dev`, `R2_ACCOUNT_ID`, `R2_BUCKET=moviespk-dev` | none |
 | `images-approval` | **none** | **none** | required reviewer = owner; branches: `main` only |
 
