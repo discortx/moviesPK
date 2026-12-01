@@ -1,16 +1,37 @@
 import type { NextConfig } from "next";
 
 /**
- * CSP `img-src` (plan §11.3.4, P3-14): the page itself, `data:` and the image host taken
- * from `NEXT_PUBLIC_IMAGE_BASE` at build time, and no other origin. With the kill switch
- * (`NEXT_PUBLIC_IMAGES_ENABLED=false`) or no base, the image host is left out as well.
- * Only `img-src` for now; P4-02 adds the rest of the policy (§12.3).
+ * Content-Security-Policy (plan §12.3, P4-02). `img-src`: the page itself, `data:` and the
+ * image host from `NEXT_PUBLIC_IMAGE_BASE` at build time, and no other origin (P3-14); the
+ * kill switch (`NEXT_PUBLIC_IMAGES_ENABLED=false`) or no base leaves the host out.
+ * Everything else is same-origin.
+ *
+ * `script-src` allows `'unsafe-inline'` (owner decision 2026-12-02): the App Router writes
+ * page data as inline <script> tags, so `script-src 'self'` blocks hydration (tested: every
+ * route, no interactivity, also with experimental SRI, which covers external files only).
+ * Nonces would need dynamic rendering on every page and end ISR and page caching. No
+ * outside script origin is allowed; the site renders no user-written HTML, React escapes
+ * text and scraped text is stripped of HTML at ingestion (§12.3). `'unsafe-eval'` only in
+ * `next dev`.
  */
-function imgSrc(): string {
+export function contentSecurityPolicy(): string {
   const base = process.env.NEXT_PUBLIC_IMAGE_BASE?.trim();
   const enabled = process.env.NEXT_PUBLIC_IMAGES_ENABLED !== "false";
   const host = base && enabled ? new URL(base).origin : null;
-  return ["img-src 'self'", host, "data:"].filter(Boolean).join(" ");
+  const dev = process.env.NODE_ENV === "development";
+  return [
+    "default-src 'self'",
+    `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`,
+    "style-src 'self'",
+    ["img-src 'self'", host, "data:"].filter(Boolean).join(" "),
+    "font-src 'self'",
+    "connect-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+    "upgrade-insecure-requests",
+  ].join("; ");
 }
 
 // cacheComponents stays OFF: the plan's ISR model (plan §9.3) relies on the
@@ -21,7 +42,18 @@ const nextConfig: NextConfig = {
   // Only the E2E kill-switch build (e2e/serve.mjs) sets this, so two builds can coexist.
   distDir: process.env.NEXT_DIST_DIR || ".next",
   async headers() {
-    return [{ source: "/:path*", headers: [{ key: "Content-Security-Policy", value: imgSrc() }] }];
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "Content-Security-Policy", value: contentSecurityPolicy() },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self)" },
+        ],
+      },
+    ];
   },
   // Plan §11.3: never use Vercel Image Optimization.
   images: { unoptimized: true },
