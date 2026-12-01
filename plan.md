@@ -1556,7 +1556,7 @@ Format: **ID — title** · Priority (Must / Should / Could) · Estimate in work
 
 ### Phase 4 — Launch (5.5 d + watch week)
 
-- [ ] **P4-01 — Production configuration and cost audit (Z1)** · Must · 1.0 d (re-estimated, unchanged) · deps: G3
+- [x] **P4-01 — Production configuration and cost audit (Z1)** · Must · 1.0 d (re-estimated, unchanged) · deps: G3
   - Details:
     - Set production env values on both Vercel projects and in the GitHub `production` environment, and rotate every credential used during development (Atlas, TMDB, R2 tokens, deploy token).
     - Confirm the API DB user cannot write (a test write fails), and run a full-history gitleaks scan.
@@ -1570,7 +1570,7 @@ Format: **ID — title** · Priority (Must / Should / Could) · Estimate in work
     - **Create `docs/security.md`**: the §12.1–§12.5 checklist as a dated audit record (one row per item: status, evidence link or screenshot, date, notes), followed by the Z1 audit result above and the credential-rotation log (names and dates only, never values). It is re-ticked at each quarterly review (§18.2).
   - Accept: `docs/security.md` exists and every checklist item is ticked or has a recorded, owner-approved explanation, with Cloudflare screenshots.
   - Tests: manual audit.
-  - Progress 2026-12-01 (repo part done; owner part open): `docs/security.md` created; 19 of 25 checklist rows **Met** from repository and live checks (full-history gitleaks: no leaks); 3.3 **Partial** (rest of the CSP is P4-02); owner rows 1.1, 1.4, 2.1–2.3 (and the repo-default re-check in 1.7), the Z1 table and the rotation log are open. Fixed during the audit: `/cron-worker` missing from Dependabot; the live sitemap and robots pointed at `http://localhost:3000` because `NEXT_PUBLIC_SITE_URL` was not set (the code now falls back to `VERCEL_PROJECT_PRODUCTION_URL`; the variable is still to be set); runbook: production indexes step, site URL step, "Credential leak" procedure.
+  - Done 2026-12-01: `docs/security.md`, every §12 row **Met** or **Explained** (2.1: shared Atlas users across `moviespk` and `moviespk_dev`, owner-approved), Z1 **PASS** with 7 Cloudflare screenshots in `docs/img/security/`. Full-history gitleaks: no leaks. All 7 credentials rotated and the old ones revoked (cron Worker token now expires 2027-12-01; the dev R2 token is untested until dev is used again); a stray 2026-11-19 R2 token found and deleted. Production switch-over done (scraper `SCRAPE_ENVIRONMENT=production`, API `MONGODB_DB=moviespk`, web image base `moviespk-img`, `NEXT_PUBLIC_SITE_URL` set), indexes created in `moviespk`, API user read-only on `moviespk` (`check_db_access.py`). Fixed during the audit: Dependabot for `/cron-worker`; sitemap and robots pointed at localhost (now `NEXT_PUBLIC_SITE_URL`, falling back to Vercel's production domain); `production` environment not limited to `main` (now `main` only); runbook: indexes, site URL, "Credential leak", drills on a test branch. One `[alert] images: down` (#114) fired at 17:09 UTC during the switch-over and closed itself at 18:07.
 
 - [ ] **P4-02 — Security headers and CSP** · Must · 0.5 d (re-estimated, unchanged) · deps: P4-01
   - Details: `web/next.config.js` headers per §12.3, with `img-src` derived from `NEXT_PUBLIC_IMAGE_BASE` (already sent since P3-14 as the only directive, in `web/next.config.ts`; extend that header); helmet settings on the API.

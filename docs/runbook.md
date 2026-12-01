@@ -356,7 +356,7 @@ length of the unattended run, which the owner shortened from 3 days to the 45 h 
 monthly jobs, slow drift) was not seen in the window; the canary (every 4 h), the hourly
 health check and the 12-01 maintenance issue cover it. Carried forward: the production
 switch-over ("Switching from dev to production"); scheduling now depends on the cron
-Worker token (expires 2027-11-01, monthly checklist).
+Worker token (expires 2027-11-01, monthly checklist; replaced 2026-12-01 in the P4-01 rotation, the new one expires **2027-12-01**).
 
 ## Gate G3 review (plan §14), 2026-12-01
 
@@ -424,6 +424,11 @@ Use a throwaway branch and **dispatch the workflow on that branch** (Run workflo
 workflow from"). Never open a pull request for it: GitHub offers "Compare & pull request"
 after the push, and merging it breaks the scheduled runs on `main` (happened once, PR #33,
 reverted). Delete the branch afterwards.
+
+Since P4-01 the `production` environment accepts runs from `main` only, so a run
+dispatched on a test branch while `SCRAPE_ENVIRONMENT=production` is rejected before it
+starts. For a drill on a test branch, set `SCRAPE_ENVIRONMENT=dev` for its duration (the
+drill then uses dev data and the dev bucket) and set it back to `production` afterwards.
 
 ## End-to-end demo (P1-17)
 
