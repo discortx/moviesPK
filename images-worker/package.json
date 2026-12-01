@@ -18,7 +18,7 @@
     "@cloudflare/workers-types": "^5.20261110.1",
     "@eslint/js": "^10.0.1",
     "@vitest/coverage-istanbul": "^5.1.0",
-    "eslint": "^10.15.0",
+    "eslint": "^10.16.0",
     "globals": "^17.14.0",
     "prettier": "^3.10.1",
     "typescript": "^6.0.3",
