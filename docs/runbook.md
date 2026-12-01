@@ -117,6 +117,10 @@ delete the secret; GitHub's schedules carry on.
 ### Switching from dev to production
 
 1. Two clean dev runs recorded below (one manual, one scheduled).
+   Then create the indexes in the production database (idempotent; the scraper does not
+   create them, and `/search` and `/cinemas/nearby` need the text and 2dsphere indexes):
+   `MONGODB_URI_SCRAPER=<scraper URI> MONGODB_DB=moviespk node scripts/create_indexes.js`
+   (owner, locally; the URI stays out of chat and files).
 2. Settings → Secrets and variables → Actions → Variables → `SCRAPE_ENVIRONMENT` = `production`.
 3. Dispatch one manual run.
 4. Vercel → `moviespk-api` → Environment Variables → `MONGODB_DB` = `moviespk` (it is
@@ -128,8 +132,25 @@ delete the secret; GitHub's schedules carry on.
    `https://moviespk-img-dev.moviespk.workers.dev/img`, while the data is dev: posters live
    in the same environment's bucket), then **Redeploy** (`NEXT_PUBLIC_*` values are fixed
    at build time). The `healthcheck` image base follows `SCRAPE_ENVIRONMENT` by itself.
+   Also set `NEXT_PUBLIC_SITE_URL` = `https://moviespk-web.vercel.app` (or the final
+   domain) for Production; without it the sitemap and robots fell back to localhost until
+   P4-01 (the code now falls back to Vercel's production domain).
 6. Check `/api/v1/cinemas` and `/api/v1/movies?city=lahore` on the site, and that a
    poster loads.
+
+## Credential leak (plan §12.1)
+
+A secret appeared somewhere it should not (a commit, an issue, a log, a chat or a
+screenshot):
+
+1. **Rotate first**, before any cleanup: create a new credential, store it where the old
+   one lived (GitHub environment secret, Vercel env var + redeploy, or Worker secret), check
+   one run or request works, then **revoke the old one**. Where each lives: `docs/security.md` §3.
+2. Then clean up: delete the message or comment; for a commit, the credential is already
+   revoked, so history rewriting is optional (GitHub push protection should have blocked it).
+3. Record it in a GitHub issue titled `[security] <credential name> rotated`: what leaked
+   (name only), where, when, and when it was revoked. **Never paste the value.**
+4. Add a row to the rotation log in `docs/security.md`.
 
 ## Alias review (weekly, P2-04)
 

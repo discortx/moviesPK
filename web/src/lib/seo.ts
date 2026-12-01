@@ -10,8 +10,18 @@ import type { Cinema, Movie, Showtime } from "./types";
 
 const FALLBACK_SITE = "http://localhost:3000";
 
+/**
+ * The site's public origin: `NEXT_PUBLIC_SITE_URL` when set; otherwise, on Vercel, the
+ * project's production domain (`VERCEL_PROJECT_PRODUCTION_URL`, a system variable without
+ * the scheme), so sitemap, robots and canonical URLs never point at localhost in a
+ * deployment (found in P4-01: the variable was missing); localhost only for local runs.
+ * Server-side only (sitemap, robots, metadata, JSON-LD).
+ */
 export function siteUrl(): string {
-  return (process.env.NEXT_PUBLIC_SITE_URL?.trim() || FALLBACK_SITE).replace(/\/+$/, "");
+  const explicit = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
+  const url = explicit || (vercel ? `https://${vercel}` : FALLBACK_SITE);
+  return url.replace(/\/+$/, "");
 }
 
 export function absoluteUrl(path: string): string {

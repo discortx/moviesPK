@@ -50,6 +50,14 @@ updates:
     ignore:
       - dependency-name: typescript
         update-types: ["version-update:semver-major"]
+  # The ADR-0010 cron Worker (added P2-09; missing here until the P4-01 audit).
+  - package-ecosystem: npm
+    directory: /cron-worker
+    schedule:
+      interval: weekly
+    groups:
+      vitest:
+        patterns: ["vitest", "@vitest/*"]
   - package-ecosystem: github-actions
     directory: /
     schedule:

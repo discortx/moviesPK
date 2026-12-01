@@ -59,7 +59,7 @@ Verify with `python scripts/check_db_access.py` (prints OK/FAIL only).
 | Project | Env vars (names) | Production URL |
 |---|---|---|
 | `moviespk-api` | `MONGODB_URI_API`, `MONGODB_DB`, `CORS_ALLOWED_ORIGINS`, `LOG_LEVEL` | `https://moviespk-api.vercel.app` (checked 2026-11-25) |
-| `moviespk-web` | `API_ORIGIN`, `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_IMAGE_BASE`, `NEXT_PUBLIC_IMAGES_ENABLED` | `https://moviespk-web.vercel.app` (checked 2026-11-25); `API_ORIGIN=https://moviespk-api.vercel.app` |
+| `moviespk-web` | `API_ORIGIN`, `NEXT_PUBLIC_IMAGE_BASE` (set, 2026-12-01); `NEXT_PUBLIC_SITE_URL` (to set for Production, P4-01); `NEXT_PUBLIC_IMAGES_ENABLED` only when the kill switch is needed (unset = images on) | `https://moviespk-web.vercel.app` (checked 2026-11-25); `API_ORIGIN=https://moviespk-api.vercel.app` |
 
 ### Vercel Firewall: rate limiting (P3-03, plan §11.2, A4, R7)
 
@@ -110,7 +110,7 @@ Owner-checked 2026-11-25.
 | Workers plan (Workers & Pages → Plans) | **Free** |
 | `workers.dev` subdomain | `moviespk.workers.dev` (Worker URL: `https://moviespk-img.moviespk.workers.dev`) |
 | Poster Workers (P1-20) | prod `moviespk-img` → `https://moviespk-img.moviespk.workers.dev` (bucket `moviespk-prod`); dev `moviespk-img-dev` → `https://moviespk-img-dev.moviespk.workers.dev` (bucket `moviespk-dev`). Deployed only by `deploy-images-worker.yml` (prod after `images-approval`). **First deploy 2026-11-28** (run 46138021098: dev, then prod after owner approval); both pass the smoke test. |
-| `NEXT_PUBLIC_IMAGE_BASE` (Vercel `moviespk-web`) | `https://moviespk-img.moviespk.workers.dev/img` (set once the prod Worker is deployed; the only place the image host appears, plan §11.3.4) |
+| `NEXT_PUBLIC_IMAGE_BASE` (Vercel `moviespk-web`) | **Now** `https://moviespk-img-dev.moviespk.workers.dev/img` (Production and Preview, 2026-12-01): the data is dev, and dev posters live in `moviespk-dev`. Becomes `https://moviespk-img.moviespk.workers.dev/img` at the production switch-over (runbook step 5). The only place the image host appears (plan §11.3.4). |
 | Buckets | `moviespk-prod`, `moviespk-dev`: **private** (no `r2.dev`, no custom domain, no CORS) |
 | Budget alert | $1 to the owner's email; **includes R2** (resolves U-CF3) |
 | R2 tokens | `moviespk-scraper-prod` (Object Read & Write, `moviespk-prod` only) → env `production`; `moviespk-scraper-dev` (`moviespk-dev` only) → env `dev`. Dev token denied on prod: tested 2026-11-25 |
