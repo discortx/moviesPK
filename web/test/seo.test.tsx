@@ -196,3 +196,23 @@ describe("sitemap and robots", () => {
     });
   });
 });
+
+describe("siteUrl: never localhost in a deployment", () => {
+  it("NEXT_PUBLIC_SITE_URL wins, without a trailing slash", () => {
+    vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "other.vercel.app");
+    expect(seo.siteUrl()).toBe(SITE);
+  });
+
+  it("unset on Vercel → the project's production domain", () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "");
+    vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "moviespk-web.vercel.app");
+    expect(seo.siteUrl()).toBe("https://moviespk-web.vercel.app");
+    expect(seo.absoluteUrl("/sitemap.xml")).toBe("https://moviespk-web.vercel.app/sitemap.xml");
+  });
+
+  it("neither set (a local run) → localhost", () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "");
+    vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "");
+    expect(seo.siteUrl()).toBe("http://localhost:3000");
+  });
+});

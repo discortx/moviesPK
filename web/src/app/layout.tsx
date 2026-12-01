@@ -4,14 +4,13 @@ import { SiteFooter } from "../components/SiteFooter";
 import { SiteHeader } from "../components/SiteHeader";
 import { LocationProvider } from "../features/location/LocationProvider";
 import { CITIES } from "../lib/cities";
+import { siteUrl } from "../lib/seo";
 import "./globals.css";
-
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
 
 export const metadata: Metadata = {
   title: { default: "MoviesPK", template: "%s · MoviesPK" },
   description: "Movies playing at cinemas near you in Pakistan.",
-  ...(siteUrl ? { metadataBase: new URL(siteUrl) } : {}),
+  metadataBase: new URL(siteUrl()),
   openGraph: { siteName: "MoviesPK", locale: "en_PK", type: "website" },
   twitter: { card: "summary" },
 };
