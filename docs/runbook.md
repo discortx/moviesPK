@@ -3,6 +3,41 @@
 Operating procedures and live observations (plan §18). Never paste secrets, URIs or tokens
 here.
 
+## What to do when… (index)
+
+Start here. Alerts arrive as GitHub issues titled `[alert] <who>: <type>` (plan §18.1); a
+recovered check closes its own issue.
+
+| You see | Go to |
+|---|---|
+| `[alert] <cinema>: drift`, or `failed` with parse errors in the run log | [Adapter drift](#adapter-drift-plan-183-1) |
+| `[alert] <cinema>: blocked` | [Blocked site](#blocked-site-p2-07-plan-23-r3) |
+| `[alert] <cinema>: robots` or `terms-changed` | [robots.txt or terms alert](#robotstxt-or-terms-alert-plan-183-3) |
+| `[alert] <cinema>: failed` (no parse error), `probe` or `low-results` | [Adapter drift](#adapter-drift-plan-183-1), step 1 (read the run first) |
+| `[alert] <cinema>: stale` for several cinemas at once | [Data stale across cinemas](#data-stale-across-cinemas-plan-183-4) |
+| `[alert] atlas: storage`, or `/api/v1/health` says `db: down` | [Atlas paused or unavailable](#atlas-paused-or-unavailable-plan-183-5) |
+| `[alert] site: down` | [Site down](#site-down-plan-181) |
+| `[alert] images: down` | [Images down](#images-down-plan-183-7) |
+| `[alert] images: upload`, `upload-cap`, `[alert] r2: storage`, an unexpected Cloudflare charge, or a Cloudflare token leak | [Image delivery emergency](#image-delivery-emergency-plan-184-743) |
+| An email from Vercel about a paused feature or quota | [Vercel quota exceeded or paused](#vercel-quota-exceeded-or-paused-plan-184) |
+| A cinema asks to be removed | [Removal or contact request](#removal-or-contact-request-plan-184) |
+| A secret was pasted, committed or shown somewhere | [Credential leak](#credential-leak-plan-121) |
+| A credential is due (planned rotation, expiry) | [Routine credential rotation](#routine-credential-rotation-plan-183-6) |
+| Adding a cinema | [`docs/adding-a-cinema.md`](adding-a-cinema.md) |
+| A failure drill on a test branch | [Forcing a failure safely](#forcing-a-failure-safely) |
+
+**Where things are:** the scraper runs in GitHub Actions (`scrape-full` hourly at about :07
+UTC, `scrape-canary` every 4 h, `healthcheck` hourly, `export` Sundays, `keepalive` monthly),
+dispatched by the Cloudflare cron Worker `moviespk-cron` (ADR-0010). The repository
+variable `SCRAPE_ENVIRONMENT` (`production`) picks the GitHub environment, the database and
+the bucket. The site is Vercel `moviespk-web`, the API Vercel `moviespk-api`, posters the
+Worker `moviespk-img` with the private bucket `moviespk-prod`. Account facts:
+`docs/infrastructure.md`; credentials and where they live: `docs/security.md` §3.
+
+**Dispatching a run by hand:** Actions → the workflow → **Run workflow** → branch `main`.
+`scrape-full` takes `cinema` (one id, optional), `dry_run` and `rebuild_images`; leave
+`trigger` empty. The `production` environment accepts runs from `main` only.
+
 ## Scrape workflows
 
 ### `scrape-full` (plan §10.5, P1-13)
@@ -151,6 +186,220 @@ screenshot):
 3. Record it in a GitHub issue titled `[security] <credential name> rotated`: what leaked
    (name only), where, when, and when it was revoked. **Never paste the value.**
 4. Add a row to the rotation log in `docs/security.md`.
+
+## Adapter drift (plan §18.3-1)
+
+The cinema's site changed shape: `[alert] <cinema>: drift` (the schema check failed), or
+`failed` with parse errors. The cinema's previous showtimes stay up (the reconcile guards
+stop a bad run from wiping them).
+
+1. **Read the run.** The issue links the run. Open it → job log: the summary line per
+   cinema says `drift`, `failed` or `blocked` and why. A `blocked` or robots reason → use
+   those sections instead. A one-off network error that the next run clears needs nothing.
+2. **Get the payload.** Run page → **Artifacts** → `debug-<run id>`
+   (`canary-debug-<run id>` for the canary). It holds what the site returned when parsing
+   failed (cookies and tokens stripped, at most 2 MB per cinema, kept 7 days).
+3. **Capture a fresh fixture** on a branch:
+   ```powershell
+   $env:SCRAPER_USER_AGENT = "MoviesPKBot/1.0 (+https://github.com/discortx/moviesPK; <contact email>)"
+   scraper\.venv\Scripts\python scripts\capture_fixture.py --cinema <cinema-id>
+   ```
+   It writes `scraper/tests/fixtures/<cinema-id>/<YYYY-MM-DD>/` (robots enforced, cookies
+   and tokens removed). Review the diff. Details: `scraper/tests/fixtures/README.md`.
+4. **Fix the adapter** in `scraper/src/moviespk_scraper/adapters/<adapter>.py` against the
+   new fixture. Replay offline until it parses:
+   ```powershell
+   cd scraper
+   .venv\Scripts\python -m moviespk_scraper run --job full --cinema <cinema-id> --dry-run --offline tests\fixtures\<cinema-id>\<date>
+   ```
+5. **Tests:** point the adapter test at the new fixture, refresh its snapshot
+   (`UPDATE_SNAPSHOTS=1 pytest tests/unit/test_adapter_<adapter>.py`, review the diff),
+   keep a drift test (an old or broken payload must raise drift, not parse into garbage)
+   and the PKT/after-midnight case. Run the whole suite with Mongo up (`npm run mongo:dev`
+   in `api/`): `pytest`.
+6. **PR → merge.** Then Actions → `scrape-full` → Run workflow, `cinema: <cinema-id>`. The
+   alert closes itself on the first `ok` run.
+
+## robots.txt or terms alert (plan §18.3-3)
+
+The canary re-reads each cinema's robots.txt and terms every 4 h and compares them with the
+`evidence` hashes in `scraper/config/cinemas.yml`.
+
+- **`[alert] <cinema>: robots`** (a path we use is now Disallowed, or robots.txt changed):
+  1. The scraper already refuses a disallowed path; nothing is fetched against robots.
+  2. Re-run the evidence script and read the verdicts:
+     ```powershell
+     scraper\.venv\Scripts\python scripts\snapshot_evidence.py --cinema <cinema-id> --terms-url <terms URL> --paths <path> [<path> ...]
+     ```
+  3. A used path is Disallowed → set `enabled: false` with a dated comment, unless another
+     path that robots allows gives the same data (then change the adapter, new evidence).
+     Record the decision in `docs/cinema-investigation/<chain>.md` and the README Scope
+     column. Never route around a refusal (D17).
+  4. Still allowed (only the file changed) → paste the new `evidence` snippet the script
+     prints into `cinemas.yml`; PR; merge. The alert closes on the next canary.
+- **`[alert] <cinema>: terms-changed`:**
+  1. Open the terms page and read what changed (scraping, automated access, data use).
+  2. Acceptable → refresh the evidence with the same script; PR; merge.
+  3. Not acceptable → `enabled: false` with the reason, record it as above, and consider
+     [Removal](#removal-or-contact-request-plan-184) if the terms forbid keeping the data.
+
+## Data stale across cinemas (plan §18.3-4)
+
+`[alert] <cinema>: stale` (no successful full run for 18 h) for **several** cinemas at once
+means the clock, not the sites. One cinema only → [Adapter drift](#adapter-drift-plan-183-1),
+step 1.
+
+1. **Are runs happening?** Actions → `scrape-full`: runs named `scrape-full (cron-worker)`
+   should appear every hour at about :07 UTC.
+   - **No runs at all:** Actions → `scrape-full` → if GitHub shows "This scheduled workflow
+     is disabled", click **Enable workflow** (GitHub disables schedules in quiet repos; the
+     monthly `keepalive` normally prevents it).
+   - **No `(cron-worker)` runs:** Cloudflare → Workers & Pages → `moviespk-cron` → Metrics
+     or Logs. Failed invocations usually mean the GitHub token expired or was revoked
+     (current one expires **2027-12-01**): make a new one and replace the secret, see
+     [`moviespk-cron`](#moviespk-cron-the-clock-adr-0010) "Token expiry".
+   - **Runs exist but fail for every cinema:** open one; a database error → [Atlas
+     paused](#atlas-paused-or-unavailable-plan-183-5); a GitHub environment error
+     ("branch not allowed") → the run was not on `main`.
+2. **Catch up now:** Run workflow on `scrape-full` (no inputs). Alerts close on success.
+
+## Atlas paused or unavailable (plan §18.3-5)
+
+Signs: `/api/v1/health` shows `"db":"down"`, every cinema's run fails with a MongoDB error,
+or Atlas emails that the cluster is paused.
+
+1. **Atlas → Clusters.** A paused cluster shows **Resume**: click it and wait until it is
+   green. A free cluster that sees no connections for a long time can be paused; the hourly
+   scrape and the monthly `keepalive` prevent that.
+2. Check Atlas **status** (status.mongodb.com) if the cluster is not paused but unreachable;
+   then wait: the site keeps serving cached pages and the API serves stale data for up to a
+   day on errors (`stale-if-error`).
+3. When green: `https://moviespk-api.vercel.app/api/v1/health` → `db: ok`; dispatch
+   `scrape-full`.
+4. **`[alert] atlas: storage`** (over the storage threshold): Atlas → Data Explorer, see
+   which database grows. MoviesPK's own data is well under 1 MB (2026-12-02); the
+   `sample_mflix` sample database (141 MB) is not used and can be dropped.
+
+## Routine credential rotation (plan §18.3-6)
+
+For a leak, use [Credential leak](#credential-leak-plan-121) first. Each credential: create
+the new one → store it where the old one lives → test → revoke the old one → add a row to
+`docs/security.md` §3 (names and dates only).
+
+| Credential | Create | Store | Test |
+|---|---|---|---|
+| Atlas scraper password | Atlas → Database Access → user → Edit Password → Autogenerate → Update User (the old one stops at once: do it between :15 and :55) | GitHub `production` **and** `dev`: `MONGODB_URI_SCRAPER` | Run `scrape-full` → green |
+| Atlas API password | same, the API user | Vercel `moviespk-api` → `MONGODB_URI_API` → **Redeploy** | `/api/v1/health` → `db: ok`; then `scripts/check_db_access.py` (read-only OK) |
+| TMDB key | themoviedb.org → Settings → API → Regenerate | GitHub `production` and `dev`: `TMDB_API_KEY` | `scrape-full` green |
+| R2 scraper token (prod / dev) | Cloudflare → R2 → Manage API tokens → Create: Object Read & Write, **only** `moviespk-prod` (or `moviespk-dev`) | GitHub `production` (or `dev`): `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | a `scrape-full` run that uploads a poster (or `rebuild_images: true` for one cinema) |
+| Cloudflare deploy token | My Profile → API Tokens → Custom: Account → Workers Scripts → Edit, this account, no zones | GitHub `production`: `CF_WORKERS_DEPLOY_TOKEN` | Run `deploy-cron-worker` (approve it) → green |
+| GitHub dispatch token (cron Worker) | GitHub → Settings → Developer settings → Fine-grained tokens: only `moviesPK`, **Actions: Read and write**, 1 year | Cloudflare → `moviespk-cron` → Settings → Variables and Secrets → `GITHUB_DISPATCH_TOKEN` → Deploy | next :07 shows `scrape-full (cron-worker)` |
+
+## Site down (plan §18.1)
+
+`[alert] site: down`: the health check could not load the site or the API twice, 120 s
+apart. The summary names which and the status.
+
+1. Open `https://moviespk-web.vercel.app/` and `https://moviespk-api.vercel.app/api/v1/health`.
+2. API `db: down` → [Atlas](#atlas-paused-or-unavailable-plan-183-5). A Vercel error page →
+   Vercel → the project → Deployments: is the newest Production deployment **Ready**? A
+   failed build → open its log; roll back with **⋯ → Promote** on the last good deployment
+   (or **Instant Rollback**), then fix on a branch. An email about a paused account → [Vercel
+   quota](#vercel-quota-exceeded-or-paused-plan-184). Vercel's own incident → vercel-status.com, wait.
+3. The issue closes itself on the next passing check (hourly; or Run workflow on
+   `healthcheck`).
+
+## Images down (plan §18.3-7)
+
+`[alert] images: down`: one production poster failed twice, 120 s apart. The site keeps
+working with placeholders. The summary says why:
+
+- **"Workers Free daily limit reached (error 1027), resets 00:00 UTC"**: the
+  Worker used its 100,000 requests for the day. Images come back at 00:00 UTC (05:00 PKT)
+  by themselves. Meanwhile: Cloudflare → `moviespk-img` → Metrics: a sudden spike from one
+  place or path pattern suggests hotlinking or a bot (R25). Organic growth → lower the
+  per-page poster budget (plan §11.3.4) before the next peak.
+- **`404`:** the poster key is not in the bucket the site uses. Right after a switch
+  between dev and production this is expected for one cycle (the 2026-12-01 switch-over
+  raised it once). Otherwise check `NEXT_PUBLIC_IMAGE_BASE` in Vercel `moviespk-web` and
+  `SCRAPE_ENVIRONMENT`: both must point at the same environment.
+- **`5xx` or "request failed":** Cloudflare status (cloudflarestatus.com) for R2 and
+  Workers, and Cloudflare → Billing (a billing problem can stop R2, R2-11).
+- **Prolonged** (more than a day, or no cause found): turn images off with the kill switch:
+  Vercel `moviespk-web` → `NEXT_PUBLIC_IMAGES_ENABLED` = `false` → Redeploy (untick "Use
+  existing Build Cache"). Placeholders, zero image requests; undo by deleting the variable
+  and redeploying.
+
+## Image delivery emergency (plan §18.4, §7.4.3)
+
+Unexpected R2 charges or usage, an R2 or Cloudflare token leak, abuse of the Worker, or a
+Workers Caching or `workers.dev` policy change. In this order; record each step in an issue
+labelled `incident`.
+
+1. **Images off on the site:** Vercel `moviespk-web` → `NEXT_PUBLIC_IMAGES_ENABLED` =
+   `false` → Redeploy (no build cache). The site keeps working with placeholders and makes
+   zero image requests.
+2. **Stop the Worker:** set `"workers_dev": false` at the top level of
+   `images-worker/wrangler.jsonc` (and in `env.dev` if dev is affected), merge, and approve
+   the `deploy-images-worker` run. Quick but temporary: Cloudflare → Workers & Pages →
+   `moviespk-img` → Settings → Domains & Routes → disable `workers.dev` (a later deploy
+   re-enables it unless the config is committed). Optionally remove the `IMAGES` binding.
+3. **Cut write access:** Cloudflare → R2 → Manage API tokens → delete the scraper tokens
+   (prod and dev); My Profile → API Tokens → delete the deploy token. In GitHub
+   environments `production` and `dev`, delete `R2_ACCESS_KEY_ID` and
+   `R2_SECRET_ACCESS_KEY`: the scraper then logs "posters skipped" and keeps running.
+4. **Check the money:** Cloudflare → Billing → Billable usage (R2 Class A, Class B,
+   storage) and Invoices. If storage must go: R2 → the bucket → delete objects or the bucket
+   (deletion is free).
+5. **Record** it in the `incident` issue: cause, times, what was turned off, cost if any.
+6. **Recover:** new bucket-scoped R2 tokens into the GitHub environments; a new deploy
+   token; `"workers_dev": true` and deploy; delete `NEXT_PUBLIC_IMAGES_ENABLED` (or set
+   `true`) and redeploy the site. If objects were deleted, Run workflow `scrape-full` with
+   `rebuild_images: true` (re-uploads every poster). If the cause was a Cloudflare policy
+   change, write an ADR before turning images back on (plan §11.3.7).
+
+## Vercel quota exceeded or paused (plan §18.4)
+
+Vercel Hobby never bills: when a limit is exceeded, Vercel pauses the feature or the whole
+account, usually until the next cycle.
+
+1. **Read the email** (and the project's Usage page): which feature, which project, until
+   when.
+2. **Reduce use:**
+   - Abuse? Vercel → the project → Firewall → Traffic; see [Traffic
+     flood](#traffic-flood-plan-184-r7-p3-03) (Attack Mode is free).
+   - Longer caches: API edge TTLs in `api/src/policies.ts` (`SHOWTIMES`, `LIST`, …:
+     `cdnTtl`, `swr`); page ISR in the pages' `revalidate` exports (`web/src/app/**/page.tsx`,
+     `SHOWTIMES_REVALIDATE` in `web/src/components/CityView.tsx`). Merge → deploys.
+   - Fewer health checks: in `cron-worker/src/index.ts`, `dueWorkflows` dispatches
+     `healthcheck.yml` every hour; change it to every 3 hours (`hour % 3 === 0`), merge,
+     approve `deploy-cron-worker`.
+3. **Account paused:** the site is down until Vercel restores it. **No paid upgrade (Z3).**
+   Put a short note at the top of `README.md` ("The site is paused until <date>: Vercel
+   free-plan limit").
+4. Before relying on it again, review the cache-key design (plan §11.2) for the cause, and
+   record the event in `docs/capacity.md`.
+
+## Removal or contact request (plan §18.4)
+
+A cinema asks for its data to be removed or for scraping to stop.
+
+1. In `scraper/config/cinemas.yml`, set `enabled: false` with a comment
+   (`# removed on request YYYY-MM-DD`). PR (or a direct commit by the owner) → merge.
+2. After the merge, purge its data, previewing first
+   ([Purge one cinema's data](#purge-one-cinemas-data-p2-07a-plan-125-173-184)):
+   ```powershell
+   scraper\.venv\Scripts\python scripts\purge_cinema.py --cinema <cinema-id> --all --dry-run
+   scraper\.venv\Scripts\python scripts\purge_cinema.py --cinema <cinema-id> --all
+   ```
+   (`MONGODB_URI_SCRAPER` and `MONGODB_DB=moviespk` set in that window only, as in P4-01:
+   `$env:MONGODB_URI_SCRAPER = Read-Host "scraper URI"`.)
+3. Wait up to 20 minutes for edge caches and ISR to expire, then check the live site: the
+   cinema's page is a 404 and no city page lists it.
+4. Reply from the project email (kalime5891@gmail.com): what was removed and when.
+5. Record it in a GitHub issue labelled `removal` (cinema, request date, what was done,
+   reply date) and close it. Update `docs/cinema-investigation/README.md` (Scope: Dropped,
+   removal request).
 
 ## Alias review (weekly, P2-04)
 
