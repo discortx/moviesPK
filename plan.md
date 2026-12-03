@@ -1594,6 +1594,7 @@ Format: **ID — title** · Priority (Must / Should / Could) · Estimate in work
   - Details: `docs/runbook.md` (all §18.3 and §18.4 procedures, including image delivery) and `docs/adding-a-cinema.md` (§18.5).
   - Accept: someone else can follow it in the P4-05 drill without help.
   - Tests: drill.
+  - Progress 2026-12-03 (ticked after the P4-05 drill, which is its test): `docs/runbook.md` gains an index ("What to do when…": each alert title or symptom → its section) and the missing §18.3/§18.4 procedures: adapter drift, robots/terms alert, data stale across cinemas, Atlas paused, routine credential rotation (one table per credential), site down, images down (1027/404/5xx/prolonged), image delivery emergency (kill procedure, 6 steps), Vercel quota paused, removal request. Existing sections kept: blocked site, purge, credential leak, traffic flood, restore, alias review. `docs/adding-a-cinema.md` (§18.5): new branch vs new chain, investigation and evidence, new city, disabled config entry, fixtures, adapter, tests, offline and local dry runs, reachability as a GitHub dry run of the disabled cinema (the P0-09 probe workflow was removed), enable and a 3-day watch with the real warm-up numbers (3 runs collapse guard, 8 runs `low-results`). Every command, flag, path and alert title was checked against the code; the runbook's 25 internal links resolve.
 
 - [ ] **P4-05 — Incident and rollback drill** · Must · **1.5 d (re-estimated from 1.0 d)** · deps: P4-04
   - Details:
