@@ -232,11 +232,26 @@ def test_probe_drift_alerts_and_network_error_concludes_nothing(make_http: Any, 
 
 
 def test_probe_targets_first_enabled_cinema_per_adapter() -> None:
-    targets = canary.probe_targets(load_config().enabled_cinemas)
+    # A fixed, ordered list: the test checks the rule (first cinema of each adapter), not
+    # which cinemas cinemas.yml happens to enable. It used to read enabled_cinemas and broke
+    # when a cinema was disabled (P4-05 kill-switch drill), which would also block a real
+    # removal request.
+    config = load_config()
+    ordered = [
+        config.cinema(cinema_id)
+        for cinema_id in (
+            "cinestar-township-lahore",
+            "cinepax-ocean-mall",
+            "universal-emporium-mall-lahore",
+            "cinepax-packages-mall",
+        )
+    ]
+    targets = canary.probe_targets(ordered)
     assert {k: v.id for k, v in targets.items()} == {
-        "cinepax": "cinepax-packages-mall",
-        "vista": "universal-emporium-mall-lahore",
+        "vista": "cinestar-township-lahore",
+        "cinepax": "cinepax-ocean-mall",
     }
+    assert canary.probe_targets([]) == {}
 
 
 # --- 3. count rule with warm-up ----------------------------------------------------------
