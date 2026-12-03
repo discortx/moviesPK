@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CinemaShowtimes, type CinemaShowtimesPayload } from "../../../components/CinemaShowtimes";
 import { JsonLdScript } from "../../../components/JsonLdScript";
-import { serverGet, serverGetOrNull } from "../../../lib/api";
+import { ApiRequestError, serverGet, serverGetOrNull } from "../../../lib/api";
 import { directionsUrl } from "../../../lib/maps";
 import { screeningEventsJsonLd, theaterJsonLd } from "../../../lib/seo";
 import { asOfLabel, pktDate } from "../../../lib/time";
@@ -16,19 +16,14 @@ import type { Cinema } from "../../../lib/types";
  */
 export const revalidate = 300;
 
-/**
- * The cinema, looked up in the list of **enabled** cinemas (`/api/v1/cinemas`), not with
- * `/api/v1/cinemas/:id`. Next's fetch cache stores only 200 responses: once a cinema is
- * disabled, the 404 from `/cinemas/:id` never replaces the cached 200, and the page would
- * keep showing the cinema indefinitely (found in the P4-05 kill-switch drill). The list always
- * answers 200, so a refreshed copy simply no longer contains the cinema → 404 page.
- */
 async function loadCinema(id: string): Promise<Cinema> {
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(id) || id.length > 80) notFound();
-  const cinemas = await serverGet<Cinema[]>("cinemas", revalidate);
-  const cinema = cinemas.data.find((c) => c.id === id);
-  if (!cinema) notFound();
-  return cinema;
+  try {
+    return (await serverGet<Cinema>(`cinemas/${id}`, 3600)).data;
+  } catch (error) {
+    if (error instanceof ApiRequestError && error.status === 404) notFound();
+    throw error;
+  }
 }
 
 export async function generateMetadata({ params }: PageProps<"/cinemas/[id]">): Promise<Metadata> {
