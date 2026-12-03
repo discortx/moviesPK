@@ -87,7 +87,7 @@
   booking_url_template: https://universalcinemas.com/Ticketing/visSelectTickets.aspx?cinemacode={branch}&txtSessionId={sessionId}
   min_delay_ms: 1500
   max_concurrency: 1
-  enabled: false # P4-05 drill (kill switch), 2026-12-03; re-enabled after the drill
+  enabled: true # P2-01 (2026-11-28): clean live dry run
   seats_allowed: false
   robots_policy: respect
   evidence:
