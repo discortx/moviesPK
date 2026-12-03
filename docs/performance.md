@@ -156,6 +156,40 @@ _Target: LCP under 2.5 s (mobile, simulated 4G); landing JS under 200 KB gzipped
 
 ## 6. Load test p95 hit/miss (P4-03)
 
-_Target: as §3.2; quota projection inside Hobby and Workers Free limits._
+_Target: as §3.2 (edge-cache hit p95 < 300 ms; miss p95 < 1,500 ms); quota projection inside Hobby and Workers Free limits._
 
-No measurements yet.
+### 2026-12-02 15:10 UTC: prod (`https://moviespk-web.vercel.app`, production data `moviespk`)
+
+- **Method:** a paced Node script (`fetch`, one keep-alive connection, sequential, 2 req/s)
+  from a home connection in Pakistan, through the site's `/api` rewrite (the browser's
+  path). Not `autocannon`: it cannot send each URL once (needed for misses), and in P3-03
+  a burst of about 7 req/s from one IP was challenged by Vercel's platform protection, so
+  traffic was kept browser-like. Misses: **120 URLs never requested before** (10 cities ×
+  8 dates `/api/v1/movies?city&date`, 5 cinemas × 8 dates
+  `/api/v1/cinemas/:id/showtimes?date`), each fetched once; hits: the same 120 again;
+  pages: `/`, `/lahore`, `/karachi`, `/islamabad`, `/about` × 4. Total time including the
+  body; 260 requests, all `200`.
+- **Raw numbers (ms):**
+
+  | Pass | `x-vercel-cache` | n | min | p50 | p95 | max |
+  |---|---|---|---|---|---|---|
+  | API, first request of each URL | 120 × MISS | 120 | 102 | 122 | **452** | 577 (the very first request) |
+  | API, the same URLs again | 120 × HIT | 120 | 85 | 105 | **213** | 590 |
+  | Pages, first request at this edge | 5 × PRERENDER | 5 | 570 | 615 | 884 | 884 |
+  | Pages, repeats | 15 × HIT | 15 | 75 | 117 | 1,044 | 1,044 (two ~1 s samples in one pass; ~120 ms on the next passes) |
+
+- **Reading:** misses go to warm functions in `bom1` next to Atlas Mumbai, so a miss costs
+  only about 20 ms more than a hit at the median. A page's first request at an edge
+  location is served from the ISR store (PRERENDER, ~0.6 s); after that, ~0.1 s.
+- **Verdict: Pass.** HIT p95 213 ms < 300; MISS p95 452 ms < 1,500 (a cold function start, §1,
+  can still add about 1.5 s to a rare miss).
+
+### 2026-12-02 15:14 UTC: production image Worker (P1-22 sanity subset)
+
+- **Method:** 50 requests, 5 production poster URLs (w342) round-robin, one per 200 ms.
+- **Raw numbers:** 50 × `200`; `cf-cache-status` 48 HIT, 2 MISS (first request of two
+  posters); p50 14 ms, p95 214 ms, max 985 ms; no 429, no Error 1027.
+- **Poster sizes (production bucket, 12 movies, all three variants):** w185 9.3 KB, w342
+  24.4 KB, w780 98.9 KB = **132.6 KB per movie** (plan a7: 200 KB; P1-23 dev: 149.6 KB);
+  largest object 192 KB (cap 1 MB).
+- **Verdict: Pass.**

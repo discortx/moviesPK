@@ -93,6 +93,15 @@ stayed challenged for several minutes, including the home page; the direct
   several sources and browser-like pacing; read `api-rate-limit-observe` in the API
   project's Firewall → Traffic).
 
+**P4-03 (2026-12-02): rate-limit test skipped by owner decision.** Demonstrating the
+300/60 s rule needs about 320 requests a minute from one IP, which Vercel's platform
+protection challenges first (see the burst check above), and would lock the owner's own IP
+out of the site for several minutes. Status: both rules published as configured (above);
+the 429 rule is **not demonstrated**; the API project's `api-rate-limit-observe` stays on
+Log, so the open question (which client IP the API project sees behind the rewrite) stays
+open and blocks nothing. Revisit only if real traffic shows abuse (the rule's Traffic view
+then answers it without a test).
+
 Screenshots: `docs/img/firewall-web.png`, `docs/img/firewall-api.png` (rule visible in the
 project's Firewall settings; the acceptance evidence for P3-03).
 
