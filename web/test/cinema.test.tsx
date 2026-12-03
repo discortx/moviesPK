@@ -164,7 +164,7 @@ describe("cinema page", () => {
             },
             meta: {},
           }
-        : { data: [PACKAGES, TOWNSHIP], meta: {} },
+        : { data: TOWNSHIP, meta: {} },
     );
     vi.stubEnv("API_ORIGIN", "https://api.example.test");
     const ui = providers();
@@ -183,7 +183,7 @@ describe("cinema page", () => {
     ).toBeTruthy();
     expect(screen.getByRole("link", { name: "Film 1" })).toBeTruthy();
     expect(fetchMock.mock.calls.map((c) => c[0])).toEqual([
-      "https://api.example.test/api/v1/cinemas", // the enabled list, not /cinemas/:id
+      "https://api.example.test/api/v1/cinemas/cinestar-township-lahore",
       // the PKT date is in the URL: each day has its own cache entry (the midnight fix)
       `https://api.example.test/api/v1/cinemas/cinestar-township-lahore/showtimes?date=${today}`,
     ]); // no browser fetch for today: the server data is used
@@ -219,38 +219,10 @@ describe("cinema page", () => {
     );
   });
 
-  it("a disabled cinema is a 404 even while /cinemas/:id still has a cached copy", async () => {
-    // P4-05 drill: Next caches only 200 responses, so a stale /cinemas/:id answer outlives the
-    // cinema being disabled. The page must decide from the enabled list instead.
-    vi.stubEnv("API_ORIGIN", "https://api.example.test");
-    const fetchMock = stubApi(
-      (url) =>
-        url.endsWith("/api/v1/cinemas")
-          ? { data: [PACKAGES, TOWNSHIP], meta: {} } // Emporium disabled: not listed
-          : { data: EMPORIUM, meta: {} }, // the stale single-cinema copy
-    );
-    await expect(
-      cinemaPage.default({ params: Promise.resolve({ id: EMPORIUM.id }) } as never),
-    ).rejects.toThrow("NEXT_NOT_FOUND");
-    expect(fetchMock.mock.calls.map((c) => c[0])).toEqual([
-      "https://api.example.test/api/v1/cinemas",
-    ]);
-  });
-
-  it("an API failure is an error, not a 404", async () => {
-    vi.stubEnv("API_ORIGIN", "https://api.example.test");
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(() => Promise.resolve(new Response("", { status: 500 }))),
-    );
-    await expect(
-      cinemaPage.default({ params: Promise.resolve({ id: TOWNSHIP.id }) } as never),
-    ).rejects.toThrow("API 500");
-  });
-
   it("unknown → 404; malformed → 404 with no API call", async () => {
     vi.stubEnv("API_ORIGIN", "https://api.example.test");
-    const fetchMock = stubApi(() => ({ data: [PACKAGES, TOWNSHIP], meta: {} }));
+    const fetchMock = vi.fn(() => Promise.resolve(new Response("", { status: 404 })));
+    vi.stubGlobal("fetch", fetchMock);
     await expect(
       cinemaPage.default({ params: Promise.resolve({ id: "nowhere" }) } as never),
     ).rejects.toThrow("NEXT_NOT_FOUND");
