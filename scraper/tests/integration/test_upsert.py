@@ -48,7 +48,9 @@ Rows = tuple[CinemaConfig, list[NormalizedMovie], list[NormalizedShowtime], dict
 
 
 def rows(cinema_id: str) -> tuple[Rows, datetime]:
-    cinema = load_config().cinema(cinema_id)
+    # Seats off here whatever cinemas.yml says: these tests are about the pipeline, and the
+    # seat tests switch seats on explicitly (a test must not depend on live config).
+    cinema = load_config().cinema(cinema_id).model_copy(update={"seats_allowed": False})
     fixture = FIXTURES / cinema_id / CAPTURES[cinema.adapter]
     now = captured_at(fixture)
     assert now is not None

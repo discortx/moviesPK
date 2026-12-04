@@ -110,9 +110,12 @@ check or decision by the owner before GO). Evidence checked 2026-12-04 unless da
 | (must) Named owners for alias review and adapter maintenance (Q4, Q5) | **Owner** | Plan Q4: the owner, weekly; Q5: at least 4 h a month per 3 cinemas. Confirm at GO. |
 | Free-tier verification refreshed within 30 days | **Met** | `docs/free-tier-verification.md` (2026-11-23 to 2026-11-28): valid until about 2026-12-23 |
 
-## After GO: switch on seat status (P2-02)
+## Seat status (P2-02)
 
-Built and tested on 2026-12-04, kept off during the watch week. To switch on:
+**Switched on 2026-12-05 by owner decision, during the watch week** (it was planned for after
+GO). Before switching, the live Cinepax counts were checked: 96 upcoming shows, none at 0
+(Packages 46–107, World Trade Center 50–197, Ocean Mall 27–49), so no "Sold out" was
+claimed at switch-on. Steps (as done; also the way back):
 
 1. In `scraper/config/cinemas.yml`, set `seats_allowed: true` on the three Cinepax cinemas
    (`cinepax-packages-mall`, `cinepax-world-trade-center`, `cinepax-ocean-mall`; their
