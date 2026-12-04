@@ -1612,6 +1612,7 @@ Format: **ID — title** · Priority (Must / Should / Could) · Estimate in work
   - Details: production live on `*.vercel.app`, shared with a few testers, not announced; log freshness, issues, the unmatched queue, Vercel usage, Atlas metrics, the Worker request graph and R2 metrics each day; test on a real phone over mobile data.
   - Accept: §21 checklist complete; owner records GO.
   - Tests: observation.
+  - Progress 2026-12-04 (watch week started; ticked at GO): `docs/launch.md` holds the daily routine, the watch log (day 0 recorded) and the §21 checklist with evidence: 30 rows **Met**, 3 **Watch** (7 days of freshness, open alerts explained, the unmatched queue), 3 **Owner** (account check within 7 days of GO, the real-phone test, Q4/Q5 owners). Checked live on day 0: poster headers and HIT on the second request, 404/405 rules, edge HIT on all 10 cacheable API route families, all routes 200. `scripts/watch_day.mjs` (public data only) produces the daily facts. Day 0 observation: one empty Cinepax listing just after midnight on each of two runs (#130, #131), to watch.
 
 ### Phase 5 — Operate (ongoing, not in totals)
 
