@@ -272,6 +272,11 @@ def probe(
 # --- 3-5. database rules (pure) -----------------------------------------------------------
 
 
+def _latest(*times: datetime | None) -> datetime | None:
+    known = [t for t in times if t is not None]
+    return max(known) if known else None
+
+
 def count_alert(cinema_id: str, counts_newest_first: Sequence[int]) -> Alert | None:
     """Latest ``ok`` count vs the median of the 7 ``ok`` runs before it. Needs 8 runs."""
     if len(counts_newest_first) < COUNT_HISTORY + 1:
@@ -409,7 +414,12 @@ def _database_checks(
                 stale_alert(
                     cinema.id,
                     "stale-seats",
-                    repo.last_success_at(db, cinema.id, "seats"),
+                    # Seat counts come with the listing in the full run (P2-02); a separate
+                    # seats job, if one ever exists, counts too.
+                    _latest(
+                        repo.last_success_at(db, cinema.id, "full"),
+                        repo.last_success_at(db, cinema.id, "seats"),
+                    ),
                     now,
                     STALE_SEATS,
                 )

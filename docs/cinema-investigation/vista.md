@@ -67,3 +67,18 @@ Live dry runs 2026-11-28: Universal 23 films / 97 shows, CineStar 9 films / 20 s
 |---|---|---|---|---|---|
 | `universal-emporium-mall-lahore` (`/browsing/Cinemas/Details/8888`) | 200 (soft 404) | 200 | 174783 | no | reachable |
 | `cinestar-township-lahore` (`/browsing/Cinemas/Details/0005`) | 200 (soft 404) | 200 | 64699 | no | reachable |
+
+## Seat status (2026-12-05)
+
+- **Listing page:** no seat counts. The page template leaves room for a second class on show
+  links (`class="session-time "`); on 2026-12-05 none of 565 live show links (CineStar 57,
+  Universal 508) had one, so whether sold-out shows are marked is unknown. The scraper now
+  watches for markers and opens a `[digest] seat marker seen` issue the first time one
+  appears (P2-02 follow-up). The "SoldOut" text in the page is a quick-tickets message
+  string, not data.
+- **Ticket-booking flow** (`/Ticketing/visSelectTickets.aspx`): not used. Seat maps sit
+  behind ticket selection, which starts an order and can hold seats, and needs several
+  requests per show.
+- **Data service** (`/WSVistaWebClient/OData.svc`): not checked yet; planned after the
+  launch GO (`docs/launch.md`).
+- **robots.txt:** both sites redirect `/robots.txt` to an error page (no rules).

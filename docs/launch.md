@@ -110,6 +110,45 @@ check or decision by the owner before GO). Evidence checked 2026-12-04 unless da
 | (must) Named owners for alias review and adapter maintenance (Q4, Q5) | **Owner** | Plan Q4: the owner, weekly; Q5: at least 4 h a month per 3 cinemas. Confirm at GO. |
 | Free-tier verification refreshed within 30 days | **Met** | `docs/free-tier-verification.md` (2026-11-23 to 2026-11-28): valid until about 2026-12-23 |
 
+## After GO: switch on seat status (P2-02)
+
+Built and tested on 2026-12-04, kept off during the watch week. To switch on:
+
+1. In `scraper/config/cinemas.yml`, set `seats_allowed: true` on the three Cinepax cinemas
+   (`cinepax-packages-mall`, `cinepax-world-trade-center`, `cinepax-ocean-mall`; their
+   `seat_path: /api/movies` is already there). PR → merge.
+2. The next hourly `scrape-full` (or Run workflow) writes the status. Check:
+   `https://moviespk-api.vercel.app/api/v1/cinemas/cinepax-packages-mall` shows
+   `"seatsEnabled": true`, and a Cinepax cinema page shows "Seats available" or "Sold out"
+   with "as of" on its showtimes. Universal and CineStar still say "Seat status not
+   available".
+3. Watch for a few days that "Sold out" only appears on genuinely full shows (compare one
+   with the cinema's own booking page). A wrong "Sold out" is a false seat claim (§21): turn
+   it off again (`seats_allowed: false`, merge); the next run resets every show to unknown.
+4. Then tick P2-02 in `plan.md`.
+
+### After GO: seat status for Universal and CineStar (Vista)
+
+Owner decision 2026-12-05. Goal: the same **two states** as Cinepax ("Seats available" /
+"Sold out"); exact counts are not needed.
+
+1. **Passive marker watch (running since P2-02 is merged):** each hourly run checks the two
+   Vista cinema pages for a seat marker on show links (an extra class, or a show drawn
+   without a link). The first time a marker appears, an issue
+   `[digest] seat marker seen: <cinema>: <marker>` opens. Compare one such show with the
+   cinema's booking page and record the meaning in `docs/cinema-investigation/vista.md`. A
+   marker can only ever say "Sold out"; a show without it is not proof of free seats.
+2. **Data API check:** re-read both sites' terms (`/browsing/General/TermsAndConditions`),
+   then make **one** request each to Vista's data service
+   (`https://universalcinemas.com/WSVistaWebClient/OData.svc`,
+   `https://cinestar.pk/WSVistaWebClient/OData.svc`) with the scraper's user agent, and
+   record the answer (status, whether sessions carry a seats-available count) in
+   `vista.md`. It qualifies only under plan §10.6 (counts per show, at most one request
+   per cinema-day or per show, Allowed, terms permit automated reading). If it does, it is
+   built like Cinepax's (two states, off until checked against the booking page).
+3. Never the ticket-booking pages (`visSelectTickets.aspx` and beyond): reaching seats
+   there starts an order and can hold real seats.
+
 ## GO decision
 
 _Pending the watch week._ At the end: the watch log complete, every **Owner** row done, then
