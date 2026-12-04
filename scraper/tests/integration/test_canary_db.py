@@ -64,7 +64,8 @@ class Collector:
 def run_checks(db: DB) -> tuple[Collector, canary.CanaryReport]:
     c = Collector()
     report = canary.CanaryReport()
-    cinema = load_config().cinema(CINEPAX)
+    # Seats off whatever cinemas.yml says; the seat checks have their own tests below.
+    cinema = load_config().cinema(CINEPAX).model_copy(update={"seats_allowed": False})
     canary._database_checks(db, [cinema], NOW, report, c.emit, c)
     return c, report
 
