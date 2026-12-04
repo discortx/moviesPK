@@ -68,6 +68,8 @@ class CinemaResult:
     error: str | None = None
     error_type: str | None = None
     duration_s: float = 0.0
+    #: Things worth a person's look that are not failures (e.g. a seat marker on a show link).
+    observations: list[str] = field(default_factory=list)
 
     @property
     def ok(self) -> bool:
@@ -253,6 +255,9 @@ def run_cinema(
             showtimes=len(result.showtimes),
         )
     result.duration_s = budget.elapsed_s
+    observed = ctx.extra.get("observations")
+    if isinstance(observed, list):
+        result.observations = [str(o) for o in observed]
     _report_health(services, job, cinema, result, started_at, now, log)
     return result
 
@@ -298,6 +303,18 @@ def _report_health(
             blocked_runs = repo.status_streak(services.db, cinema.id, job, "blocked")
     if services.alerter is None:
         return
+    for observation in result.observations:
+        # One issue per cinema and marker, ever (post_digest skips a title that exists,
+        # open or closed); the canary closes digests after 7 days.
+        services.alerter.post_digest(
+            f"[digest] seat marker seen: {cinema.id}: {observation.split(' (')[0]}",
+            (
+                f"The {job} run saw `{observation}` on {cinema.name}'s show links "
+                f"({now.isoformat()}). It may mark sold-out shows (P2-02 follow-up). Compare "
+                "one such show with the cinema's booking page and record what it means in "
+                "docs/cinema-investigation/vista.md."
+            ),
+        )
     if result.ok:
         services.alerter.resolve(cinema.id, now)
     else:

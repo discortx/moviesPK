@@ -217,3 +217,27 @@ def test_matched_movie_is_never_downgraded(db: DB) -> None:
     upsert_cinema(db, cinema, movies, shows, matches, now)
     movie = db.movies.find_one({"tmdbId": 1196970})
     assert movie is not None and movie["matchStatus"] == "matched"
+
+
+# --- P2-02: seats from the listing ---------------------------------------------------------
+
+
+def test_seats_follow_the_count_only_when_allowed(db: DB) -> None:
+    (cinema, movies, shows, matches), now = rows("cinepax-ocean-mall")
+    sync_cinemas(db, load_config().cinemas, now)
+    # One show sold out, to exercise both states; every count in the fixture is above 0.
+    shows = [dataclasses.replace(shows[0], seats_available=0), *shows[1:]]
+    seated = cinema.model_copy(update={"seats_allowed": True, "seat_path": "/api/movies"})
+
+    upsert_cinema(db, seated, movies, shows, matches, now)
+    docs = {d["_id"]: d for d in db.showtimes.find({"cinemaId": "cinepax-ocean-mall"})}
+    states = [d["seats"]["status"] for d in docs.values()]
+    assert states.count("sold_out") == 1 and states.count("available") == len(docs) - 1
+    assert all(d["seats"]["asOf"] == now for d in docs.values())
+
+    # Turned off again: every show back to unknown, and nothing but `seats` changes.
+    upsert_cinema(db, cinema, movies, shows, matches, now)
+    after = {d["_id"]: d for d in db.showtimes.find({"cinemaId": "cinepax-ocean-mall"})}
+    assert {d["seats"]["status"] for d in after.values()} == {"unknown"}
+    strip = lambda d: {k: v for k, v in d.items() if k != "seats"}  # noqa: E731
+    assert {k: strip(v) for k, v in after.items()} == {k: strip(v) for k, v in docs.items()}

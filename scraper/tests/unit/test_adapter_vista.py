@@ -246,3 +246,32 @@ def test_cli_offline_dry_run(
     )
     assert code == 0
     assert f"[ok] {cinema_id}: {movies} movies" in capsys.readouterr().out
+
+
+# --- seat-marker watch (P2-02 follow-up) ---------------------------------------------------
+
+from moviespk_scraper.adapters.vista import session_markers  # noqa: E402
+
+
+def test_saved_pages_carry_no_seat_markers() -> None:
+    # Today's pages: every show link is a plain `session-time` link, so nothing is reported.
+    root = Path(__file__).resolve().parents[1] / "fixtures"
+    for cinema_id in ("universal-emporium-mall-lahore", "cinestar-township-lahore"):
+        for page in sorted((root / cinema_id).glob("*/*cinemas-details*.html")):
+            assert session_markers(page.read_text(encoding="utf-8")) == {}, page
+
+
+def test_extra_classes_and_non_link_shows_are_reported() -> None:
+    html = """
+    <div class="session"><h4 class="session-date">x</h4>
+      <a class="session-time " href="/t?txtSessionId=1">6</a>
+      <a class="session-time sold-out" href="/t?txtSessionId=2">7</a>
+      <a class="session-time sold-out" href="/t?txtSessionId=3">8</a>
+      <span class="session-time disabled">9</span>
+      <span class="session-time">10</span>
+    </div>"""
+    assert session_markers(html) == {
+        "link class sold-out": 2,
+        "non-link <span> disabled": 1,
+        "non-link <span> (no class)": 1,
+    }

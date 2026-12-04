@@ -113,6 +113,30 @@ def _classify(alts: list[str]) -> tuple[str | None, str | None, str | None]:
     return hall, fmt, lang
 
 
+#: RunContext.extra key the runner reads observations from (posted once as an issue).
+OBSERVATIONS_KEY = "observations"
+
+
+def session_markers(html: str) -> dict[str, int]:
+    """Anything that could mark a show's seat state on the cinema details page: classes on a
+    show link besides ``session-time``, and ``.session-time`` elements that are not links (a
+    sold-out show may be drawn without one; the adapter would skip it). Counts per marker."""
+    found: dict[str, int] = {}
+    tree = LexborHTMLParser(html)
+    for node in tree.css(".session-time"):
+        classes = sorted(
+            c for c in (node.attributes.get("class") or "").split() if c != "session-time"
+        )
+        if node.tag != "a":
+            marker = f"non-link <{node.tag}> {'.'.join(classes) or '(no class)'}"
+        elif classes:
+            marker = f"link class {'.'.join(classes)}"
+        else:
+            continue
+        found[marker] = found.get(marker, 0) + 1
+    return found
+
+
 class VistaAdapter:
     adapter_id = "vista"
     fetch_mode = "html"
@@ -133,6 +157,12 @@ class VistaAdapter:
             ctx.save_debug(cinema, "cinema-details", resp)
             raise
         ctx.extra[_CACHE_KEY] = films
+        # Seat-marker watch (P2-02 follow-up, owner 2026-12-05): no seat counts are published,
+        # but a sold-out show may be marked on its link. Record any marker, change nothing.
+        markers = session_markers(resp.text)
+        if markers:
+            ctx.log.info("vista.session_markers", markers=markers)
+            ctx.extra[OBSERVATIONS_KEY] = [f"{m} ({n}x)" for m, n in sorted(markers.items())]
         return films
 
     @staticmethod

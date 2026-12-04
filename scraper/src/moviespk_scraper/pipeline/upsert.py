@@ -48,6 +48,7 @@ from ..db.client import DB, Document
 from .ids import movie_key, showtime_id
 from .match import MatchResult
 from .normalize import NormalizedMovie, NormalizedShowtime, map_genres
+from .seats import seats_field
 from .validate import SYNOPSIS_MAX, TITLE_MAX, cap, strip_html
 
 EXPIRE_AFTER = timedelta(days=7)
@@ -266,6 +267,9 @@ def showtime_update(
         "movie": movie_block,
         "expireAt": show.starts_at + EXPIRE_AFTER,
         "updatedAt": now,
+        # P2-02: from the count published with the listing, for seat-enabled cinemas only;
+        # every other show is "unknown" (so turning seats off clears them).
+        "seats": seats_field(cinema.seats_allowed, show.seats_available, now),
     }
     unset: dict[str, str] = {}
     optional: tuple[tuple[str, Any], ...] = (
@@ -281,7 +285,7 @@ def showtime_update(
             fields[key] = value
         else:
             unset[key] = ""
-    update: Document = {"$set": fields, "$setOnInsert": {"seats": {"status": "unknown"}}}
+    update: Document = {"$set": fields}
     if unset:
         update["$unset"] = unset
     return sid, UpdateOne({"_id": sid}, update, upsert=True)

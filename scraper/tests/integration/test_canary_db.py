@@ -143,3 +143,28 @@ def test_digest_lists_new_unresolved_titles_only(db: DB) -> None:
     assert title == "[digest] unmatched titles 2026-11-29"
     assert "Belkis" in body and "Hope" in body and "Old" not in body and "Sanjog" not in body
     assert c.closed_before == NOW - timedelta(days=7)
+
+
+def seated_checks(db: DB) -> Collector:
+    c = Collector()
+    cinema = (
+        load_config()
+        .cinema(CINEPAX)
+        .model_copy(update={"seats_allowed": True, "seat_path": "/api/movies"})
+    )
+    canary._database_checks(db, [cinema], NOW, canary.CanaryReport(), c.emit, c)
+    return c
+
+
+def test_seat_freshness_comes_from_the_full_run(db: DB) -> None:
+    # P2-02: seat counts arrive with the listing, so a recent full run keeps seats fresh;
+    # there is no separate seats job.
+    for i in range(8):
+        add_run(db, hours_ago=1 + i, showtimes=20)
+    assert "stale-seats" not in types_for(seated_checks(db), CINEPAX, canary.DB_CINEMA_TYPES)
+
+
+def test_seats_go_stale_when_no_run_succeeds(db: DB) -> None:
+    for i in range(8):
+        add_run(db, hours_ago=7 + i, showtimes=20)  # newest success 7 h ago (limit 6 h)
+    assert "stale-seats" in types_for(seated_checks(db), CINEPAX, canary.DB_CINEMA_TYPES)

@@ -23,7 +23,8 @@
   min_delay_ms: 1500
   max_concurrency: 1
   enabled: true # first cinema (P1-13); dev database until SCRAPE_ENVIRONMENT=production
-  seats_allowed: false # seatsAvailable is in the session JSON; decide under §10.6
+  seats_allowed: false # P2-02 built; switched on after the P4-06 GO (two states: available / sold out)
+  seat_path: /api/movies # P2-02: seatsAvailable comes with the listing (0 extra requests); on after GO
   robots_policy: respect
   evidence: &cinepax_evidence
     checked_at: "2026-11-25"
@@ -51,6 +52,7 @@
   max_concurrency: 1
   enabled: true # P2-01 (2026-11-28): clean live dry run
   seats_allowed: false
+  seat_path: /api/movies # P2-02: seatsAvailable comes with the listing (0 extra requests); on after GO
   robots_policy: respect
   evidence: *cinepax_evidence
 
@@ -69,6 +71,7 @@
   max_concurrency: 1
   enabled: true # P2-01 (2026-11-28): clean live dry run
   seats_allowed: false
+  seat_path: /api/movies # P2-02: seatsAvailable comes with the listing (0 extra requests); on after GO
   robots_policy: respect
   evidence: *cinepax_evidence
 
