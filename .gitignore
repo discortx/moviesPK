@@ -39,6 +39,7 @@ Thumbs.db
 # Export artifacts (P2-05): downloaded for restores or written by --job export
 /export/
 /restore/
+/restore-*/
 
 # Playwright (P3-04)
 web/test-results/

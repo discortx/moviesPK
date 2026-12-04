@@ -249,6 +249,8 @@ The canary re-reads each cinema's robots.txt and terms every 4 h and compares th
 means the clock, not the sites. One cinema only → [Adapter drift](#adapter-drift-plan-183-1),
 step 1.
 
+0. **Live state:** `https://moviespk-api.vercel.app/api/v1/status` (per cinema, current). The
+   site's `/status` page is cached for up to ~10 minutes and can lag behind (P4-05).
 1. **Are runs happening?** Actions → `scrape-full`: runs named `scrape-full (cron-worker)`
    should appear every hour at about :07 UTC.
    - **No runs at all:** Actions → `scrape-full` → if GitHub shows "This scheduled workflow
@@ -290,8 +292,8 @@ the new one → store it where the old one lives → test → revoke the old one
 |---|---|---|---|
 | Atlas scraper password | Atlas → Database Access → user → Edit Password → Autogenerate → Update User (the old one stops at once: do it between :15 and :55) | GitHub `production` **and** `dev`: `MONGODB_URI_SCRAPER` | Run `scrape-full` → green |
 | Atlas API password | same, the API user | Vercel `moviespk-api` → `MONGODB_URI_API` → **Redeploy** | `/api/v1/health` → `db: ok`; then `scripts/check_db_access.py` (read-only OK) |
-| TMDB key | themoviedb.org → Settings → API → Regenerate | GitHub `production` and `dev`: `TMDB_API_KEY` | `scrape-full` green |
-| R2 scraper token (prod / dev) | Cloudflare → R2 → Manage API tokens → Create: Object Read & Write, **only** `moviespk-prod` (or `moviespk-dev`) | GitHub `production` (or `dev`): `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | a `scrape-full` run that uploads a poster (or `rebuild_images: true` for one cinema) |
+| TMDB key | themoviedb.org → Settings → API → Regenerate (the old key stops at once) | GitHub `production` **and** `dev`: `TMDB_API_KEY` | a `scrape-full` in **each** environment whose log has `tmdb.request … 200`, not `401` (a green run alone does not prove it: P4-05 found `dev` still on the revoked key) |
+| R2 scraper token (prod / dev) | Cloudflare → R2 → Manage API tokens → Create: Object Read & Write, **only** `moviespk-prod` (or `moviespk-dev`) | GitHub `production` (or `dev`): `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | `scrape-full` with `rebuild_images: true` for one cinema; the log has `images.stored`, no `images.failed` (a green run alone does not prove it) |
 | Cloudflare deploy token | My Profile → API Tokens → Custom: Account → Workers Scripts → Edit, this account, no zones | GitHub `production`: `CF_WORKERS_DEPLOY_TOKEN` | Run `deploy-cron-worker` (approve it) → green |
 | GitHub dispatch token (cron Worker) | GitHub → Settings → Developer settings → Fine-grained tokens: only `moviesPK`, **Actions: Read and write**, 1 year | Cloudflare → `moviespk-cron` → Settings → Variables and Secrets → `GITHUB_DISPATCH_TOKEN` → Deploy | next :07 shows `scrape-full (cron-worker)` |
 
@@ -303,8 +305,10 @@ apart. The summary names which and the status.
 1. Open `https://moviespk-web.vercel.app/` and `https://moviespk-api.vercel.app/api/v1/health`.
 2. API `db: down` → [Atlas](#atlas-paused-or-unavailable-plan-183-5). A Vercel error page →
    Vercel → the project → Deployments: is the newest Production deployment **Ready**? A
-   failed build → open its log; roll back with **⋯ → Promote** on the last good deployment
-   (or **Instant Rollback**), then fix on a branch. An email about a paused account → [Vercel
+   failed build → open its log; roll back: Deployments → the previous deployment marked
+   **Production** (not a Preview row) → **⋯ → Instant Rollback**; then fix on a branch. While
+   rolled back, Vercel does **not** make new merges live: after the fix, **Undo Rollback**
+   (or ⋯ → Promote on the newest deployment). Rollback causes no downtime (P4-05). An email about a paused account → [Vercel
    quota](#vercel-quota-exceeded-or-paused-plan-184). Vercel's own incident → vercel-status.com, wait.
 3. The issue closes itself on the next passing check (hourly; or Run workflow on
    `healthcheck`).
@@ -343,7 +347,8 @@ labelled `incident`.
    `images-worker/wrangler.jsonc` (and in `env.dev` if dev is affected), merge, and approve
    the `deploy-images-worker` run. Quick but temporary: Cloudflare → Workers & Pages →
    `moviespk-img` → Settings → Domains & Routes → disable `workers.dev` (a later deploy
-   re-enables it unless the config is committed). Optionally remove the `IMAGES` binding.
+   re-enables it unless the config is committed). In the current dashboard the toggle is on
+   the Worker's **Domains** tab (P4-05). Optionally remove the `IMAGES` binding.
 3. **Cut write access:** Cloudflare → R2 → Manage API tokens → delete the scraper tokens
    (prod and dev); My Profile → API Tokens → delete the deploy token. In GitHub
    environments `production` and `dev`, delete `R2_ACCESS_KEY_ID` and
@@ -354,7 +359,8 @@ labelled `incident`.
 5. **Record** it in the `incident` issue: cause, times, what was turned off, cost if any.
 6. **Recover:** new bucket-scoped R2 tokens into the GitHub environments; a new deploy
    token; `"workers_dev": true` and deploy; delete `NEXT_PUBLIC_IMAGES_ENABLED` (or set
-   `true`) and redeploy the site. If objects were deleted, Run workflow `scrape-full` with
+   `true`) and **redeploy** the site: `NEXT_PUBLIC_*` values are fixed at build time, so an
+   existing deployment keeps placeholders until a new one is built. If objects were deleted, Run workflow `scrape-full` with
    `rebuild_images: true` (re-uploads every poster). If the cause was a Cloudflare policy
    change, write an ADR before turning images back on (plan §11.3.7).
 
@@ -394,8 +400,14 @@ A cinema asks for its data to be removed or for scraping to stop.
    ```
    (`MONGODB_URI_SCRAPER` and `MONGODB_DB=moviespk` set in that window only, as in P4-01:
    `$env:MONGODB_URI_SCRAPER = Read-Host "scraper URI"`.)
-3. Wait up to 20 minutes for edge caches and ISR to expire, then check the live site: the
-   cinema's page is a 404 and no city page lists it.
+3. Merge, then **Run workflow `scrape-full` on `main`** and check the run is on the merge
+   commit: the database only learns `enabled: false` from a run. Then check the live site.
+   Measured (P4-05): lists, search, near-me and the cinema's showtimes are gone in under
+   1 minute. The city page's "Today at N cinemas" and the cinema's own page can take **up to
+   about an hour** (the API edge-caches the cinema list for 1 hour, per Vercel region; the
+   page is checked against that list since #126). The API answers 404 for the cinema at once:
+   `https://moviespk-api.vercel.app/api/v1/cinemas/<id>`. Reply to the requester only after
+   the cinema's page shows the 404 page.
 4. Reply from the project email (kalime5891@gmail.com): what was removed and when.
 5. Record it in a GitHub issue labelled `removal` (cinema, request date, what was done,
    reply date) and close it. Update `docs/cinema-investigation/README.md` (Scope: Dropped,
@@ -501,7 +513,17 @@ and `MONGODB_DB` in the shell only (never printed).
   says `enabled: true`.
 - Never touched: `movies`, `manual` aliases, R2 objects, other cinemas.
 - Every run prints the counts it would delete; `--dry-run` stops there. Otherwise re-type
-  the cinema id (or pass `--yes`); anything else aborts with nothing deleted. Exit codes:
+  the cinema id (or pass `--yes`); anything else aborts with nothing deleted. **Run the
+  command on its own**: if several lines are pasted at once, the next line is read as the
+  answer and the purge aborts (P4-05).
+- Before `git revert`, make sure `git status` is clean, and commit only the files you mean to
+  (never `git commit -a` with other work in progress).
+- After a purge and re-scrape, the count is usually **lower** than before: a re-scrape
+  restores the cinema's current programme, not past shows kept until their 7-day expiry
+  (which the site never shows).
+- A re-run on **dev** can be local, with no change to `SCRAPE_ENVIRONMENT`: in the same window
+  (`MONGODB_DB=moviespk_dev`), set `SCRAPER_USER_AGENT`, then
+  `scraper.venvScriptspython -m moviespk_scraper run --job full --cinema <id> --config-dir scraperconfig`. Exit codes:
   0 done, 1 aborted, 2 invalid or refused. Record the run in the related issue.
 
 ## Traffic flood (plan §18.4, R7; P3-03)
@@ -529,6 +551,127 @@ Usage or Observability page, many 429s in Firewall → Traffic, `[alert] site: d
 
 **Tuning the rate limit** (after P4-03): Firewall → the rule → Edit. Change the limit or
 window, save; Vercel keeps the change in the audit log.
+
+## Incident and rollback drill (P4-05, plan §14)
+
+Six exercises run against the procedures above, as written. Times in UTC. Each row: what
+was done, how long it took, and whether the procedure needed a fix (fixes are made in the
+procedure itself, not only noted here).
+
+**Result (2026-12-03): all six passed; the owner followed the runbook without other help.**
+The drill found and fixed two product defects and several procedure gaps:
+
+- **Defect, fixed (#126):** a disabled cinema's page never became a 404 (Next's fetch cache
+  keeps the last 200), so a removal request could not be completed.
+- **Defect, fixed (#125):** a scraper test depended on which cinemas are enabled, so CI
+  blocked disabling a cinema.
+- **Configuration, fixed:** the `dev` environment still had the TMDB key revoked in P4-01.
+- **Procedures updated:** the site's `/status` lags up to ~10 min (use the API); Vercel
+  rollback steps and Undo; revert only on a clean tree; run a purge alone at its prompt; a
+  re-scrape restores the current programme only; removal timings are up to ~1 h for the
+  cinema page and city count; check a dispatched run's commit; images return only after a
+  new deployment; a green run does not prove the image step or TMDB.
+
+| # | Exercise | Date | Start → end | Duration | Result | Procedure fixes |
+|---|---|---|---|---|---|---|
+| 1 | Broken adapter on a branch → drift issue, last good data shown, `/status` degraded → fix → issue closed | 2026-12-03 | 11:16:03 → 11:20:27 | **4 min 24 s** | **Pass**: issue in 5 s; data kept; API `/status` `drift`; closed itself on recovery | "Data stale"/"Site down": the site's `/status` page lags up to ~10 min (added below) |
+| 2 | Vercel rollback of `moviespk-web` and `moviespk-api` to the previous deployment and back | 2026-12-03 | ~11:40 → ~11:50 (owner, within the monitored window) | ~10 min for both projects | **Pass**: 251 checks of `/lahore` and `/api/v1/health` every 5 s, 11:38:40–12:03:41, **0 failures**; API back on #121 (`57f0d87`, Production · Current) | "Site down": rollback is **⋯ → Instant Rollback** on the previous *Production* deployment (lists mix in Preview rows); while rolled back, Vercel does not make new merges live, so always **Undo Rollback** |
+| 3 | Scraper revert + `purge_cinema.py --showtimes` + re-run on dev | 2026-12-03 | revert 12:01:29 → 12:01:57; purge + re-run 12:36:03 → 12:37:11 | **28 s** + **68 s** | **Pass**: 48 deleted → 0 → re-scraped 12 (the current programme; past shows are not re-created) | Purge: clean tree before a revert; run the purge command alone; a local dev re-run; expect fewer showtimes after a re-scrape (added to "Purge") |
+| 4 | Restore an export into a scratch database (`restore_export.py`) | 2026-12-03 | dispatch 12:40 → restored 12:47:18 | **~7 min** (restore itself **3.7 s**) | **Pass**: fresh production export valid; 26 movies, 24 aliases, 5 cinemas + all indexes; cinema ids = live API; damaged file and `moviespk` without `--force` refused | Export folders other than `restore/` were not git-ignored: `.gitignore` now has `/restore-*/` |
+| 5 | Kill switch: disable a cinema → gone from the site within 20 min → re-enable | 2026-12-03 | disable synced 13:36:52; re-enable synced 17:32:10 → back 18:36:31 | lists **< 1 min** both ways; city count 12 / 38 min; cinema page **64 min** to return (stuck before #126) | **Pass after two fixes**: lists, search, near-me and showtimes within a minute; the 20-min target holds for those, not for the cinema page and city count (up to ~1 h: the API's 1-hour edge cache on `/cinemas`, per region) | CI test tied to `cinemas.yml` (#125); disabled cinema page never became 404 (#126); "Removal" step 3 rewritten with measured times |
+| 6 | Image kill procedure on dev/preview: images off, dev `workers.dev` off, dev R2 token re-issued, restore, `--rebuild-images` on dev | 2026-12-03 | 18:42 → 19:24 | **~42 min** (each step 2–8 min) | **Pass**: preview placeholders and 0 `workers.dev` requests; dev Worker error 1042 while off, 200 after; production unaffected throughout; new dev R2 token proven by `images.stored` | Worker toggle is under the Worker's **Domains** tab; images come back only after a **new** deployment; a green run does not prove the image step (search the log for `images.failed`); the `dev` environment still had the revoked TMDB key (P4-01 rotation incomplete) |
+
+### Exercise 6: image kill procedure on dev/preview (2026-12-03)
+
+| Time (UTC) | Event |
+|---|---|
+| 18:41:57 | Baseline: dev Worker serves dev posters (200 `image/webp`); live `/lahore` has its posters |
+| ~18:45 → 18:53 | Vercel `moviespk-web`: `NEXT_PUBLIC_IMAGES_ENABLED=false` for **Preview only**; the newest preview (`4300cd8`) redeployed without build cache: `/lahore` placeholders only, Network filter `workers.dev`: **0** of 39 requests. Production checked at 18:53: posters from the Worker, CSP unchanged |
+| 18:58:43 | Cloudflare `moviespk-img-dev` → **Domains** tab → workers.dev disabled: dev URL answers `404 error code: 1042`; production Worker 200 (6 posters, w185 and w342) |
+| ~19:00 → 19:04 | R2 token `moviespk-scraper-dev-2` deleted; `moviespk-scraper-dev-3` (Object Read & Write, `moviespk-dev` only) created; GitHub `dev`: `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` replaced |
+| 19:07:22 | Restore: workers.dev re-enabled → dev posters 200 again; Preview variable removed. The old preview kept placeholders (`NEXT_PUBLIC_*` are fixed at build); a **new** preview deployment showed posters |
+| 19:12 | `SCRAPE_ENVIRONMENT=dev`, `scrape-full` for `cinepax-world-trade-center` with `rebuild_images`: green, but every poster `images.failed`: **TMDB 401**: the `dev` environment still had the TMDB key revoked in the P4-01 rotation. Owner updated `dev` `TMDB_API_KEY` |
+| 19:23 → 19:24 | Re-run: TMDB 200; `images.stored` × 2 (`uploads: 0`: files present; the existence check is an R2 call with the new token), no `images.failed` → **dev R2 token works**. `SCRAPE_ENVIRONMENT` back to `production` |
+
+### Exercise 5: kill switch (2026-12-03)
+
+Cinema: Universal Cinemas Emporium Mall (Lahore keeps two other cinemas). Baseline 12:48:
+in `/api/v1/cinemas`, listed against 17 of today's Lahore movies, its page 200, `/lahore`
+"Today at 3 cinemas".
+
+| Time (UTC) | Event |
+|---|---|
+| ~12:50 | PR #123 (`enabled: false`) opened: **`scraper-test` failed**: `test_probe_targets_first_enabled_cinema_per_adapter` read the real `cinemas.yml` and hard-coded Emporium as the first Vista cinema. Disabling a cinema (also a real removal request) was blocked by CI. Fixed in #125 (the test uses a fixed list). |
+| 13:19 | A `scrape-full` ran before #123 was merged (only #125 was): nothing changed. Checking the run's commit ("Merge pull request #123") is now part of the procedure. |
+| 13:36:52 | #123 merged; `scrape-full` on `da7b7ee` green: `enabled: false` synced to the database |
+| 13:37:44 | Gone from `/api/v1/cinemas` (API and site), the Lahore movie list, `/api/v1/status`, search: **< 1 min** |
+| 13:49:17 | `/lahore` "Today at 2 cinemas": **12 min** |
+| 14:23 → 14:56 | **The cinema's own page still 200** (fresh renders, `MISS`) although the API answered 404: Next's fetch cache stores only 200 responses (`patch-fetch.js`: `res.status === 200`), so the cached `/cinemas/:id` copy was never replaced: the page would have stayed up indefinitely. Not linked from anywhere meanwhile. |
+| 15:11:44 → 15:12:51 | Fix #126 merged (the page looks the cinema up in the enabled list, which always answers 200); `moviespk-web` deployed 15:12:30; page **404** at 15:12:51 |
+| 15:17 | Re-enable attempt: the **wrong PR was reverted** (#127 reverted the fix #126, not #123). Corrected with #128 (revert of the revert: fix restored) and #129 (revert of #123: Emporium enabled). Lesson: revert from the PR named in the drill record, and check `main` afterwards (`cinemas.yml` and the fix both). |
+| 17:32:10 | `scrape-full` on `0168abe` (#129) green: `enabled: true` synced |
+| 17:32:32 | Back in `/api/v1/cinemas` (API and site), the Lahore movie list, `/status`, search: **22 s** |
+| 18:10:23 | `/lahore` "Today at 3 cinemas": **38 min** |
+| 18:36:31 | The cinema's page 200 again: **64 min**. The site's server reads the list through the API's edge cache (`/api/v1/cinemas`: 1 h, kept per Vercel region), so a region that cached the old list serves it for up to an hour, although checks from Pakistan saw the new list at once. Same bound applies to a removal. |
+
+### Exercise 4: restore an export (2026-12-03)
+
+| Time (UTC) | Event |
+|---|---|
+| 12:40 | Owner: Actions → `export` → Run workflow (`main`, production) |
+| 12:41:11 | Export written (manifest `exportedAt`): movies 26, movie_aliases 24, cinemas 5 |
+| ~12:46 | Artifact downloaded and unzipped into `restore-p405/` (git-ignored) |
+| 12:47:14 → 12:47:18 | `restore_export.py --input restore-p405 --target-db moviespk_restore_drill` into a local MongoDB (`npm run mongo:dev`, no credentials): "valid", 26 / 24 / 5 documents, indexes ensured, **3.7 s** |
+| 12:48 | Checks: indexes on all collections (`title_text`, `location_2dsphere`, `expireAt_ttl`, …); restored cinema ids = live `/api/v1/cinemas`; poster keys present; `showtimes` empty (by design: the next `full` run refills it) |
+| 12:48 | Safety: one byte changed in `movies.json.gz` → "export not restored, nothing written: … does not match its sha256" (exit 1); `--target-db moviespk` without `--force` → refused (exit 2) |
+| 12:49 | Local MongoDB stopped (in-memory; scratch data discarded) |
+
+### Exercise 3: revert, purge, re-run on dev (2026-12-03)
+
+| Time (UTC) | Event |
+|---|---|
+| 12:01:29 → 12:01:57 | Throwaway branch: a "bad" commit, `git revert --no-edit HEAD`; `cities.yml` identical to `main` afterwards. The instruction used `git commit -am`, which also swept the uncommitted drill notes into the commit and the revert; recovered from the reflog (commit `4882717`). |
+| 12:02 and 12:29 | Two purge attempts **aborted** at the confirmation prompt: the next pasted command was read as the answer. The guard worked; the procedure now says to run the command alone. |
+| 12:18:41 | `scrape-full` dispatched with `SCRAPE_ENVIRONMENT=dev` (GitHub `dev` deployment 12:18:43); variable back to `production` at 12:31. |
+| 12:36:03 | `purge_cinema.py --cinema cinepax-world-trade-center --showtimes` on `moviespk_dev`, id typed: **48 deleted** |
+| 12:36:16 | Dry run: **0** |
+| 12:36:45 → 12:36:50 | Local re-run into `moviespk_dev` (`python -m moviespk_scraper run --job full --cinema …`, 4.7 s): `[ok]` 6 movies, 12 valid showtimes |
+| 12:37:11 | Dry run: **12** (the current programme; the 48 included past shows kept until their 7-day expiry, which are never shown and not re-created) |
+
+### Exercise 2: Vercel rollback (2026-12-03)
+
+Previous production deployment in both projects: #120 (`8887463`); current: #121
+(`57f0d87`); the two differ only in documentation, so the rollback is invisible on the site
+and the test is the mechanics and availability. Owner: ⋯ → Instant Rollback in
+`moviespk-web` and `moviespk-api`, checked `/lahore` in a browser (16:47 PKT: movies and
+posters), then Undo Rollback in both. Availability monitor (Claude Code, every 5 s, site
+`/lahore` and API `/api/v1/health`): 251 checks, 0 non-200.
+
+### Exercise 1: broken adapter (baseline 2026-12-03 11:12 UTC)
+
+Baseline: all five cinemas `ok` on `/api/v1/status`; CineStar Township today: 6 movies,
+7 shows. Break: branch `drill/broken-adapter` changes the Vista adapter's `div.film-list`
+selector (as if the site renamed it). The `production` environment temporarily allows
+`drill/*` (owner decision 2026-12-03); the rule is removed afterwards.
+
+| Time (UTC) | Event |
+|---|---|
+| 11:16:03 | `scrape-full` dispatched on `drill/broken-adapter`, `cinema: cinestar-township-lahore` |
+| 11:16:34 | Township run → `drift` (`SchemaDriftError: vista: no div.film-list on the cinema details page`); API `/api/v1/status`: `"status":"drift"`, `lastSuccessAt` unchanged (11:08) |
+| 11:16:39 | Issue #122 `[alert] cinestar-township-lahore: drift` opened (5 s) |
+| 11:16:43 | Run red (exit 1) |
+| 11:17:51 | Last good data still served: Township today 6 movies, 7 shows (= baseline) |
+| 11:19:10 | A late GitHub `schedule` run of `scrape-full` on `main` (the backup to the cron Worker) ran the correct adapter |
+| 11:19:38 | Township `ok` |
+| 11:20:27 | #122 closed by the scraper: "Recovered: … `drift` cleared at 11:19:38Z" |
+| ~11:30 | Cleanup: `drill/*` rule removed from `production`; branch deleted (local and GitHub) |
+
+**Observations.** (1) The website's `/status` page never showed Township as degraded: its
+copy is cached for up to about 10 minutes (300 s page + 300 s data), longer than this
+3-minute incident; the drift run does appear in its run history ("Site changed, fixing").
+Use `https://moviespk-api.vercel.app/api/v1/status` for the live state. (2) The recovery
+needed no manual step because `main` was never broken; in a real drift every hourly run
+fails until the adapter is fixed (procedure "Adapter drift").
 
 ## Maintenance log (monthly human commit, P2-06)
 
