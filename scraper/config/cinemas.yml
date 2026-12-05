@@ -189,6 +189,25 @@
   robots_policy: respect
   evidence: *cinepax_evidence
 
+- id: cinepax-kings-mall
+  chain: cinepax
+  adapter: cinepax
+  branch: "0000000006"
+  fetch_mode: json
+  base_url: https://web.cinepax.com
+  booking_url_template: https://web.cinepax.com/pages/booking.html?filmCode={filmId}&movie={movieTitle}&cinemaId={branch}&cinema={cinemaName}
+  name: Cinepax Kings Mall
+  address: Kings Mall, Gujranwala # from Cinepax /api/cinemas, 2026-12-05
+  city: gujranwala
+  location: [74.18929185415665, 32.10246043467012] # owner, Google Maps, 2026-12-05
+  min_delay_ms: 1500
+  max_concurrency: 1
+  enabled: true # added 2026-12-05 (owner: before the P4-06 GO; own 3-day watch)
+  seats_allowed: true
+  seat_path: /api/movies # P2-02: seatsAvailable comes with the listing (0 extra requests)
+  robots_policy: respect
+  evidence: *cinepax_evidence
+
 # --- Adapter B: Vista HTML (docs/cinema-investigation/vista.md) ---
 
 - id: universal-emporium-mall-lahore
@@ -245,4 +264,112 @@
       - path: /browsing/Cinemas
         allowed: true
       - path: /browsing/Cinemas/Details/0005
+        allowed: true
+
+- id: universal-grand-mall-multan
+  chain: universal
+  adapter: vista
+  branch: "9999"
+  fetch_mode: html
+  base_url: https://universalcinemas.com
+  name: Universal Cinemas The Grand Mall
+  address: The Grand Mall, Buch Villas, Noor Boulevard, Multan # from the cinema's page, 2026-12-05
+  city: multan
+  location: [71.49583695732426, 30.294275866193264] # owner, Google Maps, 2026-12-05
+  booking_url_template: https://universalcinemas.com/Ticketing/visSelectTickets.aspx?cinemacode={branch}&txtSessionId={sessionId}
+  min_delay_ms: 1500
+  max_concurrency: 1
+  enabled: true # added 2026-12-05 (owner: before the P4-06 GO; own 3-day watch)
+  seats_allowed: false # no public seat data for Vista sites (docs/cinema-investigation/vista.md)
+  robots_policy: respect
+  evidence:
+    checked_at: "2026-12-05"
+    robots_sha256: null # /robots.txt redirects to an HTML error page (soft 404) → missing
+    terms_url: https://universalcinemas.com/browsing/General/TermsAndConditions
+    terms_sha256: f802691c83b43824a4a0289e5c2c63372e3abf40f7651fb2a54ad3e3e8b8b206
+    endpoints:
+      - path: /browsing/Cinemas
+        allowed: true
+      - path: /browsing/Cinemas/Details/9999
+        allowed: true
+
+- id: cinestar-xinhua-mall-lahore
+  chain: cinestar
+  adapter: vista
+  branch: "0001"
+  fetch_mode: html
+  base_url: https://cinestar.pk
+  name: CineStar Xinhua Mall
+  address: 4th Floor, Xinhua Mall, Mian Mehmood Ali Kasoori Road, Block B-2, Gulberg III, Lahore # from the cinema's page, 2026-12-05
+  city: lahore
+  location: [74.35409176275571, 31.50767140835429] # owner, Google Maps, 2026-12-05
+  booking_url_template: https://cinestar.pk/Ticketing/visSelectTickets.aspx?cinemacode={branch}&txtSessionId={sessionId}
+  min_delay_ms: 1500
+  max_concurrency: 1
+  enabled: true # added 2026-12-05 (owner: before the P4-06 GO; own 3-day watch)
+  seats_allowed: false # no public seat data for Vista sites (docs/cinema-investigation/vista.md)
+  robots_policy: respect
+  evidence:
+    checked_at: "2026-12-05"
+    robots_sha256: null # /robots.txt redirects to an HTML error page (soft 404) → missing
+    terms_url: https://cinestar.pk/browsing/General/TermsAndConditions
+    terms_sha256: 7c6220b70fbf612896a11ab5d316c223f4c1437b760d1053273e3342d11d8080
+    endpoints:
+      - path: /browsing/Cinemas
+        allowed: true
+      - path: /browsing/Cinemas/Details/0001
+        allowed: true
+
+- id: cinestar-dha-raya-lahore
+  chain: cinestar
+  adapter: vista
+  branch: "0002"
+  fetch_mode: html
+  base_url: https://cinestar.pk
+  name: CineStar DHA Raya
+  address: Sector M, Defence Raya Golf Resort, DHA Phase 6, Lahore # from the cinema's page, 2026-12-05
+  city: lahore
+  location: [74.4691376694773, 31.47127038601734] # owner, Google Maps, 2026-12-05
+  booking_url_template: https://cinestar.pk/Ticketing/visSelectTickets.aspx?cinemacode={branch}&txtSessionId={sessionId}
+  min_delay_ms: 1500
+  max_concurrency: 1
+  enabled: true # added 2026-12-05 (owner: before the P4-06 GO; own 3-day watch)
+  seats_allowed: false # no public seat data for Vista sites (docs/cinema-investigation/vista.md)
+  robots_policy: respect
+  evidence:
+    checked_at: "2026-12-05"
+    robots_sha256: null # /robots.txt redirects to an HTML error page (soft 404) → missing
+    terms_url: https://cinestar.pk/browsing/General/TermsAndConditions
+    terms_sha256: 7c6220b70fbf612896a11ab5d316c223f4c1437b760d1053273e3342d11d8080
+    endpoints:
+      - path: /browsing/Cinemas
+        allowed: true
+      - path: /browsing/Cinemas/Details/0002
+        allowed: true
+
+- id: cinestar-xin-mall-sargodha
+  chain: cinestar
+  adapter: vista
+  branch: "0000000006"
+  fetch_mode: html
+  base_url: https://cinestar.pk
+  name: CineStar Xin Mall
+  address: Xin Mall, Queen Road Phase II, near MCB Bank, Sargodha # from the cinema's page, 2026-12-05
+  city: sargodha
+  location: [72.68017705415551, 32.0649651771709] # owner, Google Maps, 2026-12-05
+  booking_url_template: https://cinestar.pk/Ticketing/visSelectTickets.aspx?cinemacode={branch}&txtSessionId={sessionId}
+  min_delay_ms: 1500
+  max_concurrency: 1
+  enabled: true # added 2026-12-05 (owner: before the P4-06 GO; own 3-day watch)
+  seats_allowed: false # no public seat data for Vista sites (docs/cinema-investigation/vista.md)
+  robots_policy: respect
+  evidence:
+    checked_at: "2026-12-05"
+    robots_sha256: null # /robots.txt redirects to an HTML error page (soft 404) → missing
+    terms_url: https://cinestar.pk/browsing/General/TermsAndConditions
+    terms_sha256: 7c6220b70fbf612896a11ab5d316c223f4c1437b760d1053273e3342d11d8080
+    endpoints:
+      - path: /browsing/Cinemas
+        allowed: true
+      - path: /browsing/Cinemas/Details/0000000006
         allowed: true

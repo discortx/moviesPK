@@ -46,6 +46,7 @@ CAPTURES = {
     "cinepax-boulevard-mall": "2026-12-05",
     "cinepax-mall-of-sialkot": "2026-12-05",
     "cinepax-nayyar-mall": "2026-12-05",
+    "cinepax-kings-mall": "2026-12-05",
 }
 CINEMAS = list(CAPTURES)
 

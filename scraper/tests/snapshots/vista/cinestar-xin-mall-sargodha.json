@@ -1,0 +1,157 @@
+{
+  "movies": [
+    {
+      "title": "AVENGERS: DOOMSDAY (ADVANCE BOOKING)",
+      "local_key": "HO00000943",
+      "original_title": null,
+      "runtime_min": null,
+      "genres": [],
+      "languages": [],
+      "synopsis": null,
+      "release_date": null,
+      "rating": "G"
+    },
+    {
+      "title": "DUNE: PART THREE (ADVANCE BOOKING)",
+      "local_key": "HO00001144",
+      "original_title": null,
+      "runtime_min": null,
+      "genres": [],
+      "languages": [],
+      "synopsis": null,
+      "release_date": null,
+      "rating": "G"
+    },
+    {
+      "title": "VIOLENT NIGHT 2",
+      "local_key": "HO00001255",
+      "original_title": null,
+      "runtime_min": null,
+      "genres": [],
+      "languages": [],
+      "synopsis": null,
+      "release_date": null,
+      "rating": "G"
+    },
+    {
+      "title": "SANJOG",
+      "local_key": "HO00001254",
+      "original_title": null,
+      "runtime_min": null,
+      "genres": [],
+      "languages": [],
+      "synopsis": null,
+      "release_date": null,
+      "rating": "G"
+    },
+    {
+      "title": "VICTORIAN PSYCHO",
+      "local_key": "HO00001227",
+      "original_title": null,
+      "runtime_min": null,
+      "genres": [],
+      "languages": [],
+      "synopsis": null,
+      "release_date": null,
+      "rating": "G"
+    }
+  ],
+  "showtimes": [
+    {
+      "movie_title": "SANJOG",
+      "starts_at": "2026-12-05T15:30:00",
+      "movie_local_key": "HO00001254",
+      "hall": null,
+      "format_text": null,
+      "language_text": null,
+      "booking_url": "https://cinestar.pk/Ticketing/visSelectTickets.aspx?cinemacode=0000000006&txtSessionId=12171",
+      "external_id": "12171",
+      "seats_available": null,
+      "seats_total": null
+    },
+    {
+      "movie_title": "VICTORIAN PSYCHO",
+      "starts_at": "2026-12-05T18:00:00",
+      "movie_local_key": "HO00001227",
+      "hall": null,
+      "format_text": null,
+      "language_text": null,
+      "booking_url": "https://cinestar.pk/Ticketing/visSelectTickets.aspx?cinemacode=0000000006&txtSessionId=12173",
+      "external_id": "12173",
+      "seats_available": null,
+      "seats_total": null
+    },
+    {
+      "movie_title": "VIOLENT NIGHT 2",
+      "starts_at": "2026-12-05T20:00:00",
+      "movie_local_key": "HO00001255",
+      "hall": null,
+      "format_text": null,
+      "language_text": null,
+      "booking_url": "https://cinestar.pk/Ticketing/visSelectTickets.aspx?cinemacode=0000000006&txtSessionId=12174",
+      "external_id": "12174",
+      "seats_available": null,
+      "seats_total": null
+    },
+    {
+      "movie_title": "SANJOG",
+      "starts_at": "2026-12-05T22:00:00",
+      "movie_local_key": "HO00001254",
+      "hall": null,
+      "format_text": null,
+      "language_text": null,
+      "booking_url": "https://cinestar.pk/Ticketing/visSelectTickets.aspx?cinemacode=0000000006&txtSessionId=12172",
+      "external_id": "12172",
+      "seats_available": null,
+      "seats_total": null
+    },
+    {
+      "movie_title": "SANJOG",
+      "starts_at": "2026-12-06T15:30:00",
+      "movie_local_key": "HO00001254",
+      "hall": null,
+      "format_text": null,
+      "language_text": null,
+      "booking_url": "https://cinestar.pk/Ticketing/visSelectTickets.aspx?cinemacode=0000000006&txtSessionId=12175",
+      "external_id": "12175",
+      "seats_available": null,
+      "seats_total": null
+    },
+    {
+      "movie_title": "VICTORIAN PSYCHO",
+      "starts_at": "2026-12-06T18:00:00",
+      "movie_local_key": "HO00001227",
+      "hall": null,
+      "format_text": null,
+      "language_text": null,
+      "booking_url": "https://cinestar.pk/Ticketing/visSelectTickets.aspx?cinemacode=0000000006&txtSessionId=12177",
+      "external_id": "12177",
+      "seats_available": null,
+      "seats_total": null
+    },
+    {
+      "movie_title": "VIOLENT NIGHT 2",
+      "starts_at": "2026-12-06T20:00:00",
+      "movie_local_key": "HO00001255",
+      "hall": null,
+      "format_text": null,
+      "language_text": null,
+      "booking_url": "https://cinestar.pk/Ticketing/visSelectTickets.aspx?cinemacode=0000000006&txtSessionId=12178",
+      "external_id": "12178",
+      "seats_available": null,
+      "seats_total": null
+    },
+    {
+      "movie_title": "SANJOG",
+      "starts_at": "2026-12-06T22:00:00",
+      "movie_local_key": "HO00001254",
+      "hall": null,
+      "format_text": null,
+      "language_text": null,
+      "booking_url": "https://cinestar.pk/Ticketing/visSelectTickets.aspx?cinemacode=0000000006&txtSessionId=12176",
+      "external_id": "12176",
+      "seats_available": null,
+      "seats_total": null
+    }
+  ]
+}

@@ -47,4 +47,10 @@ export const CITIES: readonly City[] = [
     center: { lat: 32.0836, lng: 72.6711 },
     defaultRadiusKm: 10,
   },
+  {
+    slug: "gujranwala",
+    name: "Gujranwala",
+    center: { lat: 32.1617, lng: 74.1883 },
+    defaultRadiusKm: 10,
+  },
 ];
