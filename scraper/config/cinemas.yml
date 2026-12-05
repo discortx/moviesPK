@@ -528,7 +528,7 @@
   location: [67.08988485396105, 24.77944357526094] # owner, Google Maps, 2026-12-05
   min_delay_ms: 1500
   max_concurrency: 1
-  enabled: false
+  enabled: true # 2026-12-05: GitHub dry run green (owner); own 3-day watch
   seats_allowed: false # no seat data published
   robots_policy: respect
   evidence: &nueplex_evidence
@@ -557,7 +557,7 @@
   location: [67.11680408279861, 24.899681656582757] # owner, Google Maps, 2026-12-05
   min_delay_ms: 1500
   max_concurrency: 1
-  enabled: false
+  enabled: true # 2026-12-05: GitHub dry run green (owner); own 3-day watch
   seats_allowed: false # no seat data published
   robots_policy: respect
   evidence: *nueplex_evidence
