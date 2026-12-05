@@ -22,6 +22,12 @@ One document per adapter group. The desk audit is in [cinema-viability-audit.md]
 | 14 | CineStar DHA Raya | Lahore | B | 2026-12-05 | yes (owner; 87 m from the cinema's pin) | done (2026-12-05) | same hosts as rows 1–5 (scraped hourly) | Enabled (2026-12-05) |
 | 15 | CineStar Xin Mall | Sargodha | B | 2026-12-05 | yes (owner; 18 m from the cinema's pin) | done (2026-12-05) | same hosts as rows 1–5 (scraped hourly) | Enabled (2026-12-05) |
 | 16 | Cinepax Kings Mall | Gujranwala (new city) | A [cinepax](cinepax.md) | 2026-11-25 (chain evidence) | yes (owner) | done (2026-12-05) | same hosts as rows 1–5 (scraped hourly) | Enabled (2026-12-05) |
+| 17 | The Arena Bahria Town | Islamabad | C [schedules](schedules.md) | 2026-12-05 | yes (owner, 2026-12-05) | no terms page | live capture 2026-12-05 (from home) | Enabled (2026-12-05) |
+| 18 | The Arena Bahria Orchard | Lahore | C [schedules](schedules.md) | 2026-12-05 | yes (owner, 2026-12-05) | no terms page | live capture 2026-12-05 (from home) | Enabled (2026-12-05) |
+| 19 | The Arena Bahria Town Tower | Karachi | C [schedules](schedules.md) | 2026-12-05 | yes (owner, 2026-12-05) | no terms page | live capture 2026-12-05 (from home) | Enabled (2026-12-05) |
+| 20 | CineGold Plex Bahria Town | Islamabad | C [schedules](schedules.md) | 2026-12-05 | yes (owner, 2026-12-05) | no terms page | live capture 2026-12-05 (from home) | Enabled (2026-12-05) |
+| 21 | CineGold Plex Bahria Town | Lahore | C [schedules](schedules.md) | 2026-12-05 | yes (owner, 2026-12-05) | no terms page | live capture 2026-12-05 (from home) | Enabled (2026-12-05) |
+| 22 | CineGold Plex Bahria Town | Karachi | C [schedules](schedules.md) | 2026-12-05 | yes (owner, 2026-12-05) | no terms page | live capture 2026-12-05 (from home) | Enabled (2026-12-05) |
 
 **First adapter:** A (Cinepax JSON): three venues, three cities, simplest source.
 

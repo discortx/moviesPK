@@ -373,3 +373,141 @@
         allowed: true
       - path: /browsing/Cinemas/Details/0000000006
         allowed: true
+
+# --- Adapter C: schedules platform: The Arena, CineGold Plex (docs/cinema-investigation/schedules.md) ---
+# Schedules come from POST /api/get_schedules (the request their own pages make), one per day
+# (and lounge at CineGold). No seat data and no per-show booking links: "Book" goes to the
+# cinema's schedule page. Added 2026-12-05 (owner, before the P4-06 GO).
+
+- id: arena-bahria-town-islamabad
+  chain: arena
+  adapter: schedules
+  branch: "1"
+  fetch_mode: json
+  base_url: https://thearena.com.pk
+  booking_url_template: https://thearena.com.pk/weekly_schedule
+  name: The Arena Bahria Town Islamabad
+  address: Road A, Phase IV, Bahria Town, Islamabad # from the cinema's contact page, 2026-12-05
+  city: islamabad
+  location: [73.13172256769708, 33.54869764690586] # owner, Google Maps, 2026-12-05
+  min_delay_ms: 1500
+  max_concurrency: 1
+  enabled: true # added 2026-12-05 (owner: before the P4-06 GO; own 3-day watch)
+  seats_allowed: false # no seat data published
+  robots_policy: respect
+  evidence: &arena_evidence
+    checked_at: "2026-12-05"
+    robots_sha256: cb6c0d18db4f9e5e6631387b8a5b0e62148bf787f3174011ef438eb221124bd5 # User-agent: * / Allow: /
+    terms_url: null # no terms page found (P0-08 audit, re-checked 2026-12-05)
+    terms_sha256: null
+    endpoints:
+      - path: /api/get_schedules
+        allowed: true
+
+- id: arena-bahria-orchard-lahore
+  chain: arena
+  adapter: schedules
+  branch: "2"
+  fetch_mode: json
+  base_url: https://thearena.com.pk
+  booking_url_template: https://thearena.com.pk/weekly_schedule
+  name: The Arena Bahria Orchard
+  address: Phase 1, Bahria Orchard, Raiwind Road, Lahore # from the cinema's contact page, 2026-12-05
+  city: lahore
+  location: [74.22049372345447, 31.322314582449867] # owner, Google Maps, 2026-12-05
+  min_delay_ms: 1500
+  max_concurrency: 1
+  enabled: true # added 2026-12-05 (owner: before the P4-06 GO; own 3-day watch)
+  seats_allowed: false # no seat data published
+  robots_policy: respect
+  evidence: *arena_evidence
+
+- id: arena-bahria-town-tower-karachi
+  chain: arena
+  adapter: schedules
+  branch: "3"
+  fetch_mode: json
+  base_url: https://thearena.com.pk
+  booking_url_template: https://thearena.com.pk/weekly_schedule
+  name: The Arena Bahria Town Tower
+  address: 8th-9th Floor, Bahria Town Tower, Tariq Road, Karachi # from the cinema's contact page, 2026-12-05
+  city: karachi
+  location: [67.0560917521185, 24.865554060128698] # owner, Google Maps, 2026-12-05
+  min_delay_ms: 1500
+  max_concurrency: 1
+  enabled: true # added 2026-12-05 (owner: before the P4-06 GO; own 3-day watch)
+  seats_allowed: false # no seat data published
+  robots_policy: respect
+  evidence: *arena_evidence
+
+- id: cinegold-bahria-town-islamabad
+  chain: cinegold
+  adapter: schedules
+  branch: "2"
+  fetch_mode: json
+  base_url: https://cinegoldplex.com
+  booking_url_template: https://cinegoldplex.com/showtimes
+  name: CineGold Plex Bahria Town Islamabad
+  address: Main Boulevard, Garden City, near Phase 7, Bahria Town, Islamabad # from the cinema's contact page, 2026-12-05
+  city: islamabad
+  location: [73.1009048903109, 33.60597721358925] # owner, Google Maps, 2026-12-05
+  min_delay_ms: 1500
+  max_concurrency: 1
+  enabled: true # added 2026-12-05 (owner: before the P4-06 GO; own 3-day watch)
+  seats_allowed: false # no seat data published
+  robots_policy: respect
+  lounges: # id → name, from the branch's lounge selector on /showtimes
+    "3": Red Lounge
+    "4": Gold Lounge
+  evidence: &cinegold_evidence
+    checked_at: "2026-12-05"
+    robots_sha256: null # no robots.txt (HTTP 404) → everything allowed
+    terms_url: null # no terms page found (P0-08 audit, re-checked 2026-12-05)
+    terms_sha256: null
+    endpoints:
+      - path: /api/get_schedules
+        allowed: true
+
+- id: cinegold-bahria-town-lahore
+  chain: cinegold
+  adapter: schedules
+  branch: "1"
+  fetch_mode: json
+  base_url: https://cinegoldplex.com
+  booking_url_template: https://cinegoldplex.com/showtimes
+  name: CineGold Plex Bahria Town Lahore
+  address: Sector F, Bahria Town, Mohlanwal, Lahore # from the cinema's contact page, 2026-12-05
+  city: lahore
+  location: [74.17083517500639, 31.349474851875584] # owner, Google Maps, 2026-12-05
+  min_delay_ms: 1500
+  max_concurrency: 1
+  enabled: true # added 2026-12-05 (owner: before the P4-06 GO; own 3-day watch)
+  seats_allowed: false # no seat data published
+  robots_policy: respect
+  lounges: # id → name, from the branch's lounge selector on /showtimes
+    "1": Gold Lounge
+    "2": Red Lounge
+  evidence: *cinegold_evidence
+
+- id: cinegold-bahria-town-karachi
+  chain: cinegold
+  adapter: schedules
+  branch: "3"
+  fetch_mode: json
+  base_url: https://cinegoldplex.com
+  booking_url_template: https://cinegoldplex.com/showtimes
+  name: CineGold Plex Bahria Town Karachi
+  address: Midway Commercial B, Phase 1, Bahria Town, Super Highway, Karachi # from the cinema's contact page, 2026-12-05
+  city: karachi
+  location: [67.30863530979235, 25.02755374251793] # owner, Google Maps, 2026-12-05
+  min_delay_ms: 1500
+  max_concurrency: 1
+  enabled: true # added 2026-12-05 (owner: before the P4-06 GO; own 3-day watch)
+  seats_allowed: false # no seat data published
+  robots_policy: respect
+  lounges: # id → name, from the branch's lounge selector on /showtimes
+    "6": Gold Lounge
+    "7": Red Lounge
+    "8": Platinum Lounge
+  evidence: *cinegold_evidence
+

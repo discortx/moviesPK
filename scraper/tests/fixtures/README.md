@@ -39,5 +39,11 @@ scraper\.venv\Scripts\python scripts\capture_fixture.py --cinema <cinema-id>
 | `cinestar-dha-raya-lahore` | 2026-12-05 | Added 2026-12-05: 5 movies, 8 shows |
 | `cinestar-xin-mall-sargodha` | 2026-12-05 | Added 2026-12-05: 5 movies, 8 shows |
 | `cinepax-kings-mall` | 2026-12-05 | Added 2026-12-05: 6 movies, 9 shows (seat counts present) |
+| `arena-bahria-town-islamabad` | 2026-12-05 | Added 2026-12-05 (schedules platform, POST fixtures): 34 shows over 7 days |
+| `arena-bahria-orchard-lahore` | 2026-12-05 | Added 2026-12-05 (schedules platform, POST fixtures): 34 shows over 7 days |
+| `arena-bahria-town-tower-karachi` | 2026-12-05 | Added 2026-12-05 (schedules platform, POST fixtures): 32 shows over 7 days |
+| `cinegold-bahria-town-islamabad` | 2026-12-05 | Added 2026-12-05 (schedules platform, POST fixtures): 68 shows over 7 days |
+| `cinegold-bahria-town-lahore` | 2026-12-05 | Added 2026-12-05 (schedules platform, POST fixtures): 79 shows over 7 days |
+| `cinegold-bahria-town-karachi` | 2026-12-05 | Added 2026-12-05 (schedules platform, POST fixtures): 102 shows over 7 days |
 
 These are copies of public listings, kept only as test input (no posters or images).

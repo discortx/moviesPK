@@ -1,0 +1,308 @@
+{
+  "cinema_id": "cinegold-bahria-town-karachi",
+  "captured_at": "2026-12-05T12:53:15Z",
+  "responses": [
+    {
+      "url": "https://cinegoldplex.com/robots.txt",
+      "status": 404,
+      "headers": {
+        "content-type": "text/html; charset=UTF-8"
+      },
+      "body": "000-robots-txt.html"
+    },
+    {
+      "url": "https://cinegoldplex.com/api/get_schedules",
+      "status": 200,
+      "headers": {
+        "content-type": "text/html; charset=UTF-8"
+      },
+      "method": "POST",
+      "form": {
+        "branchId": "3",
+        "showDate": "2026-12-05",
+        "loungeId": "6"
+      },
+      "body": "001-api-get-schedules-3-2026-12-05-6.html"
+    },
+    {
+      "url": "https://cinegoldplex.com/api/get_schedules",
+      "status": 200,
+      "headers": {
+        "content-type": "text/html; charset=UTF-8"
+      },
+      "method": "POST",
+      "form": {
+        "branchId": "3",
+        "showDate": "2026-12-05",
+        "loungeId": "7"
+      },
+      "body": "002-api-get-schedules-3-2026-12-05-7.html"
+    },
+    {
+      "url": "https://cinegoldplex.com/api/get_schedules",
+      "status": 200,
+      "headers": {
+        "content-type": "text/html; charset=UTF-8"
+      },
+      "method": "POST",
+      "form": {
+        "branchId": "3",
+        "showDate": "2026-12-05",
+        "loungeId": "8"
+      },
+      "body": "003-api-get-schedules-3-2026-12-05-8.html"
+    },
+    {
+      "url": "https://cinegoldplex.com/api/get_schedules",
+      "status": 200,
+      "headers": {
+        "content-type": "text/html; charset=UTF-8"
+      },
+      "method": "POST",
+      "form": {
+        "branchId": "3",
+        "showDate": "2026-12-06",
+        "loungeId": "6"
+      },
+      "body": "004-api-get-schedules-3-2026-12-06-6.html"
+    },
+    {
+      "url": "https://cinegoldplex.com/api/get_schedules",
+      "status": 200,
+      "headers": {
+        "content-type": "text/html; charset=UTF-8"
+      },
+      "method": "POST",
+      "form": {
+        "branchId": "3",
+        "showDate": "2026-12-06",
+        "loungeId": "7"
+      },
+      "body": "005-api-get-schedules-3-2026-12-06-7.html"
+    },
+    {
+      "url": "https://cinegoldplex.com/api/get_schedules",
+      "status": 200,
+      "headers": {
+        "content-type": "text/html; charset=UTF-8"
+      },
+      "method": "POST",
+      "form": {
+        "branchId": "3",
+        "showDate": "2026-12-06",
+        "loungeId": "8"
+      },
+      "body": "006-api-get-schedules-3-2026-12-06-8.html"
+    },
+    {
+      "url": "https://cinegoldplex.com/api/get_schedules",
+      "status": 200,
+      "headers": {
+        "content-type": "text/html; charset=UTF-8"
+      },
+      "method": "POST",
+      "form": {
+        "branchId": "3",
+        "showDate": "2026-12-07",
+        "loungeId": "6"
+      },
+      "body": "007-api-get-schedules-3-2026-12-07-6.html"
+    },
+    {
+      "url": "https://cinegoldplex.com/api/get_schedules",
+      "status": 200,
+      "headers": {
+        "content-type": "text/html; charset=UTF-8"
+      },
+      "method": "POST",
+      "form": {
+        "branchId": "3",
+        "showDate": "2026-12-07",
+        "loungeId": "7"
+      },
+      "body": "008-api-get-schedules-3-2026-12-07-7.html"
+    },
+    {
+      "url": "https://cinegoldplex.com/api/get_schedules",
+      "status": 200,
+      "headers": {
+        "content-type": "text/html; charset=UTF-8"
+      },
+      "method": "POST",
+      "form": {
+        "branchId": "3",
+        "showDate": "2026-12-07",
+        "loungeId": "8"
+      },
+      "body": "009-api-get-schedules-3-2026-12-07-8.html"
+    },
+    {
+      "url": "https://cinegoldplex.com/api/get_schedules",
+      "status": 200,
+      "headers": {
+        "content-type": "text/html; charset=UTF-8"
+      },
+      "method": "POST",
+      "form": {
+        "branchId": "3",
+        "showDate": "2026-12-08",
+        "loungeId": "6"
+      },
+      "body": "010-api-get-schedules-3-2026-12-08-6.html"
+    },
+    {
+      "url": "https://cinegoldplex.com/api/get_schedules",
+      "status": 200,
+      "headers": {
+        "content-type": "text/html; charset=UTF-8"
+      },
+      "method": "POST",
+      "form": {
+        "branchId": "3",
+        "showDate": "2026-12-08",
+        "loungeId": "7"
+      },
+      "body": "011-api-get-schedules-3-2026-12-08-7.html"
+    },
+    {
+      "url": "https://cinegoldplex.com/api/get_schedules",
+      "status": 200,
+      "headers": {
+        "content-type": "text/html; charset=UTF-8"
+      },
+      "method": "POST",
+      "form": {
+        "branchId": "3",
+        "showDate": "2026-12-08",
+        "loungeId": "8"
+      },
+      "body": "012-api-get-schedules-3-2026-12-08-8.html"
+    },
+    {
+      "url": "https://cinegoldplex.com/api/get_schedules",
+      "status": 200,
+      "headers": {
+        "content-type": "text/html; charset=UTF-8"
+      },
+      "method": "POST",
+      "form": {
+        "branchId": "3",
+        "showDate": "2026-12-09",
+        "loungeId": "6"
+      },
+      "body": "013-api-get-schedules-3-2026-12-09-6.html"
+    },
+    {
+      "url": "https://cinegoldplex.com/api/get_schedules",
+      "status": 200,
+      "headers": {
+        "content-type": "text/html; charset=UTF-8"
+      },
+      "method": "POST",
+      "form": {
+        "branchId": "3",
+        "showDate": "2026-12-09",
+        "loungeId": "7"
+      },
+      "body": "014-api-get-schedules-3-2026-12-09-7.html"
+    },
+    {
+      "url": "https://cinegoldplex.com/api/get_schedules",
+      "status": 200,
+      "headers": {
+        "content-type": "text/html; charset=UTF-8"
+      },
+      "method": "POST",
+      "form": {
+        "branchId": "3",
+        "showDate": "2026-12-09",
+        "loungeId": "8"
+      },
+      "body": "015-api-get-schedules-3-2026-12-09-8.html"
+    },
+    {
+      "url": "https://cinegoldplex.com/api/get_schedules",
+      "status": 200,
+      "headers": {
+        "content-type": "text/html; charset=UTF-8"
+      },
+      "method": "POST",
+      "form": {
+        "branchId": "3",
+        "showDate": "2026-12-10",
+        "loungeId": "6"
+      },
+      "body": "016-api-get-schedules-3-2026-12-10-6.html"
+    },
+    {
+      "url": "https://cinegoldplex.com/api/get_schedules",
+      "status": 200,
+      "headers": {
+        "content-type": "text/html; charset=UTF-8"
+      },
+      "method": "POST",
+      "form": {
+        "branchId": "3",
+        "showDate": "2026-12-10",
+        "loungeId": "7"
+      },
+      "body": "017-api-get-schedules-3-2026-12-10-7.html"
+    },
+    {
+      "url": "https://cinegoldplex.com/api/get_schedules",
+      "status": 200,
+      "headers": {
+        "content-type": "text/html; charset=UTF-8"
+      },
+      "method": "POST",
+      "form": {
+        "branchId": "3",
+        "showDate": "2026-12-10",
+        "loungeId": "8"
+      },
+      "body": "018-api-get-schedules-3-2026-12-10-8.html"
+    },
+    {
+      "url": "https://cinegoldplex.com/api/get_schedules",
+      "status": 200,
+      "headers": {
+        "content-type": "text/html; charset=UTF-8"
+      },
+      "method": "POST",
+      "form": {
+        "branchId": "3",
+        "showDate": "2026-12-11",
+        "loungeId": "6"
+      },
+      "body": "019-api-get-schedules-3-2026-12-11-6.html"
+    },
+    {
+      "url": "https://cinegoldplex.com/api/get_schedules",
+      "status": 200,
+      "headers": {
+        "content-type": "text/html; charset=UTF-8"
+      },
+      "method": "POST",
+      "form": {
+        "branchId": "3",
+        "showDate": "2026-12-11",
+        "loungeId": "7"
+      },
+      "body": "020-api-get-schedules-3-2026-12-11-7.html"
+    },
+    {
+      "url": "https://cinegoldplex.com/api/get_schedules",
+      "status": 200,
+      "headers": {
+        "content-type": "text/html; charset=UTF-8"
+      },
+      "method": "POST",
+      "form": {
+        "branchId": "3",
+        "showDate": "2026-12-11",
+        "loungeId": "8"
+      },
+      "body": "021-api-get-schedules-3-2026-12-11-8.html"
+    }
+  ]
+}

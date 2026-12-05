@@ -13,7 +13,9 @@ A fixture directory (written by the P1-05 capture tool) holds ``manifest.json``:
       ]
     }
 
-``body`` names a file next to the manifest. URLs match exactly, query string included.
+``body`` names a file next to the manifest. URLs match exactly, query string included. A
+POST entry adds ``"method": "POST"`` and its ``"form"`` (field → value); it matches a POST to
+that URL with exactly that form (field order does not matter).
 Nothing ever reaches the network: an unrecorded ``/robots.txt`` answers 404 (allow all, as
 if the site had none) and any other unrecorded URL raises :class:`FixtureMissingError`.
 """
@@ -25,6 +27,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from typing import Any
+from urllib.parse import parse_qsl, urlencode
 
 import httpx
 
@@ -59,6 +62,14 @@ def captured_at(directory: Path) -> datetime | None:
     return moment if moment.tzinfo is not None else None
 
 
+def fixture_key(method: str, url: str, form: dict[str, str] | None = None) -> str:
+    """How a recorded response is looked up: the URL for GET; method, URL and the sorted
+    form for POST."""
+    if method.upper() == "GET":
+        return url
+    return f"{method.upper()} {url} {urlencode(sorted((form or {}).items()))}"
+
+
 def load_fixtures(directory: Path) -> dict[str, FixtureResponse]:
     manifest: Any = _manifest(directory)
     responses: dict[str, FixtureResponse] = {}
@@ -66,7 +77,9 @@ def load_fixtures(directory: Path) -> dict[str, FixtureResponse]:
         body_path = (directory / entry["body"]).resolve()
         if directory.resolve() not in body_path.parents:
             raise ValueError(f"fixture body outside the fixture directory: {entry['body']}")
-        responses[entry["url"]] = FixtureResponse(
+        form = {str(k): str(v) for k, v in (entry.get("form") or {}).items()}
+        key = fixture_key(str(entry.get("method", "GET")), entry["url"], form)
+        responses[key] = FixtureResponse(
             status=int(entry["status"]),
             headers={str(k): str(v) for k, v in entry.get("headers", {}).items()},
             body=body_path.read_bytes(),
@@ -85,7 +98,8 @@ class FixtureTransport(httpx.BaseTransport):
     def handle_request(self, request: httpx.Request) -> httpx.Response:
         url = str(request.url)
         self.requested.append(url)
-        recorded = self.responses.get(url)
+        form = dict(parse_qsl(request.content.decode())) if request.method == "POST" else None
+        recorded = self.responses.get(fixture_key(request.method, url, form))
         if recorded is None:
             if request.url.path == "/robots.txt":
                 return httpx.Response(404, request=request)

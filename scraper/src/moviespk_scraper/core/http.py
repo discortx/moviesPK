@@ -204,6 +204,38 @@ class ScraperHttpClient:
             return resp
         raise TooManyRedirectsError(f"more than {MAX_REDIRECTS} redirects", url_path=url_path(url))
 
+    def post_form(
+        self,
+        url: str,
+        form: Mapping[str, str],
+        *,
+        min_delay_ms: int = DEFAULT_MIN_DELAY_MS,
+        robots_policy: RobotsPolicyName = "respect",
+        permission_ref: str | None = None,
+        headers: Mapping[str, str] | None = None,
+        budget: CinemaBudget | None = None,
+    ) -> httpx.Response:
+        """POST a form to ``url`` under the same §10.2 rules as :meth:`get`: circuit breaker,
+        time budget, robots (the URL's path must be allowed), per-host throttle, retries and
+        user agent. For read-only endpoints that only answer POST (a schedule a site's own
+        page loads with a form post). No redirects are followed (a redirect is returned as
+        is) and no conditional-request cache is used."""
+        host = _host(url)
+        self.breaker.before_request(host)
+        if budget is not None:
+            budget.check()
+        delay_ms = self._check_robots(url, min_delay_ms, robots_policy, permission_ref)
+        try:
+            resp = self._with_retries(url, delay_ms, headers, budget, form=dict(form))
+        except (RetryableStatusError, RateLimitedError) as exc:
+            self.breaker.record_failure(host, exc.status)
+            raise
+        except httpx.HTTPError:
+            self.breaker.record_failure(host, None)
+            raise
+        self.breaker.record_status(host, resp.status_code)
+        return resp
+
     def _get_with_retries(
         self,
         url: str,
@@ -211,19 +243,39 @@ class ScraperHttpClient:
         headers: Mapping[str, str] | None,
         budget: CinemaBudget | None,
     ) -> httpx.Response:
+        return self._with_retries(url, delay_ms, headers, budget, form=None)
+
+    def _with_retries(
+        self,
+        url: str,
+        delay_ms: int,
+        headers: Mapping[str, str] | None,
+        budget: CinemaBudget | None,
+        *,
+        form: dict[str, str] | None,
+    ) -> httpx.Response:
         for attempt in retrying(sleep=self._sleep, rng=self._rng):
             with attempt:
                 if budget is not None:
                     budget.check()
-                return self._send(url, delay_ms, headers, attempt.retry_state.attempt_number)
+                return self._send(
+                    url, delay_ms, headers, attempt.retry_state.attempt_number, form=form
+                )
         raise AssertionError("unreachable: tenacity reraises the last error")  # pragma: no cover
 
     def _send(
-        self, url: str, delay_ms: int, headers: Mapping[str, str] | None, attempt: int
+        self,
+        url: str,
+        delay_ms: int,
+        headers: Mapping[str, str] | None,
+        attempt: int,
+        *,
+        form: dict[str, str] | None = None,
     ) -> httpx.Response:
         path = url_path(url)
         request_headers = dict(headers or {})
-        cached = self._validators.get(url)
+        # Conditional requests only for GET: a POST answer depends on its form.
+        cached = self._validators.get(url) if form is None else None
         if cached is not None:
             etag, last_modified, _ = cached
             if etag:
@@ -234,7 +286,10 @@ class ScraperHttpClient:
         with self._throttle.slot(_host(url), delay_ms):
             start = self._clock()
             try:
-                resp = self._client.get(url, headers=request_headers)
+                if form is None:
+                    resp = self._client.get(url, headers=request_headers)
+                else:
+                    resp = self._client.post(url, data=form, headers=request_headers)
             except httpx.HTTPError as exc:
                 self._log.warning(
                     "http.error",
@@ -247,6 +302,7 @@ class ScraperHttpClient:
             self._log.info(
                 "http.request",
                 url_path=path,
+                method="GET" if form is None else "POST",
                 status=resp.status_code,
                 attempt=attempt,
                 durationMs=round((self._clock() - start) * 1000),
@@ -262,7 +318,7 @@ class ScraperHttpClient:
             )
         if resp.status_code == 304 and cached is not None:
             return cached[2]
-        if resp.status_code == 200:
+        if resp.status_code == 200 and form is None:
             etag, last_modified = resp.headers.get("etag"), resp.headers.get("last-modified")
             if etag or last_modified:
                 resp.read()

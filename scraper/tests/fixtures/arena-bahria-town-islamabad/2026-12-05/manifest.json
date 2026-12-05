@@ -1,0 +1,107 @@
+{
+  "cinema_id": "arena-bahria-town-islamabad",
+  "captured_at": "2026-12-05T12:51:32Z",
+  "responses": [
+    {
+      "url": "https://thearena.com.pk/robots.txt",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain",
+        "last-modified": "Wed, 26 Aug 2026 10:47:10 GMT",
+        "etag": "\"45-6a8ec42e-c19a0047f2c1bfe8;;;\""
+      },
+      "body": "000-robots-txt.txt"
+    },
+    {
+      "url": "https://thearena.com.pk/api/get_schedules",
+      "status": 200,
+      "headers": {
+        "content-type": "text/html; charset=UTF-8"
+      },
+      "method": "POST",
+      "form": {
+        "branchId": "1",
+        "showDate": "2026-12-05"
+      },
+      "body": "001-api-get-schedules-1-2026-12-05.html"
+    },
+    {
+      "url": "https://thearena.com.pk/api/get_schedules",
+      "status": 200,
+      "headers": {
+        "content-type": "text/html; charset=UTF-8"
+      },
+      "method": "POST",
+      "form": {
+        "branchId": "1",
+        "showDate": "2026-12-06"
+      },
+      "body": "002-api-get-schedules-1-2026-12-06.html"
+    },
+    {
+      "url": "https://thearena.com.pk/api/get_schedules",
+      "status": 200,
+      "headers": {
+        "content-type": "text/html; charset=UTF-8"
+      },
+      "method": "POST",
+      "form": {
+        "branchId": "1",
+        "showDate": "2026-12-07"
+      },
+      "body": "003-api-get-schedules-1-2026-12-07.html"
+    },
+    {
+      "url": "https://thearena.com.pk/api/get_schedules",
+      "status": 200,
+      "headers": {
+        "content-type": "text/html; charset=UTF-8"
+      },
+      "method": "POST",
+      "form": {
+        "branchId": "1",
+        "showDate": "2026-12-08"
+      },
+      "body": "004-api-get-schedules-1-2026-12-08.html"
+    },
+    {
+      "url": "https://thearena.com.pk/api/get_schedules",
+      "status": 200,
+      "headers": {
+        "content-type": "text/html; charset=UTF-8"
+      },
+      "method": "POST",
+      "form": {
+        "branchId": "1",
+        "showDate": "2026-12-09"
+      },
+      "body": "005-api-get-schedules-1-2026-12-09.html"
+    },
+    {
+      "url": "https://thearena.com.pk/api/get_schedules",
+      "status": 200,
+      "headers": {
+        "content-type": "text/html; charset=UTF-8"
+      },
+      "method": "POST",
+      "form": {
+        "branchId": "1",
+        "showDate": "2026-12-10"
+      },
+      "body": "006-api-get-schedules-1-2026-12-10.html"
+    },
+    {
+      "url": "https://thearena.com.pk/api/get_schedules",
+      "status": 200,
+      "headers": {
+        "content-type": "text/html; charset=UTF-8"
+      },
+      "method": "POST",
+      "form": {
+        "branchId": "1",
+        "showDate": "2026-12-11"
+      },
+      "body": "007-api-get-schedules-1-2026-12-11.html"
+    }
+  ]
+}
