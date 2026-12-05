@@ -1,0 +1,682 @@
+[
+  {
+    "id": "F000003188",
+    "filmCode": "F000003188",
+    "scheduledFilmId": "HO00002514",
+    "title": "18+Belkis (Turkish Urdu Dubbed)",
+    "genre": "Entertainment",
+    "cast": "",
+    "duration": "85 min",
+    "rating": "A",
+    "poster": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002514",
+    "backdrop": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002514",
+    "screens": {
+      "SCREEN4": {
+        "times": [
+          "9:00 PM",
+          "9:30 PM",
+          "10:30 PM",
+          "10:45 PM"
+        ],
+        "type": "2D",
+        "features": [
+          "2D"
+        ],
+        "sessions": [
+          {
+            "sessionId": "50224",
+            "showtime": "2026-12-06T22:30:00",
+            "displayTime": "10:30 PM",
+            "screenName": "SCREEN4",
+            "screenNumber": 4,
+            "seatsAvailable": 140,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-06",
+            "calendarDate": "2026-12-06",
+            "lateNight": false
+          },
+          {
+            "sessionId": "50233",
+            "showtime": "2026-12-07T21:00:00",
+            "displayTime": "9:00 PM",
+            "screenName": "SCREEN4",
+            "screenNumber": 4,
+            "seatsAvailable": 140,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-07",
+            "calendarDate": "2026-12-07",
+            "lateNight": false
+          },
+          {
+            "sessionId": "50280",
+            "showtime": "2026-12-11T22:45:00",
+            "displayTime": "10:45 PM",
+            "screenName": "SCREEN4",
+            "screenNumber": 4,
+            "seatsAvailable": 140,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-11",
+            "calendarDate": "2026-12-11",
+            "lateNight": false
+          },
+          {
+            "sessionId": "50304",
+            "showtime": "2026-12-14T21:30:00",
+            "displayTime": "9:30 PM",
+            "screenName": "SCREEN4",
+            "screenNumber": 4,
+            "seatsAvailable": 140,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-14",
+            "calendarDate": "2026-12-14",
+            "lateNight": false
+          }
+        ]
+      },
+      "SCREEN5": {
+        "times": [
+          "2:00 PM",
+          "3:00 PM",
+          "4:00 PM"
+        ],
+        "type": "2D",
+        "features": [
+          "2D"
+        ],
+        "sessions": [
+          {
+            "sessionId": "50225",
+            "showtime": "2026-12-06T15:00:00",
+            "displayTime": "3:00 PM",
+            "screenName": "SCREEN5",
+            "screenNumber": 5,
+            "seatsAvailable": 124,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-06",
+            "calendarDate": "2026-12-06",
+            "lateNight": false
+          },
+          {
+            "sessionId": "50281",
+            "showtime": "2026-12-11T16:00:00",
+            "displayTime": "4:00 PM",
+            "screenName": "SCREEN5",
+            "screenNumber": 5,
+            "seatsAvailable": 132,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-11",
+            "calendarDate": "2026-12-11",
+            "lateNight": false
+          },
+          {
+            "sessionId": "50289",
+            "showtime": "2026-12-12T14:00:00",
+            "displayTime": "2:00 PM",
+            "screenName": "SCREEN5",
+            "screenNumber": 5,
+            "seatsAvailable": 132,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-12",
+            "calendarDate": "2026-12-12",
+            "lateNight": false
+          }
+        ]
+      }
+    },
+    "description": "Left homeless after a dark tragedy, three orphaned sisters seek shelter with a mysterious witch named Belkıs, only to bring a malevolent force into her home that threatens them all.",
+    "releaseDate": "2026-11-20",
+    "cinemaId": "0000000010",
+    "cinemaName": "CINEPAX BOULEVARD MALL",
+    "hasFutureSessions": true,
+    "allowTicketSales": true
+  },
+  {
+    "id": "F000003181",
+    "filmCode": "F000003181",
+    "scheduledFilmId": "HO00002507",
+    "title": "18+Clayface (Urdu Dubbed)",
+    "genre": "Entertainment",
+    "cast": "",
+    "duration": "108 min",
+    "rating": "A",
+    "poster": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002507",
+    "backdrop": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002507",
+    "screens": {
+      "SCREEN5": {
+        "times": [
+          "5:30 PM",
+          "6:00 PM",
+          "7:00 PM"
+        ],
+        "type": "2D",
+        "features": [
+          "2D"
+        ],
+        "sessions": [
+          {
+            "sessionId": "50226",
+            "showtime": "2026-12-06T19:00:00",
+            "displayTime": "7:00 PM",
+            "screenName": "SCREEN5",
+            "screenNumber": 5,
+            "seatsAvailable": 132,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-06",
+            "calendarDate": "2026-12-06",
+            "lateNight": false
+          },
+          {
+            "sessionId": "50235",
+            "showtime": "2026-12-07T17:30:00",
+            "displayTime": "5:30 PM",
+            "screenName": "SCREEN5",
+            "screenNumber": 5,
+            "seatsAvailable": 132,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-07",
+            "calendarDate": "2026-12-07",
+            "lateNight": false
+          },
+          {
+            "sessionId": "50290",
+            "showtime": "2026-12-12T18:00:00",
+            "displayTime": "6:00 PM",
+            "screenName": "SCREEN5",
+            "screenNumber": 5,
+            "seatsAvailable": 132,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-12",
+            "calendarDate": "2026-12-12",
+            "lateNight": false
+          }
+        ]
+      }
+    },
+    "description": "Rising Hollywood star Matt Hagen descends into a horrifying revenge-filled monster when scientific ambition strips him of his identity and humanity.",
+    "releaseDate": "2026-10-23",
+    "cinemaId": "0000000010",
+    "cinemaName": "CINEPAX BOULEVARD MALL",
+    "hasFutureSessions": true,
+    "allowTicketSales": true
+  },
+  {
+    "id": "F000003229",
+    "filmCode": "F000003229",
+    "scheduledFilmId": "HO00002553",
+    "title": "18+Inherit (Thai English Subtitles)",
+    "genre": "Entertainment",
+    "cast": "",
+    "duration": "125 min",
+    "rating": "M",
+    "poster": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002553",
+    "backdrop": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002553",
+    "screens": {
+      "SCREEN4": {
+        "times": [
+          "6:15 PM",
+          "6:30 PM"
+        ],
+        "type": "2D",
+        "features": [
+          "2D"
+        ],
+        "sessions": [
+          {
+            "sessionId": "50223",
+            "showtime": "2026-12-06T18:30:00",
+            "displayTime": "6:30 PM",
+            "screenName": "SCREEN4",
+            "screenNumber": 4,
+            "seatsAvailable": 140,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-06",
+            "calendarDate": "2026-12-06",
+            "lateNight": false
+          },
+          {
+            "sessionId": "50232",
+            "showtime": "2026-12-07T18:15:00",
+            "displayTime": "6:15 PM",
+            "screenName": "SCREEN4",
+            "screenNumber": 4,
+            "seatsAvailable": 140,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-07",
+            "calendarDate": "2026-12-07",
+            "lateNight": false
+          }
+        ]
+      }
+    },
+    "description": "Follows a wealthy family whose polished exterior begins to crack when an ancient centipede spirit infiltrates their bloodline.",
+    "releaseDate": "2026-12-04",
+    "cinemaId": "0000000010",
+    "cinemaName": "CINEPAX BOULEVARD MALL",
+    "hasFutureSessions": true,
+    "allowTicketSales": true
+  },
+  {
+    "id": "F000003145",
+    "filmCode": "F000003145",
+    "scheduledFilmId": "HO00002476",
+    "title": "18+Resident Evil (Urdu Dubbed)",
+    "genre": "Action",
+    "cast": "",
+    "duration": "90 min",
+    "rating": "A",
+    "poster": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002476",
+    "backdrop": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002476",
+    "screens": {
+      "SCREEN4": {
+        "times": [
+          "1:45 PM",
+          "3:00 PM",
+          "3:15 PM",
+          "6:00 PM"
+        ],
+        "type": "2D",
+        "features": [
+          "2D"
+        ],
+        "sessions": [
+          {
+            "sessionId": "50221",
+            "showtime": "2026-12-06T13:45:00",
+            "displayTime": "1:45 PM",
+            "screenName": "SCREEN4",
+            "screenNumber": 4,
+            "seatsAvailable": 140,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-06",
+            "calendarDate": "2026-12-06",
+            "lateNight": false
+          },
+          {
+            "sessionId": "50279",
+            "showtime": "2026-12-11T18:00:00",
+            "displayTime": "6:00 PM",
+            "screenName": "SCREEN4",
+            "screenNumber": 4,
+            "seatsAvailable": 140,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-11",
+            "calendarDate": "2026-12-11",
+            "lateNight": false
+          },
+          {
+            "sessionId": "50286",
+            "showtime": "2026-12-12T15:15:00",
+            "displayTime": "3:15 PM",
+            "screenName": "SCREEN4",
+            "screenNumber": 4,
+            "seatsAvailable": 140,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-12",
+            "calendarDate": "2026-12-12",
+            "lateNight": false
+          },
+          {
+            "sessionId": "50302",
+            "showtime": "2026-12-14T15:00:00",
+            "displayTime": "3:00 PM",
+            "screenName": "SCREEN4",
+            "screenNumber": 4,
+            "seatsAvailable": 140,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-14",
+            "calendarDate": "2026-12-14",
+            "lateNight": false
+          }
+        ]
+      },
+      "SCREEN5": {
+        "times": [
+          "9:00 PM",
+          "9:30 PM",
+          "10:00 PM",
+          "10:15 PM"
+        ],
+        "type": "2D",
+        "features": [
+          "2D"
+        ],
+        "sessions": [
+          {
+            "sessionId": "50227",
+            "showtime": "2026-12-06T21:30:00",
+            "displayTime": "9:30 PM",
+            "screenName": "SCREEN5",
+            "screenNumber": 5,
+            "seatsAvailable": 132,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-06",
+            "calendarDate": "2026-12-06",
+            "lateNight": false
+          },
+          {
+            "sessionId": "50283",
+            "showtime": "2026-12-11T22:15:00",
+            "displayTime": "10:15 PM",
+            "screenName": "SCREEN5",
+            "screenNumber": 5,
+            "seatsAvailable": 132,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-11",
+            "calendarDate": "2026-12-11",
+            "lateNight": false
+          },
+          {
+            "sessionId": "50291",
+            "showtime": "2026-12-12T22:00:00",
+            "displayTime": "10:00 PM",
+            "screenName": "SCREEN5",
+            "screenNumber": 5,
+            "seatsAvailable": 132,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-12",
+            "calendarDate": "2026-12-12",
+            "lateNight": false
+          },
+          {
+            "sessionId": "50307",
+            "showtime": "2026-12-14T21:00:00",
+            "displayTime": "9:00 PM",
+            "screenName": "SCREEN5",
+            "screenNumber": 5,
+            "seatsAvailable": 132,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-14",
+            "calendarDate": "2026-12-14",
+            "lateNight": false
+          }
+        ]
+      }
+    },
+    "description": "Follows a hapless courier tasked with delivering a package to a remote hospital. He soon finds himself caught in the middle of an outbreak and must fight through hordes of mutated creatures to survive.",
+    "releaseDate": "2026-09-18",
+    "cinemaId": "0000000010",
+    "cinemaName": "CINEPAX BOULEVARD MALL",
+    "hasFutureSessions": true,
+    "allowTicketSales": true
+  },
+  {
+    "id": "F000003219",
+    "filmCode": "F000003219",
+    "scheduledFilmId": "HO00002544",
+    "title": "18+The Surrender",
+    "genre": "Drama",
+    "cast": "",
+    "duration": "95 min",
+    "rating": "A",
+    "poster": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002544",
+    "backdrop": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002544",
+    "screens": {
+      "SCREEN4": {
+        "times": [
+          "4:00 PM",
+          "4:15 PM"
+        ],
+        "type": "2D",
+        "features": [
+          "2D"
+        ],
+        "sessions": [
+          {
+            "sessionId": "50242",
+            "showtime": "2026-12-05T16:15:00",
+            "displayTime": "4:15 PM",
+            "screenName": "SCREEN4",
+            "screenNumber": 4,
+            "seatsAvailable": 138,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-05",
+            "calendarDate": "2026-12-05",
+            "lateNight": false
+          },
+          {
+            "sessionId": "50222",
+            "showtime": "2026-12-06T16:00:00",
+            "displayTime": "4:00 PM",
+            "screenName": "SCREEN4",
+            "screenNumber": 4,
+            "seatsAvailable": 140,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-06",
+            "calendarDate": "2026-12-06",
+            "lateNight": false
+          }
+        ]
+      }
+    },
+    "description": "When a family patriarch dies, a grieving mother and her skeptical adult daughter perform a brutal resurrection ritual, unleashing nightmare horrors inside their home.",
+    "releaseDate": "2026-12-04",
+    "cinemaId": "0000000010",
+    "cinemaName": "CINEPAX BOULEVARD MALL",
+    "hasFutureSessions": true,
+    "allowTicketSales": true
+  },
+  {
+    "id": "F000003090",
+    "filmCode": "F000003090",
+    "scheduledFilmId": "HO00002425",
+    "title": "Spider-Man: Brand New Day (2D Urdu)",
+    "genre": "Action, Adventure",
+    "cast": "",
+    "duration": "150 min",
+    "rating": "U",
+    "poster": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002425",
+    "backdrop": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002425",
+    "screens": {
+      "SCREEN3": {
+        "times": [
+          "4:15 PM",
+          "4:30 PM",
+          "4:45 PM",
+          "5:00 PM"
+        ],
+        "type": "2D",
+        "features": [
+          "2D"
+        ],
+        "sessions": [
+          {
+            "sessionId": "50219",
+            "showtime": "2026-12-06T17:00:00",
+            "displayTime": "5:00 PM",
+            "screenName": "SCREEN3",
+            "screenNumber": 3,
+            "seatsAvailable": 241,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-06",
+            "calendarDate": "2026-12-06",
+            "lateNight": false
+          },
+          {
+            "sessionId": "50228",
+            "showtime": "2026-12-07T16:45:00",
+            "displayTime": "4:45 PM",
+            "screenName": "SCREEN3",
+            "screenNumber": 3,
+            "seatsAvailable": 241,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-07",
+            "calendarDate": "2026-12-07",
+            "lateNight": false
+          },
+          {
+            "sessionId": "50284",
+            "showtime": "2026-12-12T16:30:00",
+            "displayTime": "4:30 PM",
+            "screenName": "SCREEN3",
+            "screenNumber": 3,
+            "seatsAvailable": 241,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-12",
+            "calendarDate": "2026-12-12",
+            "lateNight": false
+          },
+          {
+            "sessionId": "50300",
+            "showtime": "2026-12-14T16:15:00",
+            "displayTime": "4:15 PM",
+            "screenName": "SCREEN3",
+            "screenNumber": 3,
+            "seatsAvailable": 241,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-14",
+            "calendarDate": "2026-12-14",
+            "lateNight": false
+          }
+        ]
+      }
+    },
+    "description": "A forgotten Peter Parker lives alone as a full-time Spider-Man until mounting pressure triggers a dangerous change and a powerful new enemy emerges.",
+    "releaseDate": "2026-07-31",
+    "cinemaId": "0000000010",
+    "cinemaName": "CINEPAX BOULEVARD MALL",
+    "hasFutureSessions": true,
+    "allowTicketSales": true
+  },
+  {
+    "id": "F000003224",
+    "filmCode": "F000003224",
+    "scheduledFilmId": "HO00002549",
+    "title": "Violent Night 2",
+    "genre": "Action, Comedy",
+    "cast": "",
+    "duration": "110 min",
+    "rating": "M",
+    "poster": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002549",
+    "backdrop": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002549",
+    "screens": {
+      "SCREEN3": {
+        "times": [
+          "8:00 PM",
+          "8:30 PM",
+          "8:45 PM",
+          "9:15 PM"
+        ],
+        "type": "2D",
+        "features": [
+          "2D"
+        ],
+        "sessions": [
+          {
+            "sessionId": "50220",
+            "showtime": "2026-12-06T20:30:00",
+            "displayTime": "8:30 PM",
+            "screenName": "SCREEN3",
+            "screenNumber": 3,
+            "seatsAvailable": 241,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-06",
+            "calendarDate": "2026-12-06",
+            "lateNight": false
+          },
+          {
+            "sessionId": "50229",
+            "showtime": "2026-12-07T20:00:00",
+            "displayTime": "8:00 PM",
+            "screenName": "SCREEN3",
+            "screenNumber": 3,
+            "seatsAvailable": 241,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-07",
+            "calendarDate": "2026-12-07",
+            "lateNight": false
+          },
+          {
+            "sessionId": "50278",
+            "showtime": "2026-12-11T21:15:00",
+            "displayTime": "9:15 PM",
+            "screenName": "SCREEN3",
+            "screenNumber": 3,
+            "seatsAvailable": 241,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-11",
+            "calendarDate": "2026-12-11",
+            "lateNight": false
+          },
+          {
+            "sessionId": "50285",
+            "showtime": "2026-12-12T20:45:00",
+            "displayTime": "8:45 PM",
+            "screenName": "SCREEN3",
+            "screenNumber": 3,
+            "seatsAvailable": 241,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-12",
+            "calendarDate": "2026-12-12",
+            "lateNight": false
+          }
+        ]
+      }
+    },
+    "description": "Stranded in a crumbling New Jersey mall and cut off from the North Pole, Santa Claus is trapped dishing out violent justice to a ruthless Crime Lord and his henchmen overrunning the town's mall.",
+    "releaseDate": "2026-12-04",
+    "cinemaId": "0000000010",
+    "cinemaName": "CINEPAX BOULEVARD MALL",
+    "hasFutureSessions": true,
+    "allowTicketSales": true
+  }
+]

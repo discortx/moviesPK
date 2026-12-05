@@ -1,0 +1,32 @@
+{
+  "cinema_id": "cinepax-amanah-mall",
+  "captured_at": "2026-12-05T09:01:05Z",
+  "responses": [
+    {
+      "url": "https://web.cinepax.com/robots.txt",
+      "status": 404,
+      "headers": {
+        "content-type": "text/html; charset=utf-8"
+      },
+      "body": "000-robots-txt.html"
+    },
+    {
+      "url": "https://web.cinepax.com/api/cinemas",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "etag": "W/\"1a83-Z7ITtd1zX2JCLlJ7QsvBTEa+Oac\""
+      },
+      "body": "001-api-cinemas.json"
+    },
+    {
+      "url": "https://web.cinepax.com/api/movies?cinemaId=0000000012",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "etag": "W/\"2472-jLNrVNdx/Ut/FoizeJ4AiPqQYL4\""
+      },
+      "body": "002-api-movies-cinemaid-0000000012.json"
+    }
+  ]
+}

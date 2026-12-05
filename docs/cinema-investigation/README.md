@@ -11,8 +11,16 @@ One document per adapter group. The desk audit is in [cinema-viability-audit.md]
 | 3 | Cinepax Ocean Mall | Karachi | A | 2026-11-25 | yes | done | reachable (2026-11-25) | Enabled (2026-11-28) |
 | 4 | Universal Cinemas Emporium Mall | Lahore | B [vista](vista.md) | 2026-11-25 | yes | done | reachable (2026-11-25) | Enabled (2026-11-28) |
 | 5 | CineStar Township | Lahore | B | 2026-11-25 | yes | done | reachable (2026-11-25) | Enabled (2026-11-28) |
+| 6 | Cinepax Amanah Mall | Lahore | A [cinepax](cinepax.md) | 2026-11-25 (chain evidence; same site and paths) | yes (owner, 2026-12-05) | done (2026-12-05) | same host as 1–3 (scraped hourly) | Enabled (2026-12-05) |
+| 7 | Cinepax Jinnah Park | Rawalpindi | A [cinepax](cinepax.md) | 2026-11-25 (chain evidence; same site and paths) | yes (owner, 2026-12-05) | done (2026-12-05) | same host as 1–3 (scraped hourly) | Enabled (2026-12-05) |
+| 8 | Cinepax HotelOne | Faisalabad | A [cinepax](cinepax.md) | 2026-11-25 (chain evidence; same site and paths) | yes (owner, 2026-12-05) | done (2026-12-05) | same host as 1–3 (scraped hourly) | Enabled (2026-12-05) |
+| 9 | Cinepax Boulevard Mall | Hyderabad | A [cinepax](cinepax.md) | 2026-11-25 (chain evidence; same site and paths) | yes (owner, 2026-12-05) | done (2026-12-05) | same host as 1–3 (scraped hourly) | Enabled (2026-12-05) |
+| 10 | Cinepax Mall of Sialkot | Sialkot | A [cinepax](cinepax.md) | 2026-11-25 (chain evidence; same site and paths) | yes (owner, 2026-12-05) | done (2026-12-05) | same host as 1–3 (scraped hourly) | Enabled (2026-12-05) |
+| 11 | Cinepax Nayyar Mall | Gujrat | A [cinepax](cinepax.md) | 2026-11-25 (chain evidence; same site and paths) | yes (owner, 2026-12-05) | done (2026-12-05) | same host as 1–3 (scraped hourly) | Enabled (2026-12-05) |
 
 **First adapter:** A (Cinepax JSON): three venues, three cities, simplest source.
+
+**Added 2026-12-05 (owner, before the P4-06 GO):** six Cinepax branches (rows 6–11): cities and addresses from Cinepax's own cinema list, coordinates from the owner (Google Maps), fixtures and offline dry runs clean, seat status on. Cinepax Kings Mall is left out: Cinepax gives Gujranwala, not yet a city on the site.
 
 **Enabled (scraped hourly):** Cinepax Packages Mall (P1-13); Cinepax World Trade Center, Cinepax Ocean Mall, Universal Cinemas Emporium Mall and CineStar Township (P2-01, 2026-11-28). All five are enabled.
 

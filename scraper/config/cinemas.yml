@@ -75,6 +75,120 @@
   robots_policy: respect
   evidence: *cinepax_evidence
 
+- id: cinepax-amanah-mall
+  chain: cinepax
+  adapter: cinepax
+  branch: "0000000012"
+  fetch_mode: json
+  base_url: https://web.cinepax.com
+  booking_url_template: https://web.cinepax.com/pages/booking.html?filmCode={filmId}&movie={movieTitle}&cinemaId={branch}&cinema={cinemaName}
+  name: Cinepax Amanah Mall
+  address: Amanah Mall, Lahore # from Cinepax /api/cinemas, 2026-12-05
+  city: lahore
+  location: [74.31546398112847, 31.4674319417358] # owner, Google Maps, 2026-12-05
+  min_delay_ms: 1500
+  max_concurrency: 1
+  enabled: true # added 2026-12-05 (owner: before the P4-06 GO; own 3-day watch)
+  seats_allowed: true
+  seat_path: /api/movies # P2-02: seatsAvailable comes with the listing (0 extra requests)
+  robots_policy: respect
+  evidence: *cinepax_evidence
+
+- id: cinepax-jinnah-park
+  chain: cinepax
+  adapter: cinepax
+  branch: "0000000003"
+  fetch_mode: json
+  base_url: https://web.cinepax.com
+  booking_url_template: https://web.cinepax.com/pages/booking.html?filmCode={filmId}&movie={movieTitle}&cinemaId={branch}&cinema={cinemaName}
+  name: Cinepax Jinnah Park
+  address: Jinnah Park, Kechari Road, Rawalpindi # from Cinepax /api/cinemas, 2026-12-05
+  city: rawalpindi
+  location: [73.07325579653345, 33.58591160373369] # owner, Google Maps, 2026-12-05
+  min_delay_ms: 1500
+  max_concurrency: 1
+  enabled: true # added 2026-12-05 (owner: before the P4-06 GO; own 3-day watch)
+  seats_allowed: true
+  seat_path: /api/movies # P2-02: seatsAvailable comes with the listing (0 extra requests)
+  robots_policy: respect
+  evidence: *cinepax_evidence
+
+- id: cinepax-hotelone
+  chain: cinepax
+  adapter: cinepax
+  branch: "0000000004"
+  fetch_mode: json
+  base_url: https://web.cinepax.com
+  booking_url_template: https://web.cinepax.com/pages/booking.html?filmCode={filmId}&movie={movieTitle}&cinemaId={branch}&cinema={cinemaName}
+  name: Cinepax HotelOne
+  address: HotelOne, 99/C Peoples Colony, Faisalabad # from Cinepax /api/cinemas, 2026-12-05
+  city: faisalabad
+  location: [73.11570813083372, 31.407862538669605] # owner, Google Maps, 2026-12-05
+  min_delay_ms: 1500
+  max_concurrency: 1
+  enabled: true # added 2026-12-05 (owner: before the P4-06 GO; own 3-day watch)
+  seats_allowed: true
+  seat_path: /api/movies # P2-02: seatsAvailable comes with the listing (0 extra requests)
+  robots_policy: respect
+  evidence: *cinepax_evidence
+
+- id: cinepax-boulevard-mall
+  chain: cinepax
+  adapter: cinepax
+  branch: "0000000010"
+  fetch_mode: json
+  base_url: https://web.cinepax.com
+  booking_url_template: https://web.cinepax.com/pages/booking.html?filmCode={filmId}&movie={movieTitle}&cinemaId={branch}&cinema={cinemaName}
+  name: Cinepax Boulevard Mall
+  address: Boulevard Mall, Hyderabad # from Cinepax /api/cinemas, 2026-12-05
+  city: hyderabad
+  location: [68.38062290795574, 25.364522347844687] # owner, Google Maps, 2026-12-05
+  min_delay_ms: 1500
+  max_concurrency: 1
+  enabled: true # added 2026-12-05 (owner: before the P4-06 GO; own 3-day watch)
+  seats_allowed: true
+  seat_path: /api/movies # P2-02: seatsAvailable comes with the listing (0 extra requests)
+  robots_policy: respect
+  evidence: *cinepax_evidence
+
+- id: cinepax-mall-of-sialkot
+  chain: cinepax
+  adapter: cinepax
+  branch: "0000000013"
+  fetch_mode: json
+  base_url: https://web.cinepax.com
+  booking_url_template: https://web.cinepax.com/pages/booking.html?filmCode={filmId}&movie={movieTitle}&cinemaId={branch}&cinema={cinemaName}
+  name: Cinepax Mall of Sialkot
+  address: Mall of Sialkot, Sialkot # from Cinepax /api/cinemas, 2026-12-05
+  city: sialkot
+  location: [74.55738394067416, 32.51768841683582] # owner, Google Maps, 2026-12-05
+  min_delay_ms: 1500
+  max_concurrency: 1
+  enabled: true # added 2026-12-05 (owner: before the P4-06 GO; own 3-day watch)
+  seats_allowed: true
+  seat_path: /api/movies # P2-02: seatsAvailable comes with the listing (0 extra requests)
+  robots_policy: respect
+  evidence: *cinepax_evidence
+
+- id: cinepax-nayyar-mall
+  chain: cinepax
+  adapter: cinepax
+  branch: "0000000009"
+  fetch_mode: json
+  base_url: https://web.cinepax.com
+  booking_url_template: https://web.cinepax.com/pages/booking.html?filmCode={filmId}&movie={movieTitle}&cinemaId={branch}&cinema={cinemaName}
+  name: Cinepax Nayyar Mall
+  address: Nayyar Mall, Gujrat # from Cinepax /api/cinemas, 2026-12-05
+  city: gujrat
+  location: [74.0915576891234, 32.5326019181243] # owner, Google Maps, 2026-12-05
+  min_delay_ms: 1500
+  max_concurrency: 1
+  enabled: true # added 2026-12-05 (owner: before the P4-06 GO; own 3-day watch)
+  seats_allowed: true
+  seat_path: /api/movies # P2-02: seatsAvailable comes with the listing (0 extra requests)
+  robots_policy: respect
+  evidence: *cinepax_evidence
+
 # --- Adapter B: Vista HTML (docs/cinema-investigation/vista.md) ---
 
 - id: universal-emporium-mall-lahore

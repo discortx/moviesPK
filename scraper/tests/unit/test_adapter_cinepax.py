@@ -26,7 +26,7 @@ from moviespk_scraper.core.config import CinemaConfig, load_config
 from moviespk_scraper.core.errors import SchemaDriftError
 from moviespk_scraper.core.http import ScraperHttpClient
 from moviespk_scraper.core.logging import get_logger
-from moviespk_scraper.core.offline import FixtureTransport
+from moviespk_scraper.core.offline import FixtureTransport, captured_at
 
 TESTS = Path(__file__).resolve().parents[1]
 FIXTURES = TESTS / "fixtures"
@@ -34,7 +34,20 @@ SNAPSHOTS = TESTS / "snapshots" / "cinepax"
 CAPTURED = "2026-11-25"
 #: The capture time (2026-11-25 23:10 PKT): the reference "now" for the 7-day window.
 NOW = datetime(2026, 11, 25, 18, 10, tzinfo=UTC)
-CINEMAS = ["cinepax-packages-mall", "cinepax-world-trade-center", "cinepax-ocean-mall"]
+#: Capture date per cinema: the first three (P1-06, P2-01) and the six branches added on
+#: 2026-12-05.
+CAPTURES = {
+    "cinepax-packages-mall": CAPTURED,
+    "cinepax-world-trade-center": CAPTURED,
+    "cinepax-ocean-mall": CAPTURED,
+    "cinepax-amanah-mall": "2026-12-05",
+    "cinepax-jinnah-park": "2026-12-05",
+    "cinepax-hotelone": "2026-12-05",
+    "cinepax-boulevard-mall": "2026-12-05",
+    "cinepax-mall-of-sialkot": "2026-12-05",
+    "cinepax-nayyar-mall": "2026-12-05",
+}
+CINEMAS = list(CAPTURES)
 
 Run = Callable[..., tuple[CinepaxAdapter, RunContext, FixtureTransport]]
 
@@ -95,7 +108,12 @@ def _snapshot(adapter: CinepaxAdapter, ctx: RunContext, cinema: CinemaConfig) ->
 
 @pytest.mark.parametrize("cinema_id", CINEMAS)
 def test_fixture_output_equals_snapshot(make_ctx: Run, cinema_id: str) -> None:
-    adapter, ctx, _ = make_ctx(FIXTURES / cinema_id / CAPTURED)
+    fixture = FIXTURES / cinema_id / CAPTURES[cinema_id]
+    # Each fixture is replayed at its own capture time (the adapter keeps only shows near
+    # "now"); the first three keep the clock their snapshots were written with.
+    now = NOW if CAPTURES[cinema_id] == CAPTURED else captured_at(fixture)
+    assert now is not None
+    adapter, ctx, _ = make_ctx(fixture, now=now)
     actual = _snapshot(adapter, ctx, cinema_config(cinema_id))
     path = SNAPSHOTS / f"{cinema_id}.json"
     if os.environ.get("UPDATE_SNAPSHOTS") == "1":

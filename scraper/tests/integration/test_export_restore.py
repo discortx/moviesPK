@@ -27,6 +27,7 @@ import pytest
 from pymongo import MongoClient
 
 from moviespk_scraper.cli import main as cli_main
+from moviespk_scraper.core.config import load_config
 from moviespk_scraper.db.client import DB
 from moviespk_scraper.services.export import COLLECTIONS, MANIFEST, load_export, write_export
 
@@ -128,7 +129,9 @@ def test_cli_export_job(
     out = tmp_path / "export"
     assert cli_main(["run", "--job", "export", "--export-dir", str(out)]) == 0
     manifest, docs = load_export(out)
-    assert len(docs["cinemas"]) == 5 and manifest["collections"]["movies"]["count"] > 0
+    # Every cinema in cinemas.yml is exported (the count grows as cinemas are added).
+    assert len(docs["cinemas"]) == len(load_config().cinemas)
+    assert manifest["collections"]["movies"]["count"] > 0
     assert (
         cli_main(["run", "--job", "export", "--dry-run", "--export-dir", str(tmp_path / "x")]) == 0
     )
