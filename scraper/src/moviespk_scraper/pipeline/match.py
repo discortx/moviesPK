@@ -16,6 +16,7 @@
 from __future__ import annotations
 
 import threading
+import unicodedata
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
@@ -110,9 +111,22 @@ class AliasTable:
         return next((a for a in hits if a is not None), None)
 
 
+#: Letters that plain decomposition does not fold (Turkish dotless i).
+_EXTRA_FOLD = str.maketrans({chr(0x131): "i", "ø": "o", "ß": "ss", "đ": "d", "ł": "l"})
+
+
+def fold_accents(key: str) -> str:
+    """For comparing titles only: a Turkish dotless-i spelling and ``belkis``, ``"şehir"``
+    and ``"sehir"`` compare equal. Latin accents are dropped; other scripts (Urdu) are
+    kept. Stored keys are not folded."""
+    decomposed = unicodedata.normalize("NFKD", key.translate(_EXTRA_FOLD))
+    return "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+
+
 def score_candidate(movie: NormalizedMovie, candidate: TmdbCandidate) -> float:
     titles = [candidate.title] + ([candidate.original_title] if candidate.original_title else [])
-    base = max(fuzz.token_set_ratio(movie.title_key, title_key(t)) for t in titles)
+    ours = fold_accents(movie.title_key)
+    base = max(fuzz.token_set_ratio(ours, fold_accents(title_key(t))) for t in titles)
     if movie.year and candidate.year == movie.year:
         base += YEAR_BONUS
     return min(base, 100.0)

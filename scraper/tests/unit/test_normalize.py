@@ -134,6 +134,11 @@ def test_missing_and_blank_hall_give_one_showtime_id() -> None:
             None,
         ),
         ("Top Gun (IMAX 3D)", "Top Gun", ("IMAX",), (), None),
+        # release labels are not part of the name (2026-12 digests: these never matched)
+        ("Avengers: Endgame Encore (Re-release)", "Avengers: Endgame Encore", (), (), None),
+        ("AVENGERS: DOOMSDAY (ADVANCE BOOKING)", "AVENGERS: DOOMSDAY", (), (), None),
+        ("Titanic (4K Remastered) (3D)", "Titanic", ("3D",), (), None),
+        ("Dune: Part Three (Advance Booking) (Urdu Dubbed)", "Dune: Part Three", (), ("ur",), None),
         ("(English)", "(English)", (), ("en",), None),  # never an empty title
     ],
 )

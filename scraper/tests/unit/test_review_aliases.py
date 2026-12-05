@@ -28,10 +28,21 @@ def tool() -> ModuleType:
     return module
 
 
+#: A fixed aliases.yml, so the tests never depend on the live file's entries.
+ALIASES_YML = """# Manual movie-title corrections (test copy).
+
+- alias: "belkis"
+  local_key: "belkis-2026"
+  cinema_id: universal-emporium-mall-lahore
+  note: "test entry"
+"""
+
+
 @pytest.fixture
 def config_dir(tmp_path: Path) -> Path:
-    for name in ("cinemas.yml", "cities.yml", "aliases.yml"):
+    for name in ("cinemas.yml", "cities.yml"):
         shutil.copy(CONFIG_DIR / name, tmp_path / name)
+    (tmp_path / "aliases.yml").write_bytes(ALIASES_YML.encode())
     return tmp_path
 
 
