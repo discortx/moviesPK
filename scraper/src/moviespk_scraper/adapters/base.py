@@ -121,6 +121,18 @@ class RunContext:
             budget=self.budget,
         )
 
+    def post_form(self, cinema: CinemaConfig, url: str, form: dict[str, str]) -> httpx.Response:
+        """POST ``form`` to ``url`` for ``cinema`` under the same robots policy, delay and
+        budget as :meth:`fetch` (read-only endpoints that only answer POST)."""
+        return self.http.post_form(
+            url,
+            form,
+            min_delay_ms=cinema.min_delay_ms,
+            robots_policy=cinema.robots_policy,
+            permission_ref=cinema.permission_ref,
+            budget=self.budget,
+        )
+
     def save_debug(self, cinema: CinemaConfig, name: str, resp: httpx.Response) -> Path | None:
         """Keep a fetched payload for diagnosis after a parse failure (plan §10.3 step 1):
         cookies and tokens stripped, at most 2 MB per cinema. Only responses that were

@@ -149,6 +149,8 @@ class CinemaConfig(_Model):
     seats_allowed: bool = False
     #: The path seat data is fetched from; needs an Allowed evidence row when seats are on.
     seat_path: str | None = None
+    #: Schedules platform (CineGold Plex): lounge id → name; one request per lounge and day.
+    lounges: dict[str, str] = Field(default_factory=dict)
     robots_policy: Literal["respect", "permission_granted"]
     permission_ref: str | None = None
     evidence: Evidence

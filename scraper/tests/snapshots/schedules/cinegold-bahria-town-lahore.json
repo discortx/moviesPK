@@ -1,0 +1,670 @@
+{
+  "movies": [
+    {
+      "title": "Sanjog",
+      "languages": [
+        "Punjabi"
+      ]
+    },
+    {
+      "title": "Inherit",
+      "languages": []
+    },
+    {
+      "title": "The Surrender",
+      "languages": []
+    },
+    {
+      "title": "Hexed",
+      "languages": [
+        "English"
+      ]
+    },
+    {
+      "title": "Violent Night 2",
+      "languages": [
+        "English"
+      ]
+    },
+    {
+      "title": "The Hunger Games: Sunrise On The Reaping",
+      "languages": [
+        "English"
+      ]
+    }
+  ],
+  "showtimes": [
+    {
+      "movie_title": "Sanjog",
+      "starts_at": "2026-12-05T20:30:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": "Punjabi",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Sanjog",
+      "starts_at": "2026-12-06T00:30:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": "Punjabi",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Inherit",
+      "starts_at": "2026-12-05T18:00:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "The Surrender",
+      "starts_at": "2026-12-05T22:45:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Sanjog",
+      "starts_at": "2026-12-05T16:15:00",
+      "hall": "Red Lounge",
+      "format_text": "2D",
+      "language_text": "Punjabi",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Sanjog",
+      "starts_at": "2026-12-05T22:30:00",
+      "hall": "Red Lounge",
+      "format_text": "2D",
+      "language_text": "Punjabi",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Hexed",
+      "starts_at": "2026-12-05T18:30:00",
+      "hall": "Red Lounge",
+      "format_text": "3D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Violent Night 2",
+      "starts_at": "2026-12-05T20:30:00",
+      "hall": "Red Lounge",
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Violent Night 2",
+      "starts_at": "2026-12-06T00:45:00",
+      "hall": "Red Lounge",
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "The Hunger Games: Sunrise On The Reaping",
+      "starts_at": "2026-12-06T15:00:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Sanjog",
+      "starts_at": "2026-12-06T20:30:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": "Punjabi",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Sanjog",
+      "starts_at": "2026-12-07T00:30:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": "Punjabi",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Inherit",
+      "starts_at": "2026-12-06T18:00:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Violent Night 2",
+      "starts_at": "2026-12-06T13:00:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "The Surrender",
+      "starts_at": "2026-12-06T11:15:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "The Surrender",
+      "starts_at": "2026-12-06T22:45:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "The Hunger Games: Sunrise On The Reaping",
+      "starts_at": "2026-12-06T11:00:00",
+      "hall": "Red Lounge",
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Sanjog",
+      "starts_at": "2026-12-06T16:15:00",
+      "hall": "Red Lounge",
+      "format_text": "2D",
+      "language_text": "Punjabi",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Sanjog",
+      "starts_at": "2026-12-06T22:30:00",
+      "hall": "Red Lounge",
+      "format_text": "2D",
+      "language_text": "Punjabi",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Hexed",
+      "starts_at": "2026-12-06T18:30:00",
+      "hall": "Red Lounge",
+      "format_text": "3D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Inherit",
+      "starts_at": "2026-12-06T14:00:00",
+      "hall": "Red Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Violent Night 2",
+      "starts_at": "2026-12-06T20:30:00",
+      "hall": "Red Lounge",
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Violent Night 2",
+      "starts_at": "2026-12-07T00:45:00",
+      "hall": "Red Lounge",
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "The Hunger Games: Sunrise On The Reaping",
+      "starts_at": "2026-12-07T15:00:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Sanjog",
+      "starts_at": "2026-12-07T20:30:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": "Punjabi",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Sanjog",
+      "starts_at": "2026-12-08T00:30:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": "Punjabi",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Inherit",
+      "starts_at": "2026-12-07T18:00:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Violent Night 2",
+      "starts_at": "2026-12-07T13:00:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "The Surrender",
+      "starts_at": "2026-12-07T11:15:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "The Surrender",
+      "starts_at": "2026-12-07T22:45:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "The Hunger Games: Sunrise On The Reaping",
+      "starts_at": "2026-12-07T11:00:00",
+      "hall": "Red Lounge",
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Sanjog",
+      "starts_at": "2026-12-07T16:15:00",
+      "hall": "Red Lounge",
+      "format_text": "2D",
+      "language_text": "Punjabi",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Sanjog",
+      "starts_at": "2026-12-07T22:30:00",
+      "hall": "Red Lounge",
+      "format_text": "2D",
+      "language_text": "Punjabi",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Hexed",
+      "starts_at": "2026-12-07T18:30:00",
+      "hall": "Red Lounge",
+      "format_text": "3D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Inherit",
+      "starts_at": "2026-12-07T14:00:00",
+      "hall": "Red Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Violent Night 2",
+      "starts_at": "2026-12-07T20:30:00",
+      "hall": "Red Lounge",
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Violent Night 2",
+      "starts_at": "2026-12-08T00:45:00",
+      "hall": "Red Lounge",
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "The Hunger Games: Sunrise On The Reaping",
+      "starts_at": "2026-12-08T15:00:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Sanjog",
+      "starts_at": "2026-12-08T20:30:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": "Punjabi",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Sanjog",
+      "starts_at": "2026-12-09T00:30:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": "Punjabi",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Inherit",
+      "starts_at": "2026-12-08T18:00:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Violent Night 2",
+      "starts_at": "2026-12-08T13:00:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "The Surrender",
+      "starts_at": "2026-12-08T11:15:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "The Surrender",
+      "starts_at": "2026-12-08T22:45:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "The Hunger Games: Sunrise On The Reaping",
+      "starts_at": "2026-12-08T11:00:00",
+      "hall": "Red Lounge",
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Sanjog",
+      "starts_at": "2026-12-08T16:15:00",
+      "hall": "Red Lounge",
+      "format_text": "2D",
+      "language_text": "Punjabi",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Sanjog",
+      "starts_at": "2026-12-08T22:30:00",
+      "hall": "Red Lounge",
+      "format_text": "2D",
+      "language_text": "Punjabi",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Hexed",
+      "starts_at": "2026-12-08T18:30:00",
+      "hall": "Red Lounge",
+      "format_text": "3D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Inherit",
+      "starts_at": "2026-12-08T14:00:00",
+      "hall": "Red Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Violent Night 2",
+      "starts_at": "2026-12-08T20:30:00",
+      "hall": "Red Lounge",
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Violent Night 2",
+      "starts_at": "2026-12-09T00:45:00",
+      "hall": "Red Lounge",
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "The Hunger Games: Sunrise On The Reaping",
+      "starts_at": "2026-12-09T15:00:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Sanjog",
+      "starts_at": "2026-12-09T20:30:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": "Punjabi",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Sanjog",
+      "starts_at": "2026-12-10T00:30:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": "Punjabi",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Inherit",
+      "starts_at": "2026-12-09T18:00:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Violent Night 2",
+      "starts_at": "2026-12-09T13:00:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "The Surrender",
+      "starts_at": "2026-12-09T11:15:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "The Surrender",
+      "starts_at": "2026-12-09T22:45:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "The Hunger Games: Sunrise On The Reaping",
+      "starts_at": "2026-12-09T11:00:00",
+      "hall": "Red Lounge",
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Sanjog",
+      "starts_at": "2026-12-09T16:15:00",
+      "hall": "Red Lounge",
+      "format_text": "2D",
+      "language_text": "Punjabi",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Sanjog",
+      "starts_at": "2026-12-09T22:30:00",
+      "hall": "Red Lounge",
+      "format_text": "2D",
+      "language_text": "Punjabi",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Hexed",
+      "starts_at": "2026-12-09T18:30:00",
+      "hall": "Red Lounge",
+      "format_text": "3D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Inherit",
+      "starts_at": "2026-12-09T14:00:00",
+      "hall": "Red Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Violent Night 2",
+      "starts_at": "2026-12-09T20:30:00",
+      "hall": "Red Lounge",
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Violent Night 2",
+      "starts_at": "2026-12-10T00:45:00",
+      "hall": "Red Lounge",
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "The Hunger Games: Sunrise On The Reaping",
+      "starts_at": "2026-12-10T15:00:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Sanjog",
+      "starts_at": "2026-12-10T20:30:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": "Punjabi",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Sanjog",
+      "starts_at": "2026-12-11T00:30:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": "Punjabi",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Inherit",
+      "starts_at": "2026-12-10T18:00:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Violent Night 2",
+      "starts_at": "2026-12-10T13:00:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "The Surrender",
+      "starts_at": "2026-12-10T11:15:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "The Surrender",
+      "starts_at": "2026-12-10T22:45:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "The Hunger Games: Sunrise On The Reaping",
+      "starts_at": "2026-12-10T11:00:00",
+      "hall": "Red Lounge",
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Sanjog",
+      "starts_at": "2026-12-10T16:15:00",
+      "hall": "Red Lounge",
+      "format_text": "2D",
+      "language_text": "Punjabi",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Sanjog",
+      "starts_at": "2026-12-10T22:30:00",
+      "hall": "Red Lounge",
+      "format_text": "2D",
+      "language_text": "Punjabi",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Hexed",
+      "starts_at": "2026-12-10T18:30:00",
+      "hall": "Red Lounge",
+      "format_text": "3D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Inherit",
+      "starts_at": "2026-12-10T14:00:00",
+      "hall": "Red Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Violent Night 2",
+      "starts_at": "2026-12-10T20:30:00",
+      "hall": "Red Lounge",
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Violent Night 2",
+      "starts_at": "2026-12-11T00:45:00",
+      "hall": "Red Lounge",
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    }
+  ]
+}

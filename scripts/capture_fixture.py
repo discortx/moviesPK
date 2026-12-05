@@ -25,12 +25,16 @@ import sys
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
-from urllib.parse import urljoin, urlsplit
+from urllib.parse import parse_qsl, urljoin, urlsplit
 
 import httpx
 
+from moviespk_scraper.adapters.base import RunContext
+from moviespk_scraper.adapters.registry import get_adapter
+from moviespk_scraper.core.circuit_breaker import CinemaBudget
 from moviespk_scraper.core.config import load_config
 from moviespk_scraper.core.http import ScraperHttpClient
+from moviespk_scraper.core.logging import get_logger
 from moviespk_scraper.core.offline import MANIFEST
 from moviespk_scraper.core.redact import KEPT_HEADERS, clean_body, url_has_secret_params
 
@@ -49,17 +53,25 @@ def check_url_has_no_secrets(url: str) -> None:
         raise SystemExit("error: refusing to record a URL with a token-like query parameter")
 
 
+#: Adapters whose requests depend on more than a fixed path list (POST forms per day and
+#: lounge): captured by running the adapter itself through the recording client.
+CAPTURE_BY_RUNNING = frozenset({"schedules"})
+
+Recorded = tuple[str, httpx.Response] | tuple[str, httpx.Response, str, dict[str, str] | None]
+
+
 class RecordingTransport(httpx.BaseTransport):
-    """Pass requests to the network and remember every response."""
+    """Pass requests to the network and remember every response (with method and form)."""
 
     def __init__(self) -> None:
         self.inner = httpx.HTTPTransport()
-        self.recorded: list[tuple[str, httpx.Response]] = []
+        self.recorded: list[Recorded] = []
 
     def handle_request(self, request: httpx.Request) -> httpx.Response:
         response = self.inner.handle_request(request)
         response.read()
-        self.recorded.append((str(request.url), response))
+        form = dict(parse_qsl(request.content.decode())) if request.method == "POST" else None
+        self.recorded.append((str(request.url), response, request.method, form))
         return response
 
     def close(self) -> None:
@@ -73,17 +85,26 @@ def _slug(url: str, index: int, ext: str) -> str:
 
 
 def write_fixture(
-    out: Path, cinema_id: str, recorded: list[tuple[str, httpx.Response]], now: datetime
+    out: Path, cinema_id: str, recorded: list[Recorded], now: datetime
 ) -> list[dict[str, Any]]:
     out.mkdir(parents=True, exist_ok=False)
     entries: list[dict[str, Any]] = []
-    for index, (url, resp) in enumerate(recorded):
+    for index, item in enumerate(recorded):
+        url, resp = item[0], item[1]
+        method = item[2] if len(item) > 2 else "GET"
+        form = item[3] if len(item) > 3 else None
         content_type = resp.headers.get("content-type", "")
         body, ext = clean_body(content_type, resp.content)
-        name = _slug(url, index, ext)
+        label = url if not form else f"{url}-{'-'.join(form.values())}"
+        name = _slug(label, index, ext)
         (out / name).write_bytes(body)
         headers = {k: v for k, v in resp.headers.items() if k.lower() in KEPT_HEADERS}
-        entries.append({"url": url, "status": resp.status_code, "headers": headers, "body": name})
+        entry: dict[str, Any] = {"url": url, "status": resp.status_code, "headers": headers}
+        if method != "GET":
+            entry["method"] = method
+            entry["form"] = form or {}
+        entry["body"] = name
+        entries.append(entry)
     manifest = {
         "cinema_id": cinema_id,
         "captured_at": now.isoformat(timespec="seconds").replace("+00:00", "Z"),
@@ -91,6 +112,26 @@ def write_fixture(
     }
     (out / MANIFEST).write_bytes((json.dumps(manifest, indent=2) + "\n").encode())
     return entries
+
+
+def capture_by_running(cinema: Any, user_agent: str, out_root: Path) -> int:
+    """Run the adapter live through the recording client: the fixture then holds exactly the
+    requests the adapter makes (robots, throttle and budget as in a real run)."""
+    now = datetime.now(UTC)
+    out = out_root / cinema.id / now.date().isoformat()
+    if out.exists():
+        print(f"error: {out} already exists; delete it to re-capture", file=sys.stderr)
+        return 2
+    transport = RecordingTransport()
+    with ScraperHttpClient(user_agent, transport=transport) as http:
+        ctx = RunContext(
+            http=http, job="full", now=now, log=get_logger(), budget=CinemaBudget(cinema.id)
+        )
+        shows = get_adapter(cinema.adapter).list_showtimes(ctx, cinema)
+        print(f"{len(shows)} shows from {len(transport.recorded)} requests")
+    entries = write_fixture(out, cinema.id, transport.recorded, now)
+    print(f"wrote {len(entries)} responses to {out.relative_to(ROOT)}")
+    return 0
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -105,6 +146,8 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     cinema = load_config().cinema(args.cinema)
+    if cinema.adapter in CAPTURE_BY_RUNNING and not args.path:
+        return capture_by_running(cinema, args.user_agent, args.out_root)
     paths = args.path or CAPTURE_PATHS.get(cinema.adapter)
     if not paths:
         print(

@@ -32,6 +32,9 @@ same log: their freshness counts from 2026-12-05, and their first runs are a war
 alerts are checked by hand for the first day). Later on 2026-12-05 five more were added the same way: Universal The Grand Mall (Multan),
 CineStar Xinhua Mall and DHA Raya (Lahore), CineStar Xin Mall (Sargodha), and Cinepax Kings
 Mall with **Gujranwala** added as a city (16 cinemas, 11 cities). The same GO rule applies.
+Also on 2026-12-05, a new adapter (schedules platform) added The Arena and CineGold Plex in
+Islamabad, Lahore and Karachi (6 cinemas; 22 in all), with POST support in the scraper's
+HTTP client. Their first runs from GitHub are the reachability check (adding-a-cinema step 8).
 
 ## Watch log
 

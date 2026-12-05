@@ -1,0 +1,846 @@
+{
+  "movies": [
+    {
+      "title": "Belkis (Urdu Dubbed)",
+      "languages": []
+    },
+    {
+      "title": "Victorian Psycho",
+      "languages": [
+        "English"
+      ]
+    },
+    {
+      "title": "Inherit",
+      "languages": []
+    },
+    {
+      "title": "The Surrender",
+      "languages": []
+    },
+    {
+      "title": "Violent Night 2",
+      "languages": [
+        "English"
+      ]
+    }
+  ],
+  "showtimes": [
+    {
+      "movie_title": "Belkis (Urdu Dubbed)",
+      "starts_at": "2026-12-05T22:45:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Victorian Psycho",
+      "starts_at": "2026-12-05T20:45:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Inherit",
+      "starts_at": "2026-12-05T16:15:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "The Surrender",
+      "starts_at": "2026-12-05T18:45:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Belkis (Urdu Dubbed)",
+      "starts_at": "2026-12-05T21:00:00",
+      "hall": "Red Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Victorian Psycho",
+      "starts_at": "2026-12-05T16:45:00",
+      "hall": "Red Lounge",
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Violent Night 2",
+      "starts_at": "2026-12-05T18:45:00",
+      "hall": "Red Lounge",
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "The Surrender",
+      "starts_at": "2026-12-05T23:00:00",
+      "hall": "Red Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Inherit",
+      "starts_at": "2026-12-05T18:30:00",
+      "hall": "Platinum Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Violent Night 2",
+      "starts_at": "2026-12-05T16:15:00",
+      "hall": "Platinum Lounge",
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Violent Night 2",
+      "starts_at": "2026-12-05T21:00:00",
+      "hall": "Platinum Lounge",
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "The Surrender",
+      "starts_at": "2026-12-05T23:15:00",
+      "hall": "Platinum Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Belkis (Urdu Dubbed)",
+      "starts_at": "2026-12-06T22:45:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Victorian Psycho",
+      "starts_at": "2026-12-06T20:45:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Inherit",
+      "starts_at": "2026-12-06T16:15:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Violent Night 2",
+      "starts_at": "2026-12-06T14:00:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "The Surrender",
+      "starts_at": "2026-12-06T12:00:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "The Surrender",
+      "starts_at": "2026-12-06T18:45:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Belkis (Urdu Dubbed)",
+      "starts_at": "2026-12-06T21:00:00",
+      "hall": "Red Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Victorian Psycho",
+      "starts_at": "2026-12-06T16:45:00",
+      "hall": "Red Lounge",
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Inherit",
+      "starts_at": "2026-12-06T14:15:00",
+      "hall": "Red Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Violent Night 2",
+      "starts_at": "2026-12-06T12:00:00",
+      "hall": "Red Lounge",
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Violent Night 2",
+      "starts_at": "2026-12-06T18:45:00",
+      "hall": "Red Lounge",
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "The Surrender",
+      "starts_at": "2026-12-06T23:00:00",
+      "hall": "Red Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Inherit",
+      "starts_at": "2026-12-06T11:45:00",
+      "hall": "Platinum Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Inherit",
+      "starts_at": "2026-12-06T18:30:00",
+      "hall": "Platinum Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Violent Night 2",
+      "starts_at": "2026-12-06T16:15:00",
+      "hall": "Platinum Lounge",
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Violent Night 2",
+      "starts_at": "2026-12-06T21:00:00",
+      "hall": "Platinum Lounge",
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "The Surrender",
+      "starts_at": "2026-12-06T14:15:00",
+      "hall": "Platinum Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "The Surrender",
+      "starts_at": "2026-12-06T23:15:00",
+      "hall": "Platinum Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Belkis (Urdu Dubbed)",
+      "starts_at": "2026-12-07T22:45:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Victorian Psycho",
+      "starts_at": "2026-12-07T20:45:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Inherit",
+      "starts_at": "2026-12-07T16:15:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Violent Night 2",
+      "starts_at": "2026-12-07T14:00:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "The Surrender",
+      "starts_at": "2026-12-07T12:00:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "The Surrender",
+      "starts_at": "2026-12-07T18:45:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Belkis (Urdu Dubbed)",
+      "starts_at": "2026-12-07T21:00:00",
+      "hall": "Red Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Victorian Psycho",
+      "starts_at": "2026-12-07T16:45:00",
+      "hall": "Red Lounge",
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Inherit",
+      "starts_at": "2026-12-07T14:15:00",
+      "hall": "Red Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Violent Night 2",
+      "starts_at": "2026-12-07T12:00:00",
+      "hall": "Red Lounge",
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Violent Night 2",
+      "starts_at": "2026-12-07T18:45:00",
+      "hall": "Red Lounge",
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "The Surrender",
+      "starts_at": "2026-12-07T23:00:00",
+      "hall": "Red Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Inherit",
+      "starts_at": "2026-12-07T11:45:00",
+      "hall": "Platinum Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Inherit",
+      "starts_at": "2026-12-07T18:30:00",
+      "hall": "Platinum Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Violent Night 2",
+      "starts_at": "2026-12-07T16:15:00",
+      "hall": "Platinum Lounge",
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Violent Night 2",
+      "starts_at": "2026-12-07T21:00:00",
+      "hall": "Platinum Lounge",
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "The Surrender",
+      "starts_at": "2026-12-07T14:15:00",
+      "hall": "Platinum Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "The Surrender",
+      "starts_at": "2026-12-07T23:15:00",
+      "hall": "Platinum Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Belkis (Urdu Dubbed)",
+      "starts_at": "2026-12-08T22:45:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Victorian Psycho",
+      "starts_at": "2026-12-08T20:45:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Inherit",
+      "starts_at": "2026-12-08T16:15:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Violent Night 2",
+      "starts_at": "2026-12-08T14:00:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "The Surrender",
+      "starts_at": "2026-12-08T12:00:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "The Surrender",
+      "starts_at": "2026-12-08T18:45:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Belkis (Urdu Dubbed)",
+      "starts_at": "2026-12-08T21:00:00",
+      "hall": "Red Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Victorian Psycho",
+      "starts_at": "2026-12-08T16:45:00",
+      "hall": "Red Lounge",
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Inherit",
+      "starts_at": "2026-12-08T14:15:00",
+      "hall": "Red Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Violent Night 2",
+      "starts_at": "2026-12-08T12:00:00",
+      "hall": "Red Lounge",
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Violent Night 2",
+      "starts_at": "2026-12-08T18:45:00",
+      "hall": "Red Lounge",
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "The Surrender",
+      "starts_at": "2026-12-08T23:00:00",
+      "hall": "Red Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Inherit",
+      "starts_at": "2026-12-08T11:45:00",
+      "hall": "Platinum Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Inherit",
+      "starts_at": "2026-12-08T18:30:00",
+      "hall": "Platinum Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Violent Night 2",
+      "starts_at": "2026-12-08T16:15:00",
+      "hall": "Platinum Lounge",
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Violent Night 2",
+      "starts_at": "2026-12-08T21:00:00",
+      "hall": "Platinum Lounge",
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "The Surrender",
+      "starts_at": "2026-12-08T14:15:00",
+      "hall": "Platinum Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "The Surrender",
+      "starts_at": "2026-12-08T23:15:00",
+      "hall": "Platinum Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Belkis (Urdu Dubbed)",
+      "starts_at": "2026-12-09T22:45:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Victorian Psycho",
+      "starts_at": "2026-12-09T20:45:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Inherit",
+      "starts_at": "2026-12-09T16:15:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Violent Night 2",
+      "starts_at": "2026-12-09T14:00:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "The Surrender",
+      "starts_at": "2026-12-09T12:00:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "The Surrender",
+      "starts_at": "2026-12-09T18:45:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Belkis (Urdu Dubbed)",
+      "starts_at": "2026-12-09T21:00:00",
+      "hall": "Red Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Victorian Psycho",
+      "starts_at": "2026-12-09T16:45:00",
+      "hall": "Red Lounge",
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Inherit",
+      "starts_at": "2026-12-09T14:15:00",
+      "hall": "Red Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Violent Night 2",
+      "starts_at": "2026-12-09T12:00:00",
+      "hall": "Red Lounge",
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Violent Night 2",
+      "starts_at": "2026-12-09T18:45:00",
+      "hall": "Red Lounge",
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "The Surrender",
+      "starts_at": "2026-12-09T23:00:00",
+      "hall": "Red Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Inherit",
+      "starts_at": "2026-12-09T11:45:00",
+      "hall": "Platinum Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Inherit",
+      "starts_at": "2026-12-09T18:30:00",
+      "hall": "Platinum Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Violent Night 2",
+      "starts_at": "2026-12-09T16:15:00",
+      "hall": "Platinum Lounge",
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Violent Night 2",
+      "starts_at": "2026-12-09T21:00:00",
+      "hall": "Platinum Lounge",
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "The Surrender",
+      "starts_at": "2026-12-09T14:15:00",
+      "hall": "Platinum Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "The Surrender",
+      "starts_at": "2026-12-09T23:15:00",
+      "hall": "Platinum Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Belkis (Urdu Dubbed)",
+      "starts_at": "2026-12-10T22:45:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Victorian Psycho",
+      "starts_at": "2026-12-10T20:45:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Inherit",
+      "starts_at": "2026-12-10T16:15:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Violent Night 2",
+      "starts_at": "2026-12-10T14:00:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "The Surrender",
+      "starts_at": "2026-12-10T12:00:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "The Surrender",
+      "starts_at": "2026-12-10T18:45:00",
+      "hall": "Gold Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Belkis (Urdu Dubbed)",
+      "starts_at": "2026-12-10T21:00:00",
+      "hall": "Red Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Victorian Psycho",
+      "starts_at": "2026-12-10T16:45:00",
+      "hall": "Red Lounge",
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Inherit",
+      "starts_at": "2026-12-10T14:15:00",
+      "hall": "Red Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Violent Night 2",
+      "starts_at": "2026-12-10T12:00:00",
+      "hall": "Red Lounge",
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Violent Night 2",
+      "starts_at": "2026-12-10T18:45:00",
+      "hall": "Red Lounge",
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "The Surrender",
+      "starts_at": "2026-12-10T23:00:00",
+      "hall": "Red Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Inherit",
+      "starts_at": "2026-12-10T11:45:00",
+      "hall": "Platinum Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Inherit",
+      "starts_at": "2026-12-10T18:30:00",
+      "hall": "Platinum Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Violent Night 2",
+      "starts_at": "2026-12-10T16:15:00",
+      "hall": "Platinum Lounge",
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "Violent Night 2",
+      "starts_at": "2026-12-10T21:00:00",
+      "hall": "Platinum Lounge",
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "The Surrender",
+      "starts_at": "2026-12-10T14:15:00",
+      "hall": "Platinum Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    },
+    {
+      "movie_title": "The Surrender",
+      "starts_at": "2026-12-10T23:15:00",
+      "hall": "Platinum Lounge",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://cinegoldplex.com/showtimes"
+    }
+  ]
+}

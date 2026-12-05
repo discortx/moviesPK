@@ -1,0 +1,302 @@
+{
+  "movies": [
+    {
+      "title": "Hexed",
+      "languages": [
+        "English"
+      ]
+    },
+    {
+      "title": "The Hunger Games: Sunrise On The Reaping",
+      "languages": [
+        "English"
+      ]
+    },
+    {
+      "title": "Violent Night 2",
+      "languages": [
+        "English"
+      ]
+    },
+    {
+      "title": "Wildwood",
+      "languages": [
+        "English"
+      ]
+    }
+  ],
+  "showtimes": [
+    {
+      "movie_title": "Hexed",
+      "starts_at": "2026-12-05T17:00:00",
+      "hall": null,
+      "format_text": "3D",
+      "language_text": "English",
+      "booking_url": "https://thearena.com.pk/weekly_schedule"
+    },
+    {
+      "movie_title": "The Hunger Games: Sunrise On The Reaping",
+      "starts_at": "2026-12-05T19:00:00",
+      "hall": null,
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://thearena.com.pk/weekly_schedule"
+    },
+    {
+      "movie_title": "The Hunger Games: Sunrise On The Reaping",
+      "starts_at": "2026-12-06T00:00:00",
+      "hall": null,
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://thearena.com.pk/weekly_schedule"
+    },
+    {
+      "movie_title": "Violent Night 2",
+      "starts_at": "2026-12-05T22:00:00",
+      "hall": null,
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://thearena.com.pk/weekly_schedule"
+    },
+    {
+      "movie_title": "The Hunger Games: Sunrise On The Reaping",
+      "starts_at": "2026-12-06T12:00:00",
+      "hall": null,
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://thearena.com.pk/weekly_schedule"
+    },
+    {
+      "movie_title": "The Hunger Games: Sunrise On The Reaping",
+      "starts_at": "2026-12-06T19:00:00",
+      "hall": null,
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://thearena.com.pk/weekly_schedule"
+    },
+    {
+      "movie_title": "The Hunger Games: Sunrise On The Reaping",
+      "starts_at": "2026-12-07T00:00:00",
+      "hall": null,
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://thearena.com.pk/weekly_schedule"
+    },
+    {
+      "movie_title": "Hexed",
+      "starts_at": "2026-12-06T15:00:00",
+      "hall": null,
+      "format_text": "3D",
+      "language_text": "English",
+      "booking_url": "https://thearena.com.pk/weekly_schedule"
+    },
+    {
+      "movie_title": "Hexed",
+      "starts_at": "2026-12-06T17:00:00",
+      "hall": null,
+      "format_text": "3D",
+      "language_text": "English",
+      "booking_url": "https://thearena.com.pk/weekly_schedule"
+    },
+    {
+      "movie_title": "Violent Night 2",
+      "starts_at": "2026-12-06T22:00:00",
+      "hall": null,
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://thearena.com.pk/weekly_schedule"
+    },
+    {
+      "movie_title": "Wildwood",
+      "starts_at": "2026-12-07T12:30:00",
+      "hall": null,
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://thearena.com.pk/weekly_schedule"
+    },
+    {
+      "movie_title": "Hexed",
+      "starts_at": "2026-12-07T15:00:00",
+      "hall": null,
+      "format_text": "3D",
+      "language_text": "English",
+      "booking_url": "https://thearena.com.pk/weekly_schedule"
+    },
+    {
+      "movie_title": "Hexed",
+      "starts_at": "2026-12-07T17:00:00",
+      "hall": null,
+      "format_text": "3D",
+      "language_text": "English",
+      "booking_url": "https://thearena.com.pk/weekly_schedule"
+    },
+    {
+      "movie_title": "The Hunger Games: Sunrise On The Reaping",
+      "starts_at": "2026-12-07T19:00:00",
+      "hall": null,
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://thearena.com.pk/weekly_schedule"
+    },
+    {
+      "movie_title": "The Hunger Games: Sunrise On The Reaping",
+      "starts_at": "2026-12-08T00:00:00",
+      "hall": null,
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://thearena.com.pk/weekly_schedule"
+    },
+    {
+      "movie_title": "Violent Night 2",
+      "starts_at": "2026-12-07T22:00:00",
+      "hall": null,
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://thearena.com.pk/weekly_schedule"
+    },
+    {
+      "movie_title": "The Hunger Games: Sunrise On The Reaping",
+      "starts_at": "2026-12-08T12:00:00",
+      "hall": null,
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://thearena.com.pk/weekly_schedule"
+    },
+    {
+      "movie_title": "The Hunger Games: Sunrise On The Reaping",
+      "starts_at": "2026-12-08T19:00:00",
+      "hall": null,
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://thearena.com.pk/weekly_schedule"
+    },
+    {
+      "movie_title": "The Hunger Games: Sunrise On The Reaping",
+      "starts_at": "2026-12-09T00:00:00",
+      "hall": null,
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://thearena.com.pk/weekly_schedule"
+    },
+    {
+      "movie_title": "Hexed",
+      "starts_at": "2026-12-08T15:00:00",
+      "hall": null,
+      "format_text": "3D",
+      "language_text": "English",
+      "booking_url": "https://thearena.com.pk/weekly_schedule"
+    },
+    {
+      "movie_title": "Hexed",
+      "starts_at": "2026-12-08T17:00:00",
+      "hall": null,
+      "format_text": "3D",
+      "language_text": "English",
+      "booking_url": "https://thearena.com.pk/weekly_schedule"
+    },
+    {
+      "movie_title": "Violent Night 2",
+      "starts_at": "2026-12-08T22:00:00",
+      "hall": null,
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://thearena.com.pk/weekly_schedule"
+    },
+    {
+      "movie_title": "Wildwood",
+      "starts_at": "2026-12-09T12:30:00",
+      "hall": null,
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://thearena.com.pk/weekly_schedule"
+    },
+    {
+      "movie_title": "Hexed",
+      "starts_at": "2026-12-09T15:00:00",
+      "hall": null,
+      "format_text": "3D",
+      "language_text": "English",
+      "booking_url": "https://thearena.com.pk/weekly_schedule"
+    },
+    {
+      "movie_title": "Hexed",
+      "starts_at": "2026-12-09T17:00:00",
+      "hall": null,
+      "format_text": "3D",
+      "language_text": "English",
+      "booking_url": "https://thearena.com.pk/weekly_schedule"
+    },
+    {
+      "movie_title": "The Hunger Games: Sunrise On The Reaping",
+      "starts_at": "2026-12-09T19:00:00",
+      "hall": null,
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://thearena.com.pk/weekly_schedule"
+    },
+    {
+      "movie_title": "The Hunger Games: Sunrise On The Reaping",
+      "starts_at": "2026-12-10T00:00:00",
+      "hall": null,
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://thearena.com.pk/weekly_schedule"
+    },
+    {
+      "movie_title": "Violent Night 2",
+      "starts_at": "2026-12-09T22:00:00",
+      "hall": null,
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://thearena.com.pk/weekly_schedule"
+    },
+    {
+      "movie_title": "The Hunger Games: Sunrise On The Reaping",
+      "starts_at": "2026-12-10T12:00:00",
+      "hall": null,
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://thearena.com.pk/weekly_schedule"
+    },
+    {
+      "movie_title": "The Hunger Games: Sunrise On The Reaping",
+      "starts_at": "2026-12-10T19:00:00",
+      "hall": null,
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://thearena.com.pk/weekly_schedule"
+    },
+    {
+      "movie_title": "The Hunger Games: Sunrise On The Reaping",
+      "starts_at": "2026-12-11T00:00:00",
+      "hall": null,
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://thearena.com.pk/weekly_schedule"
+    },
+    {
+      "movie_title": "Hexed",
+      "starts_at": "2026-12-10T15:00:00",
+      "hall": null,
+      "format_text": "3D",
+      "language_text": "English",
+      "booking_url": "https://thearena.com.pk/weekly_schedule"
+    },
+    {
+      "movie_title": "Hexed",
+      "starts_at": "2026-12-10T17:00:00",
+      "hall": null,
+      "format_text": "3D",
+      "language_text": "English",
+      "booking_url": "https://thearena.com.pk/weekly_schedule"
+    },
+    {
+      "movie_title": "Violent Night 2",
+      "starts_at": "2026-12-10T22:00:00",
+      "hall": null,
+      "format_text": "2D",
+      "language_text": "English",
+      "booking_url": "https://thearena.com.pk/weekly_schedule"
+    }
+  ]
+}
