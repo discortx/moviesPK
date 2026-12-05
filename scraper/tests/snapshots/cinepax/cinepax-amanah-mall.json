@@ -1,0 +1,300 @@
+{
+  "movies": [
+    {
+      "title": "18+Babil in Laneti (Urdu Dubbed)",
+      "local_key": "F000003218",
+      "original_title": null,
+      "runtime_min": 80,
+      "genres": [
+        "Entertainment"
+      ],
+      "languages": [],
+      "synopsis": "Centuries ago in Mesopotamia, a forbidden pact with jinn created a dark book of magic that was buried underground alongside the Dara Ancient City.",
+      "release_date": "2026-11-27",
+      "rating": "A"
+    },
+    {
+      "title": "18+Inherit (Thai English Subtitles)",
+      "local_key": "F000003229",
+      "original_title": null,
+      "runtime_min": 125,
+      "genres": [
+        "Entertainment"
+      ],
+      "languages": [],
+      "synopsis": "Follows a wealthy family whose polished exterior begins to crack when an ancient centipede spirit infiltrates their bloodline.",
+      "release_date": "2026-12-04",
+      "rating": "M"
+    },
+    {
+      "title": "18+The Surrender",
+      "local_key": "F000003219",
+      "original_title": null,
+      "runtime_min": 95,
+      "genres": [
+        "Drama"
+      ],
+      "languages": [],
+      "synopsis": "When a family patriarch dies, a grieving mother and her skeptical adult daughter perform a brutal resurrection ritual, unleashing nightmare horrors inside their home.",
+      "release_date": "2026-12-04",
+      "rating": "A"
+    },
+    {
+      "title": "Carry On Jatta 4",
+      "local_key": "F000003065",
+      "original_title": null,
+      "runtime_min": 143,
+      "genres": [
+        "Comedy, Drama"
+      ],
+      "languages": [],
+      "synopsis": "The Dhillon family’s peaceful life spirals into chaos after the death of its patriarch and a second tragedy involving their beloved Chacha. To protect Chacha from heartbreak, the family pretends his son is still alive, leading to an ongoing web of lies and absurd situations. Meanwhile, Jass falls in love, but his girlfriend’s father demands a perfect family, forcing the Dhillons to stage an even bigger illusion. As confusion peaks, the late Dhillon Sahib’s presence returns as a guiding force, pushing the family toward truth. Blending comedy and emotion, the story celebrates love, family bonds, and the importance of honesty.",
+      "release_date": "2026-06-26",
+      "rating": "U"
+    },
+    {
+      "title": "Sanjog (Punjabi)",
+      "local_key": "F000003216",
+      "original_title": null,
+      "runtime_min": 124,
+      "genres": [
+        "Comedy"
+      ],
+      "languages": [],
+      "synopsis": "Sanjog explores how destiny brings people together through unexpected circumstances, emotional bonds, and difficult choices. As love and relationships are tested, the characters must navigate life's twists and turns.",
+      "release_date": "2026-11-27",
+      "rating": "U"
+    },
+    {
+      "title": "Violent Night 2",
+      "local_key": "F000003224",
+      "original_title": null,
+      "runtime_min": 110,
+      "genres": [
+        "Action, Comedy"
+      ],
+      "languages": [],
+      "synopsis": "Stranded in a crumbling New Jersey mall and cut off from the North Pole, Santa Claus is trapped dishing out violent justice to a ruthless Crime Lord and his henchmen overrunning the town's mall.",
+      "release_date": "2026-12-04",
+      "rating": "M"
+    }
+  ],
+  "showtimes": [
+    {
+      "movie_title": "18+The Surrender",
+      "starts_at": "2026-12-05T15:45:00",
+      "movie_local_key": "F000003219",
+      "hall": "Gold Screen",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://web.cinepax.com/pages/booking.html?filmCode=F000003219&movie=18%2BThe+Surrender&cinemaId=0000000012&cinema=CINEPAX+AMANAH+MALL",
+      "external_id": "57877",
+      "seats_available": 61,
+      "seats_total": null
+    },
+    {
+      "movie_title": "Sanjog (Punjabi)",
+      "starts_at": "2026-12-05T16:00:00",
+      "movie_local_key": "F000003216",
+      "hall": "SILVER 3",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://web.cinepax.com/pages/booking.html?filmCode=F000003216&movie=Sanjog+%28Punjabi%29&cinemaId=0000000012&cinema=CINEPAX+AMANAH+MALL",
+      "external_id": "57880",
+      "seats_available": 215,
+      "seats_total": null
+    },
+    {
+      "movie_title": "18+Inherit (Thai English Subtitles)",
+      "starts_at": "2026-12-05T17:45:00",
+      "movie_local_key": "F000003229",
+      "hall": "Gold Screen",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://web.cinepax.com/pages/booking.html?filmCode=F000003229&movie=18%2BInherit+%28Thai+English+Subtitles%29&cinemaId=0000000012&cinema=CINEPAX+AMANAH+MALL",
+      "external_id": "57875",
+      "seats_available": 67,
+      "seats_total": null
+    },
+    {
+      "movie_title": "Sanjog (Punjabi)",
+      "starts_at": "2026-12-05T18:30:00",
+      "movie_local_key": "F000003216",
+      "hall": "SILVER 3",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://web.cinepax.com/pages/booking.html?filmCode=F000003216&movie=Sanjog+%28Punjabi%29&cinemaId=0000000012&cinema=CINEPAX+AMANAH+MALL",
+      "external_id": "57881",
+      "seats_available": 217,
+      "seats_total": null
+    },
+    {
+      "movie_title": "18+Babil in Laneti (Urdu Dubbed)",
+      "starts_at": "2026-12-05T20:30:00",
+      "movie_local_key": "F000003218",
+      "hall": "Gold Screen",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://web.cinepax.com/pages/booking.html?filmCode=F000003218&movie=18%2BBabil+in+Laneti+%28Urdu+Dubbed%29&cinemaId=0000000012&cinema=CINEPAX+AMANAH+MALL",
+      "external_id": "58009",
+      "seats_available": 65,
+      "seats_total": null
+    },
+    {
+      "movie_title": "Sanjog (Punjabi)",
+      "starts_at": "2026-12-05T21:00:00",
+      "movie_local_key": "F000003216",
+      "hall": "SILVER 3",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://web.cinepax.com/pages/booking.html?filmCode=F000003216&movie=Sanjog+%28Punjabi%29&cinemaId=0000000012&cinema=CINEPAX+AMANAH+MALL",
+      "external_id": "57882",
+      "seats_available": 217,
+      "seats_total": null
+    },
+    {
+      "movie_title": "Carry On Jatta 4",
+      "starts_at": "2026-12-06T15:00:00",
+      "movie_local_key": "F000003065",
+      "hall": "SILVER 3",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://web.cinepax.com/pages/booking.html?filmCode=F000003065&movie=Carry+On+Jatta+4&cinemaId=0000000012&cinema=CINEPAX+AMANAH+MALL",
+      "external_id": "57925",
+      "seats_available": 217,
+      "seats_total": null
+    },
+    {
+      "movie_title": "Violent Night 2",
+      "starts_at": "2026-12-06T15:15:00",
+      "movie_local_key": "F000003224",
+      "hall": "Gold Screen",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://web.cinepax.com/pages/booking.html?filmCode=F000003224&movie=Violent+Night+2&cinemaId=0000000012&cinema=CINEPAX+AMANAH+MALL",
+      "external_id": "57886",
+      "seats_available": 67,
+      "seats_total": null
+    },
+    {
+      "movie_title": "18+The Surrender",
+      "starts_at": "2026-12-06T17:45:00",
+      "movie_local_key": "F000003219",
+      "hall": "Gold Screen",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://web.cinepax.com/pages/booking.html?filmCode=F000003219&movie=18%2BThe+Surrender&cinemaId=0000000012&cinema=CINEPAX+AMANAH+MALL",
+      "external_id": "57885",
+      "seats_available": 67,
+      "seats_total": null
+    },
+    {
+      "movie_title": "Sanjog (Punjabi)",
+      "starts_at": "2026-12-06T17:45:00",
+      "movie_local_key": "F000003216",
+      "hall": "SILVER 3",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://web.cinepax.com/pages/booking.html?filmCode=F000003216&movie=Sanjog+%28Punjabi%29&cinemaId=0000000012&cinema=CINEPAX+AMANAH+MALL",
+      "external_id": "57888",
+      "seats_available": 217,
+      "seats_total": null
+    },
+    {
+      "movie_title": "18+Inherit (Thai English Subtitles)",
+      "starts_at": "2026-12-06T19:45:00",
+      "movie_local_key": "F000003229",
+      "hall": "Gold Screen",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://web.cinepax.com/pages/booking.html?filmCode=F000003229&movie=18%2BInherit+%28Thai+English+Subtitles%29&cinemaId=0000000012&cinema=CINEPAX+AMANAH+MALL",
+      "external_id": "57883",
+      "seats_available": 67,
+      "seats_total": null
+    },
+    {
+      "movie_title": "Sanjog (Punjabi)",
+      "starts_at": "2026-12-06T20:15:00",
+      "movie_local_key": "F000003216",
+      "hall": "SILVER 3",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://web.cinepax.com/pages/booking.html?filmCode=F000003216&movie=Sanjog+%28Punjabi%29&cinemaId=0000000012&cinema=CINEPAX+AMANAH+MALL",
+      "external_id": "57889",
+      "seats_available": 217,
+      "seats_total": null
+    },
+    {
+      "movie_title": "18+Babil in Laneti (Urdu Dubbed)",
+      "starts_at": "2026-12-06T22:30:00",
+      "movie_local_key": "F000003218",
+      "hall": "Gold Screen",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://web.cinepax.com/pages/booking.html?filmCode=F000003218&movie=18%2BBabil+in+Laneti+%28Urdu+Dubbed%29&cinemaId=0000000012&cinema=CINEPAX+AMANAH+MALL",
+      "external_id": "58010",
+      "seats_available": 67,
+      "seats_total": null
+    },
+    {
+      "movie_title": "Sanjog (Punjabi)",
+      "starts_at": "2026-12-06T22:45:00",
+      "movie_local_key": "F000003216",
+      "hall": "SILVER 3",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://web.cinepax.com/pages/booking.html?filmCode=F000003216&movie=Sanjog+%28Punjabi%29&cinemaId=0000000012&cinema=CINEPAX+AMANAH+MALL",
+      "external_id": "57890",
+      "seats_available": 217,
+      "seats_total": null
+    },
+    {
+      "movie_title": "Carry On Jatta 4",
+      "starts_at": "2026-12-07T13:00:00",
+      "movie_local_key": "F000003065",
+      "hall": "SILVER 3",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://web.cinepax.com/pages/booking.html?filmCode=F000003065&movie=Carry+On+Jatta+4&cinemaId=0000000012&cinema=CINEPAX+AMANAH+MALL",
+      "external_id": "57926",
+      "seats_available": 217,
+      "seats_total": null
+    },
+    {
+      "movie_title": "Violent Night 2",
+      "starts_at": "2026-12-07T13:15:00",
+      "movie_local_key": "F000003224",
+      "hall": "Gold Screen",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://web.cinepax.com/pages/booking.html?filmCode=F000003224&movie=Violent+Night+2&cinemaId=0000000012&cinema=CINEPAX+AMANAH+MALL",
+      "external_id": "57894",
+      "seats_available": 67,
+      "seats_total": null
+    },
+    {
+      "movie_title": "Sanjog (Punjabi)",
+      "starts_at": "2026-12-07T15:45:00",
+      "movie_local_key": "F000003216",
+      "hall": "SILVER 3",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://web.cinepax.com/pages/booking.html?filmCode=F000003216&movie=Sanjog+%28Punjabi%29&cinemaId=0000000012&cinema=CINEPAX+AMANAH+MALL",
+      "external_id": "57896",
+      "seats_available": 217,
+      "seats_total": null
+    },
+    {
+      "movie_title": "Sanjog (Punjabi)",
+      "starts_at": "2026-12-07T18:15:00",
+      "movie_local_key": "F000003216",
+      "hall": "SILVER 3",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://web.cinepax.com/pages/booking.html?filmCode=F000003216&movie=Sanjog+%28Punjabi%29&cinemaId=0000000012&cinema=CINEPAX+AMANAH+MALL",
+      "external_id": "57897",
+      "seats_available": 217,
+      "seats_total": null
+    }
+  ]
+}

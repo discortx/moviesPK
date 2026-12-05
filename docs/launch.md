@@ -21,6 +21,17 @@ through the plan §21 checklist below and records **GO** (or NO-GO) in
    (requests yesterday), Cloudflare Billing → Billable usage (R2 Class A / Class B, cost).
 4. **Testers:** note anything they report (and fix or accept it).
 
+## Cinemas added during the watch (owner decision 2026-12-05)
+
+Six Cinepax branches were added on 2026-12-05, before GO, by owner decision: Amanah Mall
+(Lahore), Jinnah Park (Rawalpindi), HotelOne (Faisalabad), Boulevard Mall (Hyderabad), Mall
+of Sialkot (Sialkot), Nayyar Mall (Gujrat), all with seat status. **For GO**, the §21 "7
+consecutive days" row is judged on the original five cinemas, which have the full week; the
+G0 scope (≥ 5) is met by them alone. The six get their own 3-day watch (guide step 9) in the
+same log: their freshness counts from 2026-12-05, and their first runs are a warm-up (count
+alerts are checked by hand for the first day). Kings Mall waits for Gujranwala to be added as
+a city.
+
 ## Watch log
 
 Day 0 is the start (2026-12-04). Freshness = worst hours since a cinema's last successful
@@ -141,7 +152,9 @@ Owner decision 2026-12-05. Goal: the same **two states** as Cinepax ("Seats avai
    `[digest] seat marker seen: <cinema>: <marker>` opens. Compare one such show with the
    cinema's booking page and record the meaning in `docs/cinema-investigation/vista.md`. A
    marker can only ever say "Sold out"; a show without it is not proof of free seats.
-2. **Data API check:** re-read both sites' terms (`/browsing/General/TermsAndConditions`),
+2. **Data API check: done 2026-12-05** (owner asked for it before GO): service root and
+   `$metadata` both 404 on both sites, so no public seat source (details in `vista.md`).
+   Originally planned as: re-read both sites' terms (`/browsing/General/TermsAndConditions`),
    then make **one** request each to Vista's data service
    (`https://universalcinemas.com/WSVistaWebClient/OData.svc`,
    `https://cinestar.pk/WSVistaWebClient/OData.svc`) with the scraper's user agent, and

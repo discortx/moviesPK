@@ -79,6 +79,17 @@ Live dry runs 2026-11-28: Universal 23 films / 97 shows, CineStar 9 films / 20 s
 - **Ticket-booking flow** (`/Ticketing/visSelectTickets.aspx`): not used. Seat maps sit
   behind ticket selection, which starts an order and can hold seats, and needs several
   requests per show.
-- **Data service** (`/WSVistaWebClient/OData.svc`): not checked yet; planned after the
-  launch GO (`docs/launch.md`).
+- **Terms re-read 2026-12-05** (`/browsing/General/TermsAndConditions`, both sites): ticket
+  purchase terms only (seat allocation, ticket limits, minimum seats per show, refunds);
+  nothing on automated access or data use, as in P0-08.
+- **Data service** (`/WSVistaWebClient/OData.svc`), checked 2026-12-05 with the owner's
+  approval, one request per address per site, scraper user agent:
+  - service root → **404**, OData error "No HTTP resource was found that matches the request
+    URI" (Universal and CineStar alike: the Vista service is installed);
+  - `$metadata` → **404**, same error: the service describes no data publicly.
+  - **Result:** no documented public seat source. Not probed further: guessing undocumented
+    addresses is not reading published data. Universal and CineStar keep "Seat status not
+    available"; the passive marker watch stays on. The remaining route is to **ask the
+    cinemas** for seat data or API access (contact from `docs/cinema-investigation/`), and
+    to record any permission in `cinemas.yml` (`permission_ref`).
 - **robots.txt:** both sites redirect `/robots.txt` to an error page (no rules).

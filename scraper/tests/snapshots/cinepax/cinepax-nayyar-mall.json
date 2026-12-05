@@ -1,0 +1,179 @@
+{
+  "movies": [
+    {
+      "title": "18+Belkis (Turkish Urdu Dubbed)",
+      "local_key": "F000003188",
+      "original_title": null,
+      "runtime_min": 85,
+      "genres": [
+        "Entertainment"
+      ],
+      "languages": [],
+      "synopsis": "Left homeless after a dark tragedy, three orphaned sisters seek shelter with a mysterious witch named Belkıs, only to bring a malevolent force into her home that threatens them all.",
+      "release_date": "2026-11-20",
+      "rating": "A"
+    },
+    {
+      "title": "18+Inherit (Thai English Subtitles)",
+      "local_key": "F000003229",
+      "original_title": null,
+      "runtime_min": 125,
+      "genres": [
+        "Entertainment"
+      ],
+      "languages": [],
+      "synopsis": "Follows a wealthy family whose polished exterior begins to crack when an ancient centipede spirit infiltrates their bloodline.",
+      "release_date": "2026-12-04",
+      "rating": "M"
+    },
+    {
+      "title": "18+The Surrender",
+      "local_key": "F000003219",
+      "original_title": null,
+      "runtime_min": 95,
+      "genres": [
+        "Drama"
+      ],
+      "languages": [],
+      "synopsis": "When a family patriarch dies, a grieving mother and her skeptical adult daughter perform a brutal resurrection ritual, unleashing nightmare horrors inside their home.",
+      "release_date": "2026-12-04",
+      "rating": "A"
+    },
+    {
+      "title": "Carry On Jatta 4",
+      "local_key": "F000003065",
+      "original_title": null,
+      "runtime_min": 143,
+      "genres": [
+        "Comedy, Drama"
+      ],
+      "languages": [],
+      "synopsis": "The Dhillon family’s peaceful life spirals into chaos after the death of its patriarch and a second tragedy involving their beloved Chacha. To protect Chacha from heartbreak, the family pretends his son is still alive, leading to an ongoing web of lies and absurd situations. Meanwhile, Jass falls in love, but his girlfriend’s father demands a perfect family, forcing the Dhillons to stage an even bigger illusion. As confusion peaks, the late Dhillon Sahib’s presence returns as a guiding force, pushing the family toward truth. Blending comedy and emotion, the story celebrates love, family bonds, and the importance of honesty.",
+      "release_date": "2026-06-26",
+      "rating": "U"
+    },
+    {
+      "title": "Sanjog (Punjabi)",
+      "local_key": "F000003216",
+      "original_title": null,
+      "runtime_min": 124,
+      "genres": [
+        "Comedy"
+      ],
+      "languages": [],
+      "synopsis": "Sanjog explores how destiny brings people together through unexpected circumstances, emotional bonds, and difficult choices. As love and relationships are tested, the characters must navigate life's twists and turns.",
+      "release_date": "2026-11-27",
+      "rating": "U"
+    }
+  ],
+  "showtimes": [
+    {
+      "movie_title": "18+Inherit (Thai English Subtitles)",
+      "starts_at": "2026-12-05T16:00:00",
+      "movie_local_key": "F000003229",
+      "hall": "SCREEN 2",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://web.cinepax.com/pages/booking.html?filmCode=F000003229&movie=18%2BInherit+%28Thai+English+Subtitles%29&cinemaId=0000000009&cinema=CINEPAX+NAYYAR+MALL",
+      "external_id": "30224",
+      "seats_available": 133,
+      "seats_total": null
+    },
+    {
+      "movie_title": "Carry On Jatta 4",
+      "starts_at": "2026-12-05T17:00:00",
+      "movie_local_key": "F000003065",
+      "hall": "SCREEN 1",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://web.cinepax.com/pages/booking.html?filmCode=F000003065&movie=Carry+On+Jatta+4&cinemaId=0000000009&cinema=CINEPAX+NAYYAR+MALL",
+      "external_id": "30135",
+      "seats_available": 133,
+      "seats_total": null
+    },
+    {
+      "movie_title": "18+Belkis (Turkish Urdu Dubbed)",
+      "starts_at": "2026-12-05T18:30:00",
+      "movie_local_key": "F000003188",
+      "hall": "SCREEN 2",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://web.cinepax.com/pages/booking.html?filmCode=F000003188&movie=18%2BBelkis+%28Turkish+Urdu+Dubbed%29&cinemaId=0000000009&cinema=CINEPAX+NAYYAR+MALL",
+      "external_id": "30158",
+      "seats_available": 133,
+      "seats_total": null
+    },
+    {
+      "movie_title": "Sanjog (Punjabi)",
+      "starts_at": "2026-12-05T19:45:00",
+      "movie_local_key": "F000003216",
+      "hall": "SCREEN 1",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://web.cinepax.com/pages/booking.html?filmCode=F000003216&movie=Sanjog+%28Punjabi%29&cinemaId=0000000009&cinema=CINEPAX+NAYYAR+MALL",
+      "external_id": "30136",
+      "seats_available": 133,
+      "seats_total": null
+    },
+    {
+      "movie_title": "18+The Surrender",
+      "starts_at": "2026-12-05T20:15:00",
+      "movie_local_key": "F000003219",
+      "hall": "SCREEN 2",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://web.cinepax.com/pages/booking.html?filmCode=F000003219&movie=18%2BThe+Surrender&cinemaId=0000000009&cinema=CINEPAX+NAYYAR+MALL",
+      "external_id": "30139",
+      "seats_available": 133,
+      "seats_total": null
+    },
+    {
+      "movie_title": "Sanjog (Punjabi)",
+      "starts_at": "2026-12-07T19:00:00",
+      "movie_local_key": "F000003216",
+      "hall": "SCREEN 2",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://web.cinepax.com/pages/booking.html?filmCode=F000003216&movie=Sanjog+%28Punjabi%29&cinemaId=0000000009&cinema=CINEPAX+NAYYAR+MALL",
+      "external_id": "30146",
+      "seats_available": 133,
+      "seats_total": null
+    },
+    {
+      "movie_title": "Sanjog (Punjabi)",
+      "starts_at": "2026-12-11T16:15:00",
+      "movie_local_key": "F000003216",
+      "hall": "SCREEN 2",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://web.cinepax.com/pages/booking.html?filmCode=F000003216&movie=Sanjog+%28Punjabi%29&cinemaId=0000000009&cinema=CINEPAX+NAYYAR+MALL",
+      "external_id": "30163",
+      "seats_available": 133,
+      "seats_total": null
+    },
+    {
+      "movie_title": "Sanjog (Punjabi)",
+      "starts_at": "2026-12-11T18:45:00",
+      "movie_local_key": "F000003216",
+      "hall": "SCREEN 2",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://web.cinepax.com/pages/booking.html?filmCode=F000003216&movie=Sanjog+%28Punjabi%29&cinemaId=0000000009&cinema=CINEPAX+NAYYAR+MALL",
+      "external_id": "30166",
+      "seats_available": 133,
+      "seats_total": null
+    },
+    {
+      "movie_title": "Carry On Jatta 4",
+      "starts_at": "2026-12-11T19:30:00",
+      "movie_local_key": "F000003065",
+      "hall": "SCREEN 1",
+      "format_text": "2D",
+      "language_text": null,
+      "booking_url": "https://web.cinepax.com/pages/booking.html?filmCode=F000003065&movie=Carry+On+Jatta+4&cinemaId=0000000009&cinema=CINEPAX+NAYYAR+MALL",
+      "external_id": "30164",
+      "seats_available": 133,
+      "seats_total": null
+    }
+  ]
+}

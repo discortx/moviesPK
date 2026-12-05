@@ -1,0 +1,302 @@
+[
+  {
+    "id": "F000003229",
+    "filmCode": "F000003229",
+    "scheduledFilmId": "HO00002553",
+    "title": "18+Inherit (Thai English Subtitles)",
+    "genre": "Entertainment",
+    "cast": "",
+    "duration": "125 min",
+    "rating": "M",
+    "poster": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002553",
+    "backdrop": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002553",
+    "screens": {
+      "SCREEN_1": {
+        "times": [
+          "10:45 PM"
+        ],
+        "type": "2D",
+        "features": [
+          "2D"
+        ],
+        "sessions": [
+          {
+            "sessionId": "23497",
+            "showtime": "2026-12-05T22:45:00",
+            "displayTime": "10:45 PM",
+            "screenName": "SCREEN_1",
+            "screenNumber": 1,
+            "seatsAvailable": 126,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-05",
+            "calendarDate": "2026-12-05",
+            "lateNight": false
+          }
+        ]
+      }
+    },
+    "description": "Follows a wealthy family whose polished exterior begins to crack when an ancient centipede spirit infiltrates their bloodline.",
+    "releaseDate": "2026-12-04",
+    "cinemaId": "0000000004",
+    "cinemaName": "CINEPAX HOTELONE",
+    "hasFutureSessions": true,
+    "allowTicketSales": true
+  },
+  {
+    "id": "F000003219",
+    "filmCode": "F000003219",
+    "scheduledFilmId": "HO00002544",
+    "title": "18+The Surrender",
+    "genre": "Drama",
+    "cast": "",
+    "duration": "95 min",
+    "rating": "A",
+    "poster": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002544",
+    "backdrop": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002544",
+    "screens": {
+      "SCREEN_1": {
+        "times": [
+          "10:45 PM"
+        ],
+        "type": "2D",
+        "features": [
+          "2D"
+        ],
+        "sessions": [
+          {
+            "sessionId": "23494",
+            "showtime": "2026-12-06T22:45:00",
+            "displayTime": "10:45 PM",
+            "screenName": "SCREEN_1",
+            "screenNumber": 1,
+            "seatsAvailable": 126,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-06",
+            "calendarDate": "2026-12-06",
+            "lateNight": false
+          }
+        ]
+      }
+    },
+    "description": "When a family patriarch dies, a grieving mother and her skeptical adult daughter perform a brutal resurrection ritual, unleashing nightmare horrors inside their home.",
+    "releaseDate": "2026-12-04",
+    "cinemaId": "0000000004",
+    "cinemaName": "CINEPAX HOTELONE",
+    "hasFutureSessions": true,
+    "allowTicketSales": true
+  },
+  {
+    "id": "F000003065",
+    "filmCode": "F000003065",
+    "scheduledFilmId": "HO00002402",
+    "title": "Carry On Jatta 4",
+    "genre": "Comedy, Drama",
+    "cast": "",
+    "duration": "143 min",
+    "rating": "U",
+    "poster": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002402",
+    "backdrop": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002402",
+    "screens": {
+      "SCREEN_1": {
+        "times": [
+          "3:00 PM",
+          "7:45 PM"
+        ],
+        "type": "2D",
+        "features": [
+          "2D"
+        ],
+        "sessions": [
+          {
+            "sessionId": "23488",
+            "showtime": "2026-12-05T15:00:00",
+            "displayTime": "3:00 PM",
+            "screenName": "SCREEN_1",
+            "screenNumber": 1,
+            "seatsAvailable": 119,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-05",
+            "calendarDate": "2026-12-05",
+            "lateNight": false
+          },
+          {
+            "sessionId": "23516",
+            "showtime": "2026-12-11T19:45:00",
+            "displayTime": "7:45 PM",
+            "screenName": "SCREEN_1",
+            "screenNumber": 1,
+            "seatsAvailable": 126,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-11",
+            "calendarDate": "2026-12-11",
+            "lateNight": false
+          }
+        ]
+      }
+    },
+    "description": "The Dhillon family’s peaceful life spirals into chaos after the death of its patriarch and a second tragedy involving their beloved Chacha. To protect Chacha from heartbreak, the family pretends his son is still alive, leading to an ongoing web of lies and absurd situations. Meanwhile, Jass falls in love, but his girlfriend’s father demands a perfect family, forcing the Dhillons to stage an even bigger illusion. As confusion peaks, the late Dhillon Sahib’s presence returns as a guiding force, pushing the family toward truth. Blending comedy and emotion, the story celebrates love, family bonds, and the importance of honesty.",
+    "releaseDate": "2026-06-26",
+    "cinemaId": "0000000004",
+    "cinemaName": "CINEPAX HOTELONE",
+    "hasFutureSessions": true,
+    "allowTicketSales": true
+  },
+  {
+    "id": "F000003216",
+    "filmCode": "F000003216",
+    "scheduledFilmId": "HO00002542",
+    "title": "Sanjog (Punjabi)",
+    "genre": "Comedy",
+    "cast": "",
+    "duration": "124 min",
+    "rating": "U",
+    "poster": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002542",
+    "backdrop": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002542",
+    "screens": {
+      "SCREEN_1": {
+        "times": [
+          "3:00 PM",
+          "8:15 PM"
+        ],
+        "type": "2D",
+        "features": [
+          "2D"
+        ],
+        "sessions": [
+          {
+            "sessionId": "23491",
+            "showtime": "2026-12-05T20:15:00",
+            "displayTime": "8:15 PM",
+            "screenName": "SCREEN_1",
+            "screenNumber": 1,
+            "seatsAvailable": 126,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-05",
+            "calendarDate": "2026-12-05",
+            "lateNight": false
+          },
+          {
+            "sessionId": "23517",
+            "showtime": "2026-12-11T15:00:00",
+            "displayTime": "3:00 PM",
+            "screenName": "SCREEN_1",
+            "screenNumber": 1,
+            "seatsAvailable": 126,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-11",
+            "calendarDate": "2026-12-11",
+            "lateNight": false
+          }
+        ]
+      }
+    },
+    "description": "Sanjog explores how destiny brings people together through unexpected circumstances, emotional bonds, and difficult choices. As love and relationships are tested, the characters must navigate life's twists and turns.",
+    "releaseDate": "2026-11-27",
+    "cinemaId": "0000000004",
+    "cinemaName": "CINEPAX HOTELONE",
+    "hasFutureSessions": true,
+    "allowTicketSales": true
+  },
+  {
+    "id": "F000003199",
+    "filmCode": "F000003199",
+    "scheduledFilmId": "HO00002525",
+    "title": "The Hunger Games: Sunrise on the Reaping",
+    "genre": "Action, Adventure",
+    "cast": "",
+    "duration": "158 min",
+    "rating": "M",
+    "poster": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002525",
+    "backdrop": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002525",
+    "screens": {
+      "SCREEN_1": {
+        "times": [
+          "10:30 PM"
+        ],
+        "type": "2D",
+        "features": [
+          "2D"
+        ],
+        "sessions": [
+          {
+            "sessionId": "23518",
+            "showtime": "2026-12-11T22:30:00",
+            "displayTime": "10:30 PM",
+            "screenName": "SCREEN_1",
+            "screenNumber": 1,
+            "seatsAvailable": 126,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-11",
+            "calendarDate": "2026-12-11",
+            "lateNight": false
+          }
+        ]
+      }
+    },
+    "description": "Revisit the world of Panem 24 years before the events of The Hunger Games, starting on the morning of the reaping of the 50th Hunger Games, also known as the Second Quarter Quell.",
+    "releaseDate": "2026-11-20",
+    "cinemaId": "0000000004",
+    "cinemaName": "CINEPAX HOTELONE",
+    "hasFutureSessions": true,
+    "allowTicketSales": true
+  },
+  {
+    "id": "F000003224",
+    "filmCode": "F000003224",
+    "scheduledFilmId": "HO00002549",
+    "title": "Violent Night 2",
+    "genre": "Action, Comedy",
+    "cast": "",
+    "duration": "110 min",
+    "rating": "M",
+    "poster": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002549",
+    "backdrop": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002549",
+    "screens": {
+      "SCREEN_1": {
+        "times": [
+          "6:00 PM"
+        ],
+        "type": "2D",
+        "features": [
+          "2D"
+        ],
+        "sessions": [
+          {
+            "sessionId": "23489",
+            "showtime": "2026-12-05T18:00:00",
+            "displayTime": "6:00 PM",
+            "screenName": "SCREEN_1",
+            "screenNumber": 1,
+            "seatsAvailable": 126,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-05",
+            "calendarDate": "2026-12-05",
+            "lateNight": false
+          }
+        ]
+      }
+    },
+    "description": "Stranded in a crumbling New Jersey mall and cut off from the North Pole, Santa Claus is trapped dishing out violent justice to a ruthless Crime Lord and his henchmen overrunning the town's mall.",
+    "releaseDate": "2026-12-04",
+    "cinemaId": "0000000004",
+    "cinemaName": "CINEPAX HOTELONE",
+    "hasFutureSessions": true,
+    "allowTicketSales": true
+  }
+]

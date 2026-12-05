@@ -1,0 +1,327 @@
+[
+  {
+    "id": "F000003188",
+    "filmCode": "F000003188",
+    "scheduledFilmId": "HO00002514",
+    "title": "18+Belkis (Turkish Urdu Dubbed)",
+    "genre": "Entertainment",
+    "cast": "",
+    "duration": "85 min",
+    "rating": "A",
+    "poster": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002514",
+    "backdrop": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002514",
+    "screens": {
+      "SCREEN 2": {
+        "times": [
+          "6:30 PM"
+        ],
+        "type": "2D",
+        "features": [
+          "2D"
+        ],
+        "sessions": [
+          {
+            "sessionId": "30158",
+            "showtime": "2026-12-05T18:30:00",
+            "displayTime": "6:30 PM",
+            "screenName": "SCREEN 2",
+            "screenNumber": 2,
+            "seatsAvailable": 133,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-05",
+            "calendarDate": "2026-12-05",
+            "lateNight": false
+          }
+        ]
+      }
+    },
+    "description": "Left homeless after a dark tragedy, three orphaned sisters seek shelter with a mysterious witch named Belkıs, only to bring a malevolent force into her home that threatens them all.",
+    "releaseDate": "2026-11-20",
+    "cinemaId": "0000000009",
+    "cinemaName": "CINEPAX NAYYAR MALL",
+    "hasFutureSessions": true,
+    "allowTicketSales": true
+  },
+  {
+    "id": "F000003229",
+    "filmCode": "F000003229",
+    "scheduledFilmId": "HO00002553",
+    "title": "18+Inherit (Thai English Subtitles)",
+    "genre": "Entertainment",
+    "cast": "",
+    "duration": "125 min",
+    "rating": "M",
+    "poster": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002553",
+    "backdrop": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002553",
+    "screens": {
+      "SCREEN 2": {
+        "times": [
+          "4:00 PM"
+        ],
+        "type": "2D",
+        "features": [
+          "2D"
+        ],
+        "sessions": [
+          {
+            "sessionId": "30224",
+            "showtime": "2026-12-05T16:00:00",
+            "displayTime": "4:00 PM",
+            "screenName": "SCREEN 2",
+            "screenNumber": 2,
+            "seatsAvailable": 133,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-05",
+            "calendarDate": "2026-12-05",
+            "lateNight": false
+          }
+        ]
+      }
+    },
+    "description": "Follows a wealthy family whose polished exterior begins to crack when an ancient centipede spirit infiltrates their bloodline.",
+    "releaseDate": "2026-12-04",
+    "cinemaId": "0000000009",
+    "cinemaName": "CINEPAX NAYYAR MALL",
+    "hasFutureSessions": true,
+    "allowTicketSales": true
+  },
+  {
+    "id": "F000003219",
+    "filmCode": "F000003219",
+    "scheduledFilmId": "HO00002544",
+    "title": "18+The Surrender",
+    "genre": "Drama",
+    "cast": "",
+    "duration": "95 min",
+    "rating": "A",
+    "poster": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002544",
+    "backdrop": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002544",
+    "screens": {
+      "SCREEN 2": {
+        "times": [
+          "8:15 PM"
+        ],
+        "type": "2D",
+        "features": [
+          "2D"
+        ],
+        "sessions": [
+          {
+            "sessionId": "30139",
+            "showtime": "2026-12-05T20:15:00",
+            "displayTime": "8:15 PM",
+            "screenName": "SCREEN 2",
+            "screenNumber": 2,
+            "seatsAvailable": 133,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-05",
+            "calendarDate": "2026-12-05",
+            "lateNight": false
+          }
+        ]
+      }
+    },
+    "description": "When a family patriarch dies, a grieving mother and her skeptical adult daughter perform a brutal resurrection ritual, unleashing nightmare horrors inside their home.",
+    "releaseDate": "2026-12-04",
+    "cinemaId": "0000000009",
+    "cinemaName": "CINEPAX NAYYAR MALL",
+    "hasFutureSessions": true,
+    "allowTicketSales": true
+  },
+  {
+    "id": "F000003065",
+    "filmCode": "F000003065",
+    "scheduledFilmId": "HO00002402",
+    "title": "Carry On Jatta 4",
+    "genre": "Comedy, Drama",
+    "cast": "",
+    "duration": "143 min",
+    "rating": "U",
+    "poster": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002402",
+    "backdrop": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002402",
+    "screens": {
+      "SCREEN 1": {
+        "times": [
+          "5:00 PM",
+          "7:00 PM",
+          "7:30 PM"
+        ],
+        "type": "2D",
+        "features": [
+          "2D"
+        ],
+        "sessions": [
+          {
+            "sessionId": "30135",
+            "showtime": "2026-12-05T17:00:00",
+            "displayTime": "5:00 PM",
+            "screenName": "SCREEN 1",
+            "screenNumber": 1,
+            "seatsAvailable": 133,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-05",
+            "calendarDate": "2026-12-05",
+            "lateNight": false
+          },
+          {
+            "sessionId": "30164",
+            "showtime": "2026-12-11T19:30:00",
+            "displayTime": "7:30 PM",
+            "screenName": "SCREEN 1",
+            "screenNumber": 1,
+            "seatsAvailable": 133,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-11",
+            "calendarDate": "2026-12-11",
+            "lateNight": false
+          },
+          {
+            "sessionId": "30178",
+            "showtime": "2026-12-14T19:00:00",
+            "displayTime": "7:00 PM",
+            "screenName": "SCREEN 1",
+            "screenNumber": 1,
+            "seatsAvailable": 133,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-14",
+            "calendarDate": "2026-12-14",
+            "lateNight": false
+          }
+        ]
+      }
+    },
+    "description": "The Dhillon family’s peaceful life spirals into chaos after the death of its patriarch and a second tragedy involving their beloved Chacha. To protect Chacha from heartbreak, the family pretends his son is still alive, leading to an ongoing web of lies and absurd situations. Meanwhile, Jass falls in love, but his girlfriend’s father demands a perfect family, forcing the Dhillons to stage an even bigger illusion. As confusion peaks, the late Dhillon Sahib’s presence returns as a guiding force, pushing the family toward truth. Blending comedy and emotion, the story celebrates love, family bonds, and the importance of honesty.",
+    "releaseDate": "2026-06-26",
+    "cinemaId": "0000000009",
+    "cinemaName": "CINEPAX NAYYAR MALL",
+    "hasFutureSessions": true,
+    "allowTicketSales": true
+  },
+  {
+    "id": "F000003216",
+    "filmCode": "F000003216",
+    "scheduledFilmId": "HO00002542",
+    "title": "Sanjog (Punjabi)",
+    "genre": "Comedy",
+    "cast": "",
+    "duration": "124 min",
+    "rating": "U",
+    "poster": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002542",
+    "backdrop": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002542",
+    "screens": {
+      "SCREEN 1": {
+        "times": [
+          "7:45 PM"
+        ],
+        "type": "2D",
+        "features": [
+          "2D"
+        ],
+        "sessions": [
+          {
+            "sessionId": "30136",
+            "showtime": "2026-12-05T19:45:00",
+            "displayTime": "7:45 PM",
+            "screenName": "SCREEN 1",
+            "screenNumber": 1,
+            "seatsAvailable": 133,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-05",
+            "calendarDate": "2026-12-05",
+            "lateNight": false
+          }
+        ]
+      },
+      "SCREEN 2": {
+        "times": [
+          "4:15 PM",
+          "6:00 PM",
+          "6:45 PM",
+          "7:00 PM"
+        ],
+        "type": "2D",
+        "features": [
+          "2D"
+        ],
+        "sessions": [
+          {
+            "sessionId": "30146",
+            "showtime": "2026-12-07T19:00:00",
+            "displayTime": "7:00 PM",
+            "screenName": "SCREEN 2",
+            "screenNumber": 2,
+            "seatsAvailable": 133,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-07",
+            "calendarDate": "2026-12-07",
+            "lateNight": false
+          },
+          {
+            "sessionId": "30163",
+            "showtime": "2026-12-11T16:15:00",
+            "displayTime": "4:15 PM",
+            "screenName": "SCREEN 2",
+            "screenNumber": 2,
+            "seatsAvailable": 133,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-11",
+            "calendarDate": "2026-12-11",
+            "lateNight": false
+          },
+          {
+            "sessionId": "30166",
+            "showtime": "2026-12-11T18:45:00",
+            "displayTime": "6:45 PM",
+            "screenName": "SCREEN 2",
+            "screenNumber": 2,
+            "seatsAvailable": 133,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-11",
+            "calendarDate": "2026-12-11",
+            "lateNight": false
+          },
+          {
+            "sessionId": "30179",
+            "showtime": "2026-12-14T18:00:00",
+            "displayTime": "6:00 PM",
+            "screenName": "SCREEN 2",
+            "screenNumber": 2,
+            "seatsAvailable": 133,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-14",
+            "calendarDate": "2026-12-14",
+            "lateNight": false
+          }
+        ]
+      }
+    },
+    "description": "Sanjog explores how destiny brings people together through unexpected circumstances, emotional bonds, and difficult choices. As love and relationships are tested, the characters must navigate life's twists and turns.",
+    "releaseDate": "2026-11-27",
+    "cinemaId": "0000000009",
+    "cinemaName": "CINEPAX NAYYAR MALL",
+    "hasFutureSessions": true,
+    "allowTicketSales": true
+  }
+]

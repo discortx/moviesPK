@@ -28,5 +28,11 @@ scraper\.venv\Scripts\python scripts\capture_fixture.py --cinema <cinema-id>
 | `cinepax-packages-mall` | 2026-11-25 | First cinema (P1-06): 8 movies, 19 shows |
 | `cinepax-world-trade-center` | 2026-11-25 | 4 movies, 12 shows |
 | `cinepax-ocean-mall` | 2026-11-25 | 9 movies, 33 shows; **after-midnight case**: *Resident Evil* at `2026-11-28T00:15`, `businessDate` 2026-11-27, `calendarDate` 2026-11-28, `lateNight: true` |
+| `cinepax-amanah-mall` | 2026-12-05 | Added 2026-12-05: 6 movies, 18 shows (seat counts present) |
+| `cinepax-jinnah-park` | 2026-12-05 | Added 2026-12-05: 9 movies, 20 shows (seat counts present) |
+| `cinepax-hotelone` | 2026-12-05 | Added 2026-12-05: 6 movies, 8 shows (seat counts present) |
+| `cinepax-boulevard-mall` | 2026-12-05 | Added 2026-12-05: 7 movies, 26 shows (seat counts present) |
+| `cinepax-mall-of-sialkot` | 2026-12-05 | Added 2026-12-05: 8 movies, 10 shows (seat counts present) |
+| `cinepax-nayyar-mall` | 2026-12-05 | Added 2026-12-05: 5 movies, 9 shows (seat counts present) |
 
 These are copies of public listings, kept only as test input (no posters or images).

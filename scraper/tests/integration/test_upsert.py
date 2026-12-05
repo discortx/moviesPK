@@ -101,7 +101,8 @@ def test_running_the_fixture_pipeline_twice_is_identical(db: DB) -> None:
     run_pipeline(db, CINEPAX)
     assert snapshot(db) == first
     assert db.showtimes.count_documents({}) == 19 + 12 + 33
-    assert db.cinemas.count_documents({}) == 5
+    # Every cinema in cinemas.yml is synced (the count grows as cinemas are added).
+    assert db.cinemas.count_documents({}) == len(load_config().cinemas)
 
 
 def test_vista_fixture_pipeline_is_idempotent(db: DB) -> None:
@@ -208,7 +209,7 @@ def test_disabled_or_removed_cinema_is_kept_disabled(db: DB) -> None:
     sync_cinemas(db, load_config().cinemas, now)
     old = db.cinemas.find_one({"_id": "old-cinema"})
     assert old is not None and old["enabled"] is False
-    assert db.cinemas.count_documents({}) == 6
+    assert db.cinemas.count_documents({}) == len(load_config().cinemas) + 1  # + old-cinema
 
 
 def test_matched_movie_is_never_downgraded(db: DB) -> None:
