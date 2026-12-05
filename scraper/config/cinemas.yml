@@ -275,7 +275,7 @@
   name: Universal Cinemas The Grand Mall
   address: The Grand Mall, Buch Villas, Noor Boulevard, Multan # from the cinema's page, 2026-12-05
   city: multan
-  location: [71.49583695732426, 30.294275866193264] # owner, Google Maps, 2026-12-05
+  location: [71.49431347414304, 30.282556407083167] # owner, Google Maps, corrected 2026-12-05 (matches the cinema page pin)
   booking_url_template: https://universalcinemas.com/Ticketing/visSelectTickets.aspx?cinemacode={branch}&txtSessionId={sessionId}
   min_delay_ms: 1500
   max_concurrency: 1
