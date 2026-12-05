@@ -13,7 +13,7 @@ import pytest
 
 from moviespk_scraper.core.http import ScraperHttpClient
 from moviespk_scraper.core.offline import MANIFEST, FixtureTransport
-from moviespk_scraper.core.redact import clean_body
+from moviespk_scraper.core.redact import clean_body, redact_text
 
 ROOT = Path(__file__).resolve().parents[3]
 FIXTURES = ROOT / "scraper" / "tests" / "fixtures"
@@ -74,16 +74,42 @@ def test_urls_with_secret_query_parameters_are_refused() -> None:
 def test_written_fixture_has_no_cookies_and_replays(tmp_path: Path) -> None:
     resp = httpx.Response(
         200,
-        headers={"content-type": "application/json", "set-cookie": "sid=1", "etag": '"v1"'},
+        headers={
+            "content-type": "application/json",
+            "set-cookie": "sid=s3cr3t; path=/; HttpOnly",
+            "etag": '"v1"',
+        },
         json=[{"id": 1}],
     )
     out = tmp_path / "c" / "2026-11-25"
     entries = cap.write_fixture(
         out, "c", [("https://c.example/api/x?b=1", resp)], datetime(2026, 11, 25, tzinfo=UTC)
     )
-    assert entries[0]["headers"] == {"content-type": "application/json", "etag": '"v1"'}
+    # the cookie's name survives (a session replays offline), never its value
+    assert entries[0]["headers"] == {
+        "content-type": "application/json",
+        "etag": '"v1"',
+        "set-cookie": "sid=redacted; path=/",
+    }
+    assert "s3cr3t" not in (out / MANIFEST).read_text(encoding="utf-8")
     with ScraperHttpClient("MoviesPKBot/1.0 (+test)", transport=FixtureTransport(out)) as http:
         assert http.get("https://c.example/api/x?b=1", min_delay_ms=1500).json() == [{"id": 1}]
+
+
+def test_keys_embedded_in_pages_are_redacted() -> None:
+    # a site's own Google Maps key inside a commented-out script tag (Nueplex, 2026-12-05)
+    key = "AIza" + "Sy" + "A" * 33
+    page = f'<!--<script src="https://maps.googleapis.com/maps/api/js?key={key}"></script>-->'
+    body, ext = clean_body("text/html; charset=UTF-8", page.encode())
+    assert ext == ".html"
+    assert key not in body.decode() and "?key=REDACTED" in body.decode()
+    assert redact_text(f"var k = '{key}';") == "var k = 'REDACTED';"
+    assert (
+        redact_text("/x?access_token=abc123&cinemaId=14") == "/x?access_token=REDACTED&cinemaId=14"
+    )
+    # ordinary data survives
+    keep = '<a href="/browsing/Cinemas/Details/8888?mobile=1">'
+    assert redact_text(keep) == keep
 
 
 # --- every committed fixture ------------------------------------------------------------
@@ -100,9 +126,12 @@ def test_committed_fixture_is_complete_and_clean(manifest: Path) -> None:
     transport = FixtureTransport(manifest.parent)  # every body file exists
     assert transport.responses
     for entry in data["responses"]:
-        assert "set-cookie" not in {k.lower() for k in entry["headers"]}
+        for key, value in entry["headers"].items():
+            if key.lower() == "set-cookie":  # only a redacted name is ever stored
+                assert value.split(";", 1)[0].endswith("=redacted"), value
         body = (manifest.parent / entry["body"]).read_text(encoding="utf-8", errors="replace")
         assert "Set-Cookie" not in body
+        assert redact_text(body) == body, f"{entry['body']} holds a key or token (see redact.py)"
 
 
 def test_first_cinema_fixture_meets_p1_05() -> None:

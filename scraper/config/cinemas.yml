@@ -511,3 +511,53 @@
     "8": Platinum Lounge
   evidence: *cinegold_evidence
 
+
+# --- Group D: Nueplex (docs/cinema-investigation/nueplex.md) ---------------------------
+# One fresh anonymous session per cinema: POST /branch, GET / (dates), POST /showtime.html.
+
+- id: nueplex-dha-karachi
+  chain: nueplex
+  adapter: nueplex
+  branch: "1"
+  fetch_mode: html
+  base_url: https://nueplex.com
+  booking_url_template: https://nueplex.com/ # no web booking exists
+  name: Nueplex Cinemas DHA
+  address: The Place, Khayaban-e-Shaheen, DHA Phase 8, Karachi # from the cinema's contact page, 2026-12-05
+  city: karachi
+  location: [67.08988485396105, 24.77944357526094] # owner, Google Maps, 2026-12-05
+  min_delay_ms: 1500
+  max_concurrency: 1
+  enabled: false
+  seats_allowed: false # no seat data published
+  robots_policy: respect
+  evidence: &nueplex_evidence
+    checked_at: "2026-12-05"
+    robots_sha256: null # robots.txt 404 (allow all)
+    terms_url: https://www.nueplex.com/termsandconditions.html # ticket and patron rules only
+    terms_sha256: ea511062ee5f2015d9705ab9ebe679535e5df829aa7d6536d2127a322c400268
+    endpoints:
+      - path: /
+        allowed: true
+      - path: /branch
+        allowed: true
+      - path: /showtime.html
+        allowed: true
+
+- id: nueplex-askari-iv-karachi
+  chain: nueplex
+  adapter: nueplex
+  branch: "2"
+  fetch_mode: html
+  base_url: https://nueplex.com
+  booking_url_template: https://nueplex.com/ # no web booking exists
+  name: Nueplex Cinemas Askari IV
+  address: Rashid Minhas Road, Askari 4, Karachi # from the cinema's contact page, 2026-12-05
+  city: karachi
+  location: [67.11680408279861, 24.899681656582757] # owner, Google Maps, 2026-12-05
+  min_delay_ms: 1500
+  max_concurrency: 1
+  enabled: false
+  seats_allowed: false # no seat data published
+  robots_policy: respect
+  evidence: *nueplex_evidence

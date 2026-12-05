@@ -22,6 +22,7 @@ import random
 import threading
 import time
 from collections.abc import Callable, Mapping
+from http.cookiejar import CookieJar, DefaultCookiePolicy
 from types import TracebackType
 from typing import Literal, Self
 from urllib.parse import urljoin, urlsplit
@@ -47,6 +48,10 @@ READ_TIMEOUT_S = 30.0
 MAX_REDIRECTS = 5
 
 RobotsPolicyName = Literal["respect", "permission_granted"]
+
+
+#: Request headers that belong to one host and are dropped on a cross-host redirect.
+_HOST_BOUND = frozenset({"cookie", "authorization"})
 
 
 def _host(url: str) -> str:
@@ -79,8 +84,11 @@ class ScraperHttpClient:
         self._throttle = HostThrottle(clock=clock, sleep=sleep, rng=self._rng)
         #: Per-host circuit breaker for this run (plan §10.2).
         self.breaker = CircuitBreaker()
+        #: Hosts whose cookies the shared client never stores or sends (``isolate_cookies``).
+        self._cookie_policy = DefaultCookiePolicy()
         self._client = httpx.Client(
             headers={"User-Agent": user_agent},
+            cookies=CookieJar(policy=self._cookie_policy),
             timeout=httpx.Timeout(READ_TIMEOUT_S, connect=CONNECT_TIMEOUT_S),
             follow_redirects=False,
             transport=transport,
@@ -163,6 +171,22 @@ class ScraperHttpClient:
         policy.check(url)
         return policy.effective_delay_ms(min_delay_ms)
 
+    def isolate_cookies(self, base_url: str) -> None:
+        """Never store or send the host's cookies through this shared client. For sites
+        that keep a visitor's choice (a branch) in their session: cinemas run in parallel on
+        one client, so each one keeps its own session cookie and passes it explicitly
+        (``headers={"Cookie": ...}``). Cookies are never kept between runs in any case."""
+        name = (urlsplit(base_url).hostname or "").lower()
+        with self._robots_guard:
+            blocked = set(self._cookie_policy.blocked_domains())
+            blocked.update({name, "." + name})
+            self._cookie_policy.set_blocked_domains(sorted(blocked))
+        self._client.cookies.jar.clear_expired_cookies()
+        for cookie in list(self._client.cookies.jar):
+            domain = cookie.domain.lstrip(".").lower()
+            if name == domain or name.endswith("." + domain):
+                self._client.cookies.jar.clear(cookie.domain, cookie.path, cookie.name)
+
     # --- requests --------------------------------------------------------------------
 
     def get(
@@ -182,8 +206,12 @@ class ScraperHttpClient:
         cinema that runs out raises :class:`BudgetExceededError` instead of sending more.
         An open circuit for the host raises :class:`CircuitOpenError` with no I/O."""
         current = url
+        origin = _host(url)
         for _ in range(MAX_REDIRECTS + 1):
             host = _host(current)
+            if host != origin and headers is not None:
+                # a session cookie (or any credential header) never follows to another host
+                headers = {k: v for k, v in headers.items() if k.lower() not in _HOST_BOUND}
             self.breaker.before_request(host)
             if budget is not None:
                 budget.check()
@@ -274,8 +302,10 @@ class ScraperHttpClient:
     ) -> httpx.Response:
         path = url_path(url)
         request_headers = dict(headers or {})
-        # Conditional requests only for GET: a POST answer depends on its form.
-        cached = self._validators.get(url) if form is None else None
+        # Conditional requests only for GET: a POST answer depends on its form, and an
+        # answer for a session (an explicit Cookie header) depends on that session.
+        conditional = form is None and not any(k.lower() == "cookie" for k in request_headers)
+        cached = self._validators.get(url) if conditional else None
         if cached is not None:
             etag, last_modified, _ = cached
             if etag:
@@ -318,7 +348,7 @@ class ScraperHttpClient:
             )
         if resp.status_code == 304 and cached is not None:
             return cached[2]
-        if resp.status_code == 200 and form is None:
+        if resp.status_code == 200 and conditional:
             etag, last_modified = resp.headers.get("etag"), resp.headers.get("last-modified")
             if etag or last_modified:
                 resp.read()

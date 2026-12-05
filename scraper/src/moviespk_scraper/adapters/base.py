@@ -111,22 +111,32 @@ class RunContext:
     extra: dict[str, object] = field(default_factory=dict)
     _debug_bytes: int = 0
 
-    def fetch(self, cinema: CinemaConfig, url: str) -> httpx.Response:
+    def fetch(
+        self, cinema: CinemaConfig, url: str, headers: dict[str, str] | None = None
+    ) -> httpx.Response:
         """GET ``url`` for ``cinema`` under its robots policy, delay and budget."""
         return self.http.get(
             url,
+            headers=headers,
             min_delay_ms=cinema.min_delay_ms,
             robots_policy=cinema.robots_policy,
             permission_ref=cinema.permission_ref,
             budget=self.budget,
         )
 
-    def post_form(self, cinema: CinemaConfig, url: str, form: dict[str, str]) -> httpx.Response:
+    def post_form(
+        self,
+        cinema: CinemaConfig,
+        url: str,
+        form: dict[str, str],
+        headers: dict[str, str] | None = None,
+    ) -> httpx.Response:
         """POST ``form`` to ``url`` for ``cinema`` under the same robots policy, delay and
         budget as :meth:`fetch` (read-only endpoints that only answer POST)."""
         return self.http.post_form(
             url,
             form,
+            headers=headers,
             min_delay_ms=cinema.min_delay_ms,
             robots_policy=cinema.robots_policy,
             permission_ref=cinema.permission_ref,
