@@ -29,8 +29,9 @@ of Sialkot (Sialkot), Nayyar Mall (Gujrat), all with seat status. **For GO**, th
 consecutive days" row is judged on the original five cinemas, which have the full week; the
 G0 scope (≥ 5) is met by them alone. The six get their own 3-day watch (guide step 9) in the
 same log: their freshness counts from 2026-12-05, and their first runs are a warm-up (count
-alerts are checked by hand for the first day). Kings Mall waits for Gujranwala to be added as
-a city.
+alerts are checked by hand for the first day). Later on 2026-12-05 five more were added the same way: Universal The Grand Mall (Multan),
+CineStar Xinhua Mall and DHA Raya (Lahore), CineStar Xin Mall (Sargodha), and Cinepax Kings
+Mall with **Gujranwala** added as a city (16 cinemas, 11 cities). The same GO rule applies.
 
 ## Watch log
 

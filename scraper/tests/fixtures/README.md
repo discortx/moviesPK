@@ -34,5 +34,10 @@ scraper\.venv\Scripts\python scripts\capture_fixture.py --cinema <cinema-id>
 | `cinepax-boulevard-mall` | 2026-12-05 | Added 2026-12-05: 7 movies, 26 shows (seat counts present) |
 | `cinepax-mall-of-sialkot` | 2026-12-05 | Added 2026-12-05: 8 movies, 10 shows (seat counts present) |
 | `cinepax-nayyar-mall` | 2026-12-05 | Added 2026-12-05: 5 movies, 9 shows (seat counts present) |
+| `universal-grand-mall-multan` | 2026-12-05 | Added 2026-12-05: 10 movies, 21 shows |
+| `cinestar-xinhua-mall-lahore` | 2026-12-05 | Added 2026-12-05: 8 movies, 16 shows |
+| `cinestar-dha-raya-lahore` | 2026-12-05 | Added 2026-12-05: 5 movies, 8 shows |
+| `cinestar-xin-mall-sargodha` | 2026-12-05 | Added 2026-12-05: 5 movies, 8 shows |
+| `cinepax-kings-mall` | 2026-12-05 | Added 2026-12-05: 6 movies, 9 shows (seat counts present) |
 
 These are copies of public listings, kept only as test input (no posters or images).

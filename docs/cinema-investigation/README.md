@@ -17,10 +17,15 @@ One document per adapter group. The desk audit is in [cinema-viability-audit.md]
 | 9 | Cinepax Boulevard Mall | Hyderabad | A [cinepax](cinepax.md) | 2026-11-25 (chain evidence; same site and paths) | yes (owner, 2026-12-05) | done (2026-12-05) | same host as 1–3 (scraped hourly) | Enabled (2026-12-05) |
 | 10 | Cinepax Mall of Sialkot | Sialkot | A [cinepax](cinepax.md) | 2026-11-25 (chain evidence; same site and paths) | yes (owner, 2026-12-05) | done (2026-12-05) | same host as 1–3 (scraped hourly) | Enabled (2026-12-05) |
 | 11 | Cinepax Nayyar Mall | Gujrat | A [cinepax](cinepax.md) | 2026-11-25 (chain evidence; same site and paths) | yes (owner, 2026-12-05) | done (2026-12-05) | same host as 1–3 (scraped hourly) | Enabled (2026-12-05) |
+| 12 | Universal Cinemas The Grand Mall | Multan | B [vista](vista.md) | 2026-12-05 | yes (owner; 1.3 km from the cinema's own map pin: to confirm) | done (2026-12-05) | same hosts as rows 1–5 (scraped hourly) | Enabled (2026-12-05) |
+| 13 | CineStar Xinhua Mall | Lahore | B | 2026-12-05 | yes (owner; 53 m from the cinema's pin) | done (2026-12-05) | same hosts as rows 1–5 (scraped hourly) | Enabled (2026-12-05) |
+| 14 | CineStar DHA Raya | Lahore | B | 2026-12-05 | yes (owner; 87 m from the cinema's pin) | done (2026-12-05) | same hosts as rows 1–5 (scraped hourly) | Enabled (2026-12-05) |
+| 15 | CineStar Xin Mall | Sargodha | B | 2026-12-05 | yes (owner; 18 m from the cinema's pin) | done (2026-12-05) | same hosts as rows 1–5 (scraped hourly) | Enabled (2026-12-05) |
+| 16 | Cinepax Kings Mall | Gujranwala (new city) | A [cinepax](cinepax.md) | 2026-11-25 (chain evidence) | yes (owner) | done (2026-12-05) | same hosts as rows 1–5 (scraped hourly) | Enabled (2026-12-05) |
 
 **First adapter:** A (Cinepax JSON): three venues, three cities, simplest source.
 
-**Added 2026-12-05 (owner, before the P4-06 GO):** six Cinepax branches (rows 6–11): cities and addresses from Cinepax's own cinema list, coordinates from the owner (Google Maps), fixtures and offline dry runs clean, seat status on. Cinepax Kings Mall is left out: Cinepax gives Gujranwala, not yet a city on the site.
+**Added 2026-12-05 (owner, before the P4-06 GO):** six Cinepax branches (rows 6–11): cities and addresses from Cinepax's own cinema list, coordinates from the owner (Google Maps), fixtures and offline dry runs clean, seat status on. Later the same day (rows 12–16): four Vista branches (Universal The Grand Mall, CineStar Xinhua Mall, DHA Raya, Xin Mall) with fresh evidence per branch, and Cinepax Kings Mall with Gujranwala added as a city (approximate centre 32.1617, 74.1883).
 
 **Enabled (scraped hourly):** Cinepax Packages Mall (P1-13); Cinepax World Trade Center, Cinepax Ocean Mall, Universal Cinemas Emporium Mall and CineStar Township (P2-01, 2026-11-28). All five are enabled.
 

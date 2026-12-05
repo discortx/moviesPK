@@ -26,7 +26,7 @@ from moviespk_scraper.core.config import CinemaConfig, load_config
 from moviespk_scraper.core.errors import SchemaDriftError
 from moviespk_scraper.core.http import ScraperHttpClient
 from moviespk_scraper.core.logging import get_logger
-from moviespk_scraper.core.offline import FixtureTransport
+from moviespk_scraper.core.offline import FixtureTransport, captured_at
 
 TESTS = Path(__file__).resolve().parents[1]
 FIXTURES = TESTS / "fixtures"
@@ -37,6 +37,16 @@ NOW = datetime(2026, 11, 28, 13, 8, 28, tzinfo=UTC)
 UNIVERSAL = "universal-emporium-mall-lahore"
 CINESTAR = "cinestar-township-lahore"
 CINEMAS = [UNIVERSAL, CINESTAR]
+#: Snapshot fixtures per cinema: the first two (P2-01) and the branches added on 2026-12-05,
+#: each replayed at its own capture time.
+SNAPSHOT_CAPTURES = {
+    UNIVERSAL: CAPTURED,
+    CINESTAR: CAPTURED,
+    "universal-grand-mall-multan": "2026-12-05",
+    "cinestar-xinhua-mall-lahore": "2026-12-05",
+    "cinestar-dha-raya-lahore": "2026-12-05",
+    "cinestar-xin-mall-sargodha": "2026-12-05",
+}
 
 Run = Callable[..., tuple[VistaAdapter, RunContext, FixtureTransport]]
 
@@ -95,9 +105,12 @@ def _snapshot(adapter: VistaAdapter, ctx: RunContext, cinema: CinemaConfig) -> d
 # --- acceptance: fixture output equals the snapshot -------------------------------------
 
 
-@pytest.mark.parametrize("cinema_id", CINEMAS)
+@pytest.mark.parametrize("cinema_id", list(SNAPSHOT_CAPTURES))
 def test_fixture_output_equals_snapshot(make_ctx: Run, cinema_id: str) -> None:
-    adapter, ctx, _ = make_ctx(FIXTURES / cinema_id / CAPTURED)
+    fixture = FIXTURES / cinema_id / SNAPSHOT_CAPTURES[cinema_id]
+    now = NOW if SNAPSHOT_CAPTURES[cinema_id] == CAPTURED else captured_at(fixture)
+    assert now is not None
+    adapter, ctx, _ = make_ctx(fixture, now=now)
     actual = _snapshot(adapter, ctx, cinema_config(cinema_id))
     path = SNAPSHOTS / f"{cinema_id}.json"
     if os.environ.get("UPDATE_SNAPSHOTS") == "1":

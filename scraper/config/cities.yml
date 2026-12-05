@@ -46,3 +46,7 @@
   name: Sargodha
   center: [72.6711, 32.0836]
   default_radius_km: 10
+- slug: gujranwala
+  name: Gujranwala
+  center: [74.1883, 32.1617] # approximate city centre (added 2026-12-05 for Cinepax Kings Mall)
+  default_radius_km: 10

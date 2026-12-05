@@ -1,0 +1,157 @@
+{
+  "movies": [
+    {
+      "title": "AVENGERS: DOOMSDAY (ADVANCE BOOKING)",
+      "local_key": "HO00000943",
+      "original_title": null,
+      "runtime_min": null,
+      "genres": [],
+      "languages": [],
+      "synopsis": null,
+      "release_date": null,
+      "rating": "G"
+    },
+    {
+      "title": "DUNE: PART THREE (ADVANCE BOOKING)",
+      "local_key": "HO00001144",
+      "original_title": null,
+      "runtime_min": null,
+      "genres": [],
+      "languages": [],
+      "synopsis": null,
+      "release_date": null,
+      "rating": "G"
+    },
+    {
+      "title": "VIOLENT NIGHT 2",
+      "local_key": "HO00001255",
+      "original_title": null,
+      "runtime_min": null,
+      "genres": [],
+      "languages": [],
+      "synopsis": null,
+      "release_date": null,
+      "rating": "G"
+    },
+    {
+      "title": "HEXED",
+      "local_key": "HO00001204",
+      "original_title": null,
+      "runtime_min": null,
+      "genres": [],
+      "languages": [],
+      "synopsis": null,
+      "release_date": null,
+      "rating": "G"
+    },
+    {
+      "title": "THE HUNGER GAMES: SUNRISE ON THE REAPING",
+      "local_key": "HO00001163",
+      "original_title": null,
+      "runtime_min": null,
+      "genres": [],
+      "languages": [],
+      "synopsis": null,
+      "release_date": null,
+      "rating": "G"
+    }
+  ],
+  "showtimes": [
+    {
+      "movie_title": "HEXED",
+      "starts_at": "2026-12-05T15:00:00",
+      "movie_local_key": "HO00001204",
+      "hall": null,
+      "format_text": null,
+      "language_text": null,
+      "booking_url": "https://cinestar.pk/Ticketing/visSelectTickets.aspx?cinemacode=0002&txtSessionId=11919",
+      "external_id": "11919",
+      "seats_available": null,
+      "seats_total": null
+    },
+    {
+      "movie_title": "VIOLENT NIGHT 2",
+      "starts_at": "2026-12-05T17:00:00",
+      "movie_local_key": "HO00001255",
+      "hall": null,
+      "format_text": null,
+      "language_text": null,
+      "booking_url": "https://cinestar.pk/Ticketing/visSelectTickets.aspx?cinemacode=0002&txtSessionId=11920",
+      "external_id": "11920",
+      "seats_available": null,
+      "seats_total": null
+    },
+    {
+      "movie_title": "THE HUNGER GAMES: SUNRISE ON THE REAPING",
+      "starts_at": "2026-12-05T19:00:00",
+      "movie_local_key": "HO00001163",
+      "hall": null,
+      "format_text": null,
+      "language_text": null,
+      "booking_url": "https://cinestar.pk/Ticketing/visSelectTickets.aspx?cinemacode=0002&txtSessionId=11921",
+      "external_id": "11921",
+      "seats_available": null,
+      "seats_total": null
+    },
+    {
+      "movie_title": "VIOLENT NIGHT 2",
+      "starts_at": "2026-12-05T22:00:00",
+      "movie_local_key": "HO00001255",
+      "hall": null,
+      "format_text": null,
+      "language_text": null,
+      "booking_url": "https://cinestar.pk/Ticketing/visSelectTickets.aspx?cinemacode=0002&txtSessionId=11922",
+      "external_id": "11922",
+      "seats_available": null,
+      "seats_total": null
+    },
+    {
+      "movie_title": "HEXED",
+      "starts_at": "2026-12-06T15:00:00",
+      "movie_local_key": "HO00001204",
+      "hall": null,
+      "format_text": null,
+      "language_text": null,
+      "booking_url": "https://cinestar.pk/Ticketing/visSelectTickets.aspx?cinemacode=0002&txtSessionId=11923",
+      "external_id": "11923",
+      "seats_available": null,
+      "seats_total": null
+    },
+    {
+      "movie_title": "VIOLENT NIGHT 2",
+      "starts_at": "2026-12-06T17:00:00",
+      "movie_local_key": "HO00001255",
+      "hall": null,
+      "format_text": null,
+      "language_text": null,
+      "booking_url": "https://cinestar.pk/Ticketing/visSelectTickets.aspx?cinemacode=0002&txtSessionId=11924",
+      "external_id": "11924",
+      "seats_available": null,
+      "seats_total": null
+    },
+    {
+      "movie_title": "THE HUNGER GAMES: SUNRISE ON THE REAPING",
+      "starts_at": "2026-12-06T19:00:00",
+      "movie_local_key": "HO00001163",
+      "hall": null,
+      "format_text": null,
+      "language_text": null,
+      "booking_url": "https://cinestar.pk/Ticketing/visSelectTickets.aspx?cinemacode=0002&txtSessionId=11925",
+      "external_id": "11925",
+      "seats_available": null,
+      "seats_total": null
+    },
+    {
+      "movie_title": "VIOLENT NIGHT 2",
+      "starts_at": "2026-12-06T22:00:00",
+      "movie_local_key": "HO00001255",
+      "hall": null,
+      "format_text": null,
+      "language_text": null,
+      "booking_url": "https://cinestar.pk/Ticketing/visSelectTickets.aspx?cinemacode=0002&txtSessionId=11926",
+      "external_id": "11926",
+      "seats_available": null,
+      "seats_total": null
+    }
+  ]
+}
