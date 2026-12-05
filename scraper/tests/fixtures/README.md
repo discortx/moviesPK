@@ -45,5 +45,7 @@ scraper\.venv\Scripts\python scripts\capture_fixture.py --cinema <cinema-id>
 | `cinegold-bahria-town-islamabad` | 2026-12-05 | Added 2026-12-05 (schedules platform, POST fixtures): 68 shows over 7 days |
 | `cinegold-bahria-town-lahore` | 2026-12-05 | Added 2026-12-05 (schedules platform, POST fixtures): 79 shows over 7 days |
 | `cinegold-bahria-town-karachi` | 2026-12-05 | Added 2026-12-05 (schedules platform, POST fixtures): 102 shows over 7 days |
+| `nueplex-dha-karachi` | 2026-12-05 | Added 2026-12-05 (Nueplex: session, homepage dates, POST showtimes): 27 shows over 2 listed days |
+| `nueplex-askari-iv-karachi` | 2026-12-05 | Added 2026-12-05 (Nueplex: session, homepage dates, POST showtimes): 62 shows over 2 listed days |
 
 These are copies of public listings, kept only as test input (no posters or images).

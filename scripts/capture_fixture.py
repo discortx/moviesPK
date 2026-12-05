@@ -8,7 +8,9 @@
   throttled, and a disallowed path is never fetched.
 * Captures only the paths the adapter needs (``CAPTURE_PATHS`` below, or ``--path``) plus
   robots.txt, so ``--offline`` replays robots behaviour too.
-* Strips cookies and tokens: only a few harmless headers are kept (never ``Set-Cookie``),
+* Strips cookies and tokens: only a few harmless headers are kept. A ``Set-Cookie`` keeps
+  only the cookie's name, with the value ``redacted`` (adapters that carry a session, such
+  as Nueplex, then replay the same way offline; no real cookie is ever stored),
   token-like JSON keys and hidden HTML form tokens are replaced with ``REDACTED``, and
   token-like query parameters are refused.
 * Writes ``scraper/tests/fixtures/<cinema-id>/<YYYY-MM-DD>/`` with ``manifest.json``
@@ -55,7 +57,7 @@ def check_url_has_no_secrets(url: str) -> None:
 
 #: Adapters whose requests depend on more than a fixed path list (POST forms per day and
 #: lounge): captured by running the adapter itself through the recording client.
-CAPTURE_BY_RUNNING = frozenset({"schedules"})
+CAPTURE_BY_RUNNING = frozenset({"schedules", "nueplex"})
 
 Recorded = tuple[str, httpx.Response] | tuple[str, httpx.Response, str, dict[str, str] | None]
 
@@ -99,6 +101,9 @@ def write_fixture(
         name = _slug(label, index, ext)
         (out / name).write_bytes(body)
         headers = {k: v for k, v in resp.headers.items() if k.lower() in KEPT_HEADERS}
+        cookie_names = [c.split("=", 1)[0].strip() for c in resp.headers.get_list("set-cookie")]
+        if cookie_names and cookie_names[0]:
+            headers["set-cookie"] = f"{cookie_names[0]}=redacted; path=/"
         entry: dict[str, Any] = {"url": url, "status": resp.status_code, "headers": headers}
         if method != "GET":
             entry["method"] = method

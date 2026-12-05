@@ -1,0 +1,63 @@
+{
+  "cinema_id": "nueplex-askari-iv-karachi",
+  "captured_at": "2026-12-05T13:35:15Z",
+  "responses": [
+    {
+      "url": "https://nueplex.com/robots.txt",
+      "status": 404,
+      "headers": {
+        "content-type": "text/html; charset=UTF-8"
+      },
+      "body": "000-robots-txt.html"
+    },
+    {
+      "url": "https://nueplex.com/branch",
+      "status": 200,
+      "headers": {
+        "content-type": "text/html; charset=UTF-8",
+        "set-cookie": "PHPSESSID=redacted; path=/"
+      },
+      "method": "POST",
+      "form": {
+        "branch": "2"
+      },
+      "body": "001-branch-2.html"
+    },
+    {
+      "url": "https://nueplex.com/",
+      "status": 200,
+      "headers": {
+        "content-type": "text/html; charset=UTF-8"
+      },
+      "body": "002-root.html"
+    },
+    {
+      "url": "https://nueplex.com/showtime.html",
+      "status": 200,
+      "headers": {
+        "content-type": "text/html; charset=UTF-8"
+      },
+      "method": "POST",
+      "form": {
+        "showDateTime": "2026-Dec-05",
+        "showMovie": "All",
+        "showCinema": "All"
+      },
+      "body": "003-showtime-html-2026-dec-05-all-all.html"
+    },
+    {
+      "url": "https://nueplex.com/showtime.html",
+      "status": 200,
+      "headers": {
+        "content-type": "text/html; charset=UTF-8"
+      },
+      "method": "POST",
+      "form": {
+        "showDateTime": "2026-Dec-06",
+        "showMovie": "All",
+        "showCinema": "All"
+      },
+      "body": "004-showtime-html-2026-dec-06-all-all.html"
+    }
+  ]
+}

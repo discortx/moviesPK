@@ -19,6 +19,20 @@ HIDDEN_TOKEN = re.compile(
     re.I,
 )
 REDACTED = "REDACTED"
+#: A credential in a URL inside a page (``...maps/api/js?key=AIza...``), and Google-style API
+#: keys anywhere: sites embed their own browser keys, which must not land in our repo.
+URL_SECRET_PARAM = re.compile(
+    r"([?&;](?:key|api_?key|apikey|token|access_?token|client_?secret|signature|sig)=)"
+    r"[^&\"'\s<>]+",
+    re.I,
+)
+GOOGLE_API_KEY = re.compile(r"AIza[0-9A-Za-z_\-]{35}")
+
+
+def redact_text(text: str) -> str:
+    """Credentials embedded in page text: URL parameters and Google-style keys."""
+    text = URL_SECRET_PARAM.sub(rf"\g<1>{REDACTED}", text)
+    return GOOGLE_API_KEY.sub(REDACTED, text)
 
 
 def redact_json(value: Any) -> Any:
@@ -43,8 +57,8 @@ def clean_body(content_type: str, body: bytes) -> tuple[bytes, str]:
         cleaned = json.dumps(redact_json(data), indent=2, ensure_ascii=False) + "\n"
         return cleaned.encode(), ".json"
     if "html" in content_type:
-        return HIDDEN_TOKEN.sub(rf"\g<1>{REDACTED}\g<2>", text).encode(), ".html"
-    return body, ".txt"
+        return redact_text(HIDDEN_TOKEN.sub(rf"\g<1>{REDACTED}\g<2>", text)).encode(), ".html"
+    return redact_text(text).encode(), ".txt"
 
 
 def url_has_secret_params(url: str) -> bool:

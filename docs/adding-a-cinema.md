@@ -77,8 +77,8 @@ scraper\.venv\Scripts\python scripts\capture_fixture.py --cinema <new-id> --path
 ```
 
 (For an existing chain, leave out `--path`: `CAPTURE_PATHS` in the script already knows its
-paths.) For the schedules platform (The Arena, CineGold Plex) the script runs the
-adapter itself and records its POST requests (`CAPTURE_BY_RUNNING`). It writes `scraper/tests/fixtures/<new-id>/<YYYY-MM-DD>/`, honours robots.txt,
+paths.) For the schedules platform (The Arena, CineGold Plex) and Nueplex the script runs
+the adapter itself and records its requests, POSTs included (`CAPTURE_BY_RUNNING`). It writes `scraper/tests/fixtures/<new-id>/<YYYY-MM-DD>/`, honours robots.txt,
 throttles, and strips cookies and tokens. **Read the diff** before committing: no cookies,
 tokens, personal data or images. Add a line to `scraper/tests/fixtures/README.md`.
 

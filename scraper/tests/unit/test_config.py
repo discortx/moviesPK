@@ -136,8 +136,8 @@ def test_seat_path_disallowed_in_evidence_fails(tmp_path: Path) -> None:
 
 
 def test_unknown_adapter_fails_at_load(tmp_path: Path) -> None:
-    msg = problems(tmp_path, cinemas=[cinema(adapter="nueplex")])
-    assert "unknown adapter 'nueplex'" in msg and "cinepax" in msg
+    msg = problems(tmp_path, cinemas=[cinema(adapter="jfc")])
+    assert "unknown adapter 'jfc'" in msg and "cinepax" in msg
 
 
 def test_fetch_mode_must_match_adapter(tmp_path: Path) -> None:

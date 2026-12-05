@@ -28,6 +28,8 @@ One document per adapter group. The desk audit is in [cinema-viability-audit.md]
 | 20 | CineGold Plex Bahria Town | Islamabad | C [schedules](schedules.md) | 2026-12-05 | yes (owner, 2026-12-05) | no terms page | live capture 2026-12-05 (from home) | Enabled (2026-12-05) |
 | 21 | CineGold Plex Bahria Town | Lahore | C [schedules](schedules.md) | 2026-12-05 | yes (owner, 2026-12-05) | no terms page | live capture 2026-12-05 (from home) | Enabled (2026-12-05) |
 | 22 | CineGold Plex Bahria Town | Karachi | C [schedules](schedules.md) | 2026-12-05 | yes (owner, 2026-12-05) | no terms page | live capture 2026-12-05 (from home) | Enabled (2026-12-05) |
+| 23 | Nueplex Cinemas DHA | Karachi | D [nueplex](nueplex.md) | 2026-12-05 | yes (owner, 2026-12-05) | done (2026-12-05) | live capture 2026-12-05 (from home) | Disabled until the GitHub dry run |
+| 24 | Nueplex Cinemas Askari IV | Karachi | D [nueplex](nueplex.md) | 2026-12-05 | yes (owner, 2026-12-05) | done (2026-12-05) | live capture 2026-12-05 (from home) | Disabled until the GitHub dry run |
 
 **First adapter:** A (Cinepax JSON): three venues, three cities, simplest source.
 

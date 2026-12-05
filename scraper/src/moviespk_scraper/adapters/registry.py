@@ -54,6 +54,8 @@ _ADAPTERS: dict[str, AdapterSpec] = {
     "vista": AdapterSpec("vista", "html", _lazy(".vista", "VistaAdapter")),
     # Group C: The Arena, CineGold Plex (docs/cinema-investigation/schedules.md).
     "schedules": AdapterSpec("schedules", "json", _lazy(".schedules", "SchedulesAdapter")),
+    # Group D: Nueplex, Karachi (docs/cinema-investigation/nueplex.md).
+    "nueplex": AdapterSpec("nueplex", "html", _lazy(".nueplex", "NueplexAdapter")),
 }
 
 

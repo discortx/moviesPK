@@ -1,0 +1,476 @@
+{
+  "movies": [
+    {
+      "title": "The Surrender",
+      "rating": "Adults Only"
+    },
+    {
+      "title": "The Hunger Games: Sunrise on the Reaping",
+      "rating": "Universal"
+    },
+    {
+      "title": "Belkis (Urdu Dubbed)",
+      "rating": "Adults Only"
+    },
+    {
+      "title": "Inherit (Urdu Dubbed)",
+      "rating": "Adults Only"
+    },
+    {
+      "title": "Hexed",
+      "rating": "Universal"
+    },
+    {
+      "title": "Godzilla Minus Zero (Japanese with English Subtitles)",
+      "rating": "Universal"
+    },
+    {
+      "title": "Babil'in Laneti (Urdu Dubbed)",
+      "rating": "Universal"
+    },
+    {
+      "title": "Violent Night 2",
+      "rating": "Parental Guidance"
+    },
+    {
+      "title": "Inherit (Thai with English Subtitles)",
+      "rating": "Adults Only"
+    }
+  ],
+  "showtimes": [
+    {
+      "movie_title": "The Surrender",
+      "starts_at": "2026-12-05T17:35:00",
+      "hall": "Cinema 1",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "The Hunger Games: Sunrise on the Reaping",
+      "starts_at": "2026-12-05T19:35:00",
+      "hall": "Cinema 1",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "Belkis (Urdu Dubbed)",
+      "starts_at": "2026-12-05T22:40:00",
+      "hall": "Cinema 1",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "The Surrender",
+      "starts_at": "2026-12-06T00:35:00",
+      "hall": "Cinema 1",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "The Hunger Games: Sunrise on the Reaping",
+      "starts_at": "2026-12-05T16:50:00",
+      "hall": "Cinema 2",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "Inherit (Urdu Dubbed)",
+      "starts_at": "2026-12-05T19:55:00",
+      "hall": "Cinema 2",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "The Surrender",
+      "starts_at": "2026-12-05T22:30:00",
+      "hall": "Cinema 2",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "Belkis (Urdu Dubbed)",
+      "starts_at": "2026-12-06T00:30:00",
+      "hall": "Cinema 2",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "Belkis (Urdu Dubbed)",
+      "starts_at": "2026-12-05T17:45:00",
+      "hall": "Cinema 3",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "Hexed",
+      "starts_at": "2026-12-05T19:40:00",
+      "hall": "Cinema 3",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "Inherit (Urdu Dubbed)",
+      "starts_at": "2026-12-05T21:50:00",
+      "hall": "Cinema 3",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "Inherit (Urdu Dubbed)",
+      "starts_at": "2026-12-06T00:25:00",
+      "hall": "Cinema 3",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "Inherit (Urdu Dubbed)",
+      "starts_at": "2026-12-05T17:15:00",
+      "hall": "Cinema 4",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "The Surrender",
+      "starts_at": "2026-12-05T19:50:00",
+      "hall": "Cinema 4",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "Godzilla Minus Zero (Japanese with English Subtitles)",
+      "starts_at": "2026-12-05T21:55:00",
+      "hall": "Cinema 4",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "Babil'in Laneti (Urdu Dubbed)",
+      "starts_at": "2026-12-06T00:40:00",
+      "hall": "Cinema 4",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "Godzilla Minus Zero (Japanese with English Subtitles)",
+      "starts_at": "2026-12-05T16:45:00",
+      "hall": "Cinema 10",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "Violent Night 2",
+      "starts_at": "2026-12-05T19:25:00",
+      "hall": "Cinema 10",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "Babil'in Laneti (Urdu Dubbed)",
+      "starts_at": "2026-12-05T21:40:00",
+      "hall": "Cinema 10",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "Godzilla Minus Zero (Japanese with English Subtitles)",
+      "starts_at": "2026-12-05T23:25:00",
+      "hall": "Cinema 10",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "Babil'in Laneti (Urdu Dubbed)",
+      "starts_at": "2026-12-05T17:25:00",
+      "hall": "Cinema 11",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "Belkis (Urdu Dubbed)",
+      "starts_at": "2026-12-05T19:10:00",
+      "hall": "Cinema 11",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "The Hunger Games: Sunrise on the Reaping",
+      "starts_at": "2026-12-05T21:00:00",
+      "hall": "Cinema 11",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "Violent Night 2",
+      "starts_at": "2026-12-06T00:05:00",
+      "hall": "Cinema 11",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "The Surrender",
+      "starts_at": "2026-12-06T12:30:00",
+      "hall": "Cinema 1",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "The Hunger Games: Sunrise on the Reaping",
+      "starts_at": "2026-12-06T14:30:00",
+      "hall": "Cinema 1",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "The Surrender",
+      "starts_at": "2026-12-06T17:35:00",
+      "hall": "Cinema 1",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "The Hunger Games: Sunrise on the Reaping",
+      "starts_at": "2026-12-06T19:35:00",
+      "hall": "Cinema 1",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "Belkis (Urdu Dubbed)",
+      "starts_at": "2026-12-06T22:40:00",
+      "hall": "Cinema 1",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "The Surrender",
+      "starts_at": "2026-12-07T00:35:00",
+      "hall": "Cinema 1",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "Belkis (Urdu Dubbed)",
+      "starts_at": "2026-12-06T12:50:00",
+      "hall": "Cinema 2",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "Hexed",
+      "starts_at": "2026-12-06T14:40:00",
+      "hall": "Cinema 2",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "The Hunger Games: Sunrise on the Reaping",
+      "starts_at": "2026-12-06T16:50:00",
+      "hall": "Cinema 2",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "Inherit (Thai with English Subtitles)",
+      "starts_at": "2026-12-06T19:55:00",
+      "hall": "Cinema 2",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "Inherit (Urdu Dubbed)",
+      "starts_at": "2026-12-06T19:55:00",
+      "hall": "Cinema 2",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "The Surrender",
+      "starts_at": "2026-12-06T22:30:00",
+      "hall": "Cinema 2",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "Belkis (Urdu Dubbed)",
+      "starts_at": "2026-12-07T00:30:00",
+      "hall": "Cinema 2",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "The Hunger Games: Sunrise on the Reaping",
+      "starts_at": "2026-12-06T12:40:00",
+      "hall": "Cinema 3",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "The Surrender",
+      "starts_at": "2026-12-06T15:45:00",
+      "hall": "Cinema 3",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "Belkis (Urdu Dubbed)",
+      "starts_at": "2026-12-06T17:45:00",
+      "hall": "Cinema 3",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "Hexed",
+      "starts_at": "2026-12-06T19:40:00",
+      "hall": "Cinema 3",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "Inherit (Thai with English Subtitles)",
+      "starts_at": "2026-12-06T21:50:00",
+      "hall": "Cinema 3",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "Inherit (Urdu Dubbed)",
+      "starts_at": "2026-12-06T21:50:00",
+      "hall": "Cinema 3",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "Inherit (Thai with English Subtitles)",
+      "starts_at": "2026-12-07T00:25:00",
+      "hall": "Cinema 3",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "Inherit (Urdu Dubbed)",
+      "starts_at": "2026-12-07T00:25:00",
+      "hall": "Cinema 3",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "Inherit (Urdu Dubbed)",
+      "starts_at": "2026-12-06T12:55:00",
+      "hall": "Cinema 4",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "Babil'in Laneti (Urdu Dubbed)",
+      "starts_at": "2026-12-06T15:30:00",
+      "hall": "Cinema 4",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "Inherit (Thai with English Subtitles)",
+      "starts_at": "2026-12-06T17:15:00",
+      "hall": "Cinema 4",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "Inherit (Urdu Dubbed)",
+      "starts_at": "2026-12-06T17:15:00",
+      "hall": "Cinema 4",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "The Surrender",
+      "starts_at": "2026-12-06T19:50:00",
+      "hall": "Cinema 4",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "Godzilla Minus Zero (Japanese with English Subtitles)",
+      "starts_at": "2026-12-06T21:55:00",
+      "hall": "Cinema 4",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "Babil'in Laneti (Urdu Dubbed)",
+      "starts_at": "2026-12-07T00:40:00",
+      "hall": "Cinema 4",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "Violent Night 2",
+      "starts_at": "2026-12-06T14:30:00",
+      "hall": "Cinema 10",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "Godzilla Minus Zero (Japanese with English Subtitles)",
+      "starts_at": "2026-12-06T16:45:00",
+      "hall": "Cinema 10",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "Violent Night 2",
+      "starts_at": "2026-12-06T19:25:00",
+      "hall": "Cinema 10",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "Babil'in Laneti (Urdu Dubbed)",
+      "starts_at": "2026-12-06T21:40:00",
+      "hall": "Cinema 10",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "Godzilla Minus Zero (Japanese with English Subtitles)",
+      "starts_at": "2026-12-06T23:25:00",
+      "hall": "Cinema 10",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "Godzilla Minus Zero (Japanese with English Subtitles)",
+      "starts_at": "2026-12-06T14:45:00",
+      "hall": "Cinema 11",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "Babil'in Laneti (Urdu Dubbed)",
+      "starts_at": "2026-12-06T17:25:00",
+      "hall": "Cinema 11",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "Belkis (Urdu Dubbed)",
+      "starts_at": "2026-12-06T19:10:00",
+      "hall": "Cinema 11",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "The Hunger Games: Sunrise on the Reaping",
+      "starts_at": "2026-12-06T21:00:00",
+      "hall": "Cinema 11",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "Violent Night 2",
+      "starts_at": "2026-12-07T00:05:00",
+      "hall": "Cinema 11",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    }
+  ]
+}

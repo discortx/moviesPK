@@ -1,0 +1,219 @@
+{
+  "movies": [
+    {
+      "title": "Hexed",
+      "rating": "Universal"
+    },
+    {
+      "title": "The Hunger Games: Sunrise on the Reaping",
+      "rating": "Universal"
+    },
+    {
+      "title": "Inherit (Thai with English Subtitles)",
+      "rating": "Adults Only"
+    },
+    {
+      "title": "The Surrender",
+      "rating": "Adults Only"
+    },
+    {
+      "title": "Violent Night 2",
+      "rating": "Parental Guidance"
+    },
+    {
+      "title": "I Play Rocky",
+      "rating": "Universal"
+    }
+  ],
+  "showtimes": [
+    {
+      "movie_title": "Hexed",
+      "starts_at": "2026-12-05T17:45:00",
+      "hall": "Cinema 3",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "The Hunger Games: Sunrise on the Reaping",
+      "starts_at": "2026-12-05T19:55:00",
+      "hall": "Cinema 3",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "The Hunger Games: Sunrise on the Reaping",
+      "starts_at": "2026-12-05T23:00:00",
+      "hall": "Cinema 3",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "Inherit (Thai with English Subtitles)",
+      "starts_at": "2026-12-05T17:35:00",
+      "hall": "Cinema 4",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "The Surrender",
+      "starts_at": "2026-12-05T20:10:00",
+      "hall": "Cinema 4",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "Violent Night 2",
+      "starts_at": "2026-12-05T22:10:00",
+      "hall": "Cinema 4",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "The Surrender",
+      "starts_at": "2026-12-06T00:25:00",
+      "hall": "Cinema 4",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "The Hunger Games: Sunrise on the Reaping",
+      "starts_at": "2026-12-05T16:50:00",
+      "hall": "Royal Cinema",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "Hexed",
+      "starts_at": "2026-12-05T19:50:00",
+      "hall": "Royal Cinema",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "The Hunger Games: Sunrise on the Reaping",
+      "starts_at": "2026-12-05T21:55:00",
+      "hall": "Royal Cinema",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "Inherit (Thai with English Subtitles)",
+      "starts_at": "2026-12-06T00:55:00",
+      "hall": "Royal Cinema",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "The Surrender",
+      "starts_at": "2026-12-06T15:00:00",
+      "hall": "Cinema 3",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "Hexed",
+      "starts_at": "2026-12-06T17:00:00",
+      "hall": "Cinema 3",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "The Hunger Games: Sunrise on the Reaping",
+      "starts_at": "2026-12-06T19:10:00",
+      "hall": "Cinema 3",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "The Hunger Games: Sunrise on the Reaping",
+      "starts_at": "2026-12-06T22:15:00",
+      "hall": "Cinema 3",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "The Hunger Games: Sunrise on the Reaping",
+      "starts_at": "2026-12-06T12:10:00",
+      "hall": "Cinema 4",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "Hexed",
+      "starts_at": "2026-12-06T15:15:00",
+      "hall": "Cinema 4",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "Inherit (Thai with English Subtitles)",
+      "starts_at": "2026-12-06T17:30:00",
+      "hall": "Cinema 4",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "The Surrender",
+      "starts_at": "2026-12-06T20:05:00",
+      "hall": "Cinema 4",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "Violent Night 2",
+      "starts_at": "2026-12-06T22:05:00",
+      "hall": "Cinema 4",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "The Surrender",
+      "starts_at": "2026-12-07T00:20:00",
+      "hall": "Cinema 4",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "Hexed",
+      "starts_at": "2026-12-06T12:15:00",
+      "hall": "Royal Cinema",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "The Hunger Games: Sunrise on the Reaping",
+      "starts_at": "2026-12-06T14:20:00",
+      "hall": "Royal Cinema",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "I Play Rocky",
+      "starts_at": "2026-12-06T17:20:00",
+      "hall": "Royal Cinema",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "Violent Night 2",
+      "starts_at": "2026-12-06T19:50:00",
+      "hall": "Royal Cinema",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "The Surrender",
+      "starts_at": "2026-12-06T22:00:00",
+      "hall": "Royal Cinema",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    },
+    {
+      "movie_title": "Inherit (Thai with English Subtitles)",
+      "starts_at": "2026-12-06T23:55:00",
+      "hall": "Royal Cinema",
+      "format_text": "2D",
+      "booking_url": "https://nueplex.com/"
+    }
+  ]
+}
