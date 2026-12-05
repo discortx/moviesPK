@@ -6,6 +6,10 @@
 #   note: why this correction exists
 
 - alias: "belkis"
-  local_key: "belkis-2026"
-  cinema_id: universal-emporium-mall-lahore
-  note: "Universal lists it without a year, Cinepax with 2026, so Lahore showed it twice (2026-11-28). Not on TMDB yet."
+  tmdb_id: 1663587
+  # Replaces the 2026-11-28 local_key entry: the no-year and 2026 listings had split it in two.
+  note: "On TMDB as Kible: Bitlisli Belkis (2026, 84 min); owner confirmed by poster, 2026-12-05."
+
+- alias: "avengers endgame encore"
+  tmdb_id: 299534
+  note: "Universal's 'Avengers: Endgame Encore (Re-release)' is Avengers: Endgame (2019), 2026-12-05."

@@ -6,7 +6,8 @@
   ``"Dune (IMAX) [Urdu]"`` → title ``Dune``, format ``IMAX``, language ``ur``;
   ``"18+Belkis (Turkish Urdu Dubbed)"`` → ``Belkis``, certification ``18+``, language ``ur``.
   A bracket is removed only when **every** word in it is a known marker, so
-  ``"Mission: Impossible (The Final Reckoning)"`` keeps its subtitle.
+  ``"Mission: Impossible (The Final Reckoning)"`` keeps its subtitle. Release labels count
+  as markers: ``"Avengers: Doomsday (ADVANCE BOOKING)"`` → ``Avengers: Doomsday``.
 * Format: the cinema's own format field wins, then a title marker; none at all → ``2D``;
   unrecognized text → ``OTHER`` (logged).
 * Language: a dubbed language wins ("Turkish Urdu Dubbed" → Urdu); subtitle languages are
@@ -84,12 +85,31 @@ OTHER_LANGUAGES = frozenset(
 )
 DUBBED = frozenset({"dubbed", "dub", "dubbing"})
 SUBTITLED = frozenset({"subtitle", "subtitles", "subtitled", "sub", "subs"})
+#: Release labels, not part of the film's name: "(Re-release)", "(ADVANCE BOOKING)",
+#: "(4K Remastered)". A bracket made only of these (and other markers) is dropped, so the
+#: TMDB search sees the film's own title.
+EDITION_WORDS = frozenset(
+    {
+        "re-release",
+        "rerelease",
+        "re-run",
+        "rerun",
+        "remastered",
+        "remaster",
+        "4k",
+        "advance",
+        "booking",
+        "pre-booking",
+        "prebooking",
+    }
+)
 MARKER_WORDS = (
     frozenset(w for key in FORMATS for w in key.split())
     | frozenset(LANGUAGES)
     | OTHER_LANGUAGES
     | DUBBED
     | SUBTITLED
+    | EDITION_WORDS
     | frozenset({"version", "with"})
 )
 

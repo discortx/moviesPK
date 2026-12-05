@@ -19,10 +19,11 @@ from moviespk_scraper.pipeline.match import (
     Alias,
     AliasTable,
     Matcher,
+    fold_accents,
     needs_refresh,
     score_candidate,
 )
-from moviespk_scraper.pipeline.normalize import NormalizedMovie
+from moviespk_scraper.pipeline.normalize import NormalizedMovie, title_key
 from moviespk_scraper.services.tmdb import (
     DEFAULT_IMAGE_BASE,
     RateLimiter,
@@ -341,3 +342,17 @@ def test_needs_refresh_every_7_days() -> None:
 def test_empty_key_is_rejected() -> None:
     with pytest.raises(ValueError):
         TmdbClient("  ")
+
+
+def test_turkish_letters_compare_equal(tmdb: TmdbClient) -> None:
+    # Cinemas write "Belkis"; TMDB has the full Turkish title with a dotless i (2026-12-05).
+    m = movie("Belkis", year=2026)
+    c = TmdbCandidate(1663587, "Kıble: Bitlisli Belkıs", "Kıble: Bitlisli Belkıs", date(2026, 4, 3))
+    assert score_candidate(m, c) >= 90
+    assert fold_accents("şehir ğüç ı") == "sehir guc i"  # keys are already lowercase
+    assert fold_accents("جوائے لینڈ") != ""  # other scripts are kept, not emptied
+
+
+def test_stored_keys_are_not_folded() -> None:
+    # folding is for comparison only: the key (and so every stored alias) keeps its letters
+    assert title_key("Kıble: Bitlisli Belkıs") == "kıble bitlisli belkıs"
