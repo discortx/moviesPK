@@ -118,7 +118,7 @@ test("flow 3: filters update the URL and the results; reload keeps them", async 
   const traffic = await watch(page);
   await page.goto("/lahore");
   const cards = page.locator("[data-grid] > li");
-  await expect(cards).toHaveCount(12); // 22 movies in Lahore: 12, then "Show more"
+  await expect(cards).toHaveCount(12); // 22 movies: 3 in the hero, 12 of the other 19, "Show more"
   await page.waitForTimeout(500);
   expectPosterBudget(traffic.posters, 18);
 
@@ -133,8 +133,8 @@ test("flow 3: filters update the URL and the results; reload keeps them", async 
 
   await page.getByRole("button", { name: "Clear all" }).click();
   await expect(page).toHaveURL(/\/lahore$/);
-  await page.getByRole("button", { name: /Show more \(10 more\)/ }).click();
-  await expect(cards).toHaveCount(22);
+  await page.getByRole("button", { name: /Show more \(7 more\)/ }).click();
+  await expect(cards).toHaveCount(19);
 
   // Movie page filters: the time window goes into the URL and filters the shows.
   await page.goto("/movies/hexed?city=lahore");

@@ -202,24 +202,22 @@ describe("city programme (ui.md §3)", () => {
     expect(nav.replace).toHaveBeenLastCalledWith("/lahore");
   });
 
-  it("12 posters, then 18 more per Show more", () => {
+  it("12 grid posters after the hero's 3, then 18 more per Show more", () => {
     const many = Array.from({ length: 40 }, (_, i) => movie(i + 1));
     const { container } = show(many);
     const cards = () => container.querySelectorAll("[data-grid] > li").length;
-    expect(cards()).toBe(12);
-    fireEvent.click(screen.getByRole("button", { name: "Show more (28 more)" }));
+    expect(cards()).toBe(12); // 37 left after the hero's 3
+    fireEvent.click(screen.getByRole("button", { name: "Show more (25 more)" }));
     expect(cards()).toBe(30);
-    fireEvent.click(screen.getByRole("button", { name: "Show more (10 more)" }));
-    expect(cards()).toBe(40);
+    fireEvent.click(screen.getByRole("button", { name: "Show more (7 more)" }));
+    expect(cards()).toBe(37);
     expect(screen.queryByRole("button", { name: /Show more/ })).toBeNull();
   });
 
-  it("grid posters use w185/w342 only; two eager, the first with high priority, the rest lazy", () => {
-    vi.stubEnv("NEXT_PUBLIC_IMAGE_BASE", "https://img.example.test/img");
-    vi.stubEnv("NEXT_PUBLIC_IMAGES_ENABLED", "true");
-    const withPosters = Array.from({ length: 8 }, (_, i) =>
+  const withPosters = (n: number) =>
+    Array.from({ length: n }, (_, i) =>
       movie(i + 1, {
-        cinemaIds: ["a", "b"],
+        cinemaIds: Array.from({ length: n - i }, (_, k) => `c${k}`), // film 1 at the most cinemas
         poster: {
           key: `movies/${(i + 1).toString(16).padStart(24, "0")}/poster-0000000${i}`,
           width: 780,
@@ -227,24 +225,75 @@ describe("city programme (ui.md §3)", () => {
         },
       }),
     );
-    const { container } = show(withPosters);
-    const imgs = [...container.querySelectorAll("[data-grid] img")];
-    expect(imgs).toHaveLength(8);
-    for (const img of imgs) {
+
+  it("hero: the day's top 3 at w342 only, slide 1 high priority; the grid skips them and loads lazily", () => {
+    vi.stubEnv("NEXT_PUBLIC_IMAGE_BASE", "https://img.example.test/img");
+    vi.stubEnv("NEXT_PUBLIC_IMAGES_ENABLED", "true");
+    const { container } = show(withPosters(8));
+    const hero = screen.getByRole("region", { name: "Featured movies" });
+    const slides = within(hero).getAllByRole("group");
+    expect(slides.map((s) => s.getAttribute("aria-label"))).toEqual([
+      "1 of 3: Film 01",
+      "2 of 3: Film 02",
+      "3 of 3: Film 03",
+    ]);
+    const posters = [...hero.querySelectorAll('img[alt^="Poster:"]')];
+    for (const img of posters) expect(img.getAttribute("srcset")).toMatch(/^\S+-w342\.webp 342w$/);
+    expect(posters.map((i) => i.getAttribute("fetchpriority"))).toEqual(["high", null, null]);
+    expect(posters.map((i) => i.getAttribute("loading"))).toEqual(["eager", "lazy", "lazy"]);
+    // The backdrop is the same w342 file, so it costs no request of its own.
+    const backdrop = hero.querySelector('img[alt=""]');
+    expect(backdrop?.getAttribute("src")).toBe(posters[0]?.getAttribute("src"));
+
+    expect(gridTitles(container)).toEqual(["Film 04", "Film 05", "Film 06", "Film 07", "Film 08"]);
+    const grid = [...container.querySelectorAll("[data-grid] img")];
+    for (const img of grid) {
       expect(img.getAttribute("srcset")).toMatch(/-w185\.webp 185w, .*-w342\.webp 342w$/);
-      expect(img.getAttribute("srcset")).not.toContain("780");
+      expect(img.getAttribute("loading")).toBe("lazy");
     }
-    expect(imgs.map((i) => i.getAttribute("fetchpriority"))).toEqual([
-      "high",
-      ...Array(7).fill(null),
-    ]);
-    expect(imgs.map((i) => i.getAttribute("loading"))).toEqual([
-      "eager",
-      "eager",
-      ...Array(6).fill("lazy"),
-    ]);
-    // One high-priority image on the whole page.
     expect(container.querySelectorAll('img[fetchpriority="high"]')).toHaveLength(1);
+    // Showtimes goes to this city's showtimes on the movie page.
+    expect(
+      within(slides[0] as HTMLElement)
+        .getByRole("link", { name: "Showtimes: Film 01" })
+        .getAttribute("href"),
+    ).toBe("/movies/film-1?city=lahore#showtimes");
+  });
+
+  it("with a filter or another sort, the grid shows every match, hero movies included", () => {
+    nav.search = "sort=az";
+    const { container } = show(withPosters(8));
+    expect(gridTitles(container)).toHaveLength(8);
+  });
+
+  it("no hero for a day with fewer than 4 movies: the grid's first poster is the LCP one", () => {
+    vi.stubEnv("NEXT_PUBLIC_IMAGE_BASE", "https://img.example.test/img");
+    vi.stubEnv("NEXT_PUBLIC_IMAGES_ENABLED", "true");
+    const { container } = show(withPosters(3));
+    expect(screen.queryByRole("region", { name: "Featured movies" })).toBeNull();
+    const imgs = [...container.querySelectorAll("[data-grid] img")];
+    expect(imgs.map((i) => i.getAttribute("fetchpriority"))).toEqual(["high", null, null]);
+    expect(imgs.map((i) => i.getAttribute("loading"))).toEqual(["eager", "eager", "lazy"]);
+  });
+
+  it("Previous and Next scroll by one slide; the counter follows the scroll", () => {
+    show(withPosters(8));
+    const hero = screen.getByRole("region", { name: "Featured movies" });
+    const track = hero.querySelector("ul") as HTMLUListElement;
+    const scrollBy = vi.fn();
+    Object.assign(track, { scrollBy });
+    Object.defineProperty(track, "clientWidth", { value: 800 });
+    expect(
+      (screen.getByRole("button", { name: "Previous movie" }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Next movie" }));
+    expect(scrollBy).toHaveBeenCalledWith({ left: 800, behavior: "smooth" });
+    track.scrollLeft = 1600;
+    fireEvent.scroll(track);
+    expect(within(hero).getByText("3 of 3")).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Next movie" }) as HTMLButtonElement).disabled).toBe(
+      true,
+    );
   });
 
   it("no match → a message, not an empty grid", () => {
@@ -301,8 +350,8 @@ describe("city programme (ui.md §3)", () => {
     ).toMatch(/^https:\/\/www\.openstreetmap\.org\//);
   });
 
-  it("a genre tile filters the grid; the rail shows at most 3 posters", () => {
-    const list = Array.from({ length: 5 }, (_, i) =>
+  it("a genre tile filters the grid; the rail shows at most 3 posters and no hero movie", () => {
+    const list = Array.from({ length: 8 }, (_, i) =>
       movie(i + 1, { genres: i < 3 ? ["horror"] : ["comedy"] }),
     );
     show(list);
@@ -311,6 +360,8 @@ describe("city programme (ui.md §3)", () => {
     const rail = screen.getByRole("region", { name: "Showing at one cinema only" });
     expect(rail.querySelectorAll("ul > li")).toHaveLength(3);
     expect(rail.textContent).toContain("Also:");
+    for (const heroTitle of ["Film 01", "Film 02", "Film 03"])
+      expect(rail.textContent).not.toContain(heroTitle);
   });
 
   it("card: runtime and top genre, cinema count, New, premium formats and TMDB score", () => {

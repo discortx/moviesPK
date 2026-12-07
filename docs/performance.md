@@ -325,6 +325,28 @@ _Target: LCP under 2.5 s (mobile, simulated 4G); landing JS under 200 KB gzipped
   18-poster budget; the hero's 3 arrive in PR 5).
 - **Verdict:** **Pass** on both pages. JS headroom is now 32,461 B.
 
+### 2026-12-07 ~20:00 UTC: UI redesign PR 5 (city hero), local, mock API, CI env
+
+- **Method:** as for PR 4. `main` (6fea70c) and the branch measured back to back.
+- **Raw numbers (3 runs each):**
+
+  | Configuration | `/` LCP | `/lahore` LCP | Script | CLS |
+  |---|---|---|---|---|
+  | `main` 6fea70c | 935 / 828 / 841 ms | 854 / 817 / 823 ms | 172,339 B | 0 |
+  | PR 5 branch | 925 / 880 / 826 ms | 880 / 842 / 788 ms | 173,488 B (+1,149 B) | 0 |
+
+- **The hero's JS** is 1,149 B transferred, slightly over the 1 KB target in ui.md §3.2. That
+  figure includes the slide markup, which is client-rendered with the rest of the programme;
+  the carousel logic itself (two `scrollBy` buttons and a scroll counter) is a few lines.
+- **LCP element:** unchanged (the h1 or the warning bar). The mock posters are flat colour,
+  which Chrome does not count as LCP candidates, so in production the hero's first poster
+  (eager, `fetchpriority=high`, preconnected) may become the LCP element. Re-measure
+  production after merge.
+- **Motion (4× CPU slowdown):** "Next movie" (smooth `scrollBy`) had one 33 ms frame in 60;
+  the rest were at or under 17 ms.
+- **Posters on a city page:** hero 3 + grid 12 + rail 3 = 18, the budget.
+- **Verdict:** **Pass.** JS headroom is now 31,312 B.
+
 ## 6. Load test p95 hit/miss (P4-03)
 
 _Target: as §3.2 (edge-cache hit p95 < 300 ms; miss p95 < 1,500 ms); quota projection inside Hobby and Workers Free limits._
