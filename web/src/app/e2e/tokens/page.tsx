@@ -1,15 +1,35 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { SeatBadge } from "../../../components/SeatBadge";
+import { SeatLine } from "../../../components/SeatLine";
+import { ShowtimeChip } from "../../../components/ShowtimeChip";
+import type { SeatStatusValue, Showtime } from "../../../lib/types";
 
 /**
  * Test-only page for the P3-04 contrast checks: every design token in use (body text,
- * muted text, links, seat badges) on the background and the surface. Rendered only when
+ * muted text, links, the seat line and a showtime chip in every seat state) on the background
+ * and the surface. Rendered only when
  * the server runs with `MOVIESPK_E2E=1`; a 404 everywhere else.
  */
 export const dynamic = "force-dynamic";
 
 const AS_OF = "2026-11-30T14:30:00Z";
+
+const chip = (status: SeatStatusValue, i: number): Showtime => ({
+  id: `tokens-${status}`,
+  cinemaId: "tokens",
+  movieId: "tokens",
+  startsAt: `2026-11-30T1${4 + i}:30:00Z`,
+  hall: "Screen 2",
+  format: "3D",
+  language: "ur",
+  seats: { status, asOf: AS_OF },
+  bookingUrl: "https://cinema.example/book",
+  status: "active",
+  cinema: { name: "Tokens Cinema", city: "lahore" },
+  movie: { title: "Tokens", slug: "tokens", posterKey: null, genres: [] },
+});
+const STATES: SeatStatusValue[] = ["available", "filling", "sold_out", "unknown"];
+const SHOWS = STATES.map(chip);
 
 export default function Tokens() {
   if (process.env.MOVIESPK_E2E !== "1") notFound();
@@ -25,12 +45,13 @@ export default function Tokens() {
         <p>Body text on a surface.</p>
         <p className="text-muted">Muted text on a surface.</p>
         <Link href="/">A link on a surface</Link>
-        <div className="flex flex-wrap gap-2">
-          <SeatBadge status="available" asOf={AS_OF} />
-          <SeatBadge status="filling" asOf={AS_OF} />
-          <SeatBadge status="sold_out" asOf={AS_OF} />
-          <SeatBadge status="unknown" asOf={AS_OF} />
-        </div>
+        <SeatLine seatsEnabled showtimes={SHOWS} />
+        <SeatLine seatsEnabled={false} showtimes={SHOWS} />
+        <ul className="flex flex-wrap gap-2">
+          {SHOWS.map((s) => (
+            <ShowtimeChip key={s.id} show={s} bookOn="Cinepax" />
+          ))}
+        </ul>
       </section>
     </main>
   );

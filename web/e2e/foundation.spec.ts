@@ -54,8 +54,8 @@ for (const scheme of SCHEMES) {
       }
       await expect(page.getByText("Sold out")).toHaveCount(0); // last page was the 404
       await page.goto("/e2e/tokens");
-      await expect(page.getByText("Seats available")).toBeVisible();
-      await expect(page.getByText("Sold out")).toBeVisible();
+      await expect(page.getByText("Seats available", { exact: true })).toBeVisible();
+      await expect(page.getByText("Sold out", { exact: true })).toBeVisible();
       await page.screenshot({ path: `test-results/screenshots/tokens-${scheme}-${width}.png` });
     });
   }

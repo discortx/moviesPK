@@ -17,6 +17,7 @@ import {
 import { browserGet } from "../lib/api";
 import { pktDate } from "../lib/time";
 import type { Cinema, Movie, Showtime } from "../lib/types";
+import { BookingNote } from "./BookingNote";
 import { CinemaShowtimeList, type CinemaShows } from "./CinemaShowtimeList";
 import { DateTabs, validDate } from "./DateTabs";
 
@@ -146,7 +147,10 @@ export function MovieShowtimes({ slug, title }: { slug: string; title: string })
             : "No showtime matches these filters."}
         </p>
       ) : (
-        <CinemaShowtimeList groups={groups} />
+        <>
+          <BookingNote />
+          <CinemaShowtimeList groups={groups} />
+        </>
       )}
     </section>
   );

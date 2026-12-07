@@ -1,12 +1,15 @@
 import Link from "next/link";
 import { DISTANCE_LABEL, formatDistance } from "../features/location/distance";
+import { bookingSiteName } from "../lib/booking";
 import type { Cinema, Showtime } from "../lib/types";
+import { SeatLine } from "./SeatLine";
 import { ShowtimeChip } from "./ShowtimeChip";
+import { StaleNote } from "./StaleNote";
 
 /**
  * Showtimes grouped by cinema (plan P3-07). Each cinema shows its approximate straight-line
- * distance when the user's location is known, and "Seat status not available" when it has
- * no seat data (seat-less cinemas never show badges).
+ * distance when the user's location is known, one seat line (ui.md §4.2) and a note when its
+ * showtimes are more than 6 hours old.
  */
 export interface CinemaShows {
   cinema: Cinema;
@@ -36,13 +39,12 @@ export function CinemaShowtimeList({ groups }: { groups: readonly CinemaShows[] 
                 </>
               ) : null}
             </p>
-            {!cinema.seatsEnabled ? (
-              <p className="text-sm text-muted">Seat status not available</p>
-            ) : null}
+            <SeatLine seatsEnabled={cinema.seatsEnabled} showtimes={showtimes} />
+            <StaleNote lastScrapedAt={cinema.lastScrapedAt} />
           </div>
           <ul className="flex flex-wrap gap-2" aria-label={`Showtimes at ${cinema.name}`}>
             {showtimes.map((show) => (
-              <ShowtimeChip key={show.id} show={show} />
+              <ShowtimeChip key={show.id} show={show} bookOn={bookingSiteName(cinema)} />
             ))}
           </ul>
         </li>

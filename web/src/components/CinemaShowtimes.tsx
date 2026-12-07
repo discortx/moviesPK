@@ -3,15 +3,19 @@
 import { useQuery } from "@tanstack/react-query";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { browserGet } from "../lib/api";
+import { bookingSiteName } from "../lib/booking";
 import { pktDate } from "../lib/time";
 import type { Cinema, Envelope } from "../lib/types";
+import { BookingNote } from "./BookingNote";
 import { CinemaProgramme, type MovieShows } from "./CinemaProgramme";
 import { DateTabs, validDate } from "./DateTabs";
+import { SeatLine } from "./SeatLine";
 
 /**
  * A cinema's showtimes with the date switcher (plan P3-08). Today's programme comes from the
  * server render (ISR, in the HTML); other dates load in the browser from the same-origin API.
- * At most 12 posters (§11.3.4).
+ * At most 12 posters (§11.3.4). One seat line for the whole programme and the booking reminder
+ * sit above the movies (ui.md §4.2, §4.4).
  */
 export const CINEMA_POSTERS = 12;
 
@@ -22,12 +26,13 @@ export interface CinemaShowtimesPayload {
 }
 
 export function CinemaShowtimes({
-  cinemaId,
+  cinema,
   today,
 }: {
-  cinemaId: string;
+  cinema: Pick<Cinema, "id" | "chain" | "name" | "seatsEnabled">;
   today: Envelope<CinemaShowtimesPayload> | null;
 }) {
+  const cinemaId = cinema.id;
   const params = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
@@ -66,7 +71,21 @@ export function CinemaShowtimes({
       ) : movies.length === 0 ? (
         <p role="status">No showtimes listed for this day.</p>
       ) : (
-        <CinemaProgramme groups={movies} posterSet="list" posters={CINEMA_POSTERS} />
+        <>
+          <div className="flex flex-col gap-1">
+            <SeatLine
+              seatsEnabled={cinema.seatsEnabled}
+              showtimes={movies.flatMap((m) => m.showtimes)}
+            />
+            <BookingNote />
+          </div>
+          <CinemaProgramme
+            groups={movies}
+            posterSet="list"
+            posters={CINEMA_POSTERS}
+            bookOn={bookingSiteName(cinema)}
+          />
+        </>
       )}
     </section>
   );
