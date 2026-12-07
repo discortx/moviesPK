@@ -252,6 +252,38 @@ _Target: LCP under 2.5 s (mobile, simulated 4G); landing JS under 200 KB gzipped
   - The region change removes about 450 ms of real TTFB on every page.
   - Re-measure production after both are live.
 
+### 2026-12-07 ~16:45 UTC: production after #167 (LCP fix) and the `bom1` region change
+
+- **Method:**
+  - `node web/node_modules/lighthouse/cli/index.js https://moviespk-web.vercel.app/<path>
+    --only-categories=performance`: mobile, simulated slow 4G, 5 runs per page, from the
+    developer machine in Pakistan;
+  - `curl -w` timings for the network split.
+- **Region:** `X-Vercel-Id` is now `bom1::<id>`, with no `iad1` hop.
+- **Network split (`/lahore`, `curl`):**
+  - TCP connect about 145 ms, TLS done about 350 ms, TTFB 0.51–0.54 s on a new connection;
+  - on a reused connection TTFB is 171 ms, about one round trip, so server time is about
+    25 ms;
+  - the remaining TTFB is the machine's network round trip to the Mumbai edge, not Vercel.
+- **Lighthouse (LCP element: the first grid poster in every run):**
+
+  | Page | LCP (5 runs) | Median | Observed LCP (unthrottled) | Poster load delay |
+  |---|---|---|---|---|
+  | `/` before (2026-12-07 morning, 3 runs) | 2,982 / 1,579 / 2,731 ms | 2,731 ms | 1,357–2,326 ms | 265–806 ms |
+  | `/` after | 2,249 / 2,109 / 2,700 / 2,073 / 2,931 ms | **2,249 ms** | 904–1,532 ms | 35–260 ms |
+  | `/lahore` after | 2,056 / 2,496 / 2,088 / 2,068 / 2,130 ms | **2,088 ms** | 897–1,076 ms | 24–52 ms |
+
+  Performance score 0.93–0.99.
+- **Reading:**
+  - The poster is now requested right after the HTML: the load delay is mostly 25–50 ms, down
+    from 265–806 ms, thanks to the preconnect and `fetchpriority`.
+  - Both pages have a median under 2.5 s. Two of the five `/` runs were above 2.5 s.
+  - What remains is **element render delay** (300–920 ms): the poster has arrived but paints
+    only once the main thread is free of script work (hydration).
+  - That is the next lever, and why PR 3 (nav) and PR 5 (hero) must keep client JS small and
+    avoid work during hydration.
+- **Verdict:** median **Pass** on both pages; the `/` variance is a **Watch**.
+
 ## 6. Load test p95 hit/miss (P4-03)
 
 _Target: as §3.2 (edge-cache hit p95 < 300 ms; miss p95 < 1,500 ms); quota projection inside Hobby and Workers Free limits._
