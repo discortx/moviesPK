@@ -39,7 +39,10 @@ export function DateTabs({
 }) {
   return (
     <div className="flex flex-col gap-2">
-      <nav aria-label="Date" className="-mx-4 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
+      <nav
+        aria-label="Date"
+        className="-mx-4 scroll-px-4 overflow-x-auto px-4 pb-1 [scrollbar-width:none]"
+      >
         <ul className="flex snap-x gap-2">
           {Array.from({ length: DAYS_AHEAD + 1 }, (_, i) => addDays(today, i)).map((d, i) => (
             <li key={d} className="shrink-0 snap-start">

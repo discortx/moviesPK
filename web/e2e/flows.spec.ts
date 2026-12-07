@@ -66,13 +66,19 @@ test("flow 1: grant geolocation → nearest cinemas and showtimes", async ({ pag
   const township = page
     .getByRole("listitem")
     .filter({ has: page.getByRole("heading", { name: "CineStar Township" }) });
+  await expect(township.getByText(/^[\d.]+ (km|m) away$/)).toBeVisible();
+  await expect(township.getByRole("link", { name: "Directions" })).toBeVisible();
+  // Showtimes load only when a cinema's "Today's showtimes" is opened (ui.md §4.5).
+  const showtimeRequests = () => traffic.all.filter((u) => /\/cinemas\/[^/]+\/showtimes/.test(u));
+  expect(showtimeRequests()).toEqual([]);
+  await township.getByText("Today's showtimes").click();
   await expect(township.getByText("8:30 PM").first()).toBeVisible(); // 15:30Z in PKT
   await expect(township.getByText("Seats available").first()).toBeVisible(); // the seat line
   await expect(township.getByText("Seat info as of 1:00 PM PKT").first()).toBeVisible(); // 08:00Z
+  expect(showtimeRequests()).toHaveLength(1);
 
-  await page.waitForTimeout(500); // let lazy posters settle
-  expectPosterBudget(traffic.posters, 18);
-  for (const url of traffic.posters) expect(url).toMatch(/-w185\.webp$/); // /near-me: w185 only
+  await page.waitForTimeout(500);
+  expect(traffic.posters).toEqual([]); // /near-me is text only
   expectNoCoordinates(traffic.all);
 });
 

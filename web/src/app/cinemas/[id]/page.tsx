@@ -3,19 +3,25 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CinemaShowtimes, type CinemaShowtimesPayload } from "../../../components/CinemaShowtimes";
 import { JsonLdScript } from "../../../components/JsonLdScript";
+import { ShowtimesSkeleton } from "../../../components/Skeleton";
 import { StaleNote } from "../../../components/StaleNote";
 import { serverGet, serverGetOrNull } from "../../../lib/api";
 import { directionsUrl } from "../../../lib/maps";
 import { screeningEventsJsonLd, theaterJsonLd } from "../../../lib/seo";
-import { asOfLabel, pktDate } from "../../../lib/time";
+import { formatPktTime, nowMs, pktDate } from "../../../lib/time";
 import type { Cinema } from "../../../lib/types";
 
 /**
- * Cinema page (plan §9.3, P3-08): ISR 300 s. Info, a "Directions" link (OpenStreetMap at
- * the cinema), "data as of", and the programme with a date switcher (today in the HTML,
- * other dates in the browser). Unknown or disabled cinemas are the custom 404.
+ * Cinema page (plan §9.3, P3-08; ui.md §4.4): ISR 300 s. Name, full address, Directions
+ * (OpenStreetMap at the cinema), "Showtimes updated" from this cinema's `lastScrapedAt`, and
+ * a stale note when that is over 6 hours old (time rule only: ui.md §10, PR 2);
+ * then the programme with the day pills (today in the HTML, other days in the browser).
+ * Unknown or disabled cinemas are the custom 404.
  */
 export const revalidate = 300;
+
+const ACTION =
+  "inline-flex min-h-11 items-center rounded-full border border-control px-4 font-medium text-foreground no-underline hover:bg-foreground/5 active:scale-[0.98]";
 
 /**
  * The cinema, looked up in the list of **enabled** cinemas (`/api/v1/cinemas`), not with
@@ -54,33 +60,53 @@ export default async function CinemaPage({ params }: PageProps<"/cinemas/[id]">)
       <JsonLdScript
         data={[theaterJsonLd(cinema), ...screeningEventsJsonLd(cinema, today?.data.movies ?? [])]}
       />
-      <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold sm:text-3xl">{cinema.name}</h1>
+      <header className="flex flex-col gap-3">
+        <h1 className="text-2xl font-semibold [overflow-wrap:break-word] sm:text-4xl">
+          {cinema.name}
+        </h1>
         <p className="text-muted">{cinema.address}</p>
-        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+        <ul className="flex flex-wrap gap-2 text-sm">
           <li>
-            <a href={directionsUrl(cinema.location)} target="_blank" rel="noopener noreferrer">
-              Directions (OpenStreetMap)
+            <a
+              href={directionsUrl(cinema.location)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={ACTION}
+            >
+              Directions
             </a>
           </li>
           <li>
-            <a href={cinema.websiteUrl} target="_blank" rel="noopener noreferrer">
+            <a
+              href={cinema.websiteUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={ACTION}
+            >
               Cinema website
             </a>
           </li>
           {cinema.phone ? (
             <li>
-              <a href={`tel:${cinema.phone.replace(/[^\d+]/g, "")}`}>{cinema.phone}</a>
+              <a href={`tel:${cinema.phone.replace(/[^\d+]/g, "")}`} className={ACTION}>
+                {cinema.phone}
+              </a>
             </li>
           ) : null}
         </ul>
         <p className="text-sm text-muted">
-          {asOf ? `Showtimes ${asOfLabel(asOf)}` : "Showtimes not refreshed yet"}
+          {asOf ? (
+            <>
+              Showtimes updated <time dateTime={asOf}>{formatPktTime(asOf)}</time> PKT
+            </>
+          ) : (
+            "Showtimes not refreshed yet"
+          )}
         </p>
-        <StaleNote lastScrapedAt={asOf} />
+        <StaleNote lastScrapedAt={asOf} renderedAt={nowMs()} />
       </header>
 
-      <Suspense fallback={<p role="status">Loading showtimes…</p>}>
+      <Suspense fallback={<ShowtimesSkeleton />}>
         <CinemaShowtimes cinema={cinema} today={today} />
       </Suspense>
     </main>

@@ -23,5 +23,28 @@ export function wordPrefixMatch(text: string | undefined, q: string): boolean {
   if (!text) return false;
   const query = normalizeQuery(q);
   if (query.length < Q_MIN) return false;
-  return new RegExp(`(^|[\\s\\-:'(])${escapeRegex(query)}`, "i").test(text);
+  return wordStart(query).test(text);
+}
+
+/** `query` at the start of a word: group 1 is what precedes it, group 2 the match. */
+function wordStart(query: string): RegExp {
+  return new RegExp(`(^|[\\s\\-:'(])(${escapeRegex(query)})`, "i");
+}
+
+/**
+ * `text` split into parts, with `match: true` on the part that matched `q` (the first word
+ * start, as in `wordPrefixMatch`), for highlighting results. One part when nothing matches.
+ */
+export function matchParts(text: string, q: string): { text: string; match: boolean }[] {
+  const query = normalizeQuery(q);
+  if (query.length < Q_MIN) return [{ text, match: false }];
+  const m = wordStart(query).exec(text);
+  if (!m) return [{ text, match: false }];
+  const start = m.index + (m[1]?.length ?? 0);
+  const end = start + (m[2]?.length ?? 0);
+  return [
+    { text: text.slice(0, start), match: false },
+    { text: text.slice(start, end), match: true },
+    { text: text.slice(end), match: false },
+  ].filter((p) => p.text.length > 0);
 }

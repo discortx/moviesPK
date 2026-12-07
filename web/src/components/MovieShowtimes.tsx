@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useId, useMemo } from "react";
 import { sortByDistance } from "../features/location/distance";
@@ -11,22 +12,46 @@ import {
   TIME_WINDOWS,
   matchesShowtime,
   parseShowtimeFilters,
+  pktHour,
   showtimeOptions,
   type TimeWindow,
 } from "../features/showtimes/filters";
 import { browserGet } from "../lib/api";
 import { pktDate } from "../lib/time";
-import type { Cinema, Movie, Showtime } from "../lib/types";
+import type { Cinema, Movie, MovieListItem, Showtime } from "../lib/types";
 import { BookingNote } from "./BookingNote";
 import { CinemaShowtimeList, type CinemaShows } from "./CinemaShowtimeList";
-import { DateTabs, validDate } from "./DateTabs";
+import { DateTabs, dayPhrase, validDate } from "./DateTabs";
+import { PillSelect } from "./PillSelect";
+import { ShowtimesSkeleton } from "./Skeleton";
 
 /**
- * A movie's showtimes for one city and date (plan P3-07, §9.3), loaded in the browser from
- * the same-origin API. The city is `?city=` (shareable) or else the user's city; cinemas are
- * sorted by approximate distance when the user's point is known. Date, format, language and
- * time window live in the URL.
+ * A movie's showtimes for one city and date (plan P3-07, §9.3; ui.md §4.1), loaded in the
+ * browser from the same-origin API. The city is `?city=` (shareable) or else the user's city.
+ * Day pills with the midnight line; a filter appears only when its values vary that day; one
+ * group per cinema, nearest first when the user's point is known, else earliest show first.
+ * Date, format, language and time window live in the URL. "Also showing" closes the section.
  */
+const FILTER_KEYS = ["format", "lang", "time"] as const;
+export const ALSO_SHOWING = 8;
+
+/** The time windows the day's shows fall in, in day order. */
+export function timeWindowsOf(shows: readonly Showtime[]): TimeWindow[] {
+  const hours = shows.map((s) => pktHour(s.startsAt));
+  return (Object.keys(TIME_WINDOWS) as TimeWindow[]).filter((k) =>
+    hours.some((h) => h >= TIME_WINDOWS[k].from && h < TIME_WINDOWS[k].to),
+  );
+}
+
+/** Cinemas whose first show is earliest come first (ties: A to Z). */
+export function byEarliestShow<T extends { cinema: { name: string }; showtimes: Showtime[] }>(
+  groups: readonly T[],
+): T[] {
+  const first = (g: T) => g.showtimes.reduce((m, s) => (s.startsAt < m ? s.startsAt : m), "~");
+  return [...groups].sort(
+    (a, b) => first(a).localeCompare(first(b)) || a.cinema.name.localeCompare(b.cinema.name),
+  );
+}
 interface Payload {
   movie: Movie;
   city: string;
@@ -47,150 +72,177 @@ export function MovieShowtimes({ slug, title }: { slug: string; title: string })
   const date = validDate(params.get("date"), today);
   const urlFilters = parseShowtimeFilters(new URLSearchParams(params.toString()));
 
+  const replaceWith = (next: URLSearchParams) => {
+    const qs = next.toString();
+    router.replace(`${pathname}${qs ? `?${qs}` : ""}`, { scroll: false });
+  };
   const setParam = (key: string, value: string | null) => {
     const next = new URLSearchParams(params.toString());
     if (value === null) next.delete(key);
     else next.set(key, value);
-    const qs = next.toString();
-    router.replace(`${pathname}${qs ? `?${qs}` : ""}`, { scroll: false });
+    replaceWith(next);
+  };
+  const clearFilters = () => {
+    const next = new URLSearchParams(params.toString());
+    for (const k of FILTER_KEYS) next.delete(k);
+    replaceWith(next);
   };
 
   const query = useQuery({
     queryKey: ["movie-showtimes", slug, city.slug, date],
     queryFn: () => browserGet<Payload>(`movies/${slug}/showtimes?city=${city.slug}&date=${date}`),
   });
+  // The city's other movies that day: the city page's request, so often already cached.
+  const others = useQuery({
+    queryKey: ["city-movies", city.slug, date],
+    queryFn: () => browserGet<MovieListItem[]>(`movies?city=${city.slug}&date=${date}`),
+    staleTime: 5 * 60 * 1000,
+  });
 
   const allShows = useMemo(
     () => query.data?.data.cinemas.flatMap((c) => c.showtimes) ?? [],
     [query.data],
   );
-  const options = useMemo(() => showtimeOptions(allShows), [allShows]);
-  // URL values that are not in today's payload are ignored (as on the city page).
+  const options = useMemo(
+    () => ({ ...showtimeOptions(allShows), time: timeWindowsOf(allShows) }),
+    [allShows],
+  );
+  // URL values that are not in this day's payload are ignored (as on the city page).
   const filters = {
-    ...urlFilters,
     format:
       urlFilters.format && options.format.includes(urlFilters.format) ? urlFilters.format : null,
     lang: urlFilters.lang && options.lang.includes(urlFilters.lang) ? urlFilters.lang : null,
+    time: urlFilters.time && options.time.includes(urlFilters.time) ? urlFilters.time : null,
   };
+  const filtered = filters.format !== null || filters.lang !== null || filters.time !== null;
 
   const groups: CinemaShows[] = useMemo(() => {
     const raw = (query.data?.data.cinemas ?? [])
       .map((g) => ({ ...g, showtimes: g.showtimes.filter((s) => matchesShowtime(s, filters)) }))
       .filter((g) => g.showtimes.length > 0);
     const point = location.source === "gps" ? location.point : null;
-    if (point === null) {
-      return [...raw].sort((a, b) => a.cinema.name.localeCompare(b.cinema.name));
-    }
+    if (point === null) return byEarliestShow(raw);
     return sortByDistance(
       raw.map((g) => ({ ...g, location: g.cinema.location })),
       point,
     ).map(({ cinema, showtimes, distanceKm }) => ({ cinema, showtimes, distanceKm }));
   }, [query.data, filters.format, filters.lang, filters.time, location.source, location.point]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const when = dayPhrase(date, today);
+  const alsoShowing = (others.data?.data ?? []).filter((m) => m.slug !== slug);
+  const pills: { key: (typeof FILTER_KEYS)[number]; label: string; choices: [string, string][] }[] =
+    [
+      { key: "format", label: "Format", choices: options.format.map((f) => [f, f]) },
+      {
+        key: "lang",
+        label: "Language",
+        choices: options.lang.map((l) => [l, LANGUAGE_NAMES[l] ?? l]),
+      },
+      {
+        key: "time",
+        label: "Time",
+        choices: options.time.map((k) => [k, TIME_WINDOWS[k].label]),
+      },
+    ];
+
   return (
-    <section
-      id="showtimes"
-      aria-labelledby={`${id}-h`}
-      className="flex scroll-mt-24 flex-col gap-4"
-    >
-      <h2 id={`${id}-h`} className="text-xl font-semibold">
-        Showtimes in {city.name}
-      </h2>
-      <CityPicker onCityChosen={(slug) => setParam("city", slug)} />
-
-      <DateTabs value={date} onChange={(d) => setParam("date", d)} />
-
-      <form
-        className="flex flex-wrap items-end gap-3"
-        aria-label="Filter showtimes"
-        onSubmit={(e) => e.preventDefault()}
+    <>
+      <section
+        id="showtimes"
+        aria-labelledby={`${id}-h`}
+        className="flex scroll-mt-24 flex-col gap-5"
       >
-        {options.format.length > 1 ? (
-          <Select
-            id={`${id}-format`}
-            label="Format"
-            value={filters.format}
-            onChange={(v) => setParam("format", v)}
-            options={options.format.map((f) => [f, f])}
-          />
-        ) : null}
-        {options.lang.length > 1 ? (
-          <Select
-            id={`${id}-lang`}
-            label="Language"
-            value={filters.lang}
-            onChange={(v) => setParam("lang", v)}
-            options={options.lang.map((l) => [l, LANGUAGE_NAMES[l] ?? l])}
-          />
-        ) : null}
-        <Select
-          id={`${id}-time`}
-          label="Time"
-          value={filters.time}
-          onChange={(v) => setParam("time", v)}
-          options={(Object.keys(TIME_WINDOWS) as TimeWindow[]).map((k) => [
-            k,
-            TIME_WINDOWS[k].label,
-          ])}
-        />
-      </form>
+        <h2 id={`${id}-h`} className="text-2xl font-semibold">
+          Showtimes in {city.name}
+        </h2>
+        <CityPicker onCityChosen={(s) => setParam("city", s)} />
 
-      {query.isPending ? (
-        <p role="status">Loading showtimes…</p>
-      ) : query.isError ? (
-        <p role="status">
-          Showtimes could not be loaded.{" "}
-          <button type="button" className="underline" onClick={() => void query.refetch()}>
-            Try again
-          </button>
-        </p>
-      ) : groups.length === 0 ? (
-        <p role="status">
-          {allShows.length === 0
-            ? `${title} has no showtimes in ${city.name} on this day.`
-            : "No showtime matches these filters."}
-        </p>
-      ) : (
-        <>
-          <BookingNote />
-          <CinemaShowtimeList groups={groups} />
-        </>
-      )}
-    </section>
-  );
-}
+        <DateTabs value={date} today={today} onChange={(d) => setParam("date", d)} midnightNote />
 
-function Select({
-  id,
-  label,
-  value,
-  onChange,
-  options,
-}: {
-  id: string;
-  label: string;
-  value: string | null;
-  onChange: (value: string | null) => void;
-  options: [string, string][];
-}) {
-  return (
-    <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-sm text-muted">
-        {label}
-      </label>
-      <select
-        id={id}
-        value={value ?? ""}
-        onChange={(e) => onChange(e.target.value || null)}
-        className="rounded-md border border-control bg-background px-3 py-2 text-foreground"
-      >
-        <option value="">All</option>
-        {options.map(([v, text]) => (
-          <option key={v} value={v}>
-            {text}
-          </option>
-        ))}
-      </select>
-    </div>
+        {pills.some((p) => p.choices.length > 1) ? (
+          <form
+            aria-label="Filter showtimes"
+            className="-mx-4 flex snap-x scroll-px-4 gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]"
+            onSubmit={(e) => e.preventDefault()}
+          >
+            {pills
+              .filter((p) => p.choices.length > 1)
+              .map((p) => (
+                <PillSelect
+                  key={p.key}
+                  id={`${id}-${p.key}`}
+                  label={p.label}
+                  value={filters[p.key] ?? ""}
+                  active={filters[p.key] !== null}
+                  choices={[["", "All"], ...p.choices]}
+                  onChange={(v) => setParam(p.key, v || null)}
+                />
+              ))}
+          </form>
+        ) : null}
+
+        {query.isPending ? (
+          <ShowtimesSkeleton />
+        ) : query.isError ? (
+          <p role="status">
+            Couldn&apos;t load showtimes.{" "}
+            <button type="button" className="underline" onClick={() => void query.refetch()}>
+              Try again
+            </button>
+          </p>
+        ) : groups.length === 0 ? (
+          allShows.length === 0 ? (
+            <p role="status">
+              {title} has no shows in {city.name} {when} yet. Times are usually published a few days
+              ahead. Try another day.
+            </p>
+          ) : (
+            <p role="status" className="flex flex-wrap items-center gap-3">
+              No showtimes match these filters.
+              {filtered ? (
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  className="min-h-11 rounded-full border border-control px-4 text-sm font-medium hover:bg-foreground/5"
+                >
+                  Clear filters
+                </button>
+              ) : null}
+            </p>
+          )
+        ) : (
+          <>
+            <BookingNote />
+            <CinemaShowtimeList groups={groups} cityName={city.name} />
+          </>
+        )}
+      </section>
+
+      {alsoShowing.length > 0 ? (
+        <section aria-labelledby={`${id}-also`} className="flex flex-col gap-3">
+          <h2 id={`${id}-also`} className="text-lg font-semibold">
+            Also showing in {city.name} {when}
+          </h2>
+          <ul className="flex flex-wrap gap-x-5 gap-y-2">
+            {alsoShowing.slice(0, ALSO_SHOWING).map((m) => (
+              <li key={m.id}>
+                <Link
+                  href={`/movies/${m.slug}?city=${city.slug}${date === today ? "" : `&date=${date}`}`}
+                >
+                  {m.title}
+                </Link>
+              </li>
+            ))}
+            {alsoShowing.length > ALSO_SHOWING ? (
+              <li>
+                <Link href={`/${city.slug}${date === today ? "" : `?date=${date}`}`}>
+                  All {alsoShowing.length + 1} movies in {city.name}
+                </Link>
+              </li>
+            ) : null}
+          </ul>
+        </section>
+      ) : null}
+    </>
   );
 }

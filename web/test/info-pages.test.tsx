@@ -17,14 +17,31 @@ afterEach(() => {
 });
 
 describe("/about", () => {
-  it("states sources, robots, booking check, seats, TMDB, image base, non-commercial, contact", () => {
+  const CINEMAS = [
+    { id: "cinestar-township-lahore", name: "CineStar Township", city: "lahore" },
+    { id: "cinepax-ocean-mall", name: "Cinepax Ocean Mall", city: "karachi" },
+  ];
+
+  it("states sources, robots, booking check, seats, TMDB, image base, non-commercial, contact", async () => {
     vi.stubEnv("NEXT_PUBLIC_IMAGE_BASE", "https://img.example.test/img");
-    const { container } = render(<AboutPage />);
+    vi.stubEnv("API_ORIGIN", "https://api.example.test");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.resolve(Response.json({ data: CINEMAS, meta: {} }))),
+    );
+    const { container } = render(await AboutPage());
     const text = container.textContent ?? "";
-    expect(text).toMatch(/each cinema's own public website/);
+    expect(text).toMatch(/each cinema's own public website, refreshed several times a day/);
+    expect(text).not.toMatch(/once an hour/);
     expect(text).toMatch(/robots\.txt allows it/);
     expect(text).toMatch(/check the cinema's booking page/);
     expect(text).toMatch(/Seat availability is shown only where a cinema publishes it/);
+    expect(text).toMatch(/often see “Seat status not available”/);
+    // The cities and cinemas covered, from the API.
+    expect(screen.getByRole("link", { name: "Lahore" }).getAttribute("href")).toBe("/lahore");
+    expect(screen.getByRole("link", { name: "Cinepax Ocean Mall" }).getAttribute("href")).toBe(
+      "/cinemas/cinepax-ocean-mall",
+    );
     expect(text).toMatch(/uses the TMDB API but is not endorsed or certified by TMDB/);
     expect(text).toMatch(/non-commercial/);
     expect(screen.getByText("https://img.example.test/img")).toBeTruthy(); // from configuration
@@ -32,6 +49,17 @@ describe("/about", () => {
       `mailto:${CONTACT_EMAIL}`,
     );
     expect(container.querySelector("img")).toBeNull(); // no image requests (§11.3.4)
+  });
+
+  it("API down → the page still renders, without the coverage list", async () => {
+    vi.stubEnv("API_ORIGIN", "https://api.example.test");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.reject(new Error("down"))),
+    );
+    render(await AboutPage());
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toMatch(/^About /);
+    expect(screen.queryByRole("heading", { name: "Cities and cinemas covered" })).toBeNull();
   });
 });
 
@@ -104,7 +132,7 @@ describe("/status", () => {
     },
   ];
 
-  it("each cinema: status as text, freshness, and the runs' type and summary", async () => {
+  it("a table, one row per cinema: state in words, last success, showtimes updated, runs", async () => {
     vi.stubEnv("API_ORIGIN", "https://api.example.test");
     const fetchMock = vi.fn(() => Promise.resolve(Response.json({ data: STATUS, meta: {} })));
     vi.stubGlobal("fetch", fetchMock);
@@ -112,12 +140,16 @@ describe("/status", () => {
     expect(screen.getByRole("link", { name: "CineStar Township" }).getAttribute("href")).toBe(
       "/cinemas/cinestar-township-lahore",
     );
-    expect(screen.getByText("Up to date")).toBeTruthy();
-    expect(screen.getByText("Blocked by the site")).toBeTruthy();
-    expect(screen.getByText(/Showtimes last refreshed .*7:08 PM PKT/)).toBeTruthy();
-    expect(screen.getByText("Showtimes not refreshed yet")).toBeTruthy();
+    const heads = screen.getAllByRole("columnheader").map((th) => th.textContent);
+    expect(heads).toEqual(["Cinema", "State", "Last successful update", "Showtimes updated"]);
+    const rows = screen.getAllByRole("row").slice(1);
+    expect(rows).toHaveLength(2);
+    const [lahore, karachi] = rows.map((r) => r.textContent ?? "");
+    expect(lahore).toMatch(/Up to date/);
+    expect(lahore).toMatch(/7:08 PM PKT.*7:08 PM PKT/);
+    expect(karachi).toMatch(/Blocked by the site/);
+    expect(karachi).toMatch(/KarachiBlocked by the siteNot yetNot yet$/);
     expect(screen.getByText(/\(SchemaDriftError: vista: no div\.film-list\)/)).toBeTruthy();
-    expect(screen.getByText("· Karachi")).toBeTruthy();
     expect(fetchMock).toHaveBeenCalledWith("https://api.example.test/api/v1/status", {
       next: { revalidate: 300 },
     });
@@ -130,6 +162,6 @@ describe("/status", () => {
       vi.fn(() => Promise.reject(new Error("down"))),
     );
     render(await StatusPage());
-    expect(screen.getByText("The status is not available right now.")).toBeTruthy();
+    expect(screen.getByText(/^The status is not available right now\./)).toBeTruthy();
   });
 });

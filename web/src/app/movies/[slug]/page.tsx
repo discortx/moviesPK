@@ -3,7 +3,9 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { JsonLdScript } from "../../../components/JsonLdScript";
 import { MovieShowtimes } from "../../../components/MovieShowtimes";
+import { runtimeLabel } from "../../../components/MovieCard";
 import { Poster } from "../../../components/Poster";
+import { ShowtimesSkeleton } from "../../../components/Skeleton";
 import { LANGUAGE_NAMES } from "../../../features/movies/filters";
 import { ApiRequestError, serverGet } from "../../../lib/api";
 import { posterUrl } from "../../../lib/images";
@@ -48,51 +50,78 @@ export async function generateMetadata({ params }: PageProps<"/movies/[slug]">):
 
 export default async function MoviePage({ params }: PageProps<"/movies/[slug]">) {
   const movie = await loadMovie((await params).slug);
+  const languages = movie.languages
+    .filter((l) => l !== "other")
+    .map((l) => LANGUAGE_NAMES[l] ?? l)
+    .join(", ");
   const facts = [
     movie.year ? String(movie.year) : null,
-    movie.runtimeMin ? `${Math.floor(movie.runtimeMin / 60)} h ${movie.runtimeMin % 60} min` : null,
+    runtimeLabel(movie.runtimeMin),
     movie.rating.certification ? `Rated ${movie.rating.certification}` : null,
-    movie.languages
-      .filter((l) => l !== "other")
-      .map((l) => LANGUAGE_NAMES[l] ?? l)
-      .join(", ") || null,
+    languages || null,
   ].filter((f): f is string => f !== null);
 
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-col gap-8 px-4 py-8">
+    <main className="mx-auto flex w-full max-w-5xl flex-col gap-10 px-4 py-8">
       <JsonLdScript data={movieJsonLd(movie)} />
-      <article className="grid gap-6 sm:grid-cols-[minmax(0,220px)_1fr]">
-        <div className="mx-auto w-48 sm:w-full">
+      {/* ui.md §4.1: split on the web, compact on a phone (a smaller poster beside the title,
+          the synopsis folded). The one high-priority poster on the site. */}
+      <article className="grid grid-cols-[7rem_minmax(0,1fr)] items-start gap-x-4 gap-y-4 sm:grid-cols-[minmax(0,220px)_minmax(0,1fr)] sm:grid-rows-[auto_1fr] sm:gap-x-8">
+        <div className="sm:row-span-2">
           <Poster
             poster={movie.poster}
             title={movie.title}
             set="hero"
-            sizes="(min-width: 640px) 220px, 192px"
+            sizes="(min-width: 640px) 220px, 112px"
             priority
           />
         </div>
-        <div className="flex flex-col gap-3">
-          <h1 className="text-2xl font-semibold sm:text-3xl">{movie.title}</h1>
+        <div className="flex min-w-0 flex-col gap-3">
+          <h1 className="text-2xl font-semibold [overflow-wrap:break-word] sm:text-4xl">
+            {movie.title}
+          </h1>
           {movie.originalTitle && movie.originalTitle !== movie.title ? (
             <p className="text-muted" lang="und" dir="auto">
               {movie.originalTitle}
             </p>
           ) : null}
-          {facts.length > 0 ? <p className="text-sm text-muted">{facts.join(" · ")}</p> : null}
+          {facts.length > 0 ? (
+            <ul aria-label="Details" className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
+              {facts.map((f) => (
+                <li key={f}>{f}</li>
+              ))}
+            </ul>
+          ) : null}
           {movie.genres.length > 0 ? (
             <ul className="flex flex-wrap gap-2" aria-label="Genres">
               {movie.genres.map((g) => (
-                <li key={g} className="rounded-full border border-border px-2 py-0.5 text-xs">
+                <li
+                  key={g}
+                  className="rounded-full border border-border px-2.5 py-0.5 text-xs capitalize"
+                >
                   {g.replace(/-/g, " ")}
                 </li>
               ))}
             </ul>
           ) : null}
-          {movie.synopsis ? <p className="max-w-prose">{movie.synopsis}</p> : null}
+          <p>
+            <a
+              href="#showtimes"
+              className="inline-flex min-h-11 items-center rounded-full bg-foreground px-5 font-medium text-background no-underline hover:opacity-85 active:scale-[0.98]"
+            >
+              Showtimes
+            </a>
+          </p>
         </div>
+        {movie.synopsis ? (
+          <details className="synopsis col-span-2 sm:col-span-1 sm:col-start-2">
+            <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">Synopsis</summary>
+            <p className="max-w-prose leading-relaxed">{movie.synopsis}</p>
+          </details>
+        ) : null}
       </article>
 
-      <Suspense fallback={<p role="status">Loading showtimes…</p>}>
+      <Suspense fallback={<ShowtimesSkeleton />}>
         <MovieShowtimes slug={movie.slug} title={movie.title} />
       </Suspense>
     </main>

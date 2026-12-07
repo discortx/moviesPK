@@ -24,6 +24,7 @@ import { DiscoverRail, GenreTiles } from "./CityExtras";
 import { DateTabs, dayPhrase, validDate } from "./DateTabs";
 import { Hero, heroPick } from "./Hero";
 import { FIRST_PAGE, MORE_PAGE, MovieGrid } from "./MovieGrid";
+import { PillSelect } from "./PillSelect";
 
 /**
  * The city page's programme (ui.md §3): day pills, sort and filters, the poster grid, the
@@ -142,35 +143,15 @@ export function Programme({
     active: boolean,
     choices: [string, string][],
   ) => (
-    <div
+    <PillSelect
       key={key}
-      className={`flex min-h-11 shrink-0 snap-start items-center gap-1 rounded-full border pl-4 pr-2 text-sm ${
-        active ? "border-foreground bg-foreground/5" : "border-control"
-      }`}
-    >
-      <label htmlFor={`${id}-${key}`} className="text-muted">
-        {text}
-      </label>
-      <select
-        id={`${id}-${key}`}
-        value={value}
-        onChange={(e) =>
-          setParam(
-            key,
-            e.target.value === "" || (key === "sort" && e.target.value === "cinemas")
-              ? null
-              : e.target.value,
-          )
-        }
-        className="min-h-10 cursor-pointer rounded-full bg-transparent px-1 font-medium text-foreground"
-      >
-        {choices.map(([v, t]) => (
-          <option key={v} value={v}>
-            {t}
-          </option>
-        ))}
-      </select>
-    </div>
+      id={`${id}-${key}`}
+      label={text}
+      value={value}
+      active={active}
+      choices={choices}
+      onChange={(v) => setParam(key, v === "" || (key === "sort" && v === "cinemas") ? null : v)}
+    />
   );
 
   return (
@@ -195,7 +176,7 @@ export function Programme({
 
         <form
           aria-label="Sort and filter movies"
-          className="-mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]"
+          className="-mx-4 flex snap-x scroll-px-4 gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]"
           onSubmit={(e) => e.preventDefault()}
         >
           {chip(

@@ -145,6 +145,40 @@ describe("SearchPage", () => {
     ]);
   });
 
+  it("groups with counts, the match highlighted, cinemas with their area; a clear no-results text", async () => {
+    const { container } = renderSearch();
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    fireEvent.change(screen.getByLabelText("Movie or cinema in Lahore"), {
+      target: { value: "cine" },
+    });
+    const heading = await screen.findByRole("heading", { name: "Cinemas (2)" });
+    expect(heading).toBeTruthy();
+    expect([...container.querySelectorAll("mark")].map((m) => m.textContent)).toEqual([
+      "Cine",
+      "Cine",
+    ]);
+    expect(screen.getAllByText("Lahore")).toHaveLength(2); // no area in the address: the city
+    fireEvent.change(screen.getByLabelText("Movie or cinema in Lahore"), {
+      target: { value: "endg" },
+    });
+    expect(await screen.findByRole("heading", { name: "Movies (1)" })).toBeTruthy();
+    expect(container.querySelector("mark")?.textContent).toBe("Endg"); // a later word
+    fireEvent.change(screen.getByLabelText("Movie or cinema in Lahore"), {
+      target: { value: "zzz" },
+    });
+    expect(await screen.findByText("No movies or cinemas match “zzz”.")).toBeTruthy();
+    expect(screen.getByRole("link", { name: /browse what's showing in Lahore/ })).toBeTruthy();
+  });
+
+  it("matchParts splits around the first word-start match", () => {
+    expect(match.matchParts("Avengers: Endgame", "endg")).toEqual([
+      { text: "Avengers: ", match: false },
+      { text: "Endg", match: true },
+      { text: "ame", match: false },
+    ]);
+    expect(match.matchParts("Sanjog", "x")).toEqual([{ text: "Sanjog", match: false }]);
+  });
+
   it("a query under 2 characters never calls the API, even when submitted", async () => {
     renderSearch();
     const input = screen.getByLabelText("Movie or cinema in Lahore");

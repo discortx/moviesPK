@@ -32,7 +32,8 @@ const { LocationProvider } = await import("../src/features/location/LocationProv
 const { STORAGE_KEY } = await import("../src/features/location/storage");
 const { CinemaProgramme } = await import("../src/components/CinemaProgramme");
 const { CinemaShowtimes } = await import("../src/components/CinemaShowtimes");
-const { NearMe, allocatePosters, NEAR_ME_POSTERS } = await import("../src/components/NearMe");
+const { MIDNIGHT_NOTE } = await import("../src/components/DateTabs");
+const { NearMe } = await import("../src/components/NearMe");
 const cinemaPage = await import("../src/app/cinemas/[id]/page");
 type Cinema = import("../src/lib/types").Cinema;
 type Movie = import("../src/lib/types").Movie;
@@ -135,26 +136,23 @@ describe("directions link", () => {
 });
 
 describe("poster budget", () => {
-  it("allocates in order until the budget runs out", () => {
-    expect(allocatePosters([5, 8, 9, 3], 18)).toEqual([5, 8, 5, 0]);
-    expect(allocatePosters([], NEAR_ME_POSTERS)).toEqual([]);
-  });
-
   it("CinemaProgramme shows at most `posters` images", () => {
     const groups = Array.from({ length: 14 }, (_, i) => ({
       movie: movie(i + 1),
       showtimes: [show()],
     }));
     const { container } = render(
-      <CinemaProgramme groups={groups} posterSet="list" posters={12} bookOn="CineStar" />,
+      <CinemaProgramme groups={groups} posterSet="small" posters={12} bookOn="CineStar" />,
     );
     expect(container.querySelectorAll("img")).toHaveLength(12);
+    for (const img of container.querySelectorAll("img"))
+      expect(img.getAttribute("srcset")).toMatch(/-w185\.webp 185w$/); // w185 only (§4.4)
     expect(screen.getByRole("link", { name: "Film 14" })).toBeTruthy(); // still listed
   });
 });
 
 describe("cinema page", () => {
-  it("info, directions, website, as-of; today's programme from the server", async () => {
+  it("info, directions, website, updated time; today's programme from the server", async () => {
     const today = pktDate();
     const fetchMock = stubApi((url) =>
       url.includes("/showtimes?")
@@ -174,13 +172,16 @@ describe("cinema page", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: "cinestar township lahore" }),
     ).toBeTruthy();
-    expect(
-      screen.getByRole("link", { name: "Directions (OpenStreetMap)" }).getAttribute("href"),
-    ).toBe(directionsUrl(TOWNSHIP.location));
+    expect(screen.getByRole("link", { name: "Directions" }).getAttribute("href")).toBe(
+      directionsUrl(TOWNSHIP.location),
+    );
     expect(screen.getByRole("link", { name: "Cinema website" }).getAttribute("target")).toBe(
       "_blank",
     );
-    expect(screen.getByText("Showtimes as of 7:08 PM PKT")).toBeTruthy();
+    expect(screen.getByText(/^Showtimes updated/).textContent).toBe(
+      "Showtimes updated 7:08 PM PKT",
+    );
+    expect(screen.getByText(MIDNIGHT_NOTE)).toBeTruthy();
     expect(screen.getByText("Seat status not available")).toBeTruthy(); // the programme's seat line
     expect(screen.getByText(/Confirm when you book/)).toBeTruthy();
     expect(screen.getByRole("link", { name: "Film 1" })).toBeTruthy();
@@ -219,6 +220,44 @@ describe("cinema page", () => {
     expect(String(fetchMock.mock.calls.at(-1)?.[0])).toBe(
       `/api/v1/cinemas/cinestar-township-lahore/showtimes?date=${addDays(today, 1)}`,
     );
+  });
+
+  it("a stale note only by age (not health); an empty day says so", async () => {
+    vi.stubEnv("API_ORIGIN", "https://api.example.test");
+    const old = new Date(Date.now() - 7 * 60 * 60_000).toISOString();
+    const stale = { ...TOWNSHIP, lastScrapedAt: old };
+    stubApi((url) =>
+      url.includes("/showtimes?")
+        ? { data: { cinema: stale, date: pktDate(), movies: [] }, meta: {} }
+        : { data: [stale], meta: {} },
+    );
+    render(
+      providers()(
+        await cinemaPage.default({ params: Promise.resolve({ id: TOWNSHIP.id }) } as never),
+      ),
+    );
+    expect(screen.getByRole("note").textContent).toMatch(/^Last updated .*Times may have changed/);
+    expect(screen.getByText(/^No shows today yet\. Times are usually published/)).toBeTruthy();
+  });
+
+  it("a recent cinema has no stale note, even after a failed run", async () => {
+    vi.stubEnv("API_ORIGIN", "https://api.example.test");
+    const fresh = {
+      ...TOWNSHIP,
+      lastScrapedAt: new Date().toISOString(),
+      health: { status: "failed" as const },
+    };
+    stubApi((url) =>
+      url.includes("/showtimes?")
+        ? { data: { cinema: fresh, date: pktDate(), movies: [] }, meta: {} }
+        : { data: [fresh], meta: {} },
+    );
+    render(
+      providers()(
+        await cinemaPage.default({ params: Promise.resolve({ id: TOWNSHIP.id }) } as never),
+      ),
+    );
+    expect(screen.queryByRole("note")).toBeNull();
   });
 
   it("a disabled cinema is a 404 even while /cinemas/:id still has a cached copy", async () => {
@@ -265,15 +304,38 @@ describe("cinema page", () => {
 });
 
 describe("/near-me", () => {
-  it("without a location: an explanation and the picker, no request", () => {
+  it("before permission: an explanation, Use my location and Choose a city instead; no request", () => {
     const fetchMock = stubApi(() => ({}));
     render(providers()(<NearMe />));
     expect(screen.getByText(/stays on this device/)).toBeTruthy();
-    expect(screen.getByLabelText("City")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Use my location" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Choose a city instead" }));
+    expect(screen.getByRole("button", { name: "Karachi" })).toBeTruthy();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("with a location: nearest cinemas first, today's shows, coordinates never sent", async () => {
+  it("denied: a message and the city list; choosing a city lists its cinemas by distance", async () => {
+    Object.defineProperty(navigator, "geolocation", {
+      configurable: true,
+      value: {
+        getCurrentPosition: (_ok: unknown, fail: (e: unknown) => void) =>
+          fail({ code: 1, message: "", PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 }),
+      },
+    });
+    stubApi(() => ({ data: [PACKAGES, OCEAN, TOWNSHIP, EMPORIUM], meta: {} }));
+    render(providers()(<NearMe />));
+    fireEvent.click(screen.getByRole("button", { name: "Use my location" }));
+    await waitFor(() => expect(screen.getByText(/Location permission was denied/)).toBeTruthy());
+    fireEvent.click(screen.getByRole("button", { name: "Karachi" }));
+    await waitFor(() =>
+      expect(screen.getAllByRole("heading", { level: 2 })[0]?.textContent).toBe(
+        "cinepax ocean mall",
+      ),
+    );
+    expect(screen.getByText(/Distances from the centre of Karachi/)).toBeTruthy();
+  });
+
+  it("with a location: nearest first, showtimes load only when opened, text only, coordinates never sent", async () => {
     localStorage.setItem(
       STORAGE_KEY,
       JSON.stringify({
@@ -306,12 +368,20 @@ describe("/near-me", () => {
       "cinepax packages mall",
       "cinepax ocean mall",
     ]);
-    expect(screen.getByText(/^1\.0 km ·/)).toBeTruthy();
-    await waitFor(() => expect(container.querySelectorAll("img").length).toBe(NEAR_ME_POSTERS)); // 4 × 7 = 28 movies, 18 posters
-    for (const img of container.querySelectorAll("img"))
-      expect(img.getAttribute("srcset")).toMatch(/-w185\.webp 185w$/);
+    expect(screen.getByText("1.0 km away")).toBeTruthy();
+    expect(screen.getAllByRole("link", { name: "Directions" })).toHaveLength(4);
+    expect(fetchMock.mock.calls.map((c) => String(c[0]))).toEqual(["/api/v1/cinemas"]);
+
+    const details = container.querySelector("details") as HTMLDetailsElement;
+    details.open = true;
+    fireEvent(details, new Event("toggle"));
+    await waitFor(() => expect(screen.getByRole("link", { name: "Film 7" })).toBeTruthy());
+    expect(container.querySelectorAll("img")).toHaveLength(0); // text only (ui.md §4.5)
     const urls = fetchMock.mock.calls.map((c) => String(c[0]));
-    expect(urls[0]).toBe("/api/v1/cinemas");
+    expect(urls).toEqual([
+      "/api/v1/cinemas",
+      `/api/v1/cinemas/cinestar-township-lahore/showtimes?date=${pktDate()}`,
+    ]);
     for (const url of urls) expect(url).not.toMatch(/31\.45|74\.3\b|lat|lng/);
   });
 });

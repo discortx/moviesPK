@@ -31,9 +31,9 @@ export function CinemaProgramme({
 }) {
   const H = `h${headingLevel}` as const;
   return (
-    <ul className="flex flex-col gap-4">
+    <ul className="flex flex-col divide-y divide-border">
       {groups.map(({ movie, showtimes }, i) => (
-        <li key={movie.id} className="flex gap-4">
+        <li key={movie.id} className="flex gap-4 py-4 first:pt-0">
           {i < posters ? (
             <div className="w-20 shrink-0 sm:w-24">
               <Poster poster={movie.poster} title={movie.title} set={posterSet} sizes="96px" />
