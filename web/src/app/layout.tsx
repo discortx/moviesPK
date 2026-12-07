@@ -17,13 +17,10 @@ export const metadata: Metadata = {
   twitter: { card: "summary" },
 };
 
-// Light and dark follow the system setting (plan §9.3 "Theme"): no toggle, no stored choice.
+// One theme, dark, on every device (owner decision, 2026-12-07): no light mode, no toggle.
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f3f4f6" },
-    { media: "(prefers-color-scheme: dark)", color: "#0f1115" },
-  ],
-  colorScheme: "light dark",
+  themeColor: "#0f1115",
+  colorScheme: "dark",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
