@@ -1,28 +1,36 @@
 import Link from "next/link";
+import { SiteNav } from "./SiteNav";
 
-/** Site header (plan P3-04): the wordmark and the two tools, search and "near me". */
+/**
+ * Site header (plan P3-04, ui.md §2). With scripting on it is the floating nav
+ * ({@link SiteNav}). With scripting off the capsule cannot open, so it is hidden and a plain
+ * bar of links takes its place.
+ */
 export function SiteHeader() {
   return (
-    <header className="border-b border-border bg-surface">
-      <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3">
-        <Link href="/" className="text-lg font-semibold text-foreground no-underline">
-          Movies<span className="text-accent">PK</span>
-        </Link>
-        <nav aria-label="Main">
-          <ul className="flex gap-4 text-sm font-medium">
-            <li>
-              <Link href="/search" className="text-muted no-underline hover:text-foreground">
-                Search
+    <>
+      <noscript>
+        <style>{".nav-header,.nav-shadow{display:none}"}</style>
+        <nav aria-label="Primary" className="border-b border-border bg-surface">
+          <ul className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-sm">
+            <li className="mr-auto font-semibold">
+              <Link href="/" className="text-foreground no-underline">
+                MoviesPK
               </Link>
             </li>
             <li>
-              <Link href="/near-me" className="text-muted no-underline hover:text-foreground">
-                Near me
-              </Link>
+              <Link href="/search">Search</Link>
+            </li>
+            <li>
+              <Link href="/near-me">Near me</Link>
+            </li>
+            <li>
+              <Link href="/about">About</Link>
             </li>
           </ul>
         </nav>
-      </div>
-    </header>
+      </noscript>
+      <SiteNav />
+    </>
   );
 }

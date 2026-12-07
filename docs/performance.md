@@ -284,6 +284,27 @@ _Target: LCP under 2.5 s (mobile, simulated 4G); landing JS under 200 KB gzipped
     avoid work during hydration.
 - **Verdict:** median **Pass** on both pages; the `/` variance is a **Watch**.
 
+### 2026-12-07 ~17:00 UTC: UI redesign PR 3 (nav island), local, mock API, CI env
+
+- **Method:** `npx lhci autorun` with `NEXT_PUBLIC_IMAGE_BASE=http://127.0.0.1:3200/img` and
+  `NEXT_PUBLIC_SITE_URL=http://127.0.0.1:3100`. `main` (dd13848) and the branch were measured
+  back to back.
+- **Raw numbers (`/`, 3 runs):**
+
+  | Configuration | LCP (3 runs) | Script |
+  |---|---|---|
+  | `main` dd13848 | 772 / 759 / 760 ms | 181,204 B |
+  | PR 3 branch | 789 / 761 / 762 ms | 169,242 B |
+
+- **The nav island:** one chunk of 26,275 B minified, 8,978 B transferred (8,149 B at gzip -9),
+  under the 10 KB cap (ui.md §2.7). The total script still fell by 11,962 B. Turbopack split
+  the shared chunks differently, so that saving is not from the nav itself.
+- **Motion (4× CPU slowdown, frame times over 900 ms per action):** expand, collapse, search
+  close and the city menu had no frame over 17 ms. Opening search had one 33 ms frame, the
+  first one (React renders the field and starts loading the city lists). No long animation
+  frames.
+- **Verdict:** **Pass.** LCP is unchanged (the h1), and JS headroom is now 35,558 B.
+
 ## 6. Load test p95 hit/miss (P4-03)
 
 _Target: as §3.2 (edge-cache hit p95 < 300 ms; miss p95 < 1,500 ms); quota projection inside Hobby and Workers Free limits._
