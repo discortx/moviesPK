@@ -2,25 +2,24 @@
 
 /*
  * Design tokens (plan P3-04, §9.3 "Theme"; ui.md §1). The steel palette is the only source of
- * neutrals. Light values here, dark values under `prefers-color-scheme: dark`: the site follows
- * the system setting only (no toggle, no stored preference). Tailwind v4's `dark:` variant uses
- * the same media query by default.
+ * neutrals. The site has one theme, dark, on every device (owner decision, 2026-12-07): no
+ * light mode, no colour-scheme media queries, no toggle.
  *
  * Contrast (WCAG, measured; ui.md §1.1): every text token is at least 4.5:1 on both the page
  * background and the surface, and `--control` (the border of anything you can operate) is at
  * least 3:1. `--border` is decorative only (dividers, card edges) and is never the only thing
  * that identifies a control. The Playwright axe check in e2e/ verifies the text pairs.
  *
- *                       light (on bg / surface)    dark (on bg / surface)
- *   foreground          17.17 / 15.55              17.17 / 13.81
- *   muted               6.87 / 6.22                7.44 / 5.99
- *   link                12.25 / 11.09              12.82 / 10.32
- *   control (3:1)       6.87 / 6.22                7.44 / 5.99
- *   status text         >= 5.83 on surface         >= 5.49 on surface
- *   seat badge text     >= 5.04 on its tint        >= 4.74 on its tint
+ *                       on background / on surface
+ *   foreground          17.17 / 13.81
+ *   muted               7.44 / 5.99
+ *   link                12.82 / 10.32
+ *   control (3:1)       7.44 / 5.99
+ *   status text         >= 5.49 on surface
+ *   seat badge text     >= 4.74 on its tint
  */
 :root {
-  color-scheme: light dark;
+  color-scheme: dark;
 
   /* The steel palette (ui.md §1.1). Raw values; components use the roles below. */
   --steel-obsidian: #0f1115;
@@ -30,28 +29,28 @@
   --steel-silver: #d1d5db;
   --steel-white: #f3f4f6;
 
-  /* Roles, light scheme. The surface is 35% silver over white, derived from the palette. */
-  --background: var(--steel-white);
-  --surface: #e7e9ed;
-  --foreground: var(--steel-obsidian);
-  --muted: var(--steel-slate);
-  --border: var(--steel-silver);
-  --control: var(--steel-slate);
-  --link: var(--steel-graphite);
-  --focus: var(--steel-obsidian);
-  --accent: var(--steel-slate);
+  /* Roles. The surface is 70% graphite over obsidian, derived from the palette. */
+  --background: var(--steel-obsidian);
+  --surface: #22262c;
+  --foreground: var(--steel-white);
+  --muted: var(--steel-muted);
+  --border: var(--steel-slate);
+  --control: var(--steel-muted);
+  --link: var(--steel-silver);
+  --focus: var(--steel-white);
+  --accent: var(--steel-muted);
 
   /* Status colours (the only saturated colours on the site). */
-  --status-available: #166534;
-  --status-filling: #92400e;
-  --status-soldout: #991b1b;
+  --status-available: #4ade80;
+  --status-filling: #fbbf24;
+  --status-soldout: #f87171;
 
   /* Seat badges: the status colour as text on a 10% tint of it over the surface. */
-  --seat-available-bg: #d2dcdb;
+  --seat-available-bg: #263834;
   --seat-available-fg: var(--status-available);
-  --seat-filling-bg: #dfd8d7;
+  --seat-filling-bg: #38352b;
   --seat-filling-fg: var(--status-filling);
-  --seat-soldout-bg: #dfd4d8;
+  --seat-soldout-bg: #372e33;
   --seat-soldout-fg: var(--status-soldout);
 
   /*
@@ -63,29 +62,6 @@
   --motion-fast: 160ms;
   --motion-base: 240ms;
   --motion-slow: 380ms;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    /* The surface is 70% graphite over obsidian, derived from the palette. */
-    --background: var(--steel-obsidian);
-    --surface: #22262c;
-    --foreground: var(--steel-white);
-    --muted: var(--steel-muted);
-    --border: var(--steel-slate);
-    --control: var(--steel-muted);
-    --link: var(--steel-silver);
-    --focus: var(--steel-white);
-    --accent: var(--steel-muted);
-
-    --status-available: #4ade80;
-    --status-filling: #fbbf24;
-    --status-soldout: #f87171;
-
-    --seat-available-bg: #263834;
-    --seat-filling-bg: #38352b;
-    --seat-soldout-bg: #372e33;
-  }
 }
 
 /* Reduced motion: every token-driven transition becomes effectively instant. */
@@ -205,23 +181,13 @@
  */
 :root {
   --nav-float: max(16px, env(safe-area-inset-top));
-  --header-bg: color-mix(in srgb, var(--surface) 94%, transparent);
-  --header-highlight: inset 0 1px 0 color-mix(in srgb, white 70%, transparent);
+  --header-bg: color-mix(in srgb, var(--surface) 92%, transparent);
+  --header-highlight: inset 0 1px 0 color-mix(in srgb, white 6%, transparent);
   --header-shadow:
-    0 12px 30px -8px color-mix(in srgb, var(--steel-obsidian) 18%, transparent),
-    0 4px 10px -2px color-mix(in srgb, var(--steel-obsidian) 12%, transparent);
+    0 14px 34px -8px color-mix(in srgb, var(--steel-obsidian) 62%, transparent),
+    0 4px 10px -2px color-mix(in srgb, var(--steel-obsidian) 40%, transparent);
   --hover-fill: color-mix(in srgb, var(--foreground) 8%, transparent);
   --current-fill: color-mix(in srgb, var(--foreground) 10%, transparent);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --header-bg: color-mix(in srgb, var(--surface) 92%, transparent);
-    --header-highlight: inset 0 1px 0 color-mix(in srgb, white 6%, transparent);
-    --header-shadow:
-      0 14px 34px -8px color-mix(in srgb, var(--steel-obsidian) 62%, transparent),
-      0 4px 10px -2px color-mix(in srgb, var(--steel-obsidian) 40%, transparent);
-  }
 }
 
 html {

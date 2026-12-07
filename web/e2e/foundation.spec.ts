@@ -10,7 +10,8 @@ import { expect, test, type Page } from "@playwright/test";
 
 const SCHEMES = ["light", "dark"] as const;
 const WIDTHS = [360, 1280] as const;
-const BACKGROUND = { light: "rgb(243, 244, 246)", dark: "rgb(15, 17, 21)" } as const;
+/** One theme, dark (owner decision, 2026-12-07): the same background whatever the device asks. */
+const BACKGROUND = "rgb(15, 17, 21)";
 
 function imageRequests(page: Page): string[] {
   const urls: string[] = [];
@@ -22,7 +23,7 @@ function imageRequests(page: Page): string[] {
 
 for (const scheme of SCHEMES) {
   for (const width of WIDTHS) {
-    test(`home renders in ${scheme} at ${width}px`, async ({ page }) => {
+    test(`home renders dark at ${width}px (system: ${scheme})`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: scheme });
       await page.setViewportSize({ width, height: 900 });
       await page.goto("/");
@@ -33,7 +34,7 @@ for (const scheme of SCHEMES) {
       for (const name of ["About", "Privacy", "Status"])
         await expect(page.getByRole("link", { name, exact: true })).toBeVisible();
       const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-      expect(bg).toBe(BACKGROUND[scheme]);
+      expect(bg).toBe(BACKGROUND);
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
       );
@@ -44,7 +45,9 @@ for (const scheme of SCHEMES) {
       });
     });
 
-    test(`AA contrast in ${scheme} at ${width}px (text, links, seat badges)`, async ({ page }) => {
+    test(`AA contrast at ${width}px, system ${scheme} (text, links, seat badges)`, async ({
+      page,
+    }) => {
       await page.emulateMedia({ colorScheme: scheme });
       await page.setViewportSize({ width, height: 900 });
       for (const path of ["/", "/e2e/tokens", "/no-such-page"]) {
@@ -61,16 +64,21 @@ for (const scheme of SCHEMES) {
   }
 }
 
-test("no theme state: the page follows the system preference only", async ({ page }) => {
-  await page.emulateMedia({ colorScheme: "dark" });
+test("one theme: dark whatever the system setting, with no theme state", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/");
   expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe(
-    BACKGROUND.dark,
+    BACKGROUND,
   );
-  await page.emulateMedia({ colorScheme: "light" }); // switching the system setting...
+  await page.emulateMedia({ colorScheme: "dark" });
   expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe(
-    BACKGROUND.light, // ...applies at once, with no reload and no stored choice
+    BACKGROUND,
   );
+  expect(
+    await page
+      .locator('meta[name="theme-color"]')
+      .evaluateAll((m) => m.map((e) => e.getAttribute("content"))),
+  ).toEqual(["#0f1115"]);
   expect(await page.evaluate(() => Object.keys(localStorage))).toEqual([]);
   expect(await page.evaluate(() => document.cookie)).toBe("");
   const html = await page.evaluate(() => document.documentElement.outerHTML.slice(0, 200));
