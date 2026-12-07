@@ -17,7 +17,7 @@ import {
   type TimeWindow,
 } from "../features/showtimes/filters";
 import { browserGet } from "../lib/api";
-import { pktDate } from "../lib/time";
+import { addDays, pktDate } from "../lib/time";
 import type { Cinema, Movie, MovieListItem, Showtime } from "../lib/types";
 import { BookingNote } from "./BookingNote";
 import { CinemaShowtimeList, type CinemaShows } from "./CinemaShowtimeList";
@@ -69,7 +69,8 @@ export function MovieShowtimes({ slug, title }: { slug: string; title: string })
   const today = pktDate();
   const urlCity = params.get("city");
   const city = location.cities.find((c) => c.slug === urlCity) ?? location.city;
-  const date = validDate(params.get("date"), today);
+  const picked = params.get("date");
+  const asked = validDate(picked, today);
   const urlFilters = parseShowtimeFilters(new URLSearchParams(params.toString()));
 
   const replaceWith = (next: URLSearchParams) => {
@@ -88,10 +89,28 @@ export function MovieShowtimes({ slug, title }: { slug: string; title: string })
     replaceWith(next);
   };
 
-  const query = useQuery({
-    queryKey: ["movie-showtimes", slug, city.slug, date],
-    queryFn: () => browserGet<Payload>(`movies/${slug}/showtimes?city=${city.slug}&date=${date}`),
+  const load = (d: string) => () =>
+    browserGet<Payload>(`movies/${slug}/showtimes?city=${city.slug}&date=${d}`);
+  const askedQuery = useQuery({
+    queryKey: ["movie-showtimes", slug, city.slug, asked],
+    queryFn: load(asked),
   });
+  // No day in the URL and none left today (late evening): show tomorrow instead.
+  const tomorrow = addDays(today, 1);
+  const tryTomorrow =
+    picked === null && askedQuery.isSuccess && askedQuery.data.data.cinemas.length === 0;
+  const tomorrowQuery = useQuery({
+    queryKey: ["movie-showtimes", slug, city.slug, tomorrow],
+    queryFn: load(tomorrow),
+    enabled: tryTomorrow,
+  });
+  const rolled = tryTomorrow && (tomorrowQuery.data?.data.cinemas.length ?? 0) > 0;
+  const date = rolled ? tomorrow : asked;
+  const query = rolled
+    ? tomorrowQuery
+    : tryTomorrow && tomorrowQuery.isPending
+      ? tomorrowQuery
+      : askedQuery;
   // The city's other movies that day: the city page's request, so often already cached.
   const others = useQuery({
     queryKey: ["city-movies", city.slug, date],
@@ -157,7 +176,17 @@ export function MovieShowtimes({ slug, title }: { slug: string; title: string })
         </h2>
         <CityPicker onCityChosen={(s) => setParam("city", s)} />
 
-        <DateTabs value={date} today={today} onChange={(d) => setParam("date", d)} midnightNote />
+        <DateTabs
+          value={date}
+          today={today}
+          onChange={(d) => setParam("date", d === null && rolled ? today : d)}
+          midnightNote
+        />
+        {rolled ? (
+          <p className="text-sm font-medium">
+            No more shows of {title} today in {city.name}. Showing tomorrow&apos;s.
+          </p>
+        ) : null}
 
         {pills.some((p) => p.choices.length > 1) ? (
           <form

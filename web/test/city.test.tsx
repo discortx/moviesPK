@@ -38,7 +38,7 @@ const { LocationProvider } = await import("../src/features/location/LocationProv
 const { STORAGE_KEY } = await import("../src/features/location/storage");
 const filters = await import("../src/features/movies/filters");
 const { CityProgramme } = await import("../src/components/CityMovies");
-const { pktDate } = await import("../src/lib/time");
+const { addDays, pktDate } = await import("../src/lib/time");
 const cityPage = await import("../src/app/[city]/page");
 type MovieListItem = import("../src/lib/types").MovieListItem;
 
@@ -428,7 +428,28 @@ describe("CityView (server), Change city and the saved city", () => {
     cleanup();
     api(() => Response.json({ data: [], meta: { generatedAt: "2026-11-30T14:00:00Z" } }));
     render(wrap(await CityView({ city: lahore, heading: "x" })));
-    expect(screen.getByText(/No showtimes found today in Lahore/)).toBeTruthy();
+    expect(screen.getByText(/^No more shows today in Lahore\. Try tomorrow/)).toBeTruthy();
+  });
+
+  it("late evening, nothing left today: the page opens on tomorrow, hero included", async () => {
+    const tomorrow = addDays(pktDate(), 1);
+    const fetchMock = api((url) =>
+      url.includes(`/movies?city=lahore&date=${tomorrow}`)
+        ? Response.json({ data: SAMPLE, meta: { generatedAt: "x" } })
+        : Response.json({ data: [], meta: { generatedAt: "x" } }),
+    );
+    render(wrap(await CityView({ city: lahore, heading: "x" })));
+    expect(
+      screen.getByText("No more shows today in Lahore. Showing tomorrow's showtimes."),
+    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Tomorrow" }).getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+    expect(screen.getAllByText("Sanjog").length).toBeGreaterThan(0);
+    expect(fetchMock.mock.calls.map((c) => c[0]).filter((u) => u.includes("/movies"))).toEqual([
+      `https://api.example.test/api/v1/movies?city=lahore&date=${pktDate()}`,
+      `https://api.example.test/api/v1/movies?city=lahore&date=${tomorrow}`,
+    ]);
   });
 
   it("the out-of-date bar is in the server HTML when the data was stale at render", async () => {
@@ -514,7 +535,7 @@ describe("CityProgramme: a new PKT day after the page was built", () => {
         ),
       );
     });
-    expect(screen.getByText(/No showtimes found today in Lahore/)).toBeTruthy();
+    expect(screen.getByText(/^No more shows today in Lahore/)).toBeTruthy();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

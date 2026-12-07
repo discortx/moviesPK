@@ -38,7 +38,13 @@ export function CinemaShowtimes({
   const router = useRouter();
   const pathname = usePathname();
   const todayDate = pktDate();
-  const date = validDate(params.get("date"), todayDate);
+  // The server may send tomorrow's programme when today has no shows left; with no day in
+  // the URL, that is the day shown.
+  const serverDay = today?.data.date;
+  const defaultDay = serverDay !== undefined && serverDay > todayDate ? serverDay : todayDate;
+  const picked = params.get("date");
+  const date = picked === null ? defaultDay : validDate(picked, todayDate);
+  const rolled = picked === null && date !== todayDate;
   const isServerDay = today !== null && today.data.date === date;
 
   const query = useQuery({
@@ -50,7 +56,8 @@ export function CinemaShowtimes({
     staleTime: 5 * 60 * 1000,
   });
 
-  const setDate = (d: string | null) => {
+  const setDate = (chosen: string | null) => {
+    const d = (chosen ?? todayDate) === defaultDay ? null : (chosen ?? todayDate);
     router.replace(d === null ? pathname : `${pathname}?date=${d}`, { scroll: false });
   };
 
@@ -63,6 +70,9 @@ export function CinemaShowtimes({
       {/* Sticky under the nav on a phone, so the day stays in reach down a long programme. */}
       <div className="sticky top-12 z-10 -mx-4 bg-background px-4 pt-2 sm:static sm:mx-0 sm:bg-transparent sm:px-0 sm:pt-0">
         <DateTabs value={date} today={todayDate} onChange={setDate} midnightNote />
+        {rolled ? (
+          <p className="pt-2 text-sm font-medium">No more shows today. Showing tomorrow&apos;s.</p>
+        ) : null}
       </div>
       {query.isPending ? (
         <ShowtimesSkeleton />

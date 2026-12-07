@@ -66,6 +66,8 @@ const LAHORE_CINEMAS = [
   cinema("cinepax-packages-mall", "Cinepax Packages Mall"),
 ];
 
+const { addDays, pktDate } = await import("../src/lib/time");
+
 let fetchMock: ReturnType<typeof vi.fn<(url: string) => Promise<Response>>>;
 
 beforeEach(() => {
@@ -122,7 +124,7 @@ describe("matching (same rules as the API)", () => {
 describe("SearchPage", () => {
   it("typing filters the loaded city lists, with no search request", async () => {
     renderSearch();
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2)); // the city's movies and cinemas
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3)); // the city's movies (today, tomorrow) and cinemas
     fireEvent.change(screen.getByLabelText("Movie or cinema in Lahore"), {
       target: { value: "aveng" },
     });
@@ -139,15 +141,16 @@ describe("SearchPage", () => {
     });
     expect(await screen.findByRole("link", { name: "Aag Lagay Basti Mein" })).toBeTruthy(); // original title
     expect(searchCalls()).toEqual([]);
-    expect(fetchMock.mock.calls.map((c) => c[0])).toEqual([
-      "/api/v1/movies?city=lahore",
+    expect(fetchMock.mock.calls.map((c) => c[0]).sort()).toEqual([
       "/api/v1/cinemas?city=lahore",
+      "/api/v1/movies?city=lahore",
+      `/api/v1/movies?city=lahore&date=${addDays(pktDate(), 1)}`,
     ]);
   });
 
   it("groups with counts, the match highlighted, cinemas with their area; a clear no-results text", async () => {
     const { container } = renderSearch();
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
     fireEvent.change(screen.getByLabelText("Movie or cinema in Lahore"), {
       target: { value: "cine" },
     });
@@ -170,6 +173,22 @@ describe("SearchPage", () => {
     expect(screen.getByRole("link", { name: /browse what's showing in Lahore/ })).toBeTruthy();
   });
 
+  it("nothing left today: typing searches tomorrow's list", async () => {
+    fetchMock.mockImplementation((url) => {
+      if (url === "/api/v1/movies?city=lahore")
+        return Promise.resolve(Response.json({ data: [], meta: {} }));
+      if (url.startsWith("/api/v1/movies?city=lahore&date="))
+        return Promise.resolve(Response.json({ data: LAHORE_MOVIES, meta: {} }));
+      return Promise.resolve(Response.json({ data: LAHORE_CINEMAS, meta: {} }));
+    });
+    renderSearch();
+    fireEvent.change(screen.getByLabelText("Movie or cinema in Lahore"), {
+      target: { value: "sanj" },
+    });
+    expect(await screen.findByRole("link", { name: "Sanjog" })).toBeTruthy();
+    expect(searchCalls()).toEqual([]);
+  });
+
   it("matchParts splits around the first word-start match", () => {
     expect(match.matchParts("Avengers: Endgame", "endg")).toEqual([
       { text: "Avengers: ", match: false },
@@ -186,7 +205,7 @@ describe("SearchPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Search" }));
     expect(screen.getByText("Type at least 2 characters.")).toBeTruthy();
     expect(nav.replace).not.toHaveBeenCalled();
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
     expect(searchCalls()).toEqual([]);
   });
 

@@ -14,11 +14,12 @@ import {
 } from "react";
 import { useLocation } from "../features/location/useLocation";
 import { normalizeQuery, searchable, wordPrefixMatch } from "../features/search/match";
+import { useSearchableMovies } from "../features/movies/useSearchableMovies";
 import { browserGet } from "../lib/api";
 import { CITIES } from "../lib/cities";
 import { CONTACT_EMAIL, SITE_NAME } from "../lib/site";
 import { CHOOSE_CITY_EVENT } from "./ChangeCity";
-import type { Cinema, MovieListItem } from "../lib/types";
+import type { Cinema, Movie } from "../lib/types";
 
 /**
  * The site nav (ui.md §2, PR 3): the index.html shell. It loads as a pull-tab; the tab opens
@@ -41,6 +42,8 @@ const OUT = "cubic-bezier(0.4, 0, 0.2, 1)";
 const TAB_W = 168;
 const TAB_H = 46;
 const MAX_MOVIES = 5;
+/** Pause in typing before the nav asks the search API (only when nothing local matches). */
+export const API_SEARCH_DELAY_MS = 300;
 const MAX_CINEMAS = 3;
 
 type Pop = "city" | "more" | null;
@@ -141,6 +144,8 @@ export function SiteNav() {
   const anims = useRef<Animation[]>([]);
   const phase = useRef<Phase>(null);
   const pendingSearch = useRef(false);
+  /** Keys typed after `/` while the bar is still opening, handed to the search box. */
+  const typeAhead = useRef("");
   const pendingCity = useRef(false);
   const afterSearch = useRef<"button" | "collapse" | null>(null);
   const closedW = useRef(0);
@@ -201,6 +206,7 @@ export function SiteNav() {
     }
     want.current = false;
     pendingSearch.current = false;
+    typeAhead.current = "";
     pendingCity.current = false;
     if (phase.current === "nav") {
       anims.current.forEach((a) => a.reverse()); // closing mid-expand
@@ -247,6 +253,10 @@ export function SiteNav() {
 
   const openSearch = () => {
     if (header.current) closedW.current = header.current.offsetWidth;
+    if (typeAhead.current) {
+      setQ(typeAhead.current);
+      typeAhead.current = "";
+    }
     setPop(null);
     setPanel(true);
     setSearching(true);
@@ -379,7 +389,16 @@ export function SiteNav() {
   });
   useEffect(() => {
     const onKey = (e: globalThis.KeyboardEvent) => {
-      if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
+      if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
+      // Typing straight after `/`: the box takes focus only once the bar has opened, so keep
+      // the keys pressed meanwhile instead of losing them.
+      if (pendingSearch.current && (e.key.length === 1 || e.key === "Backspace")) {
+        e.preventDefault();
+        typeAhead.current =
+          e.key === "Backspace" ? typeAhead.current.slice(0, -1) : typeAhead.current + e.key;
+        return;
+      }
+      if (e.key !== "/") return;
       const t = e.target as HTMLElement | null;
       if (t?.closest?.("input, textarea, select, [contenteditable]")) return;
       if (document.querySelector("dialog[open]")) return;
@@ -460,11 +479,7 @@ export function SiteNav() {
   };
 
   // Search results: the city's lists, loaded once search opens.
-  const moviesQ = useQuery({
-    queryKey: ["movies", city.slug],
-    queryFn: () => browserGet<MovieListItem[]>(`movies?city=${city.slug}`),
-    enabled: searching,
-  });
+  const moviesQ = useSearchableMovies(city.slug, searching);
   const cinemasQ = useQuery({
     queryKey: ["cinemas", city.slug],
     queryFn: () => browserGet<Cinema[]>(`cinemas?city=${city.slug}`),
@@ -473,16 +488,40 @@ export function SiteNav() {
   const ready = searchable(q);
   const showPanel = searching && panel && ready;
   const allHref = `/search?q=${encodeURIComponent(normalizeQuery(q))}`;
-  const movies: Option[] = ready
-    ? (moviesQ.data?.data ?? [])
+  const toOption = (m: Pick<Movie, "slug" | "title" | "year" | "rating">): Option => ({
+    href: `/movies/${m.slug}`,
+    title: m.title,
+    sub: [m.year, m.rating.certification].filter(Boolean).join(", ") || undefined,
+  });
+  const localMovies: Option[] = ready
+    ? moviesQ.movies
         .filter((m) => wordPrefixMatch(m.title, q) || wordPrefixMatch(m.originalTitle, q))
         .slice(0, MAX_MOVIES)
-        .map((m) => ({
-          href: `/movies/${m.slug}`,
-          title: m.title,
-          sub: [m.year, m.rating.certification].filter(Boolean).join(", ") || undefined,
-        }))
+        .map(toOption)
     : [];
+  // No movie showing today or tomorrow matches: after a pause in typing, ask the API, which
+  // also finds movies with shows on later days (one request per settled query, edge-cached).
+  const term = normalizeQuery(q);
+  const [settled, setSettled] = useState("");
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(term), API_SEARCH_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [term]);
+  const askApi =
+    searching && ready && !moviesQ.isPending && localMovies.length === 0 && settled === term;
+  const apiQ = useQuery({
+    queryKey: ["search", term, city.slug],
+    queryFn: () =>
+      browserGet<{ movies: Movie[]; cinemas: Cinema[] }>(
+        `search?q=${encodeURIComponent(term)}&city=${city.slug}`,
+      ),
+    enabled: askApi,
+    staleTime: 5 * 60 * 1000,
+  });
+  const movies: Option[] =
+    localMovies.length > 0 || !askApi
+      ? localMovies
+      : (apiQ.data?.data.movies ?? []).slice(0, MAX_MOVIES).map(toOption);
   const cinemas: Option[] = ready
     ? (cinemasQ.data?.data ?? [])
         .filter((c) => wordPrefixMatch(c.name, q))
@@ -494,7 +533,10 @@ export function SiteNav() {
         }))
     : [];
   const options: Option[] = [...movies, ...cinemas, { href: allHref, title: "See all results" }];
-  const loading = moviesQ.isPending || cinemasQ.isPending;
+  const loading =
+    moviesQ.isPending ||
+    cinemasQ.isPending ||
+    (localMovies.length === 0 && (settled !== term || (askApi && apiQ.isPending)));
   const optId = (i: number) => `${id}-opt-${i}`;
 
   const onSearchKey = (e: KeyboardEvent<HTMLInputElement>) => {
@@ -686,11 +728,11 @@ export function SiteNav() {
             >
               {loading ? (
                 <p className="nav-note" role="status">
-                  Loading {city.name}…
+                  Searching {city.name}…
                 </p>
               ) : movies.length + cinemas.length === 0 ? (
                 <p className="nav-note" role="status">
-                  Nothing showing today in {city.name} matches. Press Enter to search all days.
+                  No movies or cinemas in {city.name} match &ldquo;{term}&rdquo;.
                 </p>
               ) : null}
               {movies.length > 0 ? (
