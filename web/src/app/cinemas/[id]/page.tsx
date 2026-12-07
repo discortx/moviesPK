@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CinemaShowtimes, type CinemaShowtimesPayload } from "../../../components/CinemaShowtimes";
 import { JsonLdScript } from "../../../components/JsonLdScript";
+import { StaleNote } from "../../../components/StaleNote";
 import { serverGet, serverGetOrNull } from "../../../lib/api";
 import { directionsUrl } from "../../../lib/maps";
 import { screeningEventsJsonLd, theaterJsonLd } from "../../../lib/seo";
@@ -75,12 +76,12 @@ export default async function CinemaPage({ params }: PageProps<"/cinemas/[id]">)
         </ul>
         <p className="text-sm text-muted">
           {asOf ? `Showtimes ${asOfLabel(asOf)}` : "Showtimes not refreshed yet"}
-          {cinema.seatsEnabled ? "" : " · Seat status not available"}
         </p>
+        <StaleNote lastScrapedAt={asOf} />
       </header>
 
       <Suspense fallback={<p role="status">Loading showtimes…</p>}>
-        <CinemaShowtimes cinemaId={cinema.id} today={today} />
+        <CinemaShowtimes cinema={cinema} today={today} />
       </Suspense>
     </main>
   );

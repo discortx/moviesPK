@@ -145,7 +145,9 @@ describe("poster budget", () => {
       movie: movie(i + 1),
       showtimes: [show()],
     }));
-    const { container } = render(<CinemaProgramme groups={groups} posterSet="list" posters={12} />);
+    const { container } = render(
+      <CinemaProgramme groups={groups} posterSet="list" posters={12} bookOn="CineStar" />,
+    );
     expect(container.querySelectorAll("img")).toHaveLength(12);
     expect(screen.getByRole("link", { name: "Film 14" })).toBeTruthy(); // still listed
   });
@@ -178,9 +180,9 @@ describe("cinema page", () => {
     expect(screen.getByRole("link", { name: "Cinema website" }).getAttribute("target")).toBe(
       "_blank",
     );
-    expect(
-      screen.getByText(/Showtimes as of 7:08 PM PKT · Seat status not available/),
-    ).toBeTruthy();
+    expect(screen.getByText("Showtimes as of 7:08 PM PKT")).toBeTruthy();
+    expect(screen.getByText("Seat status not available")).toBeTruthy(); // the programme's seat line
+    expect(screen.getByText(/Confirm when you book/)).toBeTruthy();
     expect(screen.getByRole("link", { name: "Film 1" })).toBeTruthy();
     expect(fetchMock.mock.calls.map((c) => c[0])).toEqual([
       "https://api.example.test/api/v1/cinemas", // the enabled list, not /cinemas/:id
@@ -199,7 +201,7 @@ describe("cinema page", () => {
     render(
       ui(
         <CinemaShowtimes
-          cinemaId={TOWNSHIP.id}
+          cinema={TOWNSHIP}
           today={{
             data: { cinema: TOWNSHIP, date: today, movies: [] },
             meta: { generatedAt: "x" },
@@ -212,7 +214,7 @@ describe("cinema page", () => {
       `/cinemas/cinestar-township-lahore?date=${addDays(today, 1)}`,
     );
     cleanup();
-    render(ui(<CinemaShowtimes cinemaId={TOWNSHIP.id} today={null} />));
+    render(ui(<CinemaShowtimes cinema={TOWNSHIP} today={null} />));
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
     expect(String(fetchMock.mock.calls.at(-1)?.[0])).toBe(
       `/api/v1/cinemas/cinestar-township-lahore/showtimes?date=${addDays(today, 1)}`,

@@ -67,8 +67,8 @@ test("flow 1: grant geolocation → nearest cinemas and showtimes", async ({ pag
     .getByRole("listitem")
     .filter({ has: page.getByRole("heading", { name: "CineStar Township" }) });
   await expect(township.getByText("8:30 PM").first()).toBeVisible(); // 15:30Z in PKT
-  await expect(township.getByText("Seats available").first()).toBeVisible();
-  await expect(township.getByText("· as of 1:00 PM PKT").first()).toBeVisible(); // 08:00Z
+  await expect(township.getByText("Seats available").first()).toBeVisible(); // the seat line
+  await expect(township.getByText("Seat info as of 1:00 PM PKT").first()).toBeVisible(); // 08:00Z
 
   await page.waitForTimeout(500); // let lazy posters settle
   expectPosterBudget(traffic.posters, 18);
@@ -102,7 +102,10 @@ test("flow 2: deny → pick a city → open a movie → its showtimes", async ({
   await expect(page.getByText("8:30 PM").first()).toBeVisible();
   await expect(page.getByText("Seat status not available")).toBeVisible();
 
-  const book = page.getByRole("link", { name: /^Book 8:30 PM/ }).first();
+  await expect(page.getByText(/Confirm when you book/)).toBeVisible();
+  const book = page
+    .getByRole("link", { name: /^8:30 PM, .*book on Cinepax, opens in new tab$/ })
+    .first();
   expect(await book.getAttribute("target")).toBe("_blank");
   expect(await book.getAttribute("rel")).toBe("noopener noreferrer");
 

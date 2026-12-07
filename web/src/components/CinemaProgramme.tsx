@@ -19,12 +19,15 @@ export function CinemaProgramme({
   posterSet,
   posters,
   headingLevel = 3,
+  bookOn,
 }: {
   groups: readonly MovieShows[];
   posterSet: PosterSet;
   /** How many of these movies may show a poster. */
   posters: number;
   headingLevel?: 2 | 3 | 4;
+  /** Whose site the booking links open, for the chips' accessible names. */
+  bookOn: string;
 }) {
   const H = `h${headingLevel}` as const;
   return (
@@ -42,7 +45,7 @@ export function CinemaProgramme({
             </H>
             <ul className="flex flex-wrap gap-2" aria-label={`Showtimes of ${movie.title}`}>
               {showtimes.map((show) => (
-                <ShowtimeChip key={show.id} show={show} />
+                <ShowtimeChip key={show.id} show={show} bookOn={bookOn} />
               ))}
             </ul>
           </div>

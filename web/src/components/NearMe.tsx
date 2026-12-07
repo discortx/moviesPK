@@ -7,10 +7,14 @@ import { CityPicker } from "../features/location/CityPicker";
 import { DISTANCE_LABEL, formatDistance, sortByDistance } from "../features/location/distance";
 import { useLocation } from "../features/location/useLocation";
 import { browserGet } from "../lib/api";
+import { bookingSiteName } from "../lib/booking";
 import { pktDate } from "../lib/time";
 import type { Cinema } from "../lib/types";
+import { BookingNote } from "./BookingNote";
 import { CinemaProgramme } from "./CinemaProgramme";
 import type { CinemaShowtimesPayload } from "./CinemaShowtimes";
+import { SeatLine } from "./SeatLine";
+import { StaleNote } from "./StaleNote";
 
 /**
  * `/near-me` (plan §9.3, P3-08): the nearest cinemas and their showtimes today. Distances
@@ -96,37 +100,52 @@ export function NearMe() {
           </button>
         </p>
       ) : (
-        <ol className="flex flex-col gap-6">
-          {nearest.map((cinema, i) => {
-            const q = programmes[i];
-            const movies = q?.data?.data.movies ?? [];
-            const posters = allocation[i] ?? 0;
-            return (
-              <li
-                key={cinema.id}
-                className="flex flex-col gap-3 rounded-md border border-border p-4"
-              >
-                <div className="flex flex-col gap-1">
-                  <h2 className="text-lg font-semibold">
-                    <Link href={`/cinemas/${cinema.id}`}>{cinema.name}</Link>
-                  </h2>
-                  <p className="text-sm text-muted">
-                    {formatDistance(cinema.distanceKm)} · {cinema.address}
-                  </p>
-                </div>
-                {q?.isPending ? (
-                  <p role="status">Loading showtimes…</p>
-                ) : q?.isError ? (
-                  <p role="status">Showtimes could not be loaded.</p>
-                ) : movies.length === 0 ? (
-                  <p>No more showtimes today.</p>
-                ) : (
-                  <CinemaProgramme groups={movies} posterSet="small" posters={posters} />
-                )}
-              </li>
-            );
-          })}
-        </ol>
+        <>
+          <BookingNote />
+          <ol className="flex flex-col gap-6">
+            {nearest.map((cinema, i) => {
+              const q = programmes[i];
+              const movies = q?.data?.data.movies ?? [];
+              const posters = allocation[i] ?? 0;
+              return (
+                <li
+                  key={cinema.id}
+                  className="flex flex-col gap-3 rounded-md border border-border p-4"
+                >
+                  <div className="flex flex-col gap-1">
+                    <h2 className="text-lg font-semibold">
+                      <Link href={`/cinemas/${cinema.id}`}>{cinema.name}</Link>
+                    </h2>
+                    <p className="text-sm text-muted">
+                      {formatDistance(cinema.distanceKm)} · {cinema.address}
+                    </p>
+                    {q?.isSuccess ? (
+                      <SeatLine
+                        seatsEnabled={cinema.seatsEnabled}
+                        showtimes={movies.flatMap((m) => m.showtimes)}
+                      />
+                    ) : null}
+                    <StaleNote lastScrapedAt={cinema.lastScrapedAt} />
+                  </div>
+                  {q?.isPending ? (
+                    <p role="status">Loading showtimes…</p>
+                  ) : q?.isError ? (
+                    <p role="status">Showtimes could not be loaded.</p>
+                  ) : movies.length === 0 ? (
+                    <p>No more showtimes today.</p>
+                  ) : (
+                    <CinemaProgramme
+                      groups={movies}
+                      posterSet="small"
+                      posters={posters}
+                      bookOn={bookingSiteName(cinema)}
+                    />
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        </>
       )}
     </div>
   );

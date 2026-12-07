@@ -187,6 +187,22 @@ _Target: LCP under 2.5 s (mobile, simulated 4G); landing JS under 200 KB gzipped
   landing LCP is near its limit before any redesign JS lands. Investigate before PR 3 (nav
   island) and PR 5 (hero), and re-measure on a Vercel preview with real posters.
 
+### 2026-12-07 14:10–14:16 UTC: UI redesign PR 2 (showtime chips and seat states), local, mock API
+
+- **Method:** as above. `main` (1524489, PR 1 merged) and the branch were measured back to
+  back, because the baseline moves with machine load.
+- **Raw numbers (simulated LCP of the 3 runs):**
+
+  | Configuration | LCP (3 runs) | Script |
+  |---|---|---|
+  | `main` 1524489 | 2,432 / 2,411 / 2,421 ms | 179,422 B |
+  | PR 2 branch | 2,397 / 2,448 / 2,374 ms | 180,217 B (+795 B) |
+
+- **Verdict:** **Pass**, and PR 2 does not change LCP. JS headroom is now 24,583 B.
+- **Risk:** the same `main` build measured 2.25–2.29 s on 2026-12-06 and 2.41–2.43 s today on
+  the same machine, so the landing LCP sits within 0.1 s of the 2.5 s gate. This needs fixing
+  before PR 3 (nav island) or PR 5 (hero) add client code.
+
 ## 6. Load test p95 hit/miss (P4-03)
 
 _Target: as §3.2 (edge-cache hit p95 < 300 ms; miss p95 < 1,500 ms); quota projection inside Hobby and Workers Free limits._

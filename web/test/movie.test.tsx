@@ -27,6 +27,8 @@ const { LocationProvider } = await import("../src/features/location/LocationProv
 const { STORAGE_KEY } = await import("../src/features/location/storage");
 const sf = await import("../src/features/showtimes/filters");
 const { ShowtimeChip } = await import("../src/components/ShowtimeChip");
+const { SeatLine } = await import("../src/components/SeatLine");
+const { StaleNote } = await import("../src/components/StaleNote");
 const { CinemaShowtimeList } = await import("../src/components/CinemaShowtimeList");
 const { MovieShowtimes } = await import("../src/components/MovieShowtimes");
 const moviePage = await import("../src/app/movies/[slug]/page");
@@ -113,10 +115,13 @@ describe("ShowtimeChip and seat rules (§9.3, §10.6)", () => {
             hall: "Screen 2",
             bookingUrl: "https://cinema.example/book/1",
           })}
+          bookOn="Cinepax"
         />
       </ul>,
     );
-    const link = screen.getByRole("link", { name: /Book 7:30 PM, 3D, Urdu, Screen 2/ });
+    const link = screen.getByRole("link", {
+      name: "7:30 PM, 3D, Urdu, Screen 2, book on Cinepax, opens in new tab",
+    });
     expect(link.getAttribute("href")).toBe("https://cinema.example/book/1");
     expect(link.getAttribute("target")).toBe("_blank");
     expect(link.getAttribute("rel")).toBe("noopener noreferrer");
@@ -125,24 +130,70 @@ describe("ShowtimeChip and seat rules (§9.3, §10.6)", () => {
   it("unknown seats: no badge, never 'sold out'", () => {
     const { container } = render(
       <ul>
-        <ShowtimeChip show={show("2026-11-30T14:30:00Z", { seats: { status: "unknown" } })} />
+        <ShowtimeChip
+          show={show("2026-11-30T14:30:00Z", { seats: { status: "unknown" } })}
+          bookOn="Cinepax"
+        />
       </ul>,
     );
     expect(container.textContent).not.toMatch(/sold out|available|filling/i);
   });
 
-  it("known seats: text and an 'as of' time", () => {
+  it("sold out: the words on the chip, and it is still a booking link", () => {
     render(
       <ul>
         <ShowtimeChip
           show={show("2026-11-30T14:30:00Z", {
             seats: { status: "sold_out", asOf: "2026-11-30T13:05:00Z" },
+            bookingUrl: "https://cinema.example/book/2",
           })}
+          bookOn="CineStar"
         />
       </ul>,
     );
     expect(screen.getByText("Sold out")).toBeTruthy();
-    expect(screen.getByText(/as of 6:05 PM PKT/)).toBeTruthy();
+    expect(
+      screen
+        .getByRole("link", { name: "7:30 PM, Urdu, sold out, book on CineStar, opens in new tab" })
+        .getAttribute("href"),
+    ).toBe("https://cinema.example/book/2");
+  });
+
+  it("available: a dot on the chip and the status in its name, not a badge", () => {
+    render(
+      <ul>
+        <ShowtimeChip
+          show={show("2026-11-30T14:30:00Z", {
+            seats: { status: "available", asOf: "2026-11-30T13:05:00Z" },
+            bookingUrl: "https://cinema.example/book/3",
+          })}
+          bookOn="Cinepax"
+        />
+      </ul>,
+    );
+    expect(
+      screen.getByRole("link", {
+        name: "7:30 PM, Urdu, seats available, book on Cinepax, opens in new tab",
+      }),
+    ).toBeTruthy();
+    expect(screen.queryByText("Seats available")).toBeNull(); // the words live in the seat line
+  });
+
+  it("the seat line: legend and the newest 'as of'; unknown-only means not available", () => {
+    const shows = [
+      show("2026-11-30T14:30:00Z", {
+        seats: { status: "available", asOf: "2026-11-30T12:05:00Z" },
+      }),
+      show("2026-11-30T16:30:00Z", { seats: { status: "sold_out", asOf: "2026-11-30T13:05:00Z" } }),
+      show("2026-11-30T18:30:00Z", { seats: { status: "unknown" } }),
+    ];
+    const { container, rerender } = render(<SeatLine seatsEnabled showtimes={shows} />);
+    expect(screen.getByText("Seats available")).toBeTruthy();
+    expect(screen.getByText("Seat info as of 6:05 PM PKT")).toBeTruthy();
+    rerender(<SeatLine seatsEnabled showtimes={[show("2026-11-30T18:30:00Z")]} />);
+    expect(container.textContent).toBe("Seat status not available");
+    rerender(<SeatLine seatsEnabled={false} showtimes={shows} />);
+    expect(container.textContent).toBe("Seat status not available");
   });
 
   it("seat-less cinemas say 'Seat status not available'; seat-enabled ones do not", () => {
@@ -150,7 +201,15 @@ describe("ShowtimeChip and seat rules (§9.3, §10.6)", () => {
       <CinemaShowtimeList
         groups={[
           { cinema: PACKAGES, showtimes: [show("2026-11-30T14:30:00Z")] },
-          { cinema: TOWNSHIP, showtimes: [show("2026-11-30T15:30:00Z")], distanceKm: 1.04 },
+          {
+            cinema: TOWNSHIP,
+            showtimes: [
+              show("2026-11-30T15:30:00Z", {
+                seats: { status: "available", asOf: "2026-11-30T13:05:00Z" },
+              }),
+            ],
+            distanceKm: 1.04,
+          },
         ]}
       />,
     );
@@ -161,6 +220,20 @@ describe("ShowtimeChip and seat rules (§9.3, §10.6)", () => {
     expect(
       within(second as HTMLElement).getByText("(approx. straight-line distance)"),
     ).toBeTruthy();
+  });
+});
+
+describe("StaleNote (ui.md §5.5)", () => {
+  it("says when a cinema's showtimes are more than 6 hours old, and nothing otherwise", () => {
+    const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString();
+    const { container, rerender } = render(<StaleNote lastScrapedAt={hoursAgo(1)} />);
+    expect(container.textContent).toBe("");
+    rerender(<StaleNote lastScrapedAt={hoursAgo(7)} />);
+    expect(screen.getByRole("note").textContent).toMatch(
+      /^Last updated .*PKT. Times may have changed, so check the cinema's website.$/,
+    );
+    rerender(<StaleNote />);
+    expect(container.textContent).toBe("");
   });
 });
 
