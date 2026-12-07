@@ -10,8 +10,8 @@ export const metadata: Metadata = {
 
 export default function NearMePage() {
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-8">
-      <h1 className="text-2xl font-semibold">Near me</h1>
+    <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8">
+      <h1 className="text-2xl font-semibold sm:text-4xl">Cinemas near me</h1>
       <NearMe />
     </main>
   );

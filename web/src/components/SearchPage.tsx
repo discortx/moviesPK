@@ -3,16 +3,19 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useId, useMemo, useState, type FormEvent } from "react";
+import { Fragment, useId, useMemo, useState, type FormEvent } from "react";
 import { useLocation } from "../features/location/useLocation";
 import {
   Q_MAX,
   Q_MIN,
   normalizeQuery,
   searchable,
+  matchParts,
   wordPrefixMatch,
 } from "../features/search/match";
 import { browserGet } from "../lib/api";
+import { areaLabel } from "../lib/area";
+import { CITIES } from "../lib/cities";
 import type { Cinema, Movie, MovieListItem } from "../lib/types";
 import { Poster } from "./Poster";
 
@@ -93,12 +96,12 @@ export function SearchPage() {
             maxLength={Q_MAX}
             onChange={(e) => setText(e.target.value)}
             autoComplete="off"
-            className="rounded-md border border-control bg-background px-3 py-2 text-foreground"
+            className="min-h-11 rounded-full border border-control bg-background px-4 text-foreground"
           />
         </div>
         <button
           type="submit"
-          className="rounded-md bg-foreground px-4 py-2 font-medium text-background hover:opacity-85 active:opacity-75"
+          className="min-h-11 rounded-full bg-foreground px-5 font-medium text-background hover:opacity-85 active:scale-[0.98]"
         >
           Search
         </button>
@@ -115,36 +118,75 @@ export function SearchPage() {
                 : apiQuery.isError
                   ? "Search is not available right now; showing today's matches."
                   : `${count(results.movies.length + results.cinemas.length, "result", "results")} for “${submitted}”, including later days`
-              : `${count(results.movies.length + results.cinemas.length, "match", "matches")} showing today · press Search for later days`}
+              : `${count(results.movies.length + results.cinemas.length, "match", "matches")} showing today. Press Search for later days.`}
           </p>
-          <Results movies={results.movies} cinemas={results.cinemas} />
+          <Results movies={results.movies} cinemas={results.cinemas} query={typed} city={city} />
         </>
       )}
     </div>
   );
 }
 
-function Results({ movies, cinemas }: { movies: readonly Movie[]; cinemas: readonly Cinema[] }) {
-  if (movies.length === 0 && cinemas.length === 0) return <p>No movie or cinema matches.</p>;
+function Highlight({ text, query }: { text: string; query: string }) {
   return (
-    <div className="flex flex-col gap-6">
+    <>
+      {matchParts(text, query).map((p, i) =>
+        p.match ? (
+          <mark key={i} className="rounded-sm bg-foreground/15 px-0.5 text-foreground">
+            {p.text}
+          </mark>
+        ) : (
+          // Plain text, not a <span>: the link's accessible name keeps its spaces.
+          <Fragment key={i}>{p.text}</Fragment>
+        ),
+      )}
+    </>
+  );
+}
+
+function Results({
+  movies,
+  cinemas,
+  query,
+  city,
+}: {
+  movies: readonly Movie[];
+  cinemas: readonly Cinema[];
+  query: string;
+  city: { slug: string; name: string };
+}) {
+  if (movies.length === 0 && cinemas.length === 0) {
+    return (
+      <div className="flex flex-col gap-2">
+        <p className="font-medium">No movies or cinemas match &ldquo;{query}&rdquo;.</p>
+        <p className="text-muted">
+          Check the spelling, try a shorter word, or{" "}
+          <Link href={`/${city.slug}`}>browse what&apos;s showing in {city.name}</Link>.
+        </p>
+      </div>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-8">
       {movies.length > 0 ? (
         <section aria-labelledby="search-movies" className="flex flex-col gap-3">
           <h2 id="search-movies" className="text-lg font-semibold">
-            Movies
+            Movies <span className="font-normal text-muted">({movies.length})</span>
           </h2>
-          <ul className="flex flex-col gap-3">
+          <ul className="flex flex-col divide-y divide-border">
             {movies.map((m, i) => (
-              <li key={m.id} className="flex items-center gap-3">
+              <li key={m.id} className="flex items-center gap-4 py-3 first:pt-0">
                 <div className="w-12 shrink-0">
                   {i < SEARCH_POSTERS ? (
                     <Poster poster={m.poster} title={m.title} set="small" sizes="48px" />
                   ) : null}
                 </div>
-                <Link href={`/movies/${m.slug}`} className="font-medium">
-                  {m.title}
-                </Link>
-                {m.year ? <span className="text-sm text-muted">{m.year}</span> : null}
+                <div className="flex min-w-0 flex-col">
+                  <Link href={`/movies/${m.slug}`} className="font-medium">
+                    <Highlight text={m.title} query={query} />
+                  </Link>
+                  {m.year ? <span className="text-sm text-muted">{m.year}</span> : null}
+                </div>
               </li>
             ))}
           </ul>
@@ -153,15 +195,17 @@ function Results({ movies, cinemas }: { movies: readonly Movie[]; cinemas: reado
       {cinemas.length > 0 ? (
         <section aria-labelledby="search-cinemas" className="flex flex-col gap-3">
           <h2 id="search-cinemas" className="text-lg font-semibold">
-            Cinemas
+            Cinemas <span className="font-normal text-muted">({cinemas.length})</span>
           </h2>
-          <ul className="flex flex-col gap-2">
+          <ul className="flex flex-col divide-y divide-border">
             {cinemas.map((c) => (
-              <li key={c.id}>
+              <li key={c.id} className="flex flex-col py-3 first:pt-0">
                 <Link href={`/cinemas/${c.id}`} className="font-medium">
-                  {c.name}
+                  <Highlight text={c.name} query={query} />
                 </Link>
-                <span className="text-sm text-muted"> · {c.address}</span>
+                <span className="text-sm text-muted">
+                  {areaLabel(c.address, CITIES.find((x) => x.slug === c.city)?.name ?? city.name)}
+                </span>
               </li>
             ))}
           </ul>

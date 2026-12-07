@@ -31,6 +31,8 @@ const { SeatLine } = await import("../src/components/SeatLine");
 const { StaleNote } = await import("../src/components/StaleNote");
 const { CinemaShowtimeList } = await import("../src/components/CinemaShowtimeList");
 const { MovieShowtimes } = await import("../src/components/MovieShowtimes");
+const { MIDNIGHT_NOTE } = await import("../src/components/DateTabs");
+const { TIME_WINDOWS } = await import("../src/features/showtimes/filters");
 const moviePage = await import("../src/app/movies/[slug]/page");
 type Showtime = import("../src/lib/types").Showtime;
 type Cinema = import("../src/lib/types").Cinema;
@@ -211,15 +213,17 @@ describe("ShowtimeChip and seat rules (§9.3, §10.6)", () => {
             distanceKm: 1.04,
           },
         ]}
+        cityName="Lahore"
       />,
     );
     const [first, second] = screen.getAllByRole("listitem").filter((li) => li.querySelector("h3"));
     expect(within(first as HTMLElement).getByText("Seat status not available")).toBeTruthy();
     expect(within(second as HTMLElement).queryByText("Seat status not available")).toBeNull();
-    expect(within(second as HTMLElement).getByText("1.0 km")).toBeTruthy();
-    expect(
-      within(second as HTMLElement).getByText("(approx. straight-line distance)"),
-    ).toBeTruthy();
+    // Area label (the address's first part, else the city), distance, Directions (ui.md §4.1).
+    expect(within(second as HTMLElement).getByText(", 1.0 km away").title).toBe(
+      "approx. straight-line distance",
+    );
+    expect(within(first as HTMLElement).getByRole("link", { name: "Directions" })).toBeTruthy();
   });
 });
 
@@ -238,9 +242,16 @@ describe("StaleNote (ui.md §5.5)", () => {
 });
 
 describe("MovieShowtimes (client)", () => {
+  const OTHERS = [
+    { id: "m1", slug: "sanjog-2026", title: "Sanjog" },
+    { id: "m2", slug: "dune-part-three", title: "Dune: Part Three" },
+    { id: "m3", slug: "jawan-2", title: "Jawan 2" },
+  ];
   function setup(payload: object) {
-    const fetchMock = vi.fn<(url: string) => Promise<Response>>(() =>
-      Promise.resolve(Response.json(payload)),
+    const fetchMock = vi.fn<(url: string) => Promise<Response>>((url) =>
+      Promise.resolve(
+        Response.json(url.startsWith("/api/v1/movies?") ? { data: OTHERS, meta: {} } : payload),
+      ),
     );
     vi.stubGlobal("fetch", fetchMock);
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -264,7 +275,7 @@ describe("MovieShowtimes (client)", () => {
         },
         {
           cinema: TOWNSHIP,
-          showtimes: [show("2026-11-30T15:30:00Z", { seats: { status: "unknown" } })],
+          showtimes: [show("2026-11-30T13:30:00Z", { seats: { status: "unknown" } })],
         },
       ],
     },
@@ -288,7 +299,7 @@ describe("MovieShowtimes (client)", () => {
       "cinestar township lahore", // 1.0 km
       "cinepax packages mall", // 5.9 km
     ]);
-    const url = String(fetchMock.mock.calls[0]?.[0]);
+    const url = String(fetchMock.mock.calls.find((c) => c[0].includes("/showtimes?"))?.[0]);
     expect(url).toMatch(
       /^\/api\/v1\/movies\/sanjog-2026\/showtimes\?city=lahore&date=\d{4}-\d{2}-\d{2}$/,
     );
@@ -296,14 +307,18 @@ describe("MovieShowtimes (client)", () => {
     expect(screen.queryByText(/sold out/i)).toBeNull(); // unknown seats
   });
 
-  it("without a location: by name; a time window filters; a date tab updates the URL", async () => {
+  it("without a location: earliest show first; a time window filters; a date tab updates the URL", async () => {
     const { ui } = setup(payload);
     const { rerender } = render(ui(<MovieShowtimes slug="sanjog-2026" title="Sanjog" />));
     await screen.findAllByRole("heading", { level: 3 });
     expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([
-      "cinepax packages mall",
-      "cinestar township lahore",
+      "cinestar township lahore", // 6:30 PM
+      "cinepax packages mall", // 7:30 PM
     ]);
+    // Only the filters whose values vary that day (ui.md §4.1): every show is 2D in Urdu.
+    expect(screen.queryByLabelText("Format")).toBeNull();
+    expect(screen.queryByLabelText("Language")).toBeNull();
+    expect(screen.getByText(MIDNIGHT_NOTE)).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Time"), { target: { value: "night" } });
     expect(nav.replace).toHaveBeenLastCalledWith("/movies/sanjog-2026?time=night");
     rerender(ui(<MovieShowtimes slug="sanjog-2026" title="Sanjog" />));
@@ -315,10 +330,58 @@ describe("MovieShowtimes (client)", () => {
     );
   });
 
-  it("no showtimes → a message", async () => {
+  it("no showtimes → the empty-day message, with no filters", async () => {
     const { ui } = setup({ data: { ...payload.data, cinemas: [] }, meta: payload.meta });
     render(ui(<MovieShowtimes slug="sanjog-2026" title="Sanjog" />));
-    expect(await screen.findByText("Sanjog has no showtimes in Lahore on this day.")).toBeTruthy();
+    expect(
+      await screen.findByText(
+        "Sanjog has no shows in Lahore today yet. Times are usually published a few days ahead. Try another day.",
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByRole("form", { name: "Filter showtimes" })).toBeNull();
+  });
+
+  it("a filter that matches nothing offers Clear filters; a window not in the day is ignored", async () => {
+    nav.search = "city=lahore&format=3D&time=evening";
+    const { ui } = setup({
+      data: {
+        ...payload.data,
+        cinemas: [
+          {
+            cinema: PACKAGES,
+            showtimes: [
+              show("2026-11-30T14:30:00Z"), // 7:30 PM, 2D
+              show("2026-11-30T17:00:00Z", { format: "3D" }), // 10:00 PM, 3D
+            ],
+          },
+        ],
+      },
+      meta: payload.meta,
+    });
+    render(ui(<MovieShowtimes slug="sanjog-2026" title="Sanjog" />));
+    expect(await screen.findByText(/^No showtimes match these filters\./)).toBeTruthy();
+    expect(screen.getByLabelText("Format")).toBeTruthy(); // 2D and 3D that day
+    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(nav.replace).toHaveBeenLastCalledWith("/movies/sanjog-2026?city=lahore");
+
+    cleanup();
+    nav.search = "time=morning"; // no morning shows: ignored, everything listed
+    render(ui(<MovieShowtimes slug="sanjog-2026" title="Sanjog" />));
+    expect(await screen.findByText("7:30 PM")).toBeTruthy();
+    expect(screen.queryByRole("option", { name: TIME_WINDOWS.morning.label })).toBeNull();
+  });
+
+  it("'Also showing': the city's other movies that day, as text links", async () => {
+    const { ui } = setup(payload);
+    render(ui(<MovieShowtimes slug="sanjog-2026" title="Sanjog" />));
+    const heading = await screen.findByRole("heading", { name: "Also showing in Lahore today" });
+    const list = heading.parentElement as HTMLElement;
+    expect(
+      within(list)
+        .getAllByRole("link")
+        .map((a) => a.getAttribute("href")),
+    ).toEqual(["/movies/dune-part-three?city=lahore", "/movies/jawan-2?city=lahore"]);
+    expect(list.querySelector("img")).toBeNull();
   });
 });
 

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { formatDistance, sortByDistance } from "../features/location/distance";
 import { useLocation } from "../features/location/useLocation";
+import { areaLabel } from "../lib/area";
 import { directionsUrl } from "../lib/maps";
 import type { Cinema, MovieListItem } from "../lib/types";
 import { StaleNote } from "./StaleNote";
@@ -14,13 +15,6 @@ import { StaleNote } from "./StaleNote";
  * stale note when needed and Directions. "Sort by distance" asks for the location only when
  * tapped.
  */
-
-/** The first part of the address ("Packages Mall"), else the city name. */
-export function areaLabel(address: string, cityName: string): string {
-  const i = address.indexOf(",");
-  const first = (i < 0 ? "" : address.slice(0, i)).trim();
-  return first || cityName;
-}
 
 export function CityCinemas({
   cinemas,

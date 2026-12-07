@@ -347,6 +347,30 @@ _Target: LCP under 2.5 s (mobile, simulated 4G); landing JS under 200 KB gzipped
 - **Posters on a city page:** hero 3 + grid 12 + rail 3 = 18, the budget.
 - **Verdict:** **Pass.** JS headroom is now 31,312 B.
 
+### 2026-12-07 ~23:45 UTC: UI redesign PR 6 (remaining pages), local, mock API, CI env
+
+- **Method:** as for PR 4, with `/movies/hexed` and `/cinemas/cinestar-township-lahore`
+  added. `main` (6911355) and the branch measured back to back, 3 runs each.
+- **Raw numbers:**
+
+  | Configuration | `/` LCP | `/movies/hexed` LCP | `/cinemas/…` LCP | Script (`/`, movie, cinema) |
+  |---|---|---|---|---|
+  | `main` 6911355 | 845 / 874 / 887 ms | 2,582 / 2,585 / 2,680 ms | 946 / 948 / 970 ms | 173,488 / 171,821 / 170,457 B |
+  | PR 6 branch | 821 / 830 / 853 ms | 2,564 / 2,666 / 2,668 ms | 759 / 923 / 2,749 ms | 173,555 / 172,707 / 170,779 B |
+
+- **Movie page LCP is about 2.6 s on both.** The LCP element is the booking reminder, which
+  appears only after the browser loads the showtimes. The mock posters are flat colour, so
+  Chrome does not count the high-priority hero poster; with a real poster, the poster should
+  be the LCP element. Already true on `main`; CI budgets only `/`. Check on a Vercel preview
+  with real posters, and if it holds there, render the reminder in the server HTML.
+- **Cinema page:** median 923 ms. One run at 2,749 ms had the same late element (the
+  reminder, under client-loaded showtimes).
+- **JS:** +67 B on `/`, +886 B on the movie page, +322 B on the cinema page.
+- **Posters:** movie page 1 (hero); cinema page at most 12, w185 only; Near me none (text
+  only, showtimes load per cinema when opened); search at most 18, w185.
+- **Verdict:** **Pass** on the CI budget (`/`). Movie page LCP still needs checking with
+  real posters.
+
 ## 6. Load test p95 hit/miss (P4-03)
 
 _Target: as §3.2 (edge-cache hit p95 < 300 ms; miss p95 < 1,500 ms); quota projection inside Hobby and Workers Free limits._

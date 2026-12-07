@@ -1,15 +1,18 @@
 import Link from "next/link";
 import { DISTANCE_LABEL, formatDistance } from "../features/location/distance";
+import { areaLabel } from "../lib/area";
 import { bookingSiteName } from "../lib/booking";
+import { directionsUrl } from "../lib/maps";
 import type { Cinema, Showtime } from "../lib/types";
 import { SeatLine } from "./SeatLine";
 import { ShowtimeChip } from "./ShowtimeChip";
 import { StaleNote } from "./StaleNote";
 
 /**
- * Showtimes grouped by cinema (plan P3-07). Each cinema shows its approximate straight-line
- * distance when the user's location is known, one seat line (ui.md §4.2) and a note when its
- * showtimes are more than 6 hours old.
+ * Showtimes grouped by cinema (plan P3-07; ui.md §4.1). Each group header: the cinema's name,
+ * its area and, when the user's location is known, its approximate straight-line distance;
+ * "Directions"; one seat line for the cinema (§4.2); and a note when its showtimes are more
+ * than 6 hours old (§5.5).
  */
 export interface CinemaShows {
   cinema: Cinema;
@@ -17,26 +20,38 @@ export interface CinemaShows {
   distanceKm?: number;
 }
 
-export function CinemaShowtimeList({ groups }: { groups: readonly CinemaShows[] }) {
+export function CinemaShowtimeList({
+  groups,
+  cityName,
+}: {
+  groups: readonly CinemaShows[];
+  cityName: string;
+}) {
   return (
     <ul className="flex flex-col gap-4">
       {groups.map(({ cinema, showtimes, distanceKm }) => (
         <li
           key={cinema.id}
-          className="flex flex-col gap-3 rounded-md border border-border bg-surface p-4"
+          className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-4 sm:p-5"
         >
           <div className="flex flex-col gap-1">
-            <h3 className="text-lg font-semibold">
-              <Link href={`/cinemas/${cinema.id}`}>{cinema.name}</Link>
-            </h3>
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+              <h3 className="text-lg font-semibold">
+                <Link href={`/cinemas/${cinema.id}`}>{cinema.name}</Link>
+              </h3>
+              <a
+                href={directionsUrl(cinema.location)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-sm"
+              >
+                Directions
+              </a>
+            </div>
             <p className="text-sm text-muted">
-              {cinema.address}
+              {areaLabel(cinema.address, cityName)}
               {distanceKm !== undefined ? (
-                <>
-                  {" · "}
-                  <span>{formatDistance(distanceKm)}</span>{" "}
-                  <span className="text-xs">({DISTANCE_LABEL})</span>
-                </>
+                <span title={DISTANCE_LABEL}>, {formatDistance(distanceKm)} away</span>
               ) : null}
             </p>
             <SeatLine seatsEnabled={cinema.seatsEnabled} showtimes={showtimes} />

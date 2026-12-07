@@ -605,3 +605,17 @@ html {
     cursor: default;
   }
 }
+
+/* Movie synopsis (ui.md §4.1): folded on a phone, always open from 640px. Only where the
+   browser can open it from CSS; elsewhere it stays a working <details>. */
+@supports selector(::details-content) {
+  @media (min-width: 640px) {
+    .synopsis::details-content {
+      content-visibility: visible;
+      display: block;
+    }
+    .synopsis > summary {
+      display: none;
+    }
+  }
+}
