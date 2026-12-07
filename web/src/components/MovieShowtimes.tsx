@@ -88,7 +88,11 @@ export function MovieShowtimes({ slug, title }: { slug: string; title: string })
   }, [query.data, filters.format, filters.lang, filters.time, location.source, location.point]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <section aria-labelledby={`${id}-h`} className="flex flex-col gap-4">
+    <section
+      id="showtimes"
+      aria-labelledby={`${id}-h`}
+      className="flex scroll-mt-24 flex-col gap-4"
+    >
       <h2 id={`${id}-h`} className="text-xl font-semibold">
         Showtimes in {city.name}
       </h2>

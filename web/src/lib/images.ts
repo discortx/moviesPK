@@ -24,6 +24,8 @@ export interface PosterRef {
 export const POSTER_SETS = {
   list: [185, 342],
   small: [185],
+  /** The city-page hero: w342 only, and its blurred backdrop reuses the same file. */
+  feature: [342],
   hero: [342, 780],
 } as const satisfies Record<string, readonly PosterWidth[]>;
 export type PosterSet = keyof typeof POSTER_SETS;

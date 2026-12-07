@@ -140,3 +140,21 @@ test("without JavaScript a plain bar of links replaces the capsule", async ({ re
   expect(block).toContain(".nav-header,.nav-shadow{display:none}");
   for (const href of ["/search", "/near-me", "/about"]) expect(block).toContain(`href="${href}"`);
 });
+
+test("city hero: 3 slides, Next scrolls one slide, the counter follows; one high-priority image", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/lahore");
+  const hero = page.getByRole("region", { name: "Featured movies" });
+  await expect(hero.getByRole("group")).toHaveCount(3);
+  await expect(hero.getByText("1 of 3")).toBeVisible();
+  await hero.getByRole("button", { name: "Next movie" }).click();
+  await expect(hero.getByText("2 of 3")).toBeVisible();
+  await expect(hero.getByRole("button", { name: "Previous movie" })).toBeEnabled();
+  expect(await page.locator('img[fetchpriority="high"]').count()).toBeLessThanOrEqual(1);
+  // The grid starts after the hero's 3 movies.
+  const heroTitles = await hero.getByRole("heading", { level: 2 }).allTextContents();
+  const gridTitles = await page.locator("[data-grid] > li a > span:nth-child(2)").allTextContents();
+  for (const t of heroTitles) expect(gridTitles).not.toContain(t);
+});

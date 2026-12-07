@@ -5,8 +5,9 @@ import { MovieCard } from "./MovieCard";
  * The poster grid (ui.md §3.5): 2 columns on a phone, 3 at 768, 4 at 1024, 5 at 1280 and 6 at
  * 1440. The first page is {@link FIRST_PAGE} posters, then {@link MORE_PAGE} per "Show more",
  * so the city page stays within the 18-poster budget (plan §11.3.4) until someone asks for
- * more. The first two posters (a phone's first row) load at once, the first with high
- * priority as the likely LCP element; the rest lazily.
+ * more. Without a hero above it (`priorityFirst`), the first two posters (a phone's first
+ * row) load at once, the first with high priority as the likely LCP element; otherwise the
+ * hero's poster is the LCP element and every grid poster loads lazily.
  */
 export const FIRST_PAGE = 12;
 export const MORE_PAGE = 18;
@@ -17,11 +18,13 @@ export function MovieGrid({
   limit,
   day,
   onMore,
+  priorityFirst = true,
 }: {
   movies: readonly MovieListItem[];
   limit: number;
   day: string;
   onMore: (() => void) | null;
+  priorityFirst?: boolean;
 }) {
   return (
     <div className="flex flex-col gap-6">
@@ -30,7 +33,13 @@ export function MovieGrid({
         className="grid grid-cols-2 gap-x-4 gap-y-6 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 min-[1440px]:grid-cols-6"
       >
         {movies.slice(0, limit).map((movie, i) => (
-          <MovieCard key={movie.id} movie={movie} day={day} eager={i < EAGER} lcp={i === 0} />
+          <MovieCard
+            key={movie.id}
+            movie={movie}
+            day={day}
+            eager={priorityFirst && i < EAGER}
+            lcp={priorityFirst && i === 0}
+          />
         ))}
       </ul>
       {movies.length > limit ? (

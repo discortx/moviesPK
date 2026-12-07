@@ -22,6 +22,7 @@ import type { Cinema, MovieListItem } from "../lib/types";
 import { CityCinemas } from "./CityCinemas";
 import { DiscoverRail, GenreTiles } from "./CityExtras";
 import { DateTabs, dayPhrase, validDate } from "./DateTabs";
+import { Hero, heroPick } from "./Hero";
 import { FIRST_PAGE, MORE_PAGE, MovieGrid } from "./MovieGrid";
 
 /**
@@ -114,6 +115,12 @@ export function Programme({
   const sort = parseSort(params);
   const shown = sortMovies(applyFilters(list ?? [], filters), sort);
   const filtered = FILTER_KEYS.some((k) => filters[k] !== null);
+  // The hero shows the day's top 3 (ui.md §3.2). Under the default view (most cinemas, no
+  // filters) those are the grid's first 3, so the grid skips them: 18 posters, 18 movies.
+  const hero = loading ? [] : heroPick(list ?? []);
+  const heroIds = new Set(hero.map((m) => m.id));
+  const gridMovies =
+    hero.length > 0 && !filtered && sort === "cinemas" ? shown.slice(hero.length) : shown;
 
   // "Show more" pages reset whenever the day, sort or filters change.
   const [paging, setPaging] = useState({ key: query, limit: FIRST_PAGE });
@@ -168,6 +175,14 @@ export function Programme({
 
   return (
     <div className="flex flex-col gap-12">
+      {hero.length > 0 ? (
+        <Hero
+          movies={hero}
+          showtimesHref={(m) =>
+            `/movies/${m.slug}?city=${citySlug}${day === today ? "" : `&date=${day}`}#showtimes`
+          }
+        />
+      ) : null}
       <section
         id="movies"
         aria-labelledby="movies-heading"
@@ -230,7 +245,8 @@ export function Programme({
           <p>No movie matches these filters.</p>
         ) : (
           <MovieGrid
-            movies={shown}
+            movies={gridMovies}
+            priorityFirst={hero.length === 0}
             limit={limit}
             day={day}
             onMore={() => setPaging({ key: query, limit: limit + MORE_PAGE })}
@@ -255,7 +271,7 @@ export function Programme({
               document.getElementById("movies")?.scrollIntoView?.();
             }}
           />
-          <DiscoverRail movies={list} />
+          <DiscoverRail movies={list.filter((m) => !heroIds.has(m.id))} />
         </>
       ) : null}
     </div>
