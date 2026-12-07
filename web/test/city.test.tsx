@@ -152,7 +152,7 @@ describe("MovieGrid", () => {
     expect(screen.queryByRole("button", { name: /Show more/ })).toBeNull();
   });
 
-  it("posters use w185/w342 only; the first row is eager, the rest lazy", () => {
+  it("posters use w185/w342 only; two eager, the first with high priority, the rest lazy", () => {
     vi.stubEnv("NEXT_PUBLIC_IMAGE_BASE", "https://img.example.test/img");
     vi.stubEnv("NEXT_PUBLIC_IMAGES_ENABLED", "true");
     const withPosters = Array.from({ length: 8 }, (_, i) =>
@@ -170,13 +170,17 @@ describe("MovieGrid", () => {
     for (const img of imgs) {
       expect(img.getAttribute("srcset")).toMatch(/-w185\.webp 185w, .*-w342\.webp 342w$/);
       expect(img.getAttribute("srcset")).not.toContain("780");
-      expect(img.getAttribute("fetchpriority")).toBeNull();
       expect(img.getAttribute("width")).toBe("780");
     }
+    // Only the first poster (the likely LCP element) is high priority.
+    expect(imgs.map((i) => i.getAttribute("fetchpriority"))).toEqual([
+      "high",
+      ...Array(7).fill(null),
+    ]);
     expect(imgs.map((i) => i.getAttribute("loading"))).toEqual([
-      ...Array(6).fill("eager"),
-      "lazy",
-      "lazy",
+      "eager",
+      "eager",
+      ...Array(6).fill("lazy"),
     ]);
   });
 

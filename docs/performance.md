@@ -203,6 +203,55 @@ _Target: LCP under 2.5 s (mobile, simulated 4G); landing JS under 200 KB gzipped
   the same machine, so the landing LCP sits within 0.1 s of the 2.5 s gate. This needs fixing
   before PR 3 (nav island) or PR 5 (hero) add client code.
 
+### 2026-12-07 16:10–16:30 UTC: landing LCP fix (`fix/landing-lcp`); correction to the two entries above
+
+- **Correction.** The PR 1 and PR 2 runs above were started without the CI step's environment
+  (`NEXT_PUBLIC_IMAGE_BASE=http://127.0.0.1:3200/img`, `NEXT_PUBLIC_SITE_URL`; `ci-web.yml`).
+  With no image base, the build runs as if the kill switch were on:
+  - every poster is the placeholder SVG, which became the LCP element, and the simulation
+    then counted the whole script download;
+  - that produced the "about 2.27–2.43 s baseline" and the "near the limit" risk.
+  CI was never near its limit: with the CI environment, `main` (b6107f7, PR 2 merged; measured as the identical branch tip) measures
+  772 / 760 / 762 ms with the `<h1>` as the LCP element. The Inter font result in the PR 1
+  entry was measured the same flawed way and should be re-tested before it is ruled out.
+- **The real problem is production.** `npx lighthouse https://moviespk-web.vercel.app/`
+  (mobile, simulated 4G, from the developer machine) gave LCP 2,982 / 1,579 / 2,731 ms:
+  - the LCP element is the first grid poster from the image Worker;
+  - observed TTFB is 500–615 ms;
+  - the poster was requested at Low priority, 265–806 ms after the HTML.
+- **Cause 1: function region.** Every web response carries `X-Vercel-Id: bom1::iad1`.
+  - The edge is in Mumbai, but `moviespk-web`'s functions and ISR cache are in `iad1`
+    (Washington): the project kept Vercel's default region, while `moviespk-api` was set to
+    `bom1`.
+  - Even an `X-Vercel-Cache: HIT` therefore crosses Mumbai → US → Mumbai: TTFB 0.51–0.79 s
+    by `curl` from Pakistan.
+  - **Owner action:** Vercel → moviespk-web → Settings → Functions → Function Region → `bom1`
+    (Mumbai, same as the API and Atlas), then redeploy.
+- **Cause 2: the poster request.** Fixed in code:
+  - `<link rel="preconnect">` to the image origin (not with the kill switch);
+  - `fetchpriority="high"` on the first grid poster only;
+  - 2 eager posters instead of 6: the other 4 were off-screen on phones and competed with the
+    LCP poster for bandwidth;
+  - the "no poster" placeholder is drawn in the page instead of loaded from
+    `/placeholder-poster.svg`, so it makes no request and is never an LCP image.
+- **A/B on the same machine:** a local build against the real API and the real image Worker
+  (`E2E_API_ORIGIN=https://moviespk-api.vercel.app`, prod `NEXT_PUBLIC_IMAGE_BASE`), 5 runs
+  each. Localhost TTFB, so this isolates cause 2 from cause 1.
+
+  | Build | LCP (5 runs) | Median |
+  |---|---|---|
+  | `main` | 3,029 / 3,100 / 2,787 / 3,123 / 3,238 ms | 3,100 ms |
+  | fix, 6 eager | 2,787 / 3,230 / 3,165 / 3,117 / 2,647 ms | 3,117 ms |
+  | fix, 2 eager (**shipped**) | 2,488 / 2,936 / 2,466 / 3,141 / 2,931 ms | 2,931 ms |
+
+  The CI configuration with the fix measures 773 / 759 / 760 ms, script 181,204 B (+692 B,
+  the placeholder markup).
+- **Verdict:**
+  - The code fix gains about 170 ms (median) under simulated slow 4G, where the poster
+    shares bandwidth with 180 KB of script.
+  - The region change removes about 450 ms of real TTFB on every page.
+  - Re-measure production after both are live.
+
 ## 6. Load test p95 hit/miss (P4-03)
 
 _Target: as §3.2 (edge-cache hit p95 < 300 ms; miss p95 < 1,500 ms); quota projection inside Hobby and Workers Free limits._

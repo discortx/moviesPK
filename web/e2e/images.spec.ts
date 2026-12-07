@@ -18,7 +18,6 @@ const IMAGE_BASE = "https://img.e2e.invalid/img";
 const IMAGE_ORIGIN = new URL(IMAGE_BASE).origin;
 const KILL_SWITCH = "http://127.0.0.1:3101";
 const POSTER = readFileSync(join(__dirname, "fixtures", "poster.webp"));
-const PLACEHOLDER = "/placeholder-poster.svg";
 const SANJOG_KEY = `movies/${(1).toString(16).padStart(24, "0")}/poster-${(1).toString(16).padStart(8, "0")}`;
 
 type Answer = "ok" | "404" | "1027";
@@ -88,6 +87,10 @@ for (const viewport of [
       expect(posters(t).length).toBeGreaterThan(0);
       expect(posters(t).length).toBeLessThanOrEqual(18);
       expect(posters(t).filter((u) => u.includes("-w780.webp"))).toEqual([]);
+      // The first poster is the likely LCP element: its origin is preconnected, and at most
+      // one image on the page asks for high priority.
+      await expect(page.locator(`link[rel="preconnect"][href="${IMAGE_ORIGIN}"]`)).toHaveCount(1);
+      expect(await page.locator('img[fetchpriority="high"]').count()).toBeLessThanOrEqual(1);
       await context.close();
     });
   }
@@ -118,7 +121,7 @@ for (const answer of ["404", "1027"] as const) {
     await page.goto("/movies/sanjog?city=lahore");
     const placeholder = page.getByRole("img", { name: "Sanjog (no poster)" });
     await expect(placeholder).toBeVisible();
-    await expect(placeholder).toHaveAttribute("src", PLACEHOLDER);
+    await expect(placeholder).toHaveAttribute("data-placeholder", ""); // drawn, not loaded
     await expect(page.locator('img[alt="Poster: Sanjog"]')).toHaveCount(0);
     expect(posters(t)).toHaveLength(1); // one failed try, then no retry
 
@@ -149,6 +152,7 @@ test("kill-switch build: zero requests to the image host, placeholders everywher
   await page.goto(`${KILL_SWITCH}/lahore`);
   await expect(page.getByRole("img", { name: /\(no poster\)$/ })).toHaveCount(18);
   await expect(page.locator('img[alt^="Poster:"]')).toHaveCount(0);
+  await expect(page.locator(`link[rel="preconnect"][href="${IMAGE_ORIGIN}"]`)).toHaveCount(0);
   await page.goto(`${KILL_SWITCH}/near-me`);
   await page.getByRole("button", { name: "Use my location" }).click();
   await expect(page.getByRole("heading", { level: 2 }).first()).toHaveText("CineStar Township");

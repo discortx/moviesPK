@@ -14,8 +14,6 @@
 export const POSTER_WIDTHS = [185, 342, 780] as const;
 export type PosterWidth = (typeof POSTER_WIDTHS)[number];
 
-export const PLACEHOLDER_POSTER = "/placeholder-poster.svg";
-
 export interface PosterRef {
   key: string;
   width: number;
