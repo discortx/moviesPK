@@ -10,7 +10,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 const SCHEMES = ["light", "dark"] as const;
 const WIDTHS = [360, 1280] as const;
-const BACKGROUND = { light: "rgb(255, 255, 255)", dark: "rgb(11, 11, 15)" } as const;
+const BACKGROUND = { light: "rgb(243, 244, 246)", dark: "rgb(15, 17, 21)" } as const;
 
 function imageRequests(page: Page): string[] {
   const urls: string[] = [];

@@ -11,10 +11,14 @@ export function SiteHeader() {
         <nav aria-label="Main">
           <ul className="flex gap-4 text-sm font-medium">
             <li>
-              <Link href="/search">Search</Link>
+              <Link href="/search" className="text-muted no-underline hover:text-foreground">
+                Search
+              </Link>
             </li>
             <li>
-              <Link href="/near-me">Near me</Link>
+              <Link href="/near-me" className="text-muted no-underline hover:text-foreground">
+                Near me
+              </Link>
             </li>
           </ul>
         </nav>

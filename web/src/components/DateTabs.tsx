@@ -28,7 +28,9 @@ export function DateTabs({
           aria-pressed={d === value}
           onClick={() => onChange(d === today ? null : d)}
           className={`shrink-0 rounded-md border px-3 py-2 text-sm ${
-            d === value ? "border-foreground font-semibold" : "border-border"
+            d === value
+              ? "border-foreground bg-foreground font-semibold text-background"
+              : "border-control hover:bg-surface"
           }`}
         >
           {i === 0 ? "Today" : i === 1 ? "Tomorrow" : formatPktDay(d)}

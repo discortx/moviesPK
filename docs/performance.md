@@ -154,6 +154,39 @@ _Target: LCP under 2.5 s (mobile, simulated 4G); landing JS under 200 KB gzipped
   G3); simulated throttling on localhost does not include the network distance to Vercel
   or the image Worker.
 
+### 2026-12-06 19:10–19:27 UTC (00:10–00:27 PKT): UI redesign PR 1 (tokens and contrast), local, mock API
+
+- **Method:** as above (`cd web && npx lhci autorun`, Lighthouse 13.6.0, HeadlessChrome 158,
+  Windows, 3 runs on `/`). Each configuration measured back to back on the same machine.
+- **Raw numbers (simulated LCP of the 3 runs; script transfer gzipped):**
+
+  | Configuration | LCP (3 runs) | Script | Font | Assertions |
+  |---|---|---|---|---|
+  | `main` baseline (4a70bd6) | 2,253 / 2,294 / 2,287 ms; again 2,261 / 2,292 / 2,272 ms | 179,350 B | 0 | pass |
+  | Steel tokens + self-hosted Inter, 48 KB (preloaded) | 2,554 / 2,500 / 2,621 ms | 179,350 B | 48,992 B | **LCP fail** |
+  | same, `preload: false` | 2,488 / 2,492 / 2,558 ms | 179,350 B | 48,992 B | **LCP fail** |
+  | same, Inter subset to 25.6 KB (wght 400–700, Latin) | 2,416 / 2,431 / 2,715 ms | 179,350 B | 26,316 B | **LCP fail** |
+  | Steel tokens, system fonts (**shipped in PR 1**) | 2,323 / 2,264 / 2,576 ms (an earlier run: 2,259 / 2,259 / 2,250) | 179,422 B | 0 | pass |
+
+- **Findings:**
+  - **The landing page has little LCP headroom.** The baseline is about 2.27 s against the
+    2.5 s budget, against 759 ms on 2026-11-30 and 790 ms in P4-02 (2026-12-02).
+    - The LCP element is the first grid card's placeholder image (`/placeholder-poster.svg`;
+      the mock's first movie has no poster).
+    - Its observed LCP is about 210 ms, but the simulation counts every request in flight
+      before it, including the 179 KB of script.
+    - The Lighthouse version is unchanged. Chrome has updated since the earlier
+      measurements, which may explain the jump; this is not yet confirmed.
+    - Raising the first card's `fetchpriority` made no difference (tested and reverted).
+  - **A web font costs 150–300 ms of simulated LCP**, even at 26 KB and without preload.
+    PR 1 therefore uses the system font stack. A self-hosted font waits until the landing
+    page's LCP headroom is understood and recovered.
+  - **JS headroom:** 179,422 B of 204,800 B leaves 25,378 B (about 24.8 KB) for the redesign's
+    client code (ui.md §9 caps).
+- **Verdict:** PR 1 **Pass** (LCP median under 2.5 s, JS 179,422 B, CLS 0). **Risk:** the
+  landing LCP is near its limit before any redesign JS lands. Investigate before PR 3 (nav
+  island) and PR 5 (hero), and re-measure on a Vercel preview with real posters.
+
 ## 6. Load test p95 hit/miss (P4-03)
 
 _Target: as §3.2 (edge-cache hit p95 < 300 ms; miss p95 < 1,500 ms); quota projection inside Hobby and Workers Free limits._

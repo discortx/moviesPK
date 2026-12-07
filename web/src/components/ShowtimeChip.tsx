@@ -31,12 +31,12 @@ export function ShowtimeChip({ show }: { show: Showtime }) {
           target="_blank"
           rel="noopener noreferrer"
           aria-label={`Book ${time}${details.length ? `, ${details.join(", ")}` : ""} (opens the cinema's site)`}
-          className="flex min-w-24 flex-col rounded-md border border-border px-3 py-2 text-foreground no-underline hover:border-link"
+          className="flex min-w-24 flex-col rounded-md border border-control px-3 py-2 text-foreground no-underline hover:border-foreground"
         >
           {body}
         </a>
       ) : (
-        <span className="flex min-w-24 flex-col rounded-md border border-border px-3 py-2">
+        <span className="flex min-w-24 flex-col rounded-md border border-control px-3 py-2">
           {body}
         </span>
       )}

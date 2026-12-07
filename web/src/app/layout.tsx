@@ -18,8 +18,8 @@ export const metadata: Metadata = {
 // Light and dark follow the system setting (plan §9.3 "Theme"): no toggle, no stored choice.
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#0b0b0f" },
+    { media: "(prefers-color-scheme: light)", color: "#f3f4f6" },
+    { media: "(prefers-color-scheme: dark)", color: "#0f1115" },
   ],
   colorScheme: "light dark",
 };

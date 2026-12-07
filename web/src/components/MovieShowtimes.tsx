@@ -174,7 +174,7 @@ function Select({
         id={id}
         value={value ?? ""}
         onChange={(e) => onChange(e.target.value || null)}
-        className="rounded-md border border-border bg-background px-3 py-2 text-foreground"
+        className="rounded-md border border-control bg-background px-3 py-2 text-foreground"
       >
         <option value="">All</option>
         {options.map(([v, text]) => (
