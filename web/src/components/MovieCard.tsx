@@ -1,53 +1,92 @@
 import Link from "next/link";
-import { LANGUAGE_NAMES } from "../features/movies/filters";
+import { label } from "../features/movies/filters";
+import { addDays } from "../lib/time";
 import type { MovieListItem } from "../lib/types";
 import { Poster } from "./Poster";
 
-/** One movie in a grid (plan P3-06): poster (w185/w342 only), title, rating, languages and
- * formats; links to the movie page. */
 /**
- * `lcp`: this card is the first in the grid, the page's likely LCP element, so its poster
- * loads with high priority (one per page).
+ * One movie in the grid (ui.md §3.6, option B). The whole card is one link: poster (w185 or
+ * w342 only), title, runtime and top genre, "At 7 cinemas", premium formats, "New" for a
+ * release in the last 7 days (never for an unknown date), certification and TMDB score when
+ * known. `lcp`: the first card, the page's likely LCP element, loads with high priority.
  */
+export const PREMIUM_FORMATS = ["3D", "IMAX", "4DX"] as const;
+
+export function runtimeLabel(min: number | undefined): string | null {
+  if (!min) return null;
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  return h === 0 ? `${m}m` : m === 0 ? `${h}h` : `${h}h ${m}m`;
+}
+
+/** Released within the 7 days up to `day` (PKT dates; unknown dates are never new). */
+export function isNew(releaseDate: string | undefined, day: string): boolean {
+  if (!releaseDate) return false;
+  const d = releaseDate.slice(0, 10);
+  return d <= day && d > addDays(day, -7);
+}
+
 export function MovieCard({
   movie,
+  day,
   eager = false,
   lcp = false,
 }: {
   movie: MovieListItem;
+  /** The PKT date shown, for "New". */
+  day: string;
   eager?: boolean;
   lcp?: boolean;
 }) {
-  const languages = movie.languages.filter((l) => l !== "other").map((l) => LANGUAGE_NAMES[l] ?? l);
+  const meta = [runtimeLabel(movie.runtimeMin), movie.genres[0] && label("genre", movie.genres[0])]
+    .filter(Boolean)
+    .join(", ");
+  const cinemas = movie.cinemaIds.length;
+  const badges = [
+    ...(isNew(movie.releaseDate, day) ? ["New"] : []),
+    ...PREMIUM_FORMATS.filter((f) => movie.formats.includes(f)),
+  ];
+  const score = movie.rating.tmdbScore;
   return (
-    <li className="flex flex-col gap-2">
+    <li>
       <Link
         href={`/movies/${movie.slug}`}
-        className="flex flex-col gap-2 text-foreground no-underline"
+        className="group flex flex-col gap-2 rounded-lg text-foreground no-underline"
       >
-        <Poster
-          poster={movie.poster}
-          title={movie.title}
-          set="list"
-          sizes="(min-width: 1024px) 185px, (min-width: 640px) 30vw, 45vw"
-          eager={eager}
-          priority={lcp}
-        />
-        <span className="font-medium leading-snug">{movie.title}</span>
-      </Link>
-      <p className="flex flex-wrap gap-x-2 text-xs text-muted">
-        {movie.rating.certification ? (
-          <span className="rounded border border-border px-1">{movie.rating.certification}</span>
-        ) : null}
-        {languages.length > 0 ? <span>{languages.join(", ")}</span> : null}
-        {movie.formats
-          .filter((f) => f !== "2D")
-          .map((f) => (
-            <span key={f} className="font-semibold">
-              {f}
+        <span className="relative block overflow-hidden rounded-md transition-transform duration-(--motion-base) group-hover:-translate-y-0.5">
+          <Poster
+            poster={movie.poster}
+            title={movie.title}
+            set="list"
+            sizes="(min-width: 1280px) 200px, (min-width: 1024px) 22vw, (min-width: 768px) 30vw, 45vw"
+            eager={eager}
+            priority={lcp}
+          />
+          {badges.length > 0 ? (
+            <span className="absolute top-2 left-2 flex flex-wrap gap-1">
+              {badges.map((b) => (
+                <span
+                  key={b}
+                  className="rounded bg-[var(--steel-obsidian)]/85 px-1.5 py-0.5 text-xs font-semibold text-[var(--steel-white)]"
+                >
+                  {b}
+                </span>
+              ))}
             </span>
-          ))}
-      </p>
+          ) : null}
+        </span>
+        <span className="font-medium leading-snug group-hover:underline">{movie.title}</span>
+        {meta ? <span className="text-sm text-muted">{meta}</span> : null}
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
+          {cinemas > 0 ? <span>At {cinemas === 1 ? "1 cinema" : `${cinemas} cinemas`}</span> : null}
+          {movie.rating.certification ? (
+            <span className="rounded border border-control px-1 text-xs">
+              {movie.rating.certification}
+            </span>
+          ) : null}
+          {score ? <span>TMDB {score.toFixed(1)}</span> : null}
+        </span>
+      </Link>
     </li>
   );
 }

@@ -71,11 +71,41 @@ export function applyFilters(movies: readonly MovieListItem[], filters: Filters)
   );
 }
 
-/** The query string after setting one filter (null removes it); other params are kept. */
-export function withFilter(params: URLSearchParams, key: FilterKey, value: string | null): string {
+/** The query string after setting one parameter (null removes it); others are kept. */
+export function withFilter(params: URLSearchParams, key: string, value: string | null): string {
   const next = new URLSearchParams(params);
   if (value === null) next.delete(key);
   else next.set(key, value);
   const qs = next.toString();
   return qs ? `?${qs}` : "";
+}
+
+/**
+ * Grid order (ui.md §3.5): most cinemas first (the default), newest release first (unknown
+ * dates last), or A–Z. Ties fall back to A–Z, so the order is stable.
+ */
+export const SORTS = ["cinemas", "newest", "az"] as const;
+export type Sort = (typeof SORTS)[number];
+export const SORT_LABELS: Record<Sort, string> = {
+  cinemas: "Most cinemas",
+  newest: "Newest",
+  az: "A–Z",
+};
+
+export function parseSort(params: URLSearchParams): Sort {
+  const value = params.get("sort");
+  return (SORTS as readonly string[]).includes(value ?? "") ? (value as Sort) : "cinemas";
+}
+
+export function sortMovies(movies: readonly MovieListItem[], sort: Sort): MovieListItem[] {
+  const az = (a: MovieListItem, b: MovieListItem) => a.title.localeCompare(b.title);
+  const newest = (a: MovieListItem, b: MovieListItem) => {
+    if (a.releaseDate === b.releaseDate) return 0;
+    if (!a.releaseDate) return 1;
+    if (!b.releaseDate) return -1;
+    return a.releaseDate < b.releaseDate ? 1 : -1;
+  };
+  const cinemas = (a: MovieListItem, b: MovieListItem) => b.cinemaIds.length - a.cinemaIds.length;
+  const by = sort === "az" ? az : sort === "newest" ? newest : cinemas;
+  return [...movies].sort((a, b) => by(a, b) || az(a, b));
 }

@@ -30,8 +30,11 @@ for (const scheme of SCHEMES) {
         page.getByRole("heading", { level: 1, name: /Now showing in Lahore/ }),
       ).toBeVisible();
       await expect(page.getByText(/uses the TMDB API but is not endorsed/)).toBeVisible();
+      // On a phone the footer's link groups are folded <details>; from 768px they are open.
+      const footer = page.getByRole("contentinfo");
+      if (width < 768) await footer.locator("summary", { hasText: "MoviesPK" }).click();
       for (const name of ["About", "Privacy", "Status"])
-        await expect(page.getByRole("link", { name, exact: true })).toBeVisible();
+        await expect(footer.getByRole("link", { name, exact: true })).toBeVisible();
       const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
       expect(bg).toBe(BACKGROUND[scheme]);
       const overflow = await page.evaluate(

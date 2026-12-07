@@ -305,6 +305,26 @@ _Target: LCP under 2.5 s (mobile, simulated 4G); landing JS under 200 KB gzipped
   frames.
 - **Verdict:** **Pass.** LCP is unchanged (the h1), and JS headroom is now 35,558 B.
 
+### 2026-12-07 ~18:30 UTC: UI redesign PR 4 (city page), local, mock API, CI env
+
+- **Method:** as for PR 3, on `/` and `/lahore`. `main` (ce6ed77) and the branch measured back
+  to back.
+- **Raw numbers (3 runs each):**
+
+  | Configuration | `/` LCP | `/lahore` LCP | Script | CLS |
+  |---|---|---|---|---|
+  | `main` ce6ed77 | 779 / 762 / 762 ms | 2,491 / 2,492 / 2,491 ms | 169,242 B | 0 |
+  | PR 4 branch | 852 / 814 / 768 ms | 811 / 827 / 815 ms | 172,339 B (+3,097 B) | 0 |
+
+- **Finding:** the first branch build had `/lahore` at 2.51–2.52 s. Its LCP element was the
+  new "Showtimes may be out of date" bar (the mock data is always stale), which appeared
+  only after hydration (about 380 ms render delay). The bar and the per-cinema stale notes now
+  take the server's render time (`renderedAt`), so the verdict is in the page HTML, and the
+  browser re-judges it with its own clock. `main`'s `/lahore` element was not investigated.
+- **Posters on the first screen of a city page:** 12 in the grid and 3 in the rail (15 of the
+  18-poster budget; the hero's 3 arrive in PR 5).
+- **Verdict:** **Pass** on both pages. JS headroom is now 32,461 B.
+
 ## 6. Load test p95 hit/miss (P4-03)
 
 _Target: as §3.2 (edge-cache hit p95 < 300 ms; miss p95 < 1,500 ms); quota projection inside Hobby and Workers Free limits._

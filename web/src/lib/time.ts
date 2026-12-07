@@ -33,6 +33,19 @@ export function formatPktDay(date: string): string {
   return dayFmt.format(new Date(`${date}T12:00:00+05:00`));
 }
 
+const shortDayFmt = new Intl.DateTimeFormat("en-PK", {
+  timeZone: PKT_ZONE,
+  weekday: "short",
+  day: "numeric",
+});
+
+/** "Sat 12" for a PKT calendar date `YYYY-MM-DD` (day pills). */
+export function formatPktShortDay(date: string): string {
+  const parts = shortDayFmt.formatToParts(new Date(`${date}T12:00:00+05:00`));
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
+  return `${get("weekday")} ${get("day")}`;
+}
+
 /** The PKT calendar date `YYYY-MM-DD` of an instant (default: now). */
 export function pktDate(at: Date = new Date()): string {
   return new Date(at.getTime() + PKT_OFFSET_MS).toISOString().slice(0, 10);
@@ -46,4 +59,9 @@ export function addDays(date: string, days: number): string {
 /** "as of 7:30 PM PKT", for data freshness labels. */
 export function asOfLabel(iso: string): string {
   return `as of ${formatPktTime(iso)} PKT`;
+}
+
+/** The current time in ms (server components read the clock once per render). */
+export function nowMs(): number {
+  return Date.now();
 }

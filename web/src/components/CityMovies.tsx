@@ -1,20 +1,42 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useId, useState } from "react";
+import {
+  FILTER_KEYS,
+  SORTS,
+  SORT_LABELS,
+  applyFilters,
+  filterOptions,
+  label,
+  parseFilters,
+  parseSort,
+  sortMovies,
+  withFilter,
+  type FilterKey,
+} from "../features/movies/filters";
 import { browserGet } from "../lib/api";
 import { addDays, pktDate } from "../lib/time";
-import type { Envelope, MovieListItem } from "../lib/types";
-import { MovieGrid, StaticMovieGrid } from "./MovieGrid";
+import type { Cinema, MovieListItem } from "../lib/types";
+import { CityCinemas } from "./CityCinemas";
+import { DiscoverRail, GenreTiles } from "./CityExtras";
+import { DateTabs, dayPhrase, validDate } from "./DateTabs";
+import { FIRST_PAGE, MORE_PAGE, MovieGrid } from "./MovieGrid";
 
 /**
- * Today's movies in one city. The server render (ISR, every 5 min) carries the list for
- * the PKT day it was built on (`serverDate`). Just after midnight that copy can still be
- * yesterday's (no shows left), so the browser checks the day: when the PKT date has moved
- * on, it loads the new day's list from the same-origin API, whose URL carries the date and
- * therefore never matches yesterday's cached answer. A tab left open is re-checked every
- * minute. Only the next day counts as a rollover, so a device with a wrong clock keeps the
- * server's list; if the new day cannot be loaded, the server's list is shown too.
+ * The city page's programme (ui.md §3): day pills, sort and filters, the poster grid, the
+ * cinemas, genre tiles and the rail, all for the chosen day. The day, sort and filters live
+ * in the URL (`?date=&sort=&genre=&lang=&format=`), so a reload or a shared link keeps them.
+ *
+ * The server render (ISR, every 5 min) carries the list for the PKT day it was built on
+ * (`serverDate`); other days load from the same-origin API by date. Just after midnight the
+ * server copy can still be yesterday's, so the browser re-reads the PKT date every minute and
+ * treats the next day as "today". Only the next day counts, so a device with a wrong clock
+ * keeps the server's day. If the new day cannot be loaded, the server's list is shown.
+ *
+ * The page HTML is {@link Programme} with no URL state (the Suspense fallback), and the client
+ * then renders the same markup with the URL's state, so nothing shifts on hydration.
  */
 export const DAY_CHECK_MS = 60_000;
 
@@ -30,47 +52,212 @@ function usePktToday(initial: string): string {
   return today;
 }
 
+const FILTER_LABELS: Record<FilterKey, string> = {
+  genre: "Genre",
+  lang: "Language",
+  format: "Format",
+};
+
 interface Props {
   citySlug: string;
   cityName: string;
   serverDate: string;
   /** The server's list for `serverDate`; null when the API could not be reached. */
   movies: readonly MovieListItem[] | null;
+  cinemas: readonly Cinema[];
+  /** The server's clock when it rendered the page (stale notes). */
+  renderedAt: number;
 }
 
-export function CityMovies({ citySlug, cityName, serverDate, movies }: Props) {
-  const today = usePktToday(serverDate);
-  const rolledOver = today === addDays(serverDate, 1);
-  const query = useQuery({
-    queryKey: ["city-movies", citySlug, today],
-    queryFn: () => browserGet<MovieListItem[]>(`movies?city=${citySlug}&date=${today}`),
-    enabled: rolledOver,
+export function CityProgramme(props: Props) {
+  const params = useSearchParams();
+  return <Programme {...props} query={params.toString()} />;
+}
+
+export function Programme({
+  citySlug,
+  cityName,
+  serverDate,
+  movies,
+  cinemas,
+  renderedAt,
+  query,
+}: Props & { query: string }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const id = useId();
+  const params = new URLSearchParams(query);
+
+  const clientToday = usePktToday(serverDate);
+  const today = clientToday === addDays(serverDate, 1) ? clientToday : serverDate;
+  const picked = params.get("date");
+  const day = validDate(picked, today);
+  const fromServer = day === serverDate;
+  const dayQuery = useQuery({
+    queryKey: ["city-movies", citySlug, day],
+    queryFn: () => browserGet<MovieListItem[]>(`movies?city=${citySlug}&date=${day}`),
+    enabled: !fromServer,
     staleTime: 5 * 60 * 1000,
   });
+  const loading = !fromServer && dayQuery.isPending;
+  const list: readonly MovieListItem[] | null = fromServer
+    ? movies
+    : dayQuery.isSuccess
+      ? dayQuery.data.data
+      : dayQuery.isError && picked === null
+        ? movies // today's list failed after midnight: keep the server's
+        : null;
+  const when = dayPhrase(day, today);
 
-  if (rolledOver && query.isPending) return <p role="status">Loading today&apos;s showtimes…</p>;
-  const list =
-    rolledOver && query.isSuccess ? (query.data as Envelope<MovieListItem[]>).data : movies;
-  return <CityMovieList cityName={cityName} movies={list} />;
-}
+  const options = filterOptions(list ?? []);
+  const filters = parseFilters(params, options);
+  const sort = parseSort(params);
+  const shown = sortMovies(applyFilters(list ?? [], filters), sort);
+  const filtered = FILTER_KEYS.some((k) => filters[k] !== null);
 
-/** The list, or the message for an unreachable API or an empty day. */
-export function CityMovieList({
-  cityName,
-  movies,
-  interactive = true,
-}: {
-  cityName: string;
-  movies: readonly MovieListItem[] | null;
-  interactive?: boolean;
-}) {
-  if (movies === null)
-    return <p role="status">Showtimes are not available right now. Please try again shortly.</p>;
-  if (movies.length === 0)
-    return (
-      <p role="status">
-        No showtimes found for today in {cityName}. Cinemas in this city may not be covered yet.
-      </p>
-    );
-  return interactive ? <MovieGrid movies={movies} /> : <StaticMovieGrid movies={movies} />;
+  // "Show more" pages reset whenever the day, sort or filters change.
+  const [paging, setPaging] = useState({ key: query, limit: FIRST_PAGE });
+  const limit = paging.key === query ? paging.limit : FIRST_PAGE;
+
+  const setParam = (key: string, value: string | null) =>
+    router.replace(`${pathname}${withFilter(params, key, value)}`, { scroll: false });
+  const clearAll = () => {
+    const next = new URLSearchParams(params);
+    for (const k of [...FILTER_KEYS, "sort"]) next.delete(k);
+    const qs = next.toString();
+    router.replace(`${pathname}${qs ? `?${qs}` : ""}`, { scroll: false });
+  };
+
+  const chip = (
+    key: string,
+    text: string,
+    value: string,
+    active: boolean,
+    choices: [string, string][],
+  ) => (
+    <div
+      key={key}
+      className={`flex min-h-11 shrink-0 snap-start items-center gap-1 rounded-full border pl-4 pr-2 text-sm ${
+        active ? "border-foreground bg-foreground/5" : "border-control"
+      }`}
+    >
+      <label htmlFor={`${id}-${key}`} className="text-muted">
+        {text}
+      </label>
+      <select
+        id={`${id}-${key}`}
+        value={value}
+        onChange={(e) =>
+          setParam(
+            key,
+            e.target.value === "" || (key === "sort" && e.target.value === "cinemas")
+              ? null
+              : e.target.value,
+          )
+        }
+        className="min-h-10 cursor-pointer rounded-full bg-transparent px-1 font-medium text-foreground"
+      >
+        {choices.map(([v, t]) => (
+          <option key={v} value={v}>
+            {t}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+
+  return (
+    <div className="flex flex-col gap-12">
+      <section
+        id="movies"
+        aria-labelledby="movies-heading"
+        className="flex scroll-mt-24 flex-col gap-4"
+      >
+        <h2 id="movies-heading" className="sr-only">
+          Movies
+        </h2>
+        <DateTabs value={day} today={today} onChange={(d) => setParam("date", d)} midnightNote />
+
+        <form
+          aria-label="Sort and filter movies"
+          className="-mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]"
+          onSubmit={(e) => e.preventDefault()}
+        >
+          {chip(
+            "sort",
+            "Sort",
+            sort,
+            sort !== "cinemas",
+            SORTS.map((s) => [s, SORT_LABELS[s]]),
+          )}
+          {FILTER_KEYS.map((key) =>
+            options[key].length > 1
+              ? chip(key, FILTER_LABELS[key], filters[key] ?? "", filters[key] !== null, [
+                  ["", "All"],
+                  ...options[key].map((v): [string, string] => [v, label(key, v)]),
+                ])
+              : null,
+          )}
+          {filtered || sort !== "cinemas" ? (
+            <button
+              type="button"
+              onClick={clearAll}
+              className="min-h-11 shrink-0 px-2 text-sm underline"
+            >
+              Clear all
+            </button>
+          ) : null}
+        </form>
+
+        <p role="status" aria-live="polite" className="text-sm text-muted">
+          {loading
+            ? `Loading showtimes ${when}…`
+            : list === null || list.length === 0
+              ? ""
+              : shown.length === list.length
+                ? `${list.length} ${list.length === 1 ? "movie" : "movies"} ${when}`
+                : `${shown.length} of ${list.length} movies match`}
+        </p>
+
+        {loading ? null : list === null ? (
+          <p>Showtimes are not available right now. Please try again shortly.</p>
+        ) : list.length === 0 ? (
+          <p>
+            No showtimes found {when} in {cityName}. Cinemas in this city may not be covered yet, or
+            the schedule for this day is not out.
+          </p>
+        ) : shown.length === 0 ? (
+          <p>No movie matches these filters.</p>
+        ) : (
+          <MovieGrid
+            movies={shown}
+            limit={limit}
+            day={day}
+            onMore={() => setPaging({ key: query, limit: limit + MORE_PAGE })}
+          />
+        )}
+      </section>
+
+      <CityCinemas
+        cinemas={cinemas}
+        movies={loading ? null : list}
+        cityName={cityName}
+        when={when}
+        renderedAt={renderedAt}
+      />
+
+      {list && list.length > 0 ? (
+        <>
+          <GenreTiles
+            movies={list}
+            onPick={(g) => {
+              setParam("genre", g);
+              document.getElementById("movies")?.scrollIntoView?.();
+            }}
+          />
+          <DiscoverRail movies={list} />
+        </>
+      ) : null}
+    </div>
+  );
 }

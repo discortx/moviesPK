@@ -29,7 +29,7 @@ test("/lahore renders the city page", async ({ page }) => {
   await expect(
     page.getByRole("heading", { level: 1, name: "Now showing in Lahore" }),
   ).toBeVisible();
-  await expect(page.getByLabel("City", { exact: true })).toHaveValue("lahore");
+  await expect(page.getByRole("button", { name: "Change city" })).toBeVisible();
 });
 
 test("every bundled city has a page", async ({ page }) => {
@@ -47,9 +47,14 @@ for (const path of ["/not-a-city", "/LAHORE", "/lahore-city"]) {
   });
 }
 
-test("choosing a city in the picker goes to its page", async ({ page }) => {
+test("Change city opens the nav's city list; choosing a city goes to its page", async ({
+  page,
+}) => {
   await page.goto("/lahore");
-  await page.getByLabel("City", { exact: true }).selectOption("karachi");
+  await page.getByRole("button", { name: "Change city" }).click();
+  const list = page.getByRole("listbox", { name: "Choose a city" });
+  await expect(list.getByRole("option", { name: "Lahore" })).toBeFocused();
+  await list.getByRole("option", { name: "Karachi" }).click();
   await expect(page).toHaveURL(/\/karachi$/);
   await expect(
     page.getByRole("heading", { level: 1, name: "Now showing in Karachi" }),
