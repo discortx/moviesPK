@@ -13,10 +13,11 @@ import {
   matchParts,
   wordPrefixMatch,
 } from "../features/search/match";
+import { useSearchableMovies } from "../features/movies/useSearchableMovies";
 import { browserGet } from "../lib/api";
 import { areaLabel } from "../lib/area";
 import { CITIES } from "../lib/cities";
-import type { Cinema, Movie, MovieListItem } from "../lib/types";
+import type { Cinema, Movie } from "../lib/types";
 import { Poster } from "./Poster";
 
 /**
@@ -48,10 +49,7 @@ export function SearchPage() {
   const typed = normalizeQuery(text);
 
   // The city's lists, the same requests (and cache) as the city pages.
-  const moviesQuery = useQuery({
-    queryKey: ["movies", city.slug],
-    queryFn: () => browserGet<MovieListItem[]>(`movies?city=${city.slug}`),
-  });
+  const moviesQuery = useSearchableMovies(city.slug);
   const cinemasQuery = useQuery({
     queryKey: ["cinemas", city.slug],
     queryFn: () => browserGet<Cinema[]>(`cinemas?city=${city.slug}`),
@@ -67,12 +65,12 @@ export function SearchPage() {
   const useApi = searchable(submitted) && submitted === typed;
   const local = useMemo(
     () => ({
-      movies: (moviesQuery.data?.data ?? []).filter(
+      movies: moviesQuery.movies.filter(
         (m) => wordPrefixMatch(m.title, typed) || wordPrefixMatch(m.originalTitle, typed),
       ),
       cinemas: (cinemasQuery.data?.data ?? []).filter((c) => wordPrefixMatch(c.name, typed)),
     }),
-    [moviesQuery.data, cinemasQuery.data, typed],
+    [moviesQuery.movies, cinemasQuery.data, typed],
   );
   const results = useApi && apiQuery.data ? apiQuery.data.data : local;
 
@@ -118,7 +116,7 @@ export function SearchPage() {
                 : apiQuery.isError
                   ? "Search is not available right now; showing today's matches."
                   : `${count(results.movies.length + results.cinemas.length, "result", "results")} for “${submitted}”, including later days`
-              : `${count(results.movies.length + results.cinemas.length, "match", "matches")} showing today. Press Search for later days.`}
+              : `${count(results.movies.length + results.cinemas.length, "match", "matches")} showing today or tomorrow. Press Search for later days.`}
           </p>
           <Results movies={results.movies} cinemas={results.cinemas} query={typed} city={city} />
         </>

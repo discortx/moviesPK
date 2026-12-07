@@ -32,6 +32,7 @@ const { StaleNote } = await import("../src/components/StaleNote");
 const { CinemaShowtimeList } = await import("../src/components/CinemaShowtimeList");
 const { MovieShowtimes } = await import("../src/components/MovieShowtimes");
 const { MIDNIGHT_NOTE } = await import("../src/components/DateTabs");
+const { addDays, pktDate } = await import("../src/lib/time");
 const { TIME_WINDOWS } = await import("../src/features/showtimes/filters");
 const moviePage = await import("../src/app/movies/[slug]/page");
 type Showtime = import("../src/lib/types").Showtime;
@@ -369,6 +370,40 @@ describe("MovieShowtimes (client)", () => {
     render(ui(<MovieShowtimes slug="sanjog-2026" title="Sanjog" />));
     expect(await screen.findByText("7:30 PM")).toBeTruthy();
     expect(screen.queryByRole("option", { name: TIME_WINDOWS.morning.label })).toBeNull();
+  });
+
+  it("late evening, nothing left today: tomorrow's showtimes, and Today still selectable", async () => {
+    const today = pktDate();
+    const tomorrow = addDays(today, 1);
+    const fetchMock = vi.fn<(url: string) => Promise<Response>>((url) =>
+      Promise.resolve(
+        Response.json(
+          url.startsWith("/api/v1/movies?")
+            ? { data: OTHERS, meta: {} }
+            : url.endsWith(`date=${tomorrow}`)
+              ? payload
+              : { data: { ...payload.data, cinemas: [] }, meta: payload.meta },
+        ),
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <LocationProvider cities={CITIES}>
+          <MovieShowtimes slug="sanjog-2026" title="Sanjog" />
+        </LocationProvider>
+      </QueryClientProvider>,
+    );
+    expect(
+      await screen.findByText("No more shows of Sanjog today in Lahore. Showing tomorrow's."),
+    ).toBeTruthy();
+    expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(2);
+    expect(screen.getByRole("button", { name: "Tomorrow" }).getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Today" }));
+    expect(nav.replace).toHaveBeenLastCalledWith(`/movies/sanjog-2026?date=${today}`);
   });
 
   it("'Also showing': the city's other movies that day, as text links", async () => {

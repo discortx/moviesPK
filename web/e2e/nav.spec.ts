@@ -59,6 +59,17 @@ test("opens with motion, ends at rest, and collapses back to the tab", async ({ 
   await expect(tab(page)).toBeFocused();
 });
 
+test("typing straight after `/` keeps every key while the bar opens", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/lahore");
+  await page.waitForLoadState("networkidle"); // hydrated
+  await page.locator("body").press("/");
+  await page.keyboard.type("sanj", { delay: 30 });
+  const box = page.getByRole("combobox", { name: "Search movies or cinemas" });
+  await expect(box).toHaveValue("sanj");
+  await expect(page.getByRole("option", { name: /Sanjog/ })).toBeVisible();
+});
+
 test("`/` opens straight into search; results are text links to the city's movies", async ({
   page,
 }) => {

@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { serverGetOrNull } from "../lib/api";
 import type { City } from "../lib/cities";
-import { formatPktTime, nowMs, pktDate } from "../lib/time";
+import { addDays, formatPktTime, nowMs, pktDate } from "../lib/time";
 import type { Cinema, MovieListItem } from "../lib/types";
 import { ChangeCity, SavedCityNote } from "./ChangeCity";
 import { CityProgramme, Programme } from "./CityMovies";
@@ -22,16 +22,25 @@ import { DataAgeBar } from "./StaleNote";
 export const SHOWTIMES_REVALIDATE = 300;
 
 export async function CityView({ city, heading }: { city: City; heading: string }) {
-  const date = pktDate();
-  const [movies, cinemas] = await Promise.all([
-    serverGetOrNull<MovieListItem[]>(`movies?city=${city.slug}&date=${date}`, SHOWTIMES_REVALIDATE),
+  const today = pktDate();
+  const load = (date: string) =>
+    serverGetOrNull<MovieListItem[]>(`movies?city=${city.slug}&date=${date}`, SHOWTIMES_REVALIDATE);
+  const [todays, cinemas] = await Promise.all([
+    load(today),
     serverGetOrNull<Cinema[]>(`cinemas?city=${city.slug}`, 3600),
   ]);
+  // After the last show of the evening, today's list is empty (past shows are not listed):
+  // the page then opens on tomorrow, so it is never blank at night.
+  const tomorrow = addDays(today, 1);
+  const tomorrows = todays?.data.length === 0 ? await load(tomorrow) : null;
+  const rolled = tomorrows !== null && tomorrows.data.length > 0;
+  const movies = rolled ? tomorrows : todays;
   const renderedAt = nowMs();
   const props = {
     citySlug: city.slug,
     cityName: city.name,
-    serverDate: date,
+    serverDate: rolled ? tomorrow : today,
+    serverToday: today,
     movies: movies?.data ?? null,
     cinemas: cinemas?.data ?? [],
     renderedAt,

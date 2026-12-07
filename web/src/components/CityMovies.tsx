@@ -64,6 +64,9 @@ interface Props {
   citySlug: string;
   cityName: string;
   serverDate: string;
+  /** The PKT date when the server rendered; defaults to `serverDate`. When it is the day
+   * before `serverDate`, today had no shows left and the server sent tomorrow's list. */
+  serverToday?: string;
   /** The server's list for `serverDate`; null when the API could not be reached. */
   movies: readonly MovieListItem[] | null;
   cinemas: readonly Cinema[];
@@ -80,6 +83,7 @@ export function Programme({
   citySlug,
   cityName,
   serverDate,
+  serverToday = serverDate,
   movies,
   cinemas,
   renderedAt,
@@ -90,10 +94,14 @@ export function Programme({
   const id = useId();
   const params = new URLSearchParams(query);
 
-  const clientToday = usePktToday(serverDate);
-  const today = clientToday === addDays(serverDate, 1) ? clientToday : serverDate;
+  const clientToday = usePktToday(serverToday);
+  const today = clientToday === addDays(serverToday, 1) ? clientToday : serverToday;
+  // Late in the evening today can have no shows left: the server then sends tomorrow's list,
+  // and that is the day shown when the URL names none.
+  const defaultDay = serverDate > today ? serverDate : today;
   const picked = params.get("date");
-  const day = validDate(picked, today);
+  const day = picked === null ? defaultDay : validDate(picked, today);
+  const rolled = picked === null && day !== today;
   const fromServer = day === serverDate;
   const dayQuery = useQuery({
     queryKey: ["city-movies", citySlug, day],
@@ -172,7 +180,21 @@ export function Programme({
         <h2 id="movies-heading" className="sr-only">
           Movies
         </h2>
-        <DateTabs value={day} today={today} onChange={(d) => setParam("date", d)} midnightNote />
+        <DateTabs
+          value={day}
+          today={today}
+          onChange={(d) => {
+            const next = d ?? today;
+            setParam("date", next === defaultDay ? null : next);
+          }}
+          midnightNote
+        />
+        {rolled ? (
+          <p className="text-sm font-medium">
+            No more shows today in {cityName}. Showing {dayPhrase(day, today).replace(/^on /, "")}
+            &apos;s showtimes.
+          </p>
+        ) : null}
 
         <form
           aria-label="Sort and filter movies"
@@ -219,8 +241,9 @@ export function Programme({
           <p>Showtimes are not available right now. Please try again shortly.</p>
         ) : list.length === 0 ? (
           <p>
-            No showtimes found {when} in {cityName}. Cinemas in this city may not be covered yet, or
-            the schedule for this day is not out.
+            {day === today
+              ? `No more shows today in ${cityName}. Try tomorrow: times are usually published a few days ahead.`
+              : `No shows ${when} in ${cityName} yet. Times are usually published a few days ahead. Try another day.`}
           </p>
         ) : shown.length === 0 ? (
           <p>No movie matches these filters.</p>

@@ -8,7 +8,7 @@ import { StaleNote } from "../../../components/StaleNote";
 import { serverGet, serverGetOrNull } from "../../../lib/api";
 import { directionsUrl } from "../../../lib/maps";
 import { screeningEventsJsonLd, theaterJsonLd } from "../../../lib/seo";
-import { formatPktTime, nowMs, pktDate } from "../../../lib/time";
+import { addDays, formatPktTime, nowMs, pktDate } from "../../../lib/time";
 import type { Cinema } from "../../../lib/types";
 
 /**
@@ -50,10 +50,16 @@ export async function generateMetadata({ params }: PageProps<"/cinemas/[id]">): 
 
 export default async function CinemaPage({ params }: PageProps<"/cinemas/[id]">) {
   const cinema = await loadCinema((await params).id);
-  const today = await serverGetOrNull<CinemaShowtimesPayload>(
-    `cinemas/${cinema.id}/showtimes?date=${pktDate()}`, // a cache entry per PKT day
-    revalidate,
-  );
+  // A cache entry per PKT day. After the evening's last show, today's programme is empty
+  // (past shows are not listed): the page then opens on tomorrow's.
+  const load = (date: string) =>
+    serverGetOrNull<CinemaShowtimesPayload>(
+      `cinemas/${cinema.id}/showtimes?date=${date}`,
+      revalidate,
+    );
+  const todays = await load(pktDate());
+  const tomorrows = todays?.data.movies.length === 0 ? await load(addDays(pktDate(), 1)) : null;
+  const today = tomorrows && tomorrows.data.movies.length > 0 ? tomorrows : todays;
   const asOf = cinema.lastScrapedAt;
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-col gap-8 px-4 py-8">

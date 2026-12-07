@@ -18,6 +18,7 @@ vi.mock("next/navigation", () => ({
 const { CITIES } = await import("../src/lib/cities");
 const { LocationProvider } = await import("../src/features/location/LocationProvider");
 const { SiteNav } = await import("../src/components/SiteNav");
+const { addDays, pktDate } = await import("../src/lib/time");
 
 const movie = (id: string, title: string, year?: number) => ({
   id: id.padStart(24, "0"),
@@ -182,6 +183,29 @@ describe("city pill", () => {
 });
 
 describe("search", () => {
+  it("no local match: after a pause, the search API (all days) fills the movie results", async () => {
+    const local = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation((url) =>
+      url.startsWith("/api/v1/search")
+        ? Promise.resolve(
+            Response.json({
+              data: { query: "clay", movies: [movie("9", "Clayface", 2026)], cinemas: [] },
+              meta: {},
+            }),
+          )
+        : local(url),
+    );
+    setup();
+    act(() => {
+      fireEvent.keyDown(document.body, { key: "/" });
+    });
+    const box = screen.getByRole("combobox", { name: "Search movies or cinemas" });
+    fireEvent.change(box, { target: { value: "clay" } });
+    await waitFor(() => expect(screen.getByRole("option", { name: /Clayface/ })).toBeTruthy());
+    const searches = fetchMock.mock.calls.map(([u]) => u).filter((u) => u.includes("/search"));
+    expect(searches).toEqual(["/api/v1/search?q=clay&city=lahore"]); // once, after the pause
+  });
+
   it("`/` opens the bar straight into search; typing filters the city's lists", async () => {
     setup();
     act(() => {
@@ -195,10 +219,12 @@ describe("search", () => {
     await waitFor(() => expect(screen.getByRole("option", { name: /Sanjog/ }).hidden).toBe(false));
     expect(screen.getByRole("option", { name: /Sanjog/ })?.textContent).toContain("2025, PG");
     expect(screen.queryByRole("option", { name: /Superman/ })).toBeNull();
-    // Only the two city lists were loaded: nothing per keystroke.
+    // Only the city's lists were loaded (movies today and tomorrow, cinemas): nothing per
+    // keystroke while something local matches.
     expect(fetchMock.mock.calls.map(([u]) => u).sort()).toEqual([
       "/api/v1/cinemas?city=lahore",
       "/api/v1/movies?city=lahore",
+      `/api/v1/movies?city=lahore&date=${addDays(pktDate(), 1)}`,
     ]);
 
     fireEvent.keyDown(box, { key: "ArrowDown" });
