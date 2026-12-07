@@ -1,13 +1,15 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { PLACEHOLDER_POSTER, posterSources, type PosterRef, type PosterSet } from "../lib/images";
+import { posterSources, type PosterRef, type PosterSet } from "../lib/images";
 
 /**
  * A poster (plan §11.3.4): a plain `<img>` with `srcset`, never `next/image`. Movies without
- * a poster, and every poster while the kill switch is off, show the local placeholder with
- * no image request. A failed load falls back to the placeholder once (`onError`).
- * `priority` is only for the single hero poster on `/movies/[slug]`.
+ * a poster, and every poster while the kill switch is off, show the placeholder: drawn in
+ * the page with the steel tokens, so it makes no request at all and is never the page's
+ * largest image. A failed load falls back to the placeholder once (`onError`).
+ * `priority` (eager, `fetchpriority="high"`) is for the one poster that is the page's LCP
+ * element: the hero on `/movies/[slug]` and the first card of the city grid.
  */
 export interface PosterProps {
   poster: PosterRef | null;
@@ -47,8 +49,29 @@ export function Poster({
     className: `h-auto w-full rounded-md bg-surface ${className ?? ""}`.trim(),
   };
   if (sources === null) {
-    // eslint-disable-next-line @next/next/no-img-element -- local placeholder, no request beyond the page's own origin
-    return <img {...common} src={PLACEHOLDER_POSTER} alt={`${title} (no poster)`} />;
+    return (
+      <div
+        role="img"
+        aria-label={`${title} (no poster)`}
+        data-placeholder=""
+        style={{ aspectRatio: `${width} / ${height}` }}
+        className={`flex w-full flex-col items-center justify-center gap-2 rounded-md bg-foreground/8 text-muted ${className ?? ""}`.trim()}
+      >
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 48 44"
+          className="w-1/3 max-w-14"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="3"
+          strokeLinejoin="round"
+        >
+          <rect x="4" y="14" width="40" height="28" rx="4" />
+          <path d="M16 14 11 4M32 14l5-10" />
+        </svg>
+        <span className="text-xs">No poster</span>
+      </div>
+    );
   }
   return (
     // eslint-disable-next-line @next/next/no-img-element -- plan §11.3: never next/image

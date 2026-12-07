@@ -78,17 +78,12 @@ test.describe("real data", () => {
         page.locator("main img").evaluateAll((imgs) =>
           imgs
             .map((i) => i as HTMLImageElement)
-            .filter(
-              (i) =>
-                i.complete && i.naturalWidth === 0 && !i.src.endsWith("/placeholder-poster.svg"),
-            )
+            .filter((i) => i.complete && i.naturalWidth === 0)
             .map((i) => i.alt),
         ),
       )
       .toEqual([]);
-    expect(await page.locator("main img[src$='/placeholder-poster.svg']").count()).toBeGreaterThan(
-      0,
-    );
+    expect(await page.locator("main [data-placeholder]").count()).toBeGreaterThan(0);
 
     const lang = page.getByLabel("Language");
     const options = await lang

@@ -16,11 +16,14 @@ import { MovieCard } from "./MovieCard";
 
 /**
  * The movie grid with its filters bar (plan P3-06, §11.3.4): at most 18 posters, then
- * 18 more per "Show more" click; the first row loads at once, the rest lazily. Filters
- * live in the URL, so a reload or a shared link keeps them.
+ * 18 more per "Show more" click. The first two posters (a phone's first row) load at once,
+ * the first with high priority as the likely LCP element; the rest lazily, which on wider
+ * screens still starts at once for the posters in view. Eager posters past the phone's first
+ * row only competed with the LCP poster for bandwidth. Filters live in the URL, so a reload
+ * or a shared link keeps them.
  */
 export const PAGE_SIZE = 18;
-const EAGER = 6;
+const EAGER = 2;
 
 const FILTER_LABELS: Record<FilterKey, string> = {
   genre: "Genre",
@@ -96,7 +99,7 @@ export function MovieGrid({ movies }: { movies: readonly MovieListItem[] }) {
       ) : (
         <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
           {shown.slice(0, limit).map((movie, i) => (
-            <MovieCard key={movie.id} movie={movie} eager={i < EAGER} />
+            <MovieCard key={movie.id} movie={movie} eager={i < EAGER} lcp={i === 0} />
           ))}
         </ul>
       )}
@@ -120,7 +123,7 @@ export function StaticMovieGrid({ movies }: { movies: readonly MovieListItem[] }
   return (
     <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
       {movies.slice(0, PAGE_SIZE).map((movie, i) => (
-        <MovieCard key={movie.id} movie={movie} eager={i < EAGER} />
+        <MovieCard key={movie.id} movie={movie} eager={i < EAGER} lcp={i === 0} />
       ))}
     </ul>
   );

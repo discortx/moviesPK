@@ -6,7 +6,7 @@ import NotFound, { metadata as notFoundMetadata } from "../src/app/not-found";
 import { Poster } from "../src/components/Poster";
 import { SiteFooter, TMDB_NOTICE } from "../src/components/SiteFooter";
 import { browserGet, serverGet, serverGetOrNull } from "../src/lib/api";
-import { PLACEHOLDER_POSTER, imagesEnabled, posterSources, posterUrl } from "../src/lib/images";
+import { imagesEnabled, posterSources, posterUrl } from "../src/lib/images";
 import { addDays, asOfLabel, formatPktDay, formatPktTime, pktDate } from "../src/lib/time";
 
 /** P3-04: images, time, API client, footer, 404 (plan §9.3, §11.3.4). */
@@ -81,9 +81,9 @@ describe("<Poster>", () => {
   ])("%s → the placeholder, no remote URL", (_name, enabled, poster) => {
     images(enabled);
     const { container } = render(<Poster poster={poster} title="Belkis" />);
-    const img = container.querySelector("img");
-    expect(img?.getAttribute("src")).toBe(PLACEHOLDER_POSTER);
-    expect(img?.hasAttribute("srcset")).toBe(false);
+    // Drawn in the page: no <img>, so no request of any kind and never an LCP image.
+    expect(container.querySelector("img")).toBeNull();
+    expect(screen.getByRole("img", { name: "Belkis (no poster)" }).textContent).toBe("No poster");
     expect(container.innerHTML).not.toContain("img.example.test");
   });
 
@@ -91,9 +91,9 @@ describe("<Poster>", () => {
     images("true");
     render(<Poster poster={POSTER} title="Sanjog" />);
     fireEvent.error(screen.getByRole("img", { name: "Poster: Sanjog" }));
-    expect(screen.getByRole("img", { name: "Sanjog (no poster)" }).getAttribute("src")).toBe(
-      PLACEHOLDER_POSTER,
-    );
+    const placeholder = screen.getByRole("img", { name: "Sanjog (no poster)" });
+    expect(placeholder.tagName).toBe("DIV");
+    expect(placeholder.hasAttribute("data-placeholder")).toBe(true);
   });
 });
 
