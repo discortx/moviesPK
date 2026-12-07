@@ -35,7 +35,7 @@ export function CityPicker({ onCityChosen }: { onCityChosen?: (slug: string) => 
               pickCity(e.target.value);
               onCityChosen?.(e.target.value);
             }}
-            className="rounded-md border border-border bg-background px-3 py-2 text-foreground"
+            className="rounded-md border border-control bg-background px-3 py-2 text-foreground"
           >
             {cities.map((c) => (
               <option key={c.slug} value={c.slug}>
@@ -48,7 +48,7 @@ export function CityPicker({ onCityChosen }: { onCityChosen?: (slug: string) => 
           type="button"
           onClick={() => requestLocation(onCityChosen)}
           disabled={status === "locating"}
-          className="rounded-md border border-border px-3 py-2 font-medium disabled:opacity-60"
+          className="rounded-md border border-control px-3 py-2 font-medium hover:bg-surface disabled:opacity-60"
         >
           Use my location
         </button>

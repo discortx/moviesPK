@@ -1,46 +1,99 @@
 @import "tailwindcss";
 
 /*
- * Design tokens (plan P3-04, §9.3 "Theme"). Light values here, dark values under
- * `prefers-color-scheme: dark`: the site follows the system setting only (no toggle, no
- * stored preference). Tailwind v4's `dark:` variant uses the same media query by default
- * (the v4 equivalent of `darkMode: "media"`). Every text/background pair below meets
- * WCAG AA (4.5:1) in both schemes; the Playwright axe check in e2e/ verifies it.
+ * Design tokens (plan P3-04, §9.3 "Theme"; ui.md §1). The steel palette is the only source of
+ * neutrals. Light values here, dark values under `prefers-color-scheme: dark`: the site follows
+ * the system setting only (no toggle, no stored preference). Tailwind v4's `dark:` variant uses
+ * the same media query by default.
+ *
+ * Contrast (WCAG, measured; ui.md §1.1): every text token is at least 4.5:1 on both the page
+ * background and the surface, and `--control` (the border of anything you can operate) is at
+ * least 3:1. `--border` is decorative only (dividers, card edges) and is never the only thing
+ * that identifies a control. The Playwright axe check in e2e/ verifies the text pairs.
+ *
+ *                       light (on bg / surface)    dark (on bg / surface)
+ *   foreground          17.17 / 15.55              17.17 / 13.81
+ *   muted               6.87 / 6.22                7.44 / 5.99
+ *   link                12.25 / 11.09              12.82 / 10.32
+ *   control (3:1)       6.87 / 6.22                7.44 / 5.99
+ *   status text         >= 5.83 on surface         >= 5.49 on surface
+ *   seat badge text     >= 5.04 on its tint        >= 4.74 on its tint
  */
 :root {
   color-scheme: light dark;
-  --background: #ffffff;
-  --surface: #f4f4f5;
-  --foreground: #18181b;
-  --muted: #52525b;
-  --border: #d4d4d8;
-  --link: #1d4ed8;
-  --focus: #2563eb;
-  --accent: #b91c1c;
-  --seat-available-bg: #dcfce7;
-  --seat-available-fg: #14532d;
-  --seat-filling-bg: #fef3c7;
-  --seat-filling-fg: #78350f;
-  --seat-soldout-bg: #fee2e2;
-  --seat-soldout-fg: #7f1d1d;
+
+  /* The steel palette (ui.md §1.1). Raw values; components use the roles below. */
+  --steel-obsidian: #0f1115;
+  --steel-graphite: #2a2f36;
+  --steel-slate: #4b5563;
+  --steel-muted: #9ca3af;
+  --steel-silver: #d1d5db;
+  --steel-white: #f3f4f6;
+
+  /* Roles, light scheme. The surface is 35% silver over white, derived from the palette. */
+  --background: var(--steel-white);
+  --surface: #e7e9ed;
+  --foreground: var(--steel-obsidian);
+  --muted: var(--steel-slate);
+  --border: var(--steel-silver);
+  --control: var(--steel-slate);
+  --link: var(--steel-graphite);
+  --focus: var(--steel-obsidian);
+  --accent: var(--steel-slate);
+
+  /* Status colours (the only saturated colours on the site). */
+  --status-available: #166534;
+  --status-filling: #92400e;
+  --status-soldout: #991b1b;
+
+  /* Seat badges: the status colour as text on a 10% tint of it over the surface. */
+  --seat-available-bg: #d2dcdb;
+  --seat-available-fg: var(--status-available);
+  --seat-filling-bg: #dfd8d7;
+  --seat-filling-fg: var(--status-filling);
+  --seat-soldout-bg: #dfd4d8;
+  --seat-soldout-fg: var(--status-soldout);
+
+  /*
+   * Motion (ui.md §1.4). One easing curve and three durations for the whole site, so every
+   * transition feels the same. Transitions animate colour, opacity and transform only.
+   */
+  --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --motion-fast: 160ms;
+  --motion-base: 240ms;
+  --motion-slow: 380ms;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0b0b0f;
-    --surface: #18181b;
-    --foreground: #f4f4f5;
-    --muted: #a1a1aa;
-    --border: #3f3f46;
-    --link: #93c5fd;
-    --focus: #60a5fa;
-    --accent: #f87171;
-    --seat-available-bg: #14532d;
-    --seat-available-fg: #dcfce7;
-    --seat-filling-bg: #78350f;
-    --seat-filling-fg: #fef3c7;
-    --seat-soldout-bg: #7f1d1d;
-    --seat-soldout-fg: #fee2e2;
+    /* The surface is 70% graphite over obsidian, derived from the palette. */
+    --background: var(--steel-obsidian);
+    --surface: #22262c;
+    --foreground: var(--steel-white);
+    --muted: var(--steel-muted);
+    --border: var(--steel-slate);
+    --control: var(--steel-muted);
+    --link: var(--steel-silver);
+    --focus: var(--steel-white);
+    --accent: var(--steel-muted);
+
+    --status-available: #4ade80;
+    --status-filling: #fbbf24;
+    --status-soldout: #f87171;
+
+    --seat-available-bg: #263834;
+    --seat-filling-bg: #38352b;
+    --seat-soldout-bg: #372e33;
+  }
+}
+
+/* Reduced motion: every token-driven transition becomes effectively instant. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 1ms;
+    --motion-base: 1ms;
+    --motion-slow: 1ms;
   }
 }
 
@@ -50,38 +103,97 @@
   --color-foreground: var(--foreground);
   --color-muted: var(--muted);
   --color-border: var(--border);
+  --color-control: var(--control);
   --color-link: var(--link);
   --color-focus: var(--focus);
   --color-accent: var(--accent);
+  --color-status-available: var(--status-available);
+  --color-status-filling: var(--status-filling);
+  --color-status-soldout: var(--status-soldout);
   --color-seat-available-bg: var(--seat-available-bg);
   --color-seat-available-fg: var(--seat-available-fg);
   --color-seat-filling-bg: var(--seat-filling-bg);
   --color-seat-filling-fg: var(--seat-filling-fg);
   --color-seat-soldout-bg: var(--seat-soldout-bg);
   --color-seat-soldout-fg: var(--seat-soldout-fg);
+
+  /*
+   * System fonts, then system fonts that carry Urdu script (ui.md §1.2). Zero bytes: a
+   * self-hosted Inter (25.6 KB subset) was measured in PR 1 and raised the simulated LCP on
+   * `/` from about 2.27 s to 2.42-2.70 s against the 2.5 s budget, so it waits until the
+   * landing page has more LCP headroom (docs/performance.md, 2026-12-06).
+   */
+  --font-sans:
+    system-ui, -apple-system, "Segoe UI", Roboto, "Noto Nastaliq Urdu", "Noto Naskh Arabic", Tahoma,
+    sans-serif;
+
+  /* Tailwind's `transition-*` utilities use the site's curve and the fast duration. */
+  --ease-smooth: var(--motion-ease);
+  --default-transition-timing-function: var(--motion-ease);
+  --default-transition-duration: var(--motion-fast);
 }
 
 /* Base styles live in the base layer so Tailwind utilities (for example a link with
  * `text-foreground`) override them. */
 @layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
   body {
     background: var(--background);
     color: var(--foreground);
-    font-family:
-      system-ui,
-      -apple-system,
-      "Segoe UI",
-      Roboto,
-      sans-serif;
+    font-family: var(--font-sans);
+    font-optical-sizing: auto;
+    text-rendering: optimizeLegibility;
   }
 
+  /*
+   * Links are steel, not blue, so in running text they are marked by an underline (colour is
+   * never the only cue). The underline is quiet at rest and firms up on hover. Links that are
+   * whole controls (cards, chips, nav) opt out with `no-underline`.
+   */
   a {
     color: var(--link);
-    text-underline-offset: 2px;
+    text-decoration-line: underline;
+    text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+
+  a:hover {
+    text-decoration-color: currentColor;
+  }
+
+  /*
+   * Every control eases its colours, never its layout. The focus ring is deliberately not in
+   * the list: it appears instantly.
+   */
+  a,
+  button,
+  select,
+  input,
+  textarea,
+  summary {
+    transition-property:
+      color, background-color, border-color, text-decoration-color, opacity, box-shadow, transform;
+    transition-duration: var(--motion-fast);
+    transition-timing-function: var(--motion-ease);
   }
 
   :focus-visible {
     outline: 2px solid var(--focus);
     outline-offset: 2px;
+  }
+
+  /* Times and counts line up in columns. */
+  time {
+    font-variant-numeric: tabular-nums;
   }
 }

@@ -30,12 +30,15 @@ export default function GlobalError({
             <button
               type="button"
               onClick={() => reset()}
-              className="rounded-md bg-foreground px-4 py-2 font-medium text-background"
+              className="rounded-md bg-foreground px-4 py-2 font-medium text-background hover:opacity-85 active:opacity-75"
             >
               Try again
             </button>
             {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- the app shell failed; a full page load is the safe way home */}
-            <a href="/" className="rounded-md border border-border px-4 py-2 font-medium">
+            <a
+              href="/"
+              className="rounded-md border border-control px-4 py-2 font-medium text-foreground no-underline hover:bg-surface"
+            >
               Go to the home page
             </a>
           </div>

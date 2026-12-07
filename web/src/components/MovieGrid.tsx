@@ -62,7 +62,7 @@ export function MovieGrid({ movies }: { movies: readonly MovieListItem[] }) {
                 id={`${id}-${key}`}
                 value={filters[key] ?? ""}
                 onChange={(e) => setFilter(key, e.target.value || null)}
-                className="rounded-md border border-border bg-background px-3 py-2 text-foreground"
+                className="rounded-md border border-control bg-background px-3 py-2 text-foreground"
               >
                 <option value="">All</option>
                 {options[key].map((value) => (
@@ -105,7 +105,7 @@ export function MovieGrid({ movies }: { movies: readonly MovieListItem[] }) {
         <button
           type="button"
           onClick={() => setLimit((n) => n + PAGE_SIZE)}
-          className="self-center rounded-md border border-border px-4 py-2 font-medium"
+          className="self-center rounded-md border border-control px-4 py-2 font-medium hover:bg-surface"
         >
           Show more ({shown.length - limit} more)
         </button>

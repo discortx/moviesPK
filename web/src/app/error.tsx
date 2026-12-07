@@ -26,11 +26,14 @@ export default function RouteError({
         <button
           type="button"
           onClick={() => reset()}
-          className="rounded-md bg-foreground px-4 py-2 font-medium text-background"
+          className="rounded-md bg-foreground px-4 py-2 font-medium text-background hover:opacity-85 active:opacity-75"
         >
           Try again
         </button>
-        <Link href="/" className="rounded-md border border-border px-4 py-2 font-medium">
+        <Link
+          href="/"
+          className="rounded-md border border-control px-4 py-2 font-medium text-foreground no-underline hover:bg-surface"
+        >
           Go to the home page
         </Link>
       </div>

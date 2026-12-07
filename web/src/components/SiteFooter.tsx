@@ -27,13 +27,19 @@ export function SiteFooter() {
         <nav aria-label="Site information">
           <ul className="flex gap-4">
             <li>
-              <Link href="/about">About</Link>
+              <Link href="/about" className="text-muted no-underline hover:text-foreground">
+                About
+              </Link>
             </li>
             <li>
-              <Link href="/privacy">Privacy</Link>
+              <Link href="/privacy" className="text-muted no-underline hover:text-foreground">
+                Privacy
+              </Link>
             </li>
             <li>
-              <Link href="/status">Status</Link>
+              <Link href="/status" className="text-muted no-underline hover:text-foreground">
+                Status
+              </Link>
             </li>
           </ul>
         </nav>
