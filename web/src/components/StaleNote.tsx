@@ -7,24 +7,60 @@ import { formatPktDay, formatPktTime, pktDate } from "../lib/time";
 /**
  * "Last updated …" for a cinema whose showtimes have not been refreshed for 6 hours
  * (ui.md §5.5). Judged in the browser against the visitor's clock, so a page cached by ISR
- * never carries a stale verdict: the server and the first client render show nothing, then
- * the note appears if it applies. `lastScrapedAt` moves only on a successful full scrape.
+ * never carries a stale verdict. With `renderedAt` (the server's clock when it rendered the
+ * page, at most an ISR period old), the server HTML already carries the verdict for that
+ * moment, so the note is not a late element that delays LCP or shifts the layout; the browser
+ * then re-judges with its own clock. Without it, the server shows nothing and the note
+ * appears after hydration. `lastScrapedAt` moves only on a successful full scrape.
  */
 const MINUTE = 60_000;
 const subscribe = () => () => {};
 const clientMinute = () => Math.floor(Date.now() / MINUTE);
-const serverMinute = () => null;
+const noMinute = () => null;
 
-export function StaleNote({ lastScrapedAt }: { lastScrapedAt?: string }) {
-  const minute = useSyncExternalStore(subscribe, clientMinute, serverMinute);
-  if (minute === null || !lastScrapedAt) return null;
-  const at = Date.parse(lastScrapedAt);
+/** "9:10 AM PKT" (or "Mon, 7 Dec, 9:10 AM PKT") when `iso` is over 6 hours old, else null. */
+function useStaleSince(iso: string | undefined, renderedAt?: number): string | null {
+  const minute = useSyncExternalStore(
+    subscribe,
+    clientMinute,
+    renderedAt === undefined ? noMinute : () => Math.floor(renderedAt / MINUTE),
+  );
+  if (minute === null || !iso) return null;
+  const at = Date.parse(iso);
   if (Number.isNaN(at) || minute * MINUTE - at <= STALE_AFTER_MS) return null;
   const sameDay = pktDate(new Date(at)) === pktDate(new Date(minute * MINUTE));
-  const when = `${sameDay ? "" : `${formatPktDay(pktDate(new Date(at)))}, `}${formatPktTime(lastScrapedAt)} PKT`;
+  return `${sameDay ? "" : `${formatPktDay(pktDate(new Date(at)))}, `}${formatPktTime(iso)} PKT`;
+}
+
+export function StaleNote({
+  lastScrapedAt,
+  renderedAt,
+}: {
+  lastScrapedAt?: string;
+  renderedAt?: number;
+}) {
+  const when = useStaleSince(lastScrapedAt, renderedAt);
+  if (when === null) return null;
   return (
     <p role="note" className="text-sm text-foreground">
       Last updated {when}. Times may have changed, so check the cinema&apos;s website.
+    </p>
+  );
+}
+
+/**
+ * The city page's warning bar (ui.md §3.11): every cinema in the city is over 6 hours old
+ * (`dataAsOf` is the newest one), so the whole page may be out of date.
+ */
+export function DataAgeBar({ dataAsOf, renderedAt }: { dataAsOf?: string; renderedAt?: number }) {
+  const when = useStaleSince(dataAsOf, renderedAt);
+  if (when === null) return null;
+  return (
+    <p
+      role="note"
+      className="rounded-md border border-status-filling/60 bg-seat-filling-bg px-4 py-3 text-sm text-seat-filling-fg"
+    >
+      Showtimes may be out of date. Last updated {when}.
     </p>
   );
 }

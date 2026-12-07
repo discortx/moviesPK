@@ -82,7 +82,7 @@ for (const viewport of [
       const page = await context.newPage();
       const t = await watch(page);
       await page.goto(path);
-      await expect(page.getByRole("button", { name: /Show more \(4 more\)/ })).toBeVisible();
+      await expect(page.getByRole("button", { name: /Show more \(10 more\)/ })).toBeVisible();
       await scrollToBottom(page);
       expect(posters(t).length).toBeGreaterThan(0);
       expect(posters(t).length).toBeLessThanOrEqual(18);
@@ -150,7 +150,8 @@ test("kill-switch build: zero requests to the image host, placeholders everywher
     await scrollToBottom(page);
   }
   await page.goto(`${KILL_SWITCH}/lahore`);
-  await expect(page.getByRole("img", { name: /\(no poster\)$/ })).toHaveCount(18);
+  // 12 grid cards and the rail's 3 (ui.md §3.10; the hero's 3 arrive in PR 5).
+  await expect(page.getByRole("img", { name: /\(no poster\)$/ })).toHaveCount(15);
   await expect(page.locator('img[alt^="Poster:"]')).toHaveCount(0);
   await expect(page.locator(`link[rel="preconnect"][href="${IMAGE_ORIGIN}"]`)).toHaveCount(0);
   await page.goto(`${KILL_SWITCH}/near-me`);

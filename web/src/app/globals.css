@@ -627,3 +627,15 @@ html {
     height: 36px;
   }
 }
+
+/* Footer groups (ui.md §6): collapsible on a phone, always open as columns from 768px. */
+@media (min-width: 768px) {
+  .footer-group::details-content {
+    content-visibility: visible;
+    display: block;
+  }
+  .footer-group > summary {
+    pointer-events: none;
+    cursor: default;
+  }
+}

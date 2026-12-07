@@ -16,7 +16,8 @@ import { useLocation } from "../features/location/useLocation";
 import { normalizeQuery, searchable, wordPrefixMatch } from "../features/search/match";
 import { browserGet } from "../lib/api";
 import { CITIES } from "../lib/cities";
-import { CONTACT_EMAIL } from "../lib/site";
+import { CONTACT_EMAIL, SITE_NAME } from "../lib/site";
+import { CHOOSE_CITY_EVENT } from "./ChangeCity";
 import type { Cinema, MovieListItem } from "../lib/types";
 
 /**
@@ -140,6 +141,7 @@ export function SiteNav() {
   const anims = useRef<Animation[]>([]);
   const phase = useRef<Phase>(null);
   const pendingSearch = useRef(false);
+  const pendingCity = useRef(false);
   const afterSearch = useRef<"button" | "collapse" | null>(null);
   const closedW = useRef(0);
   const mounted = useRef({ open: false, searching: false });
@@ -170,6 +172,10 @@ export function SiteNav() {
       pendingSearch.current = false;
       openSearch();
     }
+    if (pendingCity.current) {
+      pendingCity.current = false;
+      setPop("city");
+    }
   };
 
   const expand = () => {
@@ -195,6 +201,7 @@ export function SiteNav() {
     }
     want.current = false;
     pendingSearch.current = false;
+    pendingCity.current = false;
     if (phase.current === "nav") {
       anims.current.forEach((a) => a.reverse()); // closing mid-expand
       return;
@@ -270,7 +277,7 @@ export function SiteNav() {
       tab.current?.focus();
       return;
     }
-    if (!pendingSearch.current) brand.current?.focus();
+    if (!pendingSearch.current && !pendingCity.current) brand.current?.focus();
     if (still(h)) {
       if (typeof h.animate !== "function") settleNav();
       else
@@ -353,6 +360,7 @@ export function SiteNav() {
 
   // `/` opens search from anywhere except a text field or an open dialog.
   const slash = useRef<() => void>(() => undefined);
+  const chooseCity = useRef<() => void>(() => undefined);
   useLayoutEffect(() => {
     slash.current = () => {
       if (!want.current) {
@@ -360,6 +368,13 @@ export function SiteNav() {
         expand();
       } else if (!searching) openSearch();
       else input.current?.focus();
+    };
+    // "Change city" on the page opens the city list, opening the bar first if needed.
+    chooseCity.current = () => {
+      if (!want.current) {
+        pendingCity.current = true;
+        expand();
+      } else setPop("city");
     };
   });
   useEffect(() => {
@@ -371,8 +386,13 @@ export function SiteNav() {
       e.preventDefault();
       slash.current();
     };
+    const onChoose = () => chooseCity.current();
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    window.addEventListener(CHOOSE_CITY_EVENT, onChoose);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      window.removeEventListener(CHOOSE_CITY_EVENT, onChoose);
+    };
   }, []);
 
   // A click outside closes the open menu and hides the results.
@@ -542,12 +562,12 @@ export function SiteNav() {
           className="nav-tab"
           aria-expanded={open}
           aria-controls="site-nav"
-          aria-label="MoviesPK, open navigation"
+          aria-label={`${SITE_NAME}, open navigation`}
           onClick={expand}
           inert={open}
         >
           <span className="nav-dot" aria-hidden="true" />
-          <span>MoviesPK</span>
+          <span>{SITE_NAME}</span>
           <span className="nav-chevron">
             <Icon d={chevron} size={12} />
           </span>
@@ -565,10 +585,10 @@ export function SiteNav() {
             href="/"
             className="nav-brand"
             translate="no"
-            aria-label="MoviesPK, home"
+            aria-label={`${SITE_NAME}, home`}
           >
             <span className="nav-dot" aria-hidden="true" />
-            <span className="nav-wordmark">MoviesPK</span>
+            <span className="nav-wordmark">{SITE_NAME}</span>
           </Link>
 
           <div className="nav-tabs">

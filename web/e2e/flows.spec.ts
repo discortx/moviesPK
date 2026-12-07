@@ -80,12 +80,12 @@ test("flow 2: deny → pick a city → open a movie → its showtimes", async ({
   // No permission granted: the browser denies geolocation.
   const traffic = await watch(page);
   await page.goto("/");
-  await page.getByRole("button", { name: "Use my location" }).click();
-  await expect(
-    page.getByText("Location permission was denied. Choose your city instead."),
-  ).toBeVisible();
+  await page.getByRole("button", { name: "Change city" }).click();
+  const list = page.getByRole("listbox", { name: "Choose a city" });
+  await list.getByRole("option", { name: "Use my location" }).click();
+  await expect(list.getByText("Location is blocked. Pick a city.")).toBeVisible();
 
-  await page.getByLabel("City", { exact: true }).selectOption("karachi");
+  await list.getByRole("option", { name: "Karachi" }).click();
   await expect(page).toHaveURL(/\/karachi$/);
   await expect(
     page.getByRole("heading", { level: 1, name: "Now showing in Karachi" }),
@@ -117,8 +117,8 @@ test("flow 2: deny → pick a city → open a movie → its showtimes", async ({
 test("flow 3: filters update the URL and the results; reload keeps them", async ({ page }) => {
   const traffic = await watch(page);
   await page.goto("/lahore");
-  const cards = page.locator("main ul > li");
-  await expect(cards).toHaveCount(18); // 22 movies in Lahore: 18, then "Show more"
+  const cards = page.locator("[data-grid] > li");
+  await expect(cards).toHaveCount(12); // 22 movies in Lahore: 12, then "Show more"
   await page.waitForTimeout(500);
   expectPosterBudget(traffic.posters, 18);
 
@@ -131,9 +131,9 @@ test("flow 3: filters update the URL and the results; reload keeps them", async 
   await expect(page.getByLabel("Genre", { exact: true })).toHaveValue("comedy");
   await expect(cards).toHaveCount(5);
 
-  await page.getByRole("button", { name: "Clear filters" }).click();
+  await page.getByRole("button", { name: "Clear all" }).click();
   await expect(page).toHaveURL(/\/lahore$/);
-  await page.getByRole("button", { name: /Show more \(4 more\)/ }).click();
+  await page.getByRole("button", { name: /Show more \(10 more\)/ }).click();
   await expect(cards).toHaveCount(22);
 
   // Movie page filters: the time window goes into the URL and filters the shows.
