@@ -10,7 +10,7 @@ check, plan §18.2; P4-01 audit).
 |---|---|---|---|---|
 | GitHub | `discortx/moviesPK` (public) | — | none | 2026-11-25 |
 | MongoDB Atlas | project `moviespk`, free cluster | Mumbai | none (no card asked at sign-up) | 2026-11-25 |
-| Vercel Hobby | `moviespk-web` (root `web/`), `moviespk-api` (root `api/`, Express) | API functions: `bom1` (Mumbai), same region as Atlas (`x-vercel-id` checked 2026-11-25). Web functions and ISR cache: `iad1` (Vercel default; `X-Vercel-Id: bom1::iad1`, checked 2026-12-07), to move to `bom1` (owner, Settings → Functions → Function Region) | none | 2026-11-25 |
+| Vercel Hobby | `moviespk-web` (root `web/`), `moviespk-api` (root `api/`, Express) | API functions: `bom1` (Mumbai), same region as Atlas (`x-vercel-id` checked 2026-11-25). Web functions and ISR cache: `bom1` since 2026-12-07 (was the `iad1` default; `X-Vercel-Id: bom1::<id>` checked 2026-12-07) | none | 2026-11-25 |
 | TMDB | API key (non-commercial) | — | none | 2026-11-25 |
 | Cloudflare | account (no zone, no domain) | — | **yes, R2 only** (OD9) | 2026-11-25 |
 
