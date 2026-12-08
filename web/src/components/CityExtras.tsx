@@ -44,7 +44,7 @@ export function GenreTiles({
   );
 }
 
-const RAIL_POSTERS = 3;
+export const RAIL_POSTERS = 3;
 const PREMIUM = ["3D", "IMAX", "4DX"];
 
 /** "Showing at one cinema only" when 3 or more qualify, else "In 3D / IMAX". */
@@ -60,31 +60,40 @@ export function railPick(movies: readonly MovieListItem[]): {
   };
 }
 
-export function DiscoverRail({ movies }: { movies: readonly MovieListItem[] }) {
+export function DiscoverRail({
+  movies,
+  posters = RAIL_POSTERS,
+}: {
+  movies: readonly MovieListItem[];
+  /** How many may show a poster (the rest are listed as text). */
+  posters?: number;
+}) {
   const rail = railPick(movies);
   if (rail.movies.length === 0) return null;
-  const shown = rail.movies.slice(0, RAIL_POSTERS);
-  const rest = rail.movies.slice(RAIL_POSTERS);
+  const shown = rail.movies.slice(0, posters);
+  const rest = rail.movies.slice(posters);
   return (
     <section aria-labelledby="rail-heading" className="flex flex-col gap-4">
       <h2 id="rail-heading" className="text-xl font-semibold">
         {rail.title}
       </h2>
-      <ul className="grid grid-cols-3 gap-4 sm:max-w-xl">
-        {shown.map((m) => (
-          <li key={m.id}>
-            <Link
-              href={`/movies/${m.slug}`}
-              className="group flex flex-col gap-2 text-sm font-medium text-foreground no-underline"
-            >
-              <span className="block overflow-hidden rounded-md transition-transform duration-(--motion-base) group-hover:-translate-y-0.5">
-                <Poster poster={m.poster} title={m.title} set="small" sizes="185px" />
-              </span>
-              <span className="group-hover:underline">{m.title}</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+      {shown.length > 0 ? (
+        <ul className="grid grid-cols-3 gap-4 sm:max-w-xl">
+          {shown.map((m) => (
+            <li key={m.id}>
+              <Link
+                href={`/movies/${m.slug}`}
+                className="group flex flex-col gap-2 text-sm font-medium text-foreground no-underline"
+              >
+                <span className="block overflow-hidden rounded-md transition-transform duration-(--motion-base) group-hover:-translate-y-0.5">
+                  <Poster poster={m.poster} title={m.title} set="small" sizes="185px" />
+                </span>
+                <span className="group-hover:underline">{m.title}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {rest.length > 0 ? (
         <p className="text-sm text-muted">
           Also:{" "}

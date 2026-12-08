@@ -226,7 +226,7 @@ describe("city programme (ui.md §3)", () => {
       }),
     );
 
-  it("hero: the day's top 3 at w342 only, slide 1 high priority; the grid skips them and loads lazily", () => {
+  it("hero: the day's top 3 at w342 only, slide 1 high priority; the grid loads lazily", () => {
     vi.stubEnv("NEXT_PUBLIC_IMAGE_BASE", "https://img.example.test/img");
     vi.stubEnv("NEXT_PUBLIC_IMAGES_ENABLED", "true");
     const { container } = show(withPosters(8));
@@ -245,7 +245,8 @@ describe("city programme (ui.md §3)", () => {
     const backdrop = hero.querySelector('img[alt=""]');
     expect(backdrop?.getAttribute("src")).toBe(posters[0]?.getAttribute("src"));
 
-    expect(gridTitles(container)).toEqual(["Film 04", "Film 05", "Film 06", "Film 07", "Film 08"]);
+    // A small day (8 movies): the grid lists every movie, hero ones included.
+    expect(gridTitles(container)).toHaveLength(8);
     const grid = [...container.querySelectorAll("[data-grid] img")];
     for (const img of grid) {
       expect(img.getAttribute("srcset")).toMatch(/-w185\.webp 185w, .*-w342\.webp 342w$/);
@@ -258,6 +259,23 @@ describe("city programme (ui.md §3)", () => {
         .getByRole("link", { name: "Showtimes: Film 01" })
         .getAttribute("href"),
     ).toBe("/movies/film-1?city=lahore#showtimes");
+  });
+
+  it("a full day: the grid skips the hero's 3 and the page stays within 18 posters", () => {
+    vi.stubEnv("NEXT_PUBLIC_IMAGE_BASE", "https://img.example.test/img");
+    vi.stubEnv("NEXT_PUBLIC_IMAGES_ENABLED", "true");
+    const { container } = show(withPosters(20));
+    expect(gridTitles(container)[0]).toBe("Film 04");
+    expect(gridTitles(container)).toHaveLength(12);
+    expect(container.querySelectorAll('img[alt^="Poster:"]').length).toBeLessThanOrEqual(18);
+  });
+
+  it("a small day stays within 18 posters too (the rail gives up posters)", () => {
+    vi.stubEnv("NEXT_PUBLIC_IMAGE_BASE", "https://img.example.test/img");
+    vi.stubEnv("NEXT_PUBLIC_IMAGES_ENABLED", "true");
+    const { container } = show(withPosters(14));
+    expect(gridTitles(container)).toHaveLength(12); // first page of all 14
+    expect(container.querySelectorAll('img[alt^="Poster:"]').length).toBeLessThanOrEqual(18);
   });
 
   it("with a filter or another sort, the grid shows every match, hero movies included", () => {
