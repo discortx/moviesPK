@@ -20,7 +20,7 @@ import { browserGet } from "../lib/api";
 import { addDays, pktDate } from "../lib/time";
 import type { Cinema, MovieListItem } from "../lib/types";
 import { CityCinemas } from "./CityCinemas";
-import { DiscoverRail, GenreTiles } from "./CityExtras";
+import { DiscoverRail, GenreTiles, RAIL_POSTERS } from "./CityExtras";
 import { DateTabs, dayPhrase, validDate } from "./DateTabs";
 import { Hero, heroPick } from "./Hero";
 import { FIRST_PAGE, MORE_PAGE, MovieGrid } from "./MovieGrid";
@@ -41,6 +41,8 @@ import { PillSelect } from "./PillSelect";
  * then renders the same markup with the URL's state, so nothing shifts on hydration.
  */
 export const DAY_CHECK_MS = 60_000;
+/** Posters on a city page's first screen, all sections together (plan §11.3.4). */
+export const POSTER_BUDGET = 18;
 
 /** The current PKT date, re-read every minute. `initial` on the server and first render. */
 function usePktToday(initial: string): string {
@@ -125,11 +127,18 @@ export function Programme({
   const shown = sortMovies(applyFilters(list ?? [], filters), sort);
   const filtered = FILTER_KEYS.some((k) => filters[k] !== null);
   // The hero shows the day's top 3 (ui.md §3.2). Under the default view (most cinemas, no
-  // filters) those are the grid's first 3, so the grid skips them: 18 posters, 18 movies.
+  // filters) those are the grid's first 3, so the grid skips them (18 posters, 18 movies) —
+  // but only when the grid still has a full first page. On a small day the grid lists every
+  // movie, so it never looks empty, and the rail gives up posters to stay within 18.
   const hero = loading ? [] : heroPick(list ?? []);
   const heroIds = new Set(hero.map((m) => m.id));
-  const gridMovies =
-    hero.length > 0 && !filtered && sort === "cinemas" ? shown.slice(hero.length) : shown;
+  const skipHero =
+    hero.length > 0 && !filtered && sort === "cinemas" && shown.length - hero.length >= FIRST_PAGE;
+  const gridMovies = skipHero ? shown.slice(hero.length) : shown;
+  const railPosters = Math.max(
+    0,
+    Math.min(RAIL_POSTERS, POSTER_BUDGET - hero.length - Math.min(gridMovies.length, FIRST_PAGE)),
+  );
 
   // "Show more" pages reset whenever the day, sort or filters change.
   const [paging, setPaging] = useState({ key: query, limit: FIRST_PAGE });
@@ -275,7 +284,7 @@ export function Programme({
               document.getElementById("movies")?.scrollIntoView?.();
             }}
           />
-          <DiscoverRail movies={list.filter((m) => !heroIds.has(m.id))} />
+          <DiscoverRail movies={list.filter((m) => !heroIds.has(m.id))} posters={railPosters} />
         </>
       ) : null}
     </div>
