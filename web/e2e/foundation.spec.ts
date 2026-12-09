@@ -67,6 +67,37 @@ for (const scheme of SCHEMES) {
   }
 }
 
+test("type: Manrope from this origin, and no visible text under 12px", async ({ page }) => {
+  const fonts: string[] = [];
+  page.on("request", (r) => {
+    if (r.resourceType() === "font") fonts.push(r.url());
+  });
+  for (const path of ["/", "/e2e/tokens"]) {
+    await page.goto(path);
+    await page.evaluate(() => document.fonts.ready);
+    expect(await page.evaluate(() => getComputedStyle(document.body).fontFamily)).toMatch(
+      /Manrope/,
+    );
+    expect(await page.evaluate(() => document.fonts.check("16px Manrope"))).toBe(true);
+    // Every element that holds its own visible text: computed size at least 12px.
+    const small = await page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>("body *")]
+        .filter((el) => {
+          const own = [...el.childNodes].some(
+            (n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim(),
+          );
+          if (!own || el.closest(".sr-only")) return false;
+          const box = el.getBoundingClientRect();
+          return box.width > 0 && box.height > 0 && parseFloat(getComputedStyle(el).fontSize) < 12;
+        })
+        .map((el) => `${el.tagName} "${el.textContent?.trim().slice(0, 30)}"`),
+    );
+    expect(small, path).toEqual([]);
+  }
+  expect(fonts.length).toBeGreaterThan(0);
+  for (const url of fonts) expect(new URL(url).origin).toBe(new URL(page.url()).origin);
+});
+
 test("one theme: dark whatever the system setting, with no theme state", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/");

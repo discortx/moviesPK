@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Manrope } from "next/font/google";
 import { preconnect } from "react-dom";
 import { Providers } from "../components/Providers";
 import { SiteFooter } from "../components/SiteFooter";
@@ -8,6 +9,14 @@ import { CITIES } from "../lib/cities";
 import { imageBase, imagesEnabled } from "../lib/images";
 import { siteUrl } from "../lib/seo";
 import "./globals.css";
+
+/*
+ * Manrope, the redesign's face (docs/design/figma-redesign-plan.md). One variable file, Latin
+ * only, downloaded at build time and served from this origin (CSP `font-src 'self'`). Urdu
+ * script falls through to the system fonts listed after it in `--font-sans`. `swap` shows text
+ * at once in the size-adjusted fallback, so the font never holds back the first paint.
+ */
+const manrope = Manrope({ subsets: ["latin"], display: "swap", variable: "--font-manrope" });
 
 export const metadata: Metadata = {
   title: { default: "MoviesPK", template: "%s · MoviesPK" },
@@ -30,7 +39,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   const base = imageBase();
   if (imagesEnabled() && base !== null) preconnect(new URL(base).origin);
   return (
-    <html lang="en" className="h-full antialiased">
+    <html lang="en" className={`${manrope.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
         <Providers>
           <LocationProvider cities={CITIES}>

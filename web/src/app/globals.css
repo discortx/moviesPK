@@ -94,14 +94,44 @@
   --color-seat-soldout-fg: var(--seat-soldout-fg);
 
   /*
-   * System fonts, then system fonts that carry Urdu script (ui.md §1.2). Zero bytes: a
-   * self-hosted Inter (25.6 KB subset) was measured in PR 1 and raised the simulated LCP on
-   * `/` from about 2.27 s to 2.42-2.70 s against the 2.5 s budget, so it waits until the
-   * landing page has more LCP headroom (docs/performance.md, 2026-12-06).
+   * System fonts, then system fonts that carry Urdu script (ui.md §1.2): the fallback stack.
+   * Manrope (self-hosted by next/font in layout.tsx) goes in front of it on <body> below, not
+   * here: Tailwind drops a `var()` to a non-theme variable from a theme value. The
+   * 2026-12-06 measurement that kept Inter out was taken without the CI image base and is
+   * void (docs/performance.md, 2026-12-07); Manrope is measured in its own entry.
    */
   --font-sans:
     system-ui, -apple-system, "Segoe UI", Roboto, "Noto Nastaliq Urdu", "Noto Naskh Arabic", Tahoma,
     sans-serif;
+
+  /*
+   * Type scale (figma-redesign-plan.md). Nothing on the site is smaller than 12px (`text-xs`);
+   * running text is 16px (`text-base`). Three display sizes for headings, tight like the
+   * design, fluid between phone and desktop:
+   *   display  the hero title (uppercase, set by the hero)
+   *   title    a page's h1
+   *   section  a section's h2
+   */
+  --text-display: clamp(2.75rem, 1.6rem + 4.6vw, 5.5rem);
+  --text-display--line-height: 0.95;
+  --text-display--letter-spacing: -0.055em;
+  --text-display--font-weight: 700;
+  --text-title: clamp(2.25rem, 1.6rem + 2.6vw, 3.75rem);
+  --text-title--line-height: 1;
+  --text-title--letter-spacing: -0.05em;
+  --text-title--font-weight: 700;
+  --text-section: clamp(1.75rem, 1.4rem + 1.4vw, 2.5rem);
+  --text-section--line-height: 1.1;
+  --text-section--letter-spacing: -0.045em;
+  --text-section--font-weight: 700;
+
+  /*
+   * Radii: one per nesting level. Controls (buttons, chips, fields) sit inside cards, so
+   * they are the smaller of the two; posters are the smallest.
+   */
+  --radius-poster: 6px;
+  --radius-control: 8px;
+  --radius-card: 14px;
 
   /* Tailwind's `transition-*` utilities use the site's curve and the fast duration. */
   --ease-smooth: var(--motion-ease);
@@ -125,7 +155,7 @@
   body {
     background: var(--background);
     color: var(--foreground);
-    font-family: var(--font-sans);
+    font-family: var(--font-manrope, system-ui), var(--font-sans);
     font-optical-sizing: auto;
     text-rendering: optimizeLegibility;
   }
@@ -171,6 +201,127 @@
   /* Times and counts line up in columns. */
   time {
     font-variant-numeric: tabular-nums;
+  }
+}
+
+/*
+ * Shared controls of the redesign (figma-redesign-plan.md, PR 1). Plain classes in the
+ * components layer, so a utility on the same element still wins. Each works on <a> and on
+ * <button>. Motion is transform and colour only, with the site's tokens (base layer above).
+ *
+ *   .btn + .btn-primary    the one main action of a view (light fill)
+ *   .btn + .btn-secondary  other actions (surface fill, control border)
+ *   .btn + .btn-ghost      quiet actions (no fill, control border)
+ *   .chip                  a filter you switch on and off; on is aria-pressed="true" on a
+ *                          button, or aria-current on a link. `.chip-count` holds a number.
+ *   .eyebrow               the small uppercase label over a heading. Use it sparingly: once
+ *                          or twice a page, not over every section.
+ *
+ * Contrast: primary is background on foreground (17.17:1); secondary and chip text is
+ * foreground or muted on the surface or the background (>= 5.99:1, see the table at the
+ * top); control borders use `--control` (>= 3:1).
+ */
+@layer components {
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 16px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-control);
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .btn:hover {
+    transform: translateY(-1px);
+  }
+  .btn:active {
+    transform: translateY(0) scale(0.98);
+  }
+  .btn:disabled,
+  .btn[aria-disabled="true"] {
+    opacity: 0.45;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  .btn-primary {
+    background: var(--foreground);
+    color: var(--background);
+  }
+  .btn-primary:hover {
+    background: var(--steel-silver);
+    color: var(--background);
+  }
+
+  .btn-secondary {
+    border-color: var(--control);
+    background: var(--surface);
+    color: var(--foreground);
+  }
+  .btn-secondary:hover {
+    border-color: var(--foreground);
+    color: var(--foreground);
+  }
+
+  .btn-ghost {
+    border-color: var(--control);
+    background: transparent;
+    color: var(--link);
+  }
+  .btn-ghost:hover {
+    border-color: var(--foreground);
+    color: var(--foreground);
+  }
+
+  .chip {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 6px;
+    min-height: 40px;
+    padding: 0 14px;
+    border: 1px solid var(--control);
+    border-radius: var(--radius-control);
+    background: transparent;
+    color: var(--muted);
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .chip:hover {
+    border-color: var(--foreground);
+    color: var(--foreground);
+  }
+  .chip:active {
+    transform: scale(0.98);
+  }
+  .chip[aria-pressed="true"],
+  .chip[aria-current]:not([aria-current="false"]) {
+    border-color: var(--foreground);
+    background: var(--foreground);
+    color: var(--background);
+  }
+  .chip-count {
+    font-variant-numeric: tabular-nums;
+    font-weight: 500;
+  }
+
+  .eyebrow {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
   }
 }
 

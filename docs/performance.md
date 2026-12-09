@@ -371,6 +371,20 @@ _Target: LCP under 2.5 s (mobile, simulated 4G); landing JS under 200 KB gzipped
 - **Verdict:** **Pass** on the CI budget (`/`). Movie page LCP still needs checking with
   real posters.
 
+### 2026-12-09 ~16:30 UTC: Figma redesign PR 1 (foundations: Manrope), local, mock API, CI env
+
+- **Method:** `cd web && npx lhci autorun` with `NEXT_PUBLIC_IMAGE_BASE=http://127.0.0.1:3200/img`
+  and `NEXT_PUBLIC_SITE_URL=http://127.0.0.1:3100` (the CI step's environment), 3 runs on `/`.
+- **Change:** Manrope, one variable file, Latin subset, self-hosted by `next/font`,
+  `display: swap` with next/font's size-adjusted fallback; plus CSS-only tokens and classes.
+- **Raw numbers:** LCP 776 / 772 / 797 ms; CLS 0 in all runs; font transfer 25,194 B.
+  The PR 6 entry above measured `main` at 845–887 ms on `/`; the PR 5 baseline was
+  760–773 ms. Lighthouse assertions pass.
+- **Reading:** this re-tests the 2026-12-06 font result that the 2026-12-07 correction voided.
+  With the CI environment, a 25 KB web font leaves `/` far inside the 2.5 s budget, and the
+  swap causes no layout shift.
+- **Verdict:** **Pass.**
+
 ## 6. Load test p95 hit/miss (P4-03)
 
 _Target: as §3.2 (edge-cache hit p95 < 300 ms; miss p95 < 1,500 ms); quota projection inside Hobby and Workers Free limits._
