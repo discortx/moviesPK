@@ -10,6 +10,7 @@ import {
   useRef,
   useState,
   type KeyboardEvent,
+  type MouseEvent,
   type ReactNode,
 } from "react";
 import { useLocation } from "../features/location/useLocation";
@@ -22,26 +23,27 @@ import { CHOOSE_CITY_EVENT } from "./ChangeCity";
 import type { Cinema, Movie } from "../lib/types";
 
 /**
- * The site nav (figma-redesign-plan.md, PR 2): always visible, no pull-tab.
+ * The site nav (figma-redesign-plan.md, PR 2 and 2b): a floating capsule that stays on screen.
+ * It never collapses; only search opens and closes inside it.
  *
- * - From 900px, one sticky bar: the name (`SITE_NAME`, a logo can go beside it later), the
- *   tabs (Movies, Cinemas, Near me), an always-open search box, the city picker and More.
- * - Under 900px, a slim top bar (name, city, More) and a tab bar at the bottom of the screen
- *   (Movies, Cinemas, Near me, Search). Search then takes the top bar, with a Back button.
+ * - From 900px: the name (`SITE_NAME`, a logo can go beside it later), the tabs (Movies,
+ *   Cinemas, Near me), a "Search" pill, the city picker and More. Opening search grows the
+ *   field from the pill over the tabs; the capsule keeps its size.
+ * - Under 900px: the capsule holds the name, city and More, and a capsule tab bar at the
+ *   bottom holds Movies, Cinemas, Near me and Search. Search grows over the whole top capsule,
+ *   with a Back button.
  *
  * Search is text-only and makes no request per keystroke (plan P3-09): it filters the
  * city's movie and cinema lists (the same cached requests as /search), loaded when search
  * starts; when nothing showing today or tomorrow matches, it asks the search API once typing
- * pauses. Enter goes to /search?q=. `/` focuses it from anywhere but a text field. Without
- * JavaScript the links work and the search box is a plain form to /search.
+ * pauses. Enter goes to /search?q=. `/` opens it from anywhere but a text field. Without
+ * JavaScript the links work and both Search links go to the /search page.
  */
 
 const MAX_MOVIES = 5;
 /** Pause in typing before the nav asks the search API (only when nothing local matches). */
 export const API_SEARCH_DELAY_MS = 300;
 const MAX_CINEMAS = 3;
-/** The width from which the full bar shows (globals.css, "Site nav"). */
-const WIDE = "(min-width: 900px)";
 
 type Pop = "city" | "more" | null;
 
@@ -53,7 +55,6 @@ interface Option {
 
 // Skips items hidden by the breakpoint rules.
 const visible = (el: Element) => el.checkVisibility?.() ?? true;
-const wide = () => typeof matchMedia === "function" && matchMedia(WIDE).matches;
 
 function Icon({ d, size = 15, fill }: { d: ReactNode; size?: number; fill?: boolean }) {
   return (
@@ -125,15 +126,13 @@ export function SiteNav() {
     { key: "near", label: "Near me", href: "/near-me" },
   ];
 
-  /** Under 900px: search has taken the top bar. */
+  /** The search field is open in the capsule. */
   const [searching, setSearching] = useState(false);
-  /** From 900px: the search box has focus (or had it, with results still open). */
-  const [focused, setFocused] = useState(false);
   const [pop, setPop] = useState<Pop>(null);
   const [q, setQ] = useState("");
   const [panel, setPanel] = useState(true);
   const [active, setActive] = useState(-1);
-  const engaged = searching || focused;
+  const engaged = searching;
 
   // A new page closes search and menus.
   const [page, setPage] = useState(pathname);
@@ -141,21 +140,25 @@ export function SiteNav() {
     setPage(pathname);
     setPop(null);
     setSearching(false);
-    setFocused(false);
     setQ("");
   }
 
   const input = useRef<HTMLInputElement>(null);
   const searchTab = useRef<HTMLAnchorElement>(null);
+  const searchPill = useRef<HTMLAnchorElement>(null);
   const cityBtn = useRef<HTMLButtonElement>(null);
   const moreBtn = useRef<HTMLButtonElement>(null);
-  /** Keys typed after `/` before the phone search box has focus, handed to it. */
+  /** The Search link that opened search, to take focus back on close (none for `/`). */
+  const opener = useRef<HTMLElement | null>(null);
+  /** Where focus goes once search has closed (the link is hidden until then). */
+  const refocus = useRef<HTMLElement | null>(null);
+  /** Keys typed after `/` before the search box has focus, handed to it. */
   const typeAhead = useRef<string | null>(null);
 
   const openSearch = () => {
     setPop(null);
     setPanel(true);
-    if (wide()) {
+    if (searching) {
       input.current?.focus();
       return;
     }
@@ -163,18 +166,29 @@ export function SiteNav() {
     setSearching(true);
   };
 
-  const closeSearch = () => {
+  /** Closes search; `focus` returns focus to whichever Search link is on screen. */
+  const closeSearch = (focus = true) => {
     setSearching(false);
-    setFocused(false);
     setQ("");
     setActive(-1);
-    if (wide()) input.current?.blur();
-    else searchTab.current?.focus();
+    if (!focus) {
+      opener.current = null;
+      return;
+    }
+    const back =
+      opener.current ?? [searchPill.current, searchTab.current].find((el) => el && visible(el));
+    opener.current = null;
+    refocus.current = back ?? null;
   };
 
-  // The phone search box takes focus once it is drawn, with any keys typed meanwhile.
+  // The search box takes focus once it is drawn, with any keys typed meanwhile; on close,
+  // the Search link that opened it gets focus back.
   useLayoutEffect(() => {
-    if (!searching) return;
+    if (!searching) {
+      refocus.current?.focus();
+      refocus.current = null;
+      return;
+    }
     const keys = typeAhead.current;
     typeAhead.current = null;
     if (keys) setQ((v) => v + keys);
@@ -217,20 +231,21 @@ export function SiteNav() {
     };
   }, []);
 
-  // A click outside closes the open menu and hides the results.
+  // A click outside closes the open menu and hides the results; an empty search closes too.
+  const empty = q === "";
   useEffect(() => {
     if (!pop && !engaged) return;
     const onDown = (e: PointerEvent) => {
       const t = e.target as Element;
       if (pop && !t.closest(`[data-pop="${pop}"]`)) setPop(null);
-      if (engaged && !t.closest(".nav-search")) {
+      if (engaged && !t.closest(".nav-search, .nav-search-link")) {
         setPanel(false);
-        setFocused(false);
+        if (empty) closeSearch(false);
       }
     };
     document.addEventListener("pointerdown", onDown);
     return () => document.removeEventListener("pointerdown", onDown);
-  }, [pop, engaged]);
+  });
 
   // Opening a menu moves focus into it: the selected item, else the first.
   useEffect(() => {
@@ -362,6 +377,14 @@ export function SiteNav() {
     }
   };
 
+  /** The Search links open the field in place; on /search the page has its own box. */
+  const onSearchLink = (e: MouseEvent) => {
+    if (pathname === "/search") return;
+    e.preventDefault();
+    opener.current = e.currentTarget as HTMLElement;
+    openSearch();
+  };
+
   const option = (o: Option, i: number) => (
     <Link
       key={o.href}
@@ -389,120 +412,131 @@ export function SiteNav() {
   return (
     <>
       <header className="site-header" data-search={searching ? "" : undefined}>
-        <div className="site-bar mx-auto max-w-7xl px-4">
+        <div className="site-bar">
           <Link href="/" className="site-brand" translate="no" aria-label={`${SITE_NAME}, home`}>
             {/* The logo goes here once there is one (brand is temporary). */}
             <span className="nav-wordmark">{SITE_NAME}</span>
           </Link>
 
-          <nav aria-label="Primary" className="nav-tabs">
-            {tabs.map((t) => (
-              <Link
-                key={t.key}
-                href={t.href}
-                className="nav-pill"
-                aria-current={current === t.key ? "page" : undefined}
-              >
-                {t.label}
-              </Link>
-            ))}
-          </nav>
+          <div className="nav-zone">
+            <nav aria-label="Primary" className="nav-tabs">
+              {tabs.map((t) => (
+                <Link
+                  key={t.key}
+                  href={t.href}
+                  className="nav-pill"
+                  aria-current={current === t.key ? "page" : undefined}
+                >
+                  {t.label}
+                </Link>
+              ))}
+            </nav>
 
-          <div className="nav-search">
-            <form
-              role="search"
-              action="/search"
-              className="nav-field"
-              onSubmit={(e) => e.preventDefault()}
+            <Link
+              ref={searchPill}
+              href="/search"
+              className="nav-btn nav-search-link nav-search-pill"
+              aria-label="Search"
+              aria-current={current === "search" ? "page" : undefined}
+              aria-expanded={searching}
+              title="Search (/)"
+              onClick={onSearchLink}
             >
-              <button
-                type="button"
-                className="nav-btn nav-icon nav-back"
-                aria-label="Close search"
-                onClick={closeSearch}
+              <Icon d={glass} />
+              <span aria-hidden="true">Search</span>
+              <kbd className="nav-kbd" aria-hidden="true">
+                /
+              </kbd>
+            </Link>
+
+            <div className="nav-search" inert={!searching}>
+              <form
+                role="search"
+                action="/search"
+                className="nav-field"
+                onSubmit={(e) => e.preventDefault()}
               >
-                <Icon d={<path d="M15 18l-6-6 6-6" />} size={18} />
-              </button>
-              <span className="nav-field-icon nav-chevron">
-                <Icon d={glass} />
-              </span>
-              <input
-                ref={input}
-                type="search"
-                name="q"
-                role="combobox"
-                aria-label="Search movies or cinemas"
-                placeholder="Search movies or cinemas"
-                autoComplete="off"
-                spellCheck={false}
-                aria-autocomplete="list"
-                aria-expanded={showPanel}
-                aria-controls={`${id}-results`}
-                aria-activedescendant={showPanel && active >= 0 ? optId(active) : undefined}
-                value={q}
-                onFocus={() => {
-                  setFocused(true);
-                  setPanel(true);
-                }}
-                onChange={(e) => {
-                  setQ(e.target.value);
-                  setPanel(true);
-                  setActive(-1);
-                }}
-                onKeyDown={onSearchKey}
-              />
-              {q ? (
                 <button
                   type="button"
-                  className="nav-btn nav-icon"
-                  aria-label="Clear search"
+                  className="nav-btn nav-icon nav-back"
+                  aria-label="Close search"
+                  onClick={() => closeSearch()}
+                >
+                  <Icon d={<path d="M15 18l-6-6 6-6" />} size={18} />
+                </button>
+                <span className="nav-field-icon nav-chevron">
+                  <Icon d={glass} />
+                </span>
+                <input
+                  ref={input}
+                  type="search"
+                  name="q"
+                  role="combobox"
+                  aria-label="Search movies or cinemas"
+                  placeholder="Search movies or cinemas"
+                  autoComplete="off"
+                  spellCheck={false}
+                  aria-autocomplete="list"
+                  aria-expanded={showPanel}
+                  aria-controls={`${id}-results`}
+                  aria-activedescendant={showPanel && active >= 0 ? optId(active) : undefined}
+                  value={q}
+                  onFocus={() => setPanel(true)}
+                  onChange={(e) => {
+                    setQ(e.target.value);
+                    setPanel(true);
+                    setActive(-1);
+                  }}
+                  onKeyDown={onSearchKey}
+                />
+                <button
+                  type="button"
+                  className="nav-btn nav-icon nav-close"
+                  aria-label={q ? "Clear search" : "Close search"}
                   onClick={() => {
+                    if (!q) return closeSearch();
                     setQ("");
                     input.current?.focus();
                   }}
                 >
                   <Icon d={<path d="M18 6L6 18M6 6l12 12" />} size={14} />
                 </button>
-              ) : (
-                <kbd className="nav-kbd" aria-hidden="true" title="Press / to search">
-                  /
-                </kbd>
-              )}
-            </form>
-            <div
-              id={`${id}-results`}
-              role="listbox"
-              aria-label="Search results"
-              className="nav-pop nav-results"
-              hidden={!showPanel}
-            >
-              {loading ? (
-                <p className="nav-note" role="status">
-                  Searching {city.name}…
-                </p>
-              ) : movies.length + cinemas.length === 0 ? (
-                <p className="nav-note" role="status">
-                  No movies or cinemas in {city.name} match &ldquo;{term}&rdquo;.
-                </p>
-              ) : null}
-              {movies.length > 0 ? (
-                <div role="group" aria-labelledby={`${id}-gm`}>
-                  <p id={`${id}-gm`} className="nav-group">
-                    Movies
+              </form>
+              <div
+                id={`${id}-results`}
+                role="listbox"
+                aria-label="Search results"
+                className="nav-pop nav-results"
+                hidden={!showPanel}
+              >
+                {loading ? (
+                  <p className="nav-note" role="status">
+                    Searching {city.name}…
                   </p>
-                  {movies.map((o, i) => option(o, i))}
-                </div>
-              ) : null}
-              {cinemas.length > 0 ? (
-                <div role="group" aria-labelledby={`${id}-gc`}>
-                  <p id={`${id}-gc`} className="nav-group">
-                    Cinemas
+                ) : movies.length + cinemas.length === 0 ? (
+                  <p className="nav-note" role="status">
+                    No movies or cinemas in {city.name} match &ldquo;{term}&rdquo;.
                   </p>
-                  {cinemas.map((o, i) => option(o, movies.length + i))}
-                </div>
-              ) : null}
-              <div className="nav-divider" role="separator" />
-              {option(options[options.length - 1]!, options.length - 1)}
+                ) : null}
+                {movies.length > 0 ? (
+                  <div role="group" aria-labelledby={`${id}-gm`}>
+                    <p id={`${id}-gm`} className="nav-group">
+                      Movies
+                    </p>
+                    {movies.map((o, i) => option(o, i))}
+                  </div>
+                ) : null}
+                {cinemas.length > 0 ? (
+                  <div role="group" aria-labelledby={`${id}-gc`}>
+                    <p id={`${id}-gc`} className="nav-group">
+                      Cinemas
+                    </p>
+                    {cinemas.map((o, i) => option(o, movies.length + i))}
+                  </div>
+                ) : null}
+                <div className="nav-divider" role="separator" />
+                {option(options[options.length - 1]!, options.length - 1)}
+              </div>
             </div>
           </div>
 
@@ -637,13 +671,9 @@ export function SiteNav() {
         ))}
         <Link
           href="/search"
-          className="nav-pill"
+          className="nav-pill nav-search-link"
           aria-current={current === "search" ? "page" : undefined}
-          onClick={(e) => {
-            if (pathname === "/search") return; // the page has its own box
-            e.preventDefault();
-            openSearch();
-          }}
+          onClick={onSearchLink}
           ref={searchTab}
         >
           <Icon d={glass} size={20} />

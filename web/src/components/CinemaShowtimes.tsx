@@ -68,7 +68,7 @@ export function CinemaShowtimes({
         Showtimes
       </h2>
       {/* Sticky under the nav on a phone, so the day stays in reach down a long programme. */}
-      <div className="sticky top-(--bar-h) z-10 -mx-4 bg-background px-4 pt-2 sm:static sm:mx-0 sm:bg-transparent sm:px-0 sm:pt-0">
+      <div className="sticky top-(--nav-clear) z-10 -mx-4 bg-background px-4 pt-2 sm:static sm:mx-0 sm:bg-transparent sm:px-0 sm:pt-0">
         <DateTabs value={date} today={todayDate} onChange={setDate} midnightNote />
         {rolled ? (
           <p className="pt-2 text-sm font-medium">No more shows today. Showing tomorrow&apos;s.</p>

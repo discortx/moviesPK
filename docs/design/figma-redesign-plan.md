@@ -6,7 +6,9 @@ data, routes and some features do not match the real site.
 
 ## Decisions already made (owner, 2026-12-09)
 
-- **Navigation:** a visible top bar, not the collapsed "MoviesPK ⌄" capsule.
+- **Navigation:** a visible nav, not the collapsed "MoviesPK ⌄" capsule. After PR 2 the owner
+  chose a floating capsule that stays on screen and never collapses, with the old capsule's
+  search that grows out of a Search pill (PR 2b).
 - **No logo yet.** The owner adds it later. Keep the wordmark as `SITE_NAME` text in one component,
   with room for a logo beside it.
 - **Steel grey only.** No red from the logo concepts.
@@ -76,6 +78,7 @@ merges.
 | 0 | Scraper and API: store the TMDB backdrop path, serve it through the image proxy | `scraper/.../services/tmdb.py`, contract, `api` serializer, `web/src/lib/images.ts` |
 | 1 | **Foundations:** font, type scale with 12px floor, radii, button, chip and card styles, label style; tokens keep the current steel values (already contrast-checked) | `globals.css`, `layout.tsx` |
 | 2 | **Header, nav, footer:** visible top bar (wordmark, Movies, Cinemas, Near me, search, city picker); keep the "/" shortcut, local search with API fallback, and the type-ahead buffer; mobile top bar (wordmark, search, city) and bottom tab bar; 3-column footer | `SiteHeader.tsx`, `SiteNav.tsx`, `SiteFooter.tsx` |
+| 2b | **Capsule nav:** the PR 2 nav as a floating, fixed capsule (centred from 900px, edge to edge with an 8px gap on phones) and a capsule tab bar; search grows out of a "Search /" pill over the tabs (over the whole capsule on phones) and the capsule keeps its size | `SiteNav.tsx`, `globals.css` |
 | 3 | **City page:** shorter 5-movie hero slideshow (7 s, pausable), location bar with a real city picker, "Showing today in {city}" with the genre chips and the full grid, cinema cards, rollover note | `CityView.tsx`, `CityMovies.tsx`, `Hero.tsx`, `CityExtras.tsx`, `MovieCard.tsx`, `CityCinemas.tsx` |
 | 4 | **Movie page:** detail header (poster, title, facts, Showtimes button), date tabs, cinema rows with time chips, "Also showing" | `movies/[slug]/page.tsx`, `MovieShowtimes.tsx`, `CinemaShowtimeList.tsx`, `ShowtimeChip.tsx`, `DateTabs.tsx` |
 | 5 | **Cinema page:** cinema header (name, area, Directions, Website, phone), date tabs, movie rows | `cinemas/[id]/page.tsx`, `CinemaShowtimes.tsx`, `CinemaProgramme.tsx` |

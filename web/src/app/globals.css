@@ -326,18 +326,26 @@
 }
 
 /*
- * Site nav (figma-redesign-plan.md, PR 2). A plain bar, always visible:
- * - from 900px: the name, the tabs (Movies, Cinemas, Near me), an always-open search box,
- *   the city picker and More, in one sticky bar;
- * - under 900px: a slim top bar (name, city, More) and a tab bar fixed to the bottom of the
- *   screen (Movies, Cinemas, Near me, Search). Search then takes the top bar.
- * Motion: colour, opacity and transform only (the base layer's control transitions and the
- * popover fade below).
+ * Site nav (figma-redesign-plan.md, PR 2 and 2b). A floating capsule that stays on screen and
+ * never collapses:
+ * - from 900px: the name, the tabs (Movies, Cinemas, Near me), a Search pill, the city picker
+ *   and More, in one capsule centred at the top;
+ * - under 900px: a capsule with the name, city and More, and a capsule tab bar at the bottom
+ *   of the screen (Movies, Cinemas, Near me, Search).
+ * Opening search grows the field out of the Search pill over the tabs (under 900px, over the
+ * whole capsule); the capsule keeps its size, so nothing around it moves. The field's reveal
+ * is a clip-path transition, as the old capsule's was; everything else is colour, opacity
+ * and transform.
  */
 :root {
   --bar-h: 56px;
   --tabbar-h: 64px;
-  --header-bg: color-mix(in srgb, var(--background) 88%, transparent);
+  /* The gap between the capsules and the screen edge. */
+  --nav-gap: 8px;
+  /* How far below the top of the screen content is clear of the capsule. */
+  --nav-clear: calc(var(--nav-gap) * 2 + var(--bar-h));
+  --nav-search-w: 132px;
+  --header-bg: color-mix(in srgb, var(--surface) 82%, transparent);
   --header-highlight: inset 0 1px 0 color-mix(in srgb, white 6%, transparent);
   --header-shadow:
     0 14px 34px -8px color-mix(in srgb, var(--steel-obsidian) 62%, transparent),
@@ -347,32 +355,44 @@
 }
 @media (min-width: 900px) {
   :root {
-    --bar-h: 64px;
+    --nav-gap: 12px;
   }
 }
 
 html {
-  scroll-padding-top: calc(var(--bar-h) + 16px);
+  scroll-padding-top: calc(var(--nav-clear) + 8px);
 }
 
+/* The header only places the capsule: it is clear, and clicks pass through its gaps. */
 .site-header {
   position: sticky;
   top: 0;
   z-index: 60;
-  border-bottom: 1px solid var(--border);
-  background: var(--background);
+  padding: var(--nav-gap) var(--nav-gap) 0;
+  pointer-events: none;
+}
+.site-bar,
+.tabbar {
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: var(--header-highlight), var(--header-shadow);
+  pointer-events: auto;
 }
 @supports (backdrop-filter: blur(1px)) {
-  .site-header {
+  .site-bar,
+  .tabbar {
     background: var(--header-bg);
     backdrop-filter: blur(16px) saturate(120%);
   }
 }
 .site-bar {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
   height: var(--bar-h);
+  padding: 0 5px;
 }
 
 .site-brand {
@@ -380,9 +400,8 @@ html {
   align-items: center;
   gap: 8px;
   height: 44px;
-  margin-right: 8px;
-  padding: 0 4px;
-  border-radius: var(--radius-control);
+  padding: 0 12px;
+  border-radius: 999px;
   color: var(--foreground);
   font-size: 1.125rem;
   font-weight: 800;
@@ -391,7 +410,7 @@ html {
   white-space: nowrap;
 }
 
-/* The tabs, the bar's buttons and the bottom tab bar share one shape. */
+/* The tabs, the capsule's buttons and the bottom tab bar share one shape. */
 .nav-pill,
 .nav-btn {
   display: inline-flex;
@@ -399,8 +418,8 @@ html {
   justify-content: center;
   gap: 6px;
   height: 44px;
-  padding: 0 12px;
-  border-radius: var(--radius-control);
+  padding: 0 14px;
+  border-radius: 999px;
   color: var(--muted);
   font-size: 0.875rem;
   font-weight: 600;
@@ -433,34 +452,76 @@ html {
   color: var(--muted);
 }
 
-.nav-tabs {
-  display: none;
+/* The tabs and the Search pill; the field opens over this zone. */
+.nav-zone {
+  display: flex;
+  flex: 1 1 auto;
   align-items: center;
   gap: 2px;
 }
-
-.nav-search,
+.nav-tabs,
+.nav-search-pill {
+  display: none;
+}
+.nav-tabs {
+  align-items: center;
+  gap: 2px;
+}
+.nav-search-pill {
+  width: var(--nav-search-w);
+  margin-left: 6px;
+  border: 1px solid var(--control);
+  color: var(--muted);
+}
+.nav-kbd {
+  margin-left: auto;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+.nav-end,
 .nav-popwrap {
   position: relative;
   display: inline-flex;
-}
-.nav-search {
-  display: none;
-  margin-left: auto;
+  align-items: center;
 }
 .nav-end {
-  margin-left: auto;
+  gap: 2px;
+}
+
+/*
+ * The search field. Closed, it is clipped down to the Search pill's place and hidden; open, the
+ * clip widens to the whole zone (under 900px, the whole capsule). Opening shows it at once and
+ * then widens; closing narrows and then hides it.
+ */
+.nav-search {
+  --field-closed: inset(0 0 0 calc(100% - 44px) round 999px);
+  position: absolute;
+  inset: 5px;
+  z-index: 1;
+  display: flex;
+  visibility: hidden;
+  transition: visibility 0s linear var(--motion-base);
 }
 .nav-field {
+  clip-path: var(--field-closed);
+  transition: clip-path var(--motion-base) var(--motion-ease-in-out);
   display: flex;
+  flex: 1 1 auto;
   align-items: center;
-  gap: 6px;
-  width: clamp(200px, 22vw, 300px);
-  height: 44px;
-  padding: 0 4px 0 12px;
+  gap: 4px;
+  height: 100%;
+  padding: 0 4px;
   border: 1px solid var(--control);
-  border-radius: var(--radius-control);
+  border-radius: 999px;
   background: var(--surface);
+}
+.nav-field > * {
+  opacity: 0;
+  transition: opacity var(--motion-fast) var(--motion-ease);
 }
 .nav-field:has(input:focus-visible) {
   border-color: var(--focus);
@@ -487,86 +548,99 @@ html {
   width: 36px;
   height: 36px;
 }
-.nav-kbd {
-  padding: 0 6px;
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  color: var(--muted);
-  font-size: 0.75rem;
-  line-height: 1.5;
+.nav-field-icon {
+  padding-left: 8px;
+}
+
+.site-header[data-search] .nav-search {
+  visibility: visible;
+  transition: visibility 0s;
+}
+.site-header[data-search] .nav-field {
+  clip-path: inset(0 round 999px);
+  transition: clip-path var(--motion-base) var(--motion-ease);
+}
+.site-header[data-search] .nav-field > * {
+  opacity: 1;
+  transition-delay: 80ms;
+}
+/* What the field covers fades out and leaves the tab order. */
+.site-brand,
+.nav-tabs,
+.nav-search-pill,
+.nav-end {
+  transition:
+    opacity var(--motion-fast) var(--motion-ease),
+    visibility 0s;
+}
+.site-header[data-search] :is(.site-brand, .nav-tabs, .nav-search-pill, .nav-end) {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity var(--motion-fast) var(--motion-ease),
+    visibility 0s linear var(--motion-fast);
 }
 .nav-back {
   display: none;
 }
-
-/* Under 900px, search takes the whole top bar, with a Back button. */
-.site-header[data-search] .site-bar > :not(.nav-search) {
-  display: none;
-}
-.site-header[data-search] .nav-search {
-  display: flex;
-  flex: 1 1 auto;
-  margin: 0;
-  animation: nav-fade var(--motion-base) var(--motion-ease);
-}
-.site-header[data-search] .nav-field {
-  flex: 1 1 auto;
-  width: 100%;
-  padding: 0 4px;
-}
-.site-header[data-search] .nav-back {
-  display: inline-flex;
-}
-.site-header[data-search] .nav-field-icon,
-.site-header[data-search] .nav-kbd {
-  display: none;
-}
-@keyframes nav-fade {
-  from {
-    opacity: 0;
+@media (max-width: 899px) {
+  /* Back closes search here, so the cross only appears to clear typed text. */
+  .nav-field-icon,
+  .nav-field:has(input:placeholder-shown) .nav-close {
+    display: none;
+  }
+  .nav-back {
+    display: inline-flex;
   }
 }
 
 /* The bottom tab bar (phones and small tablets). */
 .tabbar {
   position: fixed;
-  inset: auto 0 0;
+  inset: auto var(--nav-gap) calc(var(--nav-gap) + env(safe-area-inset-bottom));
   z-index: 60;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  height: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
-  padding-bottom: env(safe-area-inset-bottom);
-  border-top: 1px solid var(--border);
-  background: var(--background);
-}
-@supports (backdrop-filter: blur(1px)) {
-  .tabbar {
-    background: var(--header-bg);
-    backdrop-filter: blur(16px) saturate(120%);
-  }
+  height: var(--tabbar-h);
+  padding: 5px;
 }
 .tabbar > * {
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
   height: 100%;
-  border-radius: 0;
+  padding: 0 4px;
   font-size: 0.75rem;
 }
 .tabbar > [aria-current="page"] {
-  background: transparent;
   color: var(--foreground);
 }
 body {
-  padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
+  padding-bottom: calc(var(--tabbar-h) + var(--nav-gap) * 2 + env(safe-area-inset-bottom));
 }
 
 @media (min-width: 900px) {
+  .site-bar {
+    width: max-content;
+    max-width: 100%;
+    margin: 0 auto;
+  }
   .nav-tabs,
-  .nav-search {
+  .nav-search-pill {
     display: flex;
   }
-  .nav-end {
-    margin-left: 0;
+  .nav-zone {
+    position: relative;
+    margin: 0 4px;
+  }
+  /* The field covers the tabs and the pill, and grows out of the pill. */
+  .nav-search {
+    --field-closed: inset(0 0 0 calc(100% - var(--nav-search-w)) round 999px);
+    inset: 0;
+  }
+  .site-header[data-search] .site-brand,
+  .site-header[data-search] .nav-end {
+    opacity: 1;
+    visibility: visible;
   }
   .tabbar {
     display: none;
@@ -617,8 +691,10 @@ body {
   width: max(100%, 320px);
   transform-origin: top left;
 }
-.site-header[data-search] .nav-results {
-  width: 100%;
+@media (max-width: 899px) {
+  .nav-results {
+    width: 100%;
+  }
 }
 .nav-item {
   display: flex;
