@@ -70,7 +70,7 @@ test.describe("real data", () => {
     page,
   }) => {
     await page.goto("/lahore");
-    const cards = page.locator("main ul > li");
+    const cards = page.locator("[data-grid] > li"); // the poster grid, not every list
     await expect(cards.first()).toBeVisible();
     const total = await cards.count();
     expect(total).toBeGreaterThan(0);
@@ -83,6 +83,9 @@ test.describe("real data", () => {
         page.locator("main img").evaluateAll((imgs) =>
           imgs
             .map((i) => i as HTMLImageElement)
+            // Decorative images (alt="", aria-hidden: the hero's blurred background) draw
+            // nothing when they fail; PR 3's hero hides a failed backdrop.
+            .filter((i) => i.getAttribute("aria-hidden") !== "true")
             .filter((i) => i.complete && i.naturalWidth === 0)
             .map((i) => i.alt),
         ),
@@ -112,10 +115,10 @@ test.describe("real data: movie page", () => {
 
   test("a movie from /lahore shows its details and Lahore showtimes", async ({ page }) => {
     await page.goto("/lahore");
-    const first = page.locator("main ul > li a").first();
+    const first = page.locator("[data-grid] > li a").first();
     const title = (await first.textContent())?.trim() ?? "";
     await first.click();
-    await expect(page).toHaveURL(/\/movies\/[a-z0-9-]+$/);
+    await expect(page).toHaveURL(/\/movies\/[a-z0-9-]+\?city=lahore$/); // the card keeps the city
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(
       page.getByRole("heading", { level: 2, name: "Showtimes in Lahore" }),
@@ -146,12 +149,14 @@ test.describe("real data: cinema page and near me", () => {
     expect(res?.status()).toBe(200);
     await expect(page.getByRole("heading", { level: 1, name: "CineStar Township" })).toBeVisible();
     const href = await page
-      .getByRole("link", { name: "Directions (OpenStreetMap)" })
+      .getByRole("link", { name: "Directions", exact: true })
       .getAttribute("href");
     expect(href).toBe(
       "https://www.openstreetmap.org/?mlat=31.450403&mlon=74.310802#map=17/31.450403/74.310802",
     );
-    await expect(page.getByText(/Showtimes as of .* PKT/)).toBeVisible();
+    await expect(
+      page.getByText(/Showtimes updated .* PKT|Showtimes not refreshed yet/).first(),
+    ).toBeVisible();
     await expect(page.getByRole("button", { name: "Tomorrow" })).toBeVisible();
     await page.screenshot({
       path: "test-results/screenshots/cinema-light-1280.png",
@@ -166,7 +171,7 @@ test.describe("real data: cinema page and near me", () => {
     await page.getByRole("button", { name: "Use my location" }).click();
     const first = page.getByRole("heading", { level: 2 }).first();
     await expect(first).toHaveText("CineStar Township");
-    await expect(page.getByText(/^0?\.?\d+ (m|km) ·/).first()).toBeVisible();
+    await expect(page.getByText(/^\d+(\.\d+)? (m|km) away$/).first()).toBeVisible();
     await page.screenshot({ path: "test-results/screenshots/near-me-dark-390.png" });
   });
 });
@@ -182,7 +187,7 @@ test.describe("real data: search", () => {
       if (r.url().includes("/api/v1/search")) searches.push(r.url());
     });
     await page.goto("/search");
-    const box = page.getByLabel(/Movie or cinema in/);
+    const box = page.getByLabel(/^Movie or cinema/); // "in Lahore", or ", in any city"
     await box.fill("s");
     await page.getByRole("button", { name: "Search" }).click();
     await expect(page.getByText("Type at least 2 characters.")).toBeVisible();
@@ -239,9 +244,14 @@ test.describe("real data: status", () => {
   test.skip(!process.env.E2E_API_ORIGIN, "set E2E_API_ORIGIN to run against a real API");
   test("every enabled cinema is listed with a status", async ({ page }) => {
     await page.goto("/status");
-    await expect(page.getByRole("heading", { level: 2 })).toHaveCount(5);
+    // One table row per enabled cinema; the count grows as cinemas are added.
+    await expect.poll(() => page.locator("tbody tr").count()).toBeGreaterThanOrEqual(5);
     await expect(
-      page.getByText(/Up to date|Partly updated|failed|Blocked|Site changed|Not checked/).first(),
+      page
+        .getByRole("cell", {
+          name: /Up to date|Partly updated|failed|Blocked|Site changed|Not checked/,
+        })
+        .first(),
     ).toBeVisible();
     await page.screenshot({
       path: "test-results/screenshots/status-light-1280.png",
