@@ -49,6 +49,25 @@ MAX_PARALLEL_CINEMAS = 3
 SHOWTIME_DAYS = 7
 #: Blocked this many full runs in a row → the alert says to drop the cinema (P2-07).
 BLOCKED_DROP_AFTER = 3
+#: The cinema's own site was down (robots.txt or pages unreachable, 5xx, timeouts) for
+#: fewer runs in a row than this: a warning, not a failed job. The last good showtimes stay
+#: on the site with their "Last updated" note. At this many runs in a row the job fails.
+SITE_DOWN_FAIL_AFTER = 3
+#: Errors that mean the cinema's site did not answer, as opposed to a refusal (robots.txt
+#: disallow, 403/429), a layout change (drift) or a bug on our side.
+SITE_DOWN_ERRORS = frozenset(
+    {
+        "RobotsUnavailableError",
+        "RetryableStatusError",
+        "ConnectError",
+        "ConnectTimeout",
+        "ReadTimeout",
+        "WriteTimeout",
+        "PoolTimeout",
+        "ReadError",
+        "RemoteProtocolError",
+    }
+)
 
 
 @dataclass
@@ -68,12 +87,26 @@ class CinemaResult:
     error: str | None = None
     error_type: str | None = None
     duration_s: float = 0.0
+    #: Runs in a row (this one included) with this status; 0 when not known (dry run).
+    streak: int = 0
     #: Things worth a person's look that are not failures (e.g. a seat marker on a show link).
     observations: list[str] = field(default_factory=list)
 
     @property
     def ok(self) -> bool:
         return self.status in ("ok", "partial")
+
+    @property
+    def site_down(self) -> bool:
+        """Failed or blocked only because the cinema's own site did not answer."""
+        if self.status == "failed" and self.error_type == "CircuitOpenError":
+            return True  # opened by 5xx/timeouts; opened by 403/429 it is "blocked"
+        return self.status in ("failed", "blocked") and self.error_type in SITE_DOWN_ERRORS
+
+    @property
+    def warning(self) -> bool:
+        """Not ok, but not a reason to fail the job: the site is down, and not for long."""
+        return self.site_down and self.streak < SITE_DOWN_FAIL_AFTER
 
 
 @dataclass
@@ -85,8 +118,10 @@ class RunReport:
 
     @property
     def exit_code(self) -> int:
-        """0 = every cinema ok/partial; 1 = any failed, blocked or drift (plan §10.3)."""
-        return 0 if all(r.ok for r in self.results) else 1
+        """0 = every cinema ok/partial, or down on its own side for fewer than
+        ``SITE_DOWN_FAIL_AFTER`` runs in a row; 1 = any other failed, blocked or drift
+        (plan §10.3). A red job then means something for us to fix."""
+        return 0 if all(r.ok or r.warning for r in self.results) else 1
 
 
 @dataclass(frozen=True)
@@ -299,8 +334,10 @@ def _report_health(
                 github_run_id=github_run_id(),
             ),
         )
+        if not result.ok:
+            result.streak = repo.status_streak(services.db, cinema.id, job, result.status)
         if result.status == "blocked":
-            blocked_runs = repo.status_streak(services.db, cinema.id, job, "blocked")
+            blocked_runs = result.streak
     if services.alerter is None:
         return
     for observation in result.observations:

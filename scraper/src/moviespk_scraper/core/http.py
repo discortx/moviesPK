@@ -4,8 +4,10 @@ Every request goes through :meth:`ScraperHttpClient.get`, which in order:
 
 1. checks robots.txt for the URL (robots fetched once per host per run, through this
    client); a disallowed URL raises :class:`RobotsDisallowedError` before any request, and
-   an unreachable robots.txt (5xx / network failure) raises :class:`RobotsUnavailableError`
-   (run status ``blocked``);
+   an unreachable robots.txt (5xx / network failure) is tried again after 30 s and 90 s
+   (``ROBOTS_RETRY_WAITS_S``) and, if still unreachable, raises
+   :class:`RobotsUnavailableError` (run status ``blocked``). Nothing else on the host is
+   requested while robots.txt is unknown;
 2. waits for the host's slot (``min_delay_ms`` or a larger ``Crawl-delay``, plus jitter;
    one request in flight per host);
 3. sends the GET with the descriptive User-Agent and per-run conditional headers;
@@ -48,6 +50,11 @@ READ_TIMEOUT_S = 30.0
 MAX_REDIRECTS = 5
 
 RobotsPolicyName = Literal["respect", "permission_granted"]
+
+#: Waits before trying an unreachable robots.txt again (5xx or a network failure). A short
+#: outage on the cinema's side then costs a couple of minutes, not the whole run. Still
+#: unreachable after these: the host is treated as disallowed (RFC 9309 §2.3.1.4).
+ROBOTS_RETRY_WAITS_S = (30.0, 90.0)
 
 
 #: Request headers that belong to one host and are dropped on a cross-host redirect.
@@ -130,6 +137,16 @@ class ScraperHttpClient:
             return policy
 
     def _fetch_robots(self, host: str, min_delay_ms: int) -> RobotsPolicy:
+        policy = self._fetch_robots_once(host, min_delay_ms)
+        for wait_s in ROBOTS_RETRY_WAITS_S:
+            if not policy.blocked:
+                break
+            self._log.info("robots.retry", url_path="/robots.txt", wait_s=wait_s)
+            self._sleep(wait_s + self._rng.uniform(0, 1))
+            policy = self._fetch_robots_once(host, min_delay_ms)
+        return policy
+
+    def _fetch_robots_once(self, host: str, min_delay_ms: int) -> RobotsPolicy:
         target = robots_url(host)
         status: int | None
         body = ""

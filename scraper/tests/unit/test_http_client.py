@@ -223,7 +223,7 @@ def test_robots_404_allows(client: ScraperHttpClient, router: respx.MockRouter) 
 
 @pytest.mark.parametrize("failure", ["503", "network"])
 def test_robots_unreachable_blocks(
-    client: ScraperHttpClient, router: respx.MockRouter, failure: str
+    client: ScraperHttpClient, router: respx.MockRouter, clock: FakeClock, failure: str
 ) -> None:
     route = router.get(f"{BASE}/robots.txt")
     if failure == "503":
@@ -235,6 +235,35 @@ def test_robots_unreachable_blocks(
         client.get(f"{BASE}/x")
     assert page.call_count == 0
     assert client.robots_for(f"{BASE}/x").blocked
+    # Tried 3 times (after ~30 s and ~90 s), then given up for the rest of the run.
+    assert route.call_count == 3
+    waits = [s for s in clock.sleeps if s >= 30]
+    assert [int(w) for w in waits] == [30, 90]
+
+
+def test_robots_unreachable_then_back_is_respected(
+    client: ScraperHttpClient, router: respx.MockRouter, clock: FakeClock
+) -> None:
+    route = router.get(f"{BASE}/robots.txt").mock(
+        side_effect=[httpx.Response(502), httpx.Response(200, text=ROBOTS)]
+    )
+    page = router.get(f"{BASE}/x").mock(return_value=httpx.Response(200))
+    private = router.get(f"{BASE}/private/y").mock(return_value=httpx.Response(200))
+    assert client.get(f"{BASE}/x").status_code == 200
+    with pytest.raises(RobotsDisallowedError):  # the rules that came back still apply
+        client.get(f"{BASE}/private/y")
+    assert route.call_count == 2
+    assert page.call_count == 1 and private.call_count == 0
+
+
+def test_robots_404_or_ok_is_not_retried(
+    client: ScraperHttpClient, router: respx.MockRouter, clock: FakeClock
+) -> None:
+    route = _robots(router, status=404, body="")
+    router.get(f"{BASE}/x").mock(return_value=httpx.Response(200))
+    client.get(f"{BASE}/x")
+    assert route.call_count == 1
+    assert not [s for s in clock.sleeps if s >= 30]
 
 
 def test_permission_granted_skips_robots_only_with_ref(
