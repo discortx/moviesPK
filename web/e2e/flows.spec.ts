@@ -101,7 +101,8 @@ test("flow 2: deny → pick a city → open a movie → its showtimes", async ({
     .getByRole("link", { name: /Sanjog/ })
     .first()
     .click();
-  await expect(page).toHaveURL(/\/movies\/sanjog$/);
+  // The card carries the city page's city to the movie page.
+  await expect(page).toHaveURL(/\/movies\/sanjog\?city=karachi$/);
   await expect(page.getByRole("heading", { level: 1, name: "Sanjog" })).toBeVisible();
   await expect(page.getByRole("heading", { level: 2, name: "Showtimes in Karachi" })).toBeVisible();
   await expect(page.getByRole("heading", { level: 3, name: "Cinepax Ocean Mall" })).toBeVisible();

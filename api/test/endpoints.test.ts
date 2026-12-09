@@ -192,8 +192,18 @@ describe("GET /api/v1/movies", () => {
     ]);
   });
 
-  it("needs a city", async () => {
-    expect((await request(app).get(`/api/v1/movies?date=${D1}`)).status).toBe(400);
+  it("without a city, lists the movies showing in every city", async () => {
+    const res = await request(app).get(`/api/v1/movies?date=${D1}`);
+    expect(res.status).toBe(200);
+    const items = res.body.data as z.infer<typeof MovieItem>[];
+    expect(items.map((m) => [m.slug, m.cinemaIds])).toEqual([
+      ["belkis", ["ocean", "packages"]], // Lahore and Karachi
+      ["carry-on-jatta-4", ["packages"]],
+    ]); // never the disabled cinema's movie
+  });
+
+  it("an empty city is still a 400", async () => {
+    expect((await request(app).get(`/api/v1/movies?city=&date=${D1}`)).status).toBe(400);
   });
 
   it.each([
@@ -260,6 +270,14 @@ describe("GET /api/v1/movies/:slug/showtimes", () => {
     const res = await request(app).get(`/api/v1/movies/nope/showtimes?city=lahore&date=${D1}`);
     expect(res.status).toBe(404);
     expect(res.body.error.code).toBe("not_found");
+  });
+
+  it("without a city, lists every city's cinemas, by city then name, and names no city", async () => {
+    const res = await request(app).get(`/api/v1/movies/belkis/showtimes?date=${D1}`);
+    expect(res.status).toBe(200);
+    expect(res.body.data).not.toHaveProperty("city");
+    const ids = res.body.data.cinemas.map((c: { cinema: { id: string } }) => c.cinema.id);
+    expect(ids).toEqual(["ocean", "packages"]); // karachi, then lahore
   });
 
   it("returns an empty list when nothing is showing in that city", async () => {

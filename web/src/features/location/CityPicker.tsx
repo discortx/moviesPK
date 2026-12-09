@@ -1,6 +1,7 @@
 "use client";
 
 import { useId } from "react";
+import { ALL_CITIES } from "../../lib/cities";
 import { useLocation } from "./useLocation";
 
 /**
@@ -15,9 +16,16 @@ const MESSAGES: Partial<Record<string, string>> = {
   unavailable: "Your location is not available. Choose your city instead.",
 };
 
-/** `onCityChosen` is called after an explicit choice (menu or location button), never when
- * a saved location is restored, so a page can navigate on user action only. */
-export function CityPicker({ onCityChosen }: { onCityChosen?: (slug: string) => void } = {}) {
+/**
+ * `onCityChosen` is called after an explicit choice (menu or location button), never when
+ * a saved location is restored, so a page can navigate on user action only; null is "All
+ * cities", which also forgets the saved location. `value` is the city the page shows, when
+ * that is not the saved one (a shared `?city=` link).
+ */
+export function CityPicker({
+  onCityChosen,
+  value,
+}: { onCityChosen?: (slug: string | null) => void; value?: string | null } = {}) {
   const { city, cities, status, source, requestLocation, pickCity, forget } = useLocation();
   const id = useId();
   const message = MESSAGES[status];
@@ -30,13 +38,16 @@ export function CityPicker({ onCityChosen }: { onCityChosen?: (slug: string) => 
           </label>
           <select
             id={id}
-            value={city.slug}
+            value={(value === undefined ? city?.slug : value) ?? ""}
             onChange={(e) => {
-              pickCity(e.target.value);
-              onCityChosen?.(e.target.value);
+              const slug = e.target.value || null;
+              if (slug) pickCity(slug);
+              else forget();
+              onCityChosen?.(slug);
             }}
             className="rounded-md border border-control bg-background px-3 py-2 text-foreground"
           >
+            <option value="">{ALL_CITIES}</option>
             {cities.map((c) => (
               <option key={c.slug} value={c.slug}>
                 {c.name}
@@ -59,7 +70,8 @@ export function CityPicker({ onCityChosen }: { onCityChosen?: (slug: string) => 
         ) : null}
       </div>
       <p role="status" aria-live="polite" className="min-h-5 text-sm text-muted">
-        {message ?? (source === "gps" ? `Showing ${city.name}, the city nearest to you.` : "")}
+        {message ??
+          (source === "gps" && city ? `Showing ${city.name}, the city nearest to you.` : "")}
       </p>
     </div>
   );

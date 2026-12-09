@@ -17,7 +17,7 @@ import { useLocation } from "../features/location/useLocation";
 import { normalizeQuery, searchable, wordPrefixMatch } from "../features/search/match";
 import { useSearchableMovies } from "../features/movies/useSearchableMovies";
 import { browserGet } from "../lib/api";
-import { CITIES } from "../lib/cities";
+import { ALL_CITIES, CITIES, cityParam } from "../lib/cities";
 import { CONTACT_EMAIL, SITE_NAME } from "../lib/site";
 import { CHOOSE_CITY_EVENT } from "./ChangeCity";
 import type { Cinema, Movie } from "../lib/types";
@@ -114,8 +114,13 @@ export function SiteNav() {
   const loc = useLocation();
   const id = useId();
 
+  // The home page is "All cities"; a city page is its city; elsewhere, the chosen city (or
+  // none: all cities).
   const pageCity = CITIES.find((c) => pathname === `/${c.slug}`);
-  const city = pageCity ?? loc.city;
+  const city = pathname === "/" ? null : (pageCity ?? loc.city);
+  const slug = city?.slug ?? null;
+  const place = city?.name ?? ALL_CITIES;
+  const base = city ? `/${city.slug}` : "/";
   const current =
     pathname === "/" || pageCity || pathname.startsWith("/movies/")
       ? "movies"
@@ -127,8 +132,8 @@ export function SiteNav() {
             ? "search"
             : null;
   const tabs = [
-    { key: "movies", label: "Movies", href: `/${city.slug}` },
-    { key: "cinemas", label: "Cinemas", href: `/${city.slug}#cinemas` },
+    { key: "movies", label: "Movies", href: base },
+    { key: "cinemas", label: "Cinemas", href: `${base}#cinemas` },
     { key: "near", label: "Near me", href: "/near-me" },
   ];
 
@@ -322,17 +327,19 @@ export function SiteNav() {
     }
   };
 
-  const go = (slug: string) => {
+  /** Goes to a city's page, or (`null`) the all-cities home. */
+  const go = (to: string | null) => {
     setPop(null);
     cityBtn.current?.focus();
-    if (pathname !== `/${slug}`) router.push(`/${slug}`);
+    const href = to ? `/${to}` : "/";
+    if (pathname !== href) router.push(href);
   };
 
   // Search results: the city's lists, loaded once search opens.
-  const moviesQ = useSearchableMovies(city.slug, engaged);
+  const moviesQ = useSearchableMovies(slug, engaged);
   const cinemasQ = useQuery({
-    queryKey: ["cinemas", city.slug],
-    queryFn: () => browserGet<Cinema[]>(`cinemas?city=${city.slug}`),
+    queryKey: ["cinemas", slug],
+    queryFn: () => browserGet<Cinema[]>(`cinemas${cityParam(slug, "?")}`),
     enabled: engaged,
   });
   const ready = searchable(q);
@@ -360,10 +367,10 @@ export function SiteNav() {
   const askApi =
     engaged && ready && !moviesQ.isPending && localMovies.length === 0 && settled === term;
   const apiQ = useQuery({
-    queryKey: ["search", term, city.slug],
+    queryKey: ["search", term, slug],
     queryFn: () =>
       browserGet<{ movies: Movie[]; cinemas: Cinema[] }>(
-        `search?q=${encodeURIComponent(term)}&city=${city.slug}`,
+        `search?q=${encodeURIComponent(term)}${cityParam(slug)}`,
       ),
     enabled: askApi,
     staleTime: 5 * 60 * 1000,
@@ -540,11 +547,12 @@ export function SiteNav() {
               >
                 {loading ? (
                   <p className="nav-note" role="status">
-                    Searching {city.name}…
+                    Searching {city ? city.name : "all cities"}…
                   </p>
                 ) : movies.length + cinemas.length === 0 ? (
                   <p className="nav-note" role="status">
-                    No movies or cinemas in {city.name} match &ldquo;{term}&rdquo;.
+                    No movies or cinemas {city ? `in ${city.name}` : "in any city"} match &ldquo;
+                    {term}&rdquo;.
                   </p>
                 ) : null}
                 {movies.length > 0 ? (
@@ -575,7 +583,7 @@ export function SiteNav() {
                 ref={cityBtn}
                 type="button"
                 className="nav-btn"
-                aria-label={`City: ${city.name}`}
+                aria-label={`City: ${place}`}
                 aria-haspopup="listbox"
                 aria-expanded={pop === "city"}
                 aria-controls={`${id}-city`}
@@ -590,7 +598,7 @@ export function SiteNav() {
                   }
                   size={14}
                 />
-                <span className="nav-city-name">{city.name}</span>
+                <span className="nav-city-name">{place}</span>
                 <span className="nav-chevron">
                   <Icon d={chevron} size={12} />
                 </span>
@@ -616,12 +624,24 @@ export function SiteNav() {
                   {geoNote}
                 </p>
                 <div className="nav-divider" role="separator" />
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={city === null}
+                  className="nav-item"
+                  onClick={() => {
+                    loc.forget(); // nothing chosen is "All cities"
+                    go(null);
+                  }}
+                >
+                  {ALL_CITIES}
+                </button>
                 {CITIES.map((c) => (
                   <button
                     key={c.slug}
                     type="button"
                     role="option"
-                    aria-selected={c.slug === city.slug}
+                    aria-selected={c.slug === slug}
                     className="nav-item"
                     onClick={() => {
                       loc.pickCity(c.slug);

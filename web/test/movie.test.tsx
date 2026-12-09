@@ -248,6 +248,19 @@ describe("MovieShowtimes (client)", () => {
     { id: "m2", slug: "dune-part-three", title: "Dune: Part Three" },
     { id: "m3", slug: "jawan-2", title: "Jawan 2" },
   ];
+  // These tests show one chosen city (no GPS point); "All cities" has its own test.
+  beforeEach(() => {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        point: { lat: 31.5204, lng: 74.3587 },
+        citySlug: "lahore",
+        source: "city",
+        savedAt: "x",
+      }),
+    );
+  });
+
   function setup(payload: object) {
     const fetchMock = vi.fn<(url: string) => Promise<Response>>((url) =>
       Promise.resolve(
@@ -306,6 +319,40 @@ describe("MovieShowtimes (client)", () => {
     );
     expect(url).not.toMatch(/lat|lng|31\.45|74\.3/); // the location never leaves the browser
     expect(screen.queryByText(/sold out/i)).toBeNull(); // unknown seats
+  });
+
+  it("All cities: no city in the request, one heading per city, Karachi after Lahore", async () => {
+    localStorage.clear();
+    const OCEAN = cinema("nueplex-ocean-mall", 24.82, 67.03, {
+      city: "karachi",
+      address: "Clifton",
+    });
+    const { fetchMock, ui } = setup({
+      ...payload,
+      data: {
+        ...payload.data,
+        city: undefined,
+        cinemas: [
+          { cinema: OCEAN, showtimes: [show("2026-11-30T12:00:00Z")] },
+          ...payload.data.cinemas,
+        ],
+      },
+    });
+    render(ui(<MovieShowtimes slug="sanjog-2026" title="Sanjog" />));
+    expect(
+      await screen.findByRole("heading", { level: 2, name: "Showtimes in all cities" }),
+    ).toBeTruthy();
+    expect((await screen.findAllByRole("heading", { level: 3 })).map((h) => h.textContent)).toEqual(
+      ["Lahore", "Karachi"],
+    );
+    expect(screen.getAllByRole("heading", { level: 4 }).map((h) => h.textContent)).toEqual([
+      "cinestar township lahore",
+      "cinepax packages mall",
+      "nueplex ocean mall",
+    ]);
+    const url = String(fetchMock.mock.calls.find((c) => c[0].includes("/showtimes?"))?.[0]);
+    expect(url).toMatch(/^\/api\/v1\/movies\/sanjog-2026\/showtimes\?date=\d{4}-\d{2}-\d{2}$/);
+    expect((screen.getByLabelText("City") as HTMLSelectElement).value).toBe("");
   });
 
   it("without a location: earliest show first; a time window filters; a date tab updates the URL", async () => {

@@ -4,6 +4,33 @@
 // by scripts/gen_constants.py); web/test/cities.test.ts fails CI if they differ. A city
 // change edits cities.yml, cities.json, api/src/lib/cities.ts and this file in one PR.
 
+/** What the site shows when no city is chosen: every city's listings. */
+export const ALL_CITIES = "All cities";
+
+/** The `city` query parameter for an API path, or nothing for all cities: `?city=x` / `&city=x`. */
+export function cityParam(slug: string | null | undefined, sep: "?" | "&" = "&"): string {
+  return slug ? `${sep}city=${slug}` : "";
+}
+
+/** `city=x&` to put before `date=` in an API query, or nothing for all cities. */
+export function cityAnd(slug: string | null | undefined): string {
+  return slug ? `city=${slug}&` : "";
+}
+
+/** A movie page's query string: `?city=x&date=d`, each part only when given. */
+export function moviePageQuery(city: string | null | undefined, date?: string | null): string {
+  const p = new URLSearchParams();
+  if (city) p.set("city", city);
+  if (date) p.set("date", date);
+  const s = p.toString();
+  return s ? `?${s}` : "";
+}
+
+/** A bundled city's name, from its slug. */
+export function cityNameOf(slug: string): string | undefined {
+  return CITIES.find((c) => c.slug === slug)?.name;
+}
+
 export interface City {
   slug: string;
   name: string;

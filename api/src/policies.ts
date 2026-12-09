@@ -54,7 +54,8 @@ export const NearbyQuery = z.strictObject({
 
 export const DateQuery = z.strictObject({ date: dateParam() });
 
-export const CityDateQuery = z.strictObject({ city: CityParam, date: dateParam() });
+/** A day's listings, in one city or (no `city`) in every city: the site's "All cities". */
+export const CityDateQuery = z.strictObject({ city: CityParam.optional(), date: dateParam() });
 
 export const SearchQuery = z.strictObject({
   q: z

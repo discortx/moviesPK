@@ -17,6 +17,7 @@ import {
   type FilterKey,
 } from "../features/movies/filters";
 import { browserGet } from "../lib/api";
+import { cityAnd, moviePageQuery } from "../lib/cities";
 import { addDays, pktDate } from "../lib/time";
 import type { Cinema, MovieListItem } from "../lib/types";
 import { CityCinemas } from "./CityCinemas";
@@ -63,7 +64,9 @@ const FILTER_LABELS: Record<FilterKey, string> = {
 };
 
 interface Props {
-  citySlug: string;
+  /** The city, or null for all cities. */
+  citySlug: string | null;
+  /** The city's name, or "All cities". */
   cityName: string;
   serverDate: string;
   /** The PKT date when the server rendered; defaults to `serverDate`. When it is the day
@@ -105,9 +108,10 @@ export function Programme({
   const day = picked === null ? defaultDay : validDate(picked, today);
   const rolled = picked === null && day !== today;
   const fromServer = day === serverDate;
+  const inPlace = citySlug ? `in ${cityName}` : "in any city";
   const dayQuery = useQuery({
     queryKey: ["city-movies", citySlug, day],
-    queryFn: () => browserGet<MovieListItem[]>(`movies?city=${citySlug}&date=${day}`),
+    queryFn: () => browserGet<MovieListItem[]>(`movies?${cityAnd(citySlug)}date=${day}`),
     enabled: !fromServer,
     staleTime: 5 * 60 * 1000,
   });
@@ -177,7 +181,7 @@ export function Programme({
         <Hero
           movies={hero}
           showtimesHref={(m) =>
-            `/movies/${m.slug}?city=${citySlug}${day === today ? "" : `&date=${day}`}#showtimes`
+            `/movies/${m.slug}${moviePageQuery(citySlug, day === today ? null : day)}#showtimes`
           }
         />
       ) : null}
@@ -200,7 +204,7 @@ export function Programme({
         />
         {rolled ? (
           <p className="text-sm font-medium">
-            No more shows today in {cityName}. Showing {dayPhrase(day, today).replace(/^on /, "")}
+            No more shows today {inPlace}. Showing {dayPhrase(day, today).replace(/^on /, "")}
             &apos;s showtimes.
           </p>
         ) : null}
@@ -251,14 +255,15 @@ export function Programme({
         ) : list.length === 0 ? (
           <p>
             {day === today
-              ? `No more shows today in ${cityName}. Try tomorrow: times are usually published a few days ahead.`
-              : `No shows ${when} in ${cityName} yet. Times are usually published a few days ahead. Try another day.`}
+              ? `No more shows today ${inPlace}. Try tomorrow: times are usually published a few days ahead.`
+              : `No shows ${when} ${inPlace} yet. Times are usually published a few days ahead. Try another day.`}
           </p>
         ) : shown.length === 0 ? (
           <p>No movie matches these filters.</p>
         ) : (
           <MovieGrid
             movies={gridMovies}
+            citySlug={citySlug}
             priorityFirst={hero.length === 0}
             limit={limit}
             day={day}
@@ -270,7 +275,7 @@ export function Programme({
       <CityCinemas
         cinemas={cinemas}
         movies={loading ? null : list}
-        cityName={cityName}
+        cityName={citySlug ? cityName : null}
         when={when}
         renderedAt={renderedAt}
       />

@@ -143,6 +143,43 @@ test("the city picker goes to the chosen city's page", async ({ page }) => {
   await expect(page.getByRole("button", { name: "City: Karachi" })).toBeVisible();
 });
 
+test("home is All cities: every city's movies and cinemas; a city and back again", async ({
+  page,
+}) => {
+  const movieLists: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().includes("/api/v1/movies?")) movieLists.push(r.url());
+  });
+  await page.goto("/");
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Now showing in all cities" }),
+  ).toBeVisible();
+  const cityButton = header(page).getByRole("button", { name: "City: All cities" });
+  await expect(cityButton).toBeVisible();
+  await expect(cityButton).toContainText("All cities");
+  // The cinemas, grouped by city in the bundled order.
+  const cinemas = page.getByRole("region", { name: "All cinemas" });
+  await expect(cinemas.getByRole("heading", { level: 3 })).toHaveText([
+    "Lahore",
+    "Karachi",
+    "Islamabad",
+  ]);
+  expect(movieLists.every((u) => !u.includes("city="))).toBe(true);
+
+  await cityButton.click();
+  await expect(header(page).getByRole("option", { name: "All cities" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await header(page).getByRole("option", { name: "Karachi" }).click();
+  await expect(page).toHaveURL(/\/karachi$/);
+  await header(page).getByRole("button", { name: "City: Karachi" }).click();
+  await header(page).getByRole("option", { name: "All cities" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(header(page).getByRole("button", { name: "City: All cities" })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.length)).toBe(0); // nothing saved
+});
+
 for (const scheme of ["light", "dark"] as const) {
   for (const width of [375, 1280]) {
     test(`bar, menus and tab bar: AA contrast at ${width}px (${scheme})`, async ({ page }) => {
