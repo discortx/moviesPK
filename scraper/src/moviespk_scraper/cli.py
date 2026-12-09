@@ -123,9 +123,15 @@ def print_report(report: RunReport, out: TextIO) -> None:
             local = s.starts_at.astimezone(PKT).strftime("%Y-%m-%d %H:%M")
             hall = f" · {s.hall}" if s.hall else ""
             out.write(f"  {local} PKT  {s.movie_title}{hall} · {s.format} · {s.language}\n")
-    failed = [r.cinema_id for r in report.results if not r.ok]
-    out.write(f"\n{len(report.results) - len(failed)} ok, {len(failed)} not ok")
-    out.write(f" ({', '.join(failed)})\n" if failed else "\n")
+    warned = [r.cinema_id for r in report.results if not r.ok and r.warning]
+    failed = [r.cinema_id for r in report.results if not r.ok and not r.warning]
+    ok = len(report.results) - len(warned) - len(failed)
+    out.write(f"\n{ok} ok, {len(failed)} not ok")
+    out.write(f" ({', '.join(failed)})" if failed else "")
+    if warned:
+        # The cinema's own site did not answer; its last good showtimes stay up.
+        out.write(f", {len(warned)} warning: site down ({', '.join(warned)})")
+    out.write("\n")
 
 
 def _samples(result: CinemaResult) -> list[NormalizedShowtime]:
