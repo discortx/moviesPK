@@ -157,6 +157,7 @@ describe("city picker", () => {
     const options = Array.from(list.querySelectorAll('[role="option"]'));
     expect(options.map((o) => o.textContent)).toEqual([
       "Use my location",
+      "All cities",
       ...CITIES.map((c) => c.name),
     ]);
     expect(screen.getByRole("option", { name: "Lahore" })?.getAttribute("aria-selected")).toBe(
@@ -168,6 +169,31 @@ describe("city picker", () => {
     fireEvent.click(screen.getByRole("option", { name: "Karachi" }));
     expect(nav.push).toHaveBeenCalledWith("/karachi");
     expect(list.hidden).toBe(true);
+  });
+
+  it("the home page is All cities; choosing it from a city forgets the city and goes home", () => {
+    nav.path = "/";
+    const home = setup();
+    expect(screen.getByRole("button", { name: "City: All cities" })).toBeTruthy();
+    const tabs = Array.from(
+      screen.getByRole("navigation", { name: "Primary" }).querySelectorAll("a"),
+    ).map((a) => a.getAttribute("href"));
+    expect(tabs).toEqual(["/", "/#cinemas", "/near-me"]);
+    home.unmount();
+
+    nav.path = "/movies/sanjog";
+    setup();
+    fireEvent.click(screen.getByRole("button", { name: /City: All cities/ }));
+    fireEvent.click(screen.getByRole("option", { name: "Karachi" }));
+    expect(nav.push).toHaveBeenLastCalledWith("/karachi");
+    expect(screen.getByRole("button", { name: "City: Karachi" })).toBeTruthy(); // remembered
+    fireEvent.click(screen.getByRole("button", { name: "City: Karachi" }));
+    const all = screen.getByRole("option", { name: "All cities" });
+    expect(all.getAttribute("aria-selected")).toBe("false");
+    fireEvent.click(all);
+    expect(nav.push).toHaveBeenLastCalledWith("/");
+    expect(screen.getByRole("button", { name: "City: All cities" })).toBeTruthy();
+    expect(localStorage.length).toBe(0); // nothing saved
   });
 
   it("the page's Change city opens the same list", () => {

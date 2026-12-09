@@ -103,7 +103,7 @@ function Probe() {
     <output data-testid="state">
       {JSON.stringify({
         status: loc.status,
-        city: loc.city.slug,
+        city: loc.city?.slug ?? null,
         source: loc.source,
         point: loc.point,
         restored: loc.restored,
@@ -139,12 +139,12 @@ afterEach(() => {
 });
 
 describe("LocationProvider", () => {
-  it("starts on the default city and does not ask for the location on load", () => {
+  it("starts on All cities and does not ask for the location on load", () => {
     const ask = geolocation(() => undefined);
     renderLocation();
     expect(state()).toMatchObject({
       status: "default",
-      city: "lahore",
+      city: null,
       source: null,
       restored: true,
     });
@@ -180,11 +180,23 @@ describe("LocationProvider", () => {
     geolocation((_ok, fail) => fail?.(geoError(code) as GeolocationPositionError));
     renderLocation();
     fireEvent.click(screen.getByRole("button", { name: "Use my location" }));
-    expect(state()).toMatchObject({ status, city: "lahore", point: null });
+    expect(state()).toMatchObject({ status, city: null, point: null });
     expect(screen.getByText(text)).toBeTruthy();
     expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
     fireEvent.change(screen.getByLabelText("City"), { target: { value: "islamabad" } });
     expect(state()).toMatchObject({ status: "ready", city: "islamabad", source: "city" });
+  });
+
+  it("the picker's All cities forgets a chosen city", () => {
+    renderLocation();
+    const select = screen.getByLabelText("City") as HTMLSelectElement;
+    expect(select.value).toBe(""); // All cities
+    expect(select.options[0]?.textContent).toBe("All cities");
+    fireEvent.change(select, { target: { value: "karachi" } });
+    expect(state()).toMatchObject({ status: "ready", city: "karachi", source: "city" });
+    fireEvent.change(select, { target: { value: "" } });
+    expect(state()).toMatchObject({ status: "default", city: null, source: null });
+    expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
   });
 
   it("no geolocation API at all → unavailable", () => {
@@ -209,7 +221,7 @@ describe("LocationProvider", () => {
     expect(state()).toMatchObject({ status: "ready", city: "islamabad", source: "gps" });
     expect(ask).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Forget my location" }));
-    expect(state()).toMatchObject({ status: "default", city: "lahore", source: null });
+    expect(state()).toMatchObject({ status: "default", city: null, source: null });
     expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
   });
 
@@ -230,7 +242,7 @@ describe("LocationProvider", () => {
   ])("a corrupt or unknown saved value is ignored: %s", (raw) => {
     localStorage.setItem(STORAGE_KEY, raw);
     renderLocation();
-    expect(state()).toMatchObject({ status: "default", city: "lahore" });
+    expect(state()).toMatchObject({ status: "default", city: null });
   });
 
   it("storage throws on every access: the site still works", () => {

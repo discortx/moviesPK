@@ -11,7 +11,8 @@ import { capOf, policy, type CityDateQuery } from "../policies.js";
 /**
  * `GET /api/v1/movies?city&date`, `GET /api/v1/movies/:slug` (detail, edge 1 h) and
  * `GET /api/v1/movies/:slug/showtimes?city&date`
- * (plan §9.1). A show belongs to PKT day D when `D 00:00 PKT <= startsAt < D+1 00:00 PKT`;
+ * (plan §9.1). `city` is optional on both lists: without it they cover every city (the
+ * site's "All cities"). A show belongs to PKT day D when `D 00:00 PKT <= startsAt < D+1 00:00 PKT`;
  * for today the lower bound is "now", so past shows are hidden. Only `active` showtimes
  * of enabled cinemas are listed. Edge 5 min, SWR 10 min, stale-if-error 1 day.
  */
@@ -30,11 +31,14 @@ export function showtimeWindow(date: string, now = new Date()): { $gte: Date; $l
   return { $gte: now > start ? now : start, $lt: end };
 }
 
-async function enabledCinemaIds(city: string): Promise<string[]> {
+/** Enabled cinemas in `city`, or in every city. */
+const cinemaFilter = (city: string | undefined) => ({ enabled: true, ...(city ? { city } : {}) });
+
+async function enabledCinemaIds(city: string | undefined): Promise<string[]> {
   const db = await dbAccess.getDb();
   const docs = await db
     .collection("cinemas")
-    .find({ enabled: true, city }, { projection: { _id: 1 } })
+    .find(cinemaFilter(city), { projection: { _id: 1 } })
     .toArray();
   return docs.map((d) => String(d._id));
 }
@@ -99,8 +103,8 @@ moviesRouter.get(
 
       const cinemas = await db
         .collection("cinemas")
-        .find({ enabled: true, city })
-        .sort({ name: 1 })
+        .find(cinemaFilter(city))
+        .sort({ city: 1, name: 1 })
         .toArray();
       const shows = await db
         .collection("showtimes")
@@ -123,7 +127,7 @@ moviesRouter.get(
       res.json({
         data: {
           movie: movieItem(movie),
-          city,
+          ...(city ? { city } : {}),
           date,
           cinemas: cinemas
             .filter((c) => byCinema.has(String(c._id)))

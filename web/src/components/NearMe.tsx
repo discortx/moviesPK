@@ -102,7 +102,7 @@ export function NearMe() {
         <p className="text-muted">
           {source === "gps"
             ? `Distances from your location (${DISTANCE_LABEL}).`
-            : `Distances from the centre of ${city.name} (${DISTANCE_LABEL}).`}
+            : `Distances from the centre of ${city?.name ?? "your city"} (${DISTANCE_LABEL}).`}
         </p>
         <div className="flex flex-wrap gap-3">
           {source === "gps" ? null : (
@@ -140,7 +140,7 @@ export function NearMe() {
         ) : null}
         {failed ? (
           <p role="status" className="text-sm">
-            {failed} Showing distances from the centre of {city.name}.
+            {failed} Showing distances from the centre of {city?.name ?? "your city"}.
           </p>
         ) : null}
       </div>
@@ -162,7 +162,7 @@ export function NearMe() {
               <NearCinema
                 key={cinema.id}
                 cinema={cinema}
-                cityName={cities.find((c) => c.slug === cinema.city)?.name ?? city.name}
+                cityName={cities.find((c) => c.slug === cinema.city)?.name ?? city?.name ?? ""}
               />
             ))}
           </ol>

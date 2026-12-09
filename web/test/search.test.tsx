@@ -20,6 +20,7 @@ vi.mock("next/navigation", () => ({
 
 const { CITIES } = await import("../src/lib/cities");
 const { LocationProvider } = await import("../src/features/location/LocationProvider");
+const { STORAGE_KEY } = await import("../src/features/location/storage");
 const match = await import("../src/features/search/match");
 const { SearchPage } = await import("../src/components/SearchPage");
 type Movie = import("../src/lib/types").Movie;
@@ -74,6 +75,16 @@ beforeEach(() => {
   nav.search = "";
   nav.replace.mockClear();
   localStorage.clear();
+  // Most tests search one chosen city; "All cities" has its own test.
+  localStorage.setItem(
+    STORAGE_KEY,
+    JSON.stringify({
+      point: { lat: 31.5204, lng: 74.3587 },
+      citySlug: "lahore",
+      source: "city",
+      savedAt: "x",
+    }),
+  );
   fetchMock = vi.fn<(url: string) => Promise<Response>>((url) => {
     if (url.startsWith("/api/v1/movies"))
       return Promise.resolve(Response.json({ data: LAHORE_MOVIES, meta: {} }));
@@ -122,6 +133,19 @@ describe("matching (same rules as the API)", () => {
 });
 
 describe("SearchPage", () => {
+  it("with no city chosen it searches every city: no city in any request", async () => {
+    localStorage.clear();
+    renderSearch();
+    expect(screen.getByLabelText("Movie or cinema, in any city")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Movie or cinema, in any city"), {
+      target: { value: "sanjog" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    await waitFor(() => expect(searchCalls()).toEqual(["/api/v1/search?q=sanjog"]));
+    const lists = fetchMock.mock.calls.map((c) => c[0]).filter((u) => !u.includes("/search"));
+    expect(lists.some((u) => u.includes("city="))).toBe(false);
+  });
+
   it("typing filters the loaded city lists, with no search request", async () => {
     renderSearch();
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3)); // the city's movies (today, tomorrow) and cinemas

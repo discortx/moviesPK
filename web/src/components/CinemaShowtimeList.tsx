@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { DISTANCE_LABEL, formatDistance } from "../features/location/distance";
 import { areaLabel } from "../lib/area";
+import { cityNameOf } from "../lib/cities";
 import { bookingSiteName } from "../lib/booking";
 import { directionsUrl } from "../lib/maps";
 import type { Cinema, Showtime } from "../lib/types";
@@ -23,10 +24,15 @@ export interface CinemaShows {
 export function CinemaShowtimeList({
   groups,
   cityName,
+  level = 3,
 }: {
   groups: readonly CinemaShows[];
+  /** The city shown; each cinema's own city is used when it has one. */
   cityName: string;
+  /** The cinema headings' level: 4 when the list sits under a city heading. */
+  level?: 3 | 4;
 }) {
+  const Name = level === 4 ? "h4" : "h3";
   return (
     <ul className="flex flex-col gap-4">
       {groups.map(({ cinema, showtimes, distanceKm }) => (
@@ -36,9 +42,9 @@ export function CinemaShowtimeList({
         >
           <div className="flex flex-col gap-1">
             <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-              <h3 className="text-lg font-semibold">
+              <Name className="text-lg font-semibold">
                 <Link href={`/cinemas/${cinema.id}`}>{cinema.name}</Link>
-              </h3>
+              </Name>
               <a
                 href={directionsUrl(cinema.location)}
                 target="_blank"
@@ -49,7 +55,7 @@ export function CinemaShowtimeList({
               </a>
             </div>
             <p className="text-sm text-muted">
-              {areaLabel(cinema.address, cityName)}
+              {areaLabel(cinema.address, cityNameOf(cinema.city) ?? cityName)}
               {distanceKm !== undefined ? (
                 <span title={DISTANCE_LABEL}>, {formatDistance(distanceKm)} away</span>
               ) : null}

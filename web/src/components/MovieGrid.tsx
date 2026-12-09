@@ -1,3 +1,4 @@
+import { moviePageQuery } from "../lib/cities";
 import type { MovieListItem } from "../lib/types";
 import { MovieCard } from "./MovieCard";
 
@@ -19,8 +20,11 @@ export function MovieGrid({
   day,
   onMore,
   priorityFirst = true,
+  citySlug = null,
 }: {
   movies: readonly MovieListItem[];
+  /** The page's city, carried to each movie page; null on "All cities". */
+  citySlug?: string | null;
   limit: number;
   day: string;
   onMore: (() => void) | null;
@@ -37,6 +41,7 @@ export function MovieGrid({
             key={movie.id}
             movie={movie}
             day={day}
+            href={`/movies/${movie.slug}${moviePageQuery(citySlug)}`}
             eager={priorityFirst && i < EAGER}
             lcp={priorityFirst && i === 0}
           />

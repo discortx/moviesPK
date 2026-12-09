@@ -17,6 +17,7 @@ import {
   type TimeWindow,
 } from "../features/showtimes/filters";
 import { browserGet } from "../lib/api";
+import { CITIES, cityAnd, moviePageQuery, type City } from "../lib/cities";
 import { addDays, pktDate } from "../lib/time";
 import type { Cinema, Movie, MovieListItem, Showtime } from "../lib/types";
 import { BookingNote } from "./BookingNote";
@@ -27,7 +28,8 @@ import { ShowtimesSkeleton } from "./Skeleton";
 
 /**
  * A movie's showtimes for one city and date (plan P3-07, §9.3; ui.md §4.1), loaded in the
- * browser from the same-origin API. The city is `?city=` (shareable) or else the user's city.
+ * browser from the same-origin API. The city is `?city=` (shareable) or else the user's city;
+ * with neither, it is "All cities": every city's cinemas, under one heading per city.
  * Day pills with the midnight line; a filter appears only when its values vary that day; one
  * group per cinema, nearest first when the user's point is known, else earliest show first.
  * Date, format, language and time window live in the URL. "Also showing" closes the section.
@@ -43,6 +45,16 @@ export function timeWindowsOf(shows: readonly Showtime[]): TimeWindow[] {
   );
 }
 
+/** The groups split by city, in the bundled city order (Lahore, Karachi, ...). */
+export function byCity<T extends { cinema: { city: string } }>(
+  groups: readonly T[],
+): { city: City; groups: T[] }[] {
+  return CITIES.map((city) => ({
+    city,
+    groups: groups.filter((g) => g.cinema.city === city.slug),
+  })).filter((g) => g.groups.length > 0);
+}
+
 /** Cinemas whose first show is earliest come first (ties: A to Z). */
 export function byEarliestShow<T extends { cinema: { name: string }; showtimes: Showtime[] }>(
   groups: readonly T[],
@@ -54,7 +66,8 @@ export function byEarliestShow<T extends { cinema: { name: string }; showtimes: 
 }
 interface Payload {
   movie: Movie;
-  city: string;
+  /** Absent for all cities. */
+  city?: string;
   date: string;
   cinemas: { cinema: Cinema; showtimes: Showtime[] }[];
 }
@@ -89,10 +102,12 @@ export function MovieShowtimes({ slug, title }: { slug: string; title: string })
     replaceWith(next);
   };
 
+  const citySlug = city?.slug ?? null;
+  const inPlace = city ? `in ${city.name}` : "in any city";
   const load = (d: string) => () =>
-    browserGet<Payload>(`movies/${slug}/showtimes?city=${city.slug}&date=${d}`);
+    browserGet<Payload>(`movies/${slug}/showtimes?${cityAnd(citySlug)}date=${d}`);
   const askedQuery = useQuery({
-    queryKey: ["movie-showtimes", slug, city.slug, asked],
+    queryKey: ["movie-showtimes", slug, citySlug, asked],
     queryFn: load(asked),
   });
   // No day in the URL and none left today (late evening): show tomorrow instead.
@@ -100,7 +115,7 @@ export function MovieShowtimes({ slug, title }: { slug: string; title: string })
   const tryTomorrow =
     picked === null && askedQuery.isSuccess && askedQuery.data.data.cinemas.length === 0;
   const tomorrowQuery = useQuery({
-    queryKey: ["movie-showtimes", slug, city.slug, tomorrow],
+    queryKey: ["movie-showtimes", slug, citySlug, tomorrow],
     queryFn: load(tomorrow),
     enabled: tryTomorrow,
   });
@@ -113,8 +128,8 @@ export function MovieShowtimes({ slug, title }: { slug: string; title: string })
       : askedQuery;
   // The city's other movies that day: the city page's request, so often already cached.
   const others = useQuery({
-    queryKey: ["city-movies", city.slug, date],
-    queryFn: () => browserGet<MovieListItem[]>(`movies?city=${city.slug}&date=${date}`),
+    queryKey: ["city-movies", citySlug, date],
+    queryFn: () => browserGet<MovieListItem[]>(`movies?${cityAnd(citySlug)}date=${date}`),
     staleTime: 5 * 60 * 1000,
   });
 
@@ -172,9 +187,9 @@ export function MovieShowtimes({ slug, title }: { slug: string; title: string })
         className="flex scroll-mt-24 flex-col gap-5"
       >
         <h2 id={`${id}-h`} className="text-2xl font-semibold">
-          Showtimes in {city.name}
+          {city ? `Showtimes in ${city.name}` : "Showtimes in all cities"}
         </h2>
-        <CityPicker onCityChosen={(s) => setParam("city", s)} />
+        <CityPicker value={citySlug} onCityChosen={(s) => setParam("city", s)} />
 
         <DateTabs
           value={date}
@@ -184,7 +199,7 @@ export function MovieShowtimes({ slug, title }: { slug: string; title: string })
         />
         {rolled ? (
           <p className="text-sm font-medium">
-            No more shows of {title} today in {city.name}. Showing tomorrow&apos;s.
+            No more shows of {title} today {inPlace}. Showing tomorrow&apos;s.
           </p>
         ) : null}
 
@@ -222,7 +237,7 @@ export function MovieShowtimes({ slug, title }: { slug: string; title: string })
         ) : groups.length === 0 ? (
           allShows.length === 0 ? (
             <p role="status">
-              {title} has no shows in {city.name} {when} yet. Times are usually published a few days
+              {title} has no shows {inPlace} {when} yet. Times are usually published a few days
               ahead. Try another day.
             </p>
           ) : (
@@ -242,7 +257,18 @@ export function MovieShowtimes({ slug, title }: { slug: string; title: string })
         ) : (
           <>
             <BookingNote />
-            <CinemaShowtimeList groups={groups} cityName={city.name} />
+            {city ? (
+              <CinemaShowtimeList groups={groups} cityName={city.name} />
+            ) : (
+              byCity(groups).map((g) => (
+                <section key={g.city.slug} aria-labelledby={`${id}-${g.city.slug}`}>
+                  <h3 id={`${id}-${g.city.slug}`} className="mb-3 text-xl font-semibold">
+                    {g.city.name}
+                  </h3>
+                  <CinemaShowtimeList groups={g.groups} cityName={g.city.name} level={4} />
+                </section>
+              ))
+            )}
           </>
         )}
       </section>
@@ -250,13 +276,13 @@ export function MovieShowtimes({ slug, title }: { slug: string; title: string })
       {alsoShowing.length > 0 ? (
         <section aria-labelledby={`${id}-also`} className="flex flex-col gap-3">
           <h2 id={`${id}-also`} className="text-lg font-semibold">
-            Also showing in {city.name} {when}
+            Also showing {city ? `in ${city.name}` : ""} {when}
           </h2>
           <ul className="flex flex-wrap gap-x-5 gap-y-2">
             {alsoShowing.slice(0, ALSO_SHOWING).map((m) => (
               <li key={m.id}>
                 <Link
-                  href={`/movies/${m.slug}?city=${city.slug}${date === today ? "" : `&date=${date}`}`}
+                  href={`/movies/${m.slug}${moviePageQuery(citySlug, date === today ? null : date)}`}
                 >
                   {m.title}
                 </Link>
@@ -264,8 +290,8 @@ export function MovieShowtimes({ slug, title }: { slug: string; title: string })
             ))}
             {alsoShowing.length > ALSO_SHOWING ? (
               <li>
-                <Link href={`/${city.slug}${date === today ? "" : `?date=${date}`}`}>
-                  All {alsoShowing.length + 1} movies in {city.name}
+                <Link href={`/${citySlug ?? ""}${date === today ? "" : `?date=${date}`}`}>
+                  All {alsoShowing.length + 1} movies {city ? `in ${city.name}` : ""}
                 </Link>
               </li>
             ) : null}

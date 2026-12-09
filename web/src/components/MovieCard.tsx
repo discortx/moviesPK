@@ -29,10 +29,13 @@ export function isNew(releaseDate: string | undefined, day: string): boolean {
 export function MovieCard({
   movie,
   day,
+  href = `/movies/${movie.slug}`,
   eager = false,
   lcp = false,
 }: {
   movie: MovieListItem;
+  /** The movie page, with the city page's `?city=` when there is one. */
+  href?: string;
   /** The PKT date shown, for "New". */
   day: string;
   eager?: boolean;
@@ -50,7 +53,7 @@ export function MovieCard({
   return (
     <li>
       <Link
-        href={`/movies/${movie.slug}`}
+        href={href}
         className="group flex flex-col gap-2 rounded-lg text-foreground no-underline"
       >
         <span className="relative block overflow-hidden rounded-md transition-transform duration-(--motion-base) group-hover:-translate-y-0.5">

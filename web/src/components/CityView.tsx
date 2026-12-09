@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { serverGetOrNull } from "../lib/api";
-import type { City } from "../lib/cities";
+import { ALL_CITIES, cityAnd, cityParam, type City } from "../lib/cities";
 import { addDays, formatPktTime, nowMs, pktDate } from "../lib/time";
 import type { Cinema, MovieListItem } from "../lib/types";
 import { ChangeCity, SavedCityNote } from "./ChangeCity";
@@ -8,7 +8,8 @@ import { CityProgramme, Programme } from "./CityMovies";
 import { DataAgeBar } from "./StaleNote";
 
 /**
- * One city's page (plan §9.3, ui.md §3): used by `/` (Lahore) and `/[city]`. Server-rendered
+ * One city's page (plan §9.3, ui.md §3), or every city's (`city` null, "All cities"): used by
+ * `/` (all cities) and `/[city]`. Server-rendered
  * from the API (ISR); the day, sort and filters run in the browser on the same payload. The
  * page's date is "today in PKT" at render time; ISR refreshes it every 5 minutes. The request
  * carries that date, so each PKT day has its own cache entry (the API's edge cache and Next's
@@ -16,18 +17,21 @@ import { DataAgeBar } from "./StaleNote";
  * the rest (`CityProgramme`).
  *
  * Freshness (ui.md §3.11): "Showtimes updated" is `meta.dataAsOf` from /cinemas (the newest
- * successful scrape among the city's cinemas), an absolute PKT time that stays true on a
+ * successful scrape among the listed cinemas), an absolute PKT time that stays true on a
  * cached page. The warning bar and the per-cinema notes are judged in the browser.
  */
 export const SHOWTIMES_REVALIDATE = 300;
 
-export async function CityView({ city, heading }: { city: City; heading: string }) {
+export async function CityView({ city, heading }: { city: City | null; heading: string }) {
   const today = pktDate();
   const load = (date: string) =>
-    serverGetOrNull<MovieListItem[]>(`movies?city=${city.slug}&date=${date}`, SHOWTIMES_REVALIDATE);
+    serverGetOrNull<MovieListItem[]>(
+      `movies?${cityAnd(city?.slug)}date=${date}`,
+      SHOWTIMES_REVALIDATE,
+    );
   const [todays, cinemas] = await Promise.all([
     load(today),
-    serverGetOrNull<Cinema[]>(`cinemas?city=${city.slug}`, 3600),
+    serverGetOrNull<Cinema[]>(`cinemas${cityParam(city?.slug, "?")}`, 3600),
   ]);
   // After the last show of the evening, today's list is empty (past shows are not listed):
   // the page then opens on tomorrow, so it is never blank at night.
@@ -37,8 +41,8 @@ export async function CityView({ city, heading }: { city: City; heading: string 
   const movies = rolled ? tomorrows : todays;
   const renderedAt = nowMs();
   const props = {
-    citySlug: city.slug,
-    cityName: city.name,
+    citySlug: city?.slug ?? null,
+    cityName: city?.name ?? ALL_CITIES,
     serverDate: rolled ? tomorrow : today,
     serverToday: today,
     movies: movies?.data ?? null,
@@ -59,7 +63,7 @@ export async function CityView({ city, heading }: { city: City; heading: string 
             </span>
           ) : null}
         </div>
-        <SavedCityNote pageCity={city.slug} />
+        <SavedCityNote pageCity={city?.slug ?? null} />
       </header>
       <DataAgeBar dataAsOf={asOf} renderedAt={renderedAt} />
 

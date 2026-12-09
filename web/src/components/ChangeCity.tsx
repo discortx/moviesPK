@@ -24,11 +24,12 @@ export function ChangeCity() {
 
 /**
  * A saved location is never a silent redirect (plan §9.3): someone who opened a shared
- * /lahore link stays there, with a link to their saved city.
+ * /lahore link, or the all-cities home (`pageCity` null), stays there, with a link to their
+ * saved city.
  */
-export function SavedCityNote({ pageCity }: { pageCity: string }) {
+export function SavedCityNote({ pageCity }: { pageCity: string | null }) {
   const { city, source, restored } = useLocation();
-  if (!restored || source === null || city.slug === pageCity) return null;
+  if (!restored || source === null || city === null || city.slug === pageCity) return null;
   return (
     <p className="text-sm">
       Your saved city is {city.name}.{" "}

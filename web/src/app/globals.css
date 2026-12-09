@@ -332,10 +332,10 @@
  *   and More, in one capsule centred at the top;
  * - under 900px: a capsule with the name, city and More, and a capsule tab bar at the bottom
  *   of the screen (Movies, Cinemas, Near me, Search).
- * Opening search grows the field out of the Search pill over the tabs (under 900px, over the
- * whole capsule); the capsule keeps its size, so nothing around it moves. The field's reveal
- * is a clip-path transition, as the old capsule's was; everything else is colour, opacity
- * and transform.
+ * Opening search: from 900px the pill widens into the field and the capsule grows from both
+ * sides, pushing its items outwards (Web Animations in SiteNav.tsx, `slide`); under 900px the
+ * field grows over the whole capsule (the transitions below). Both reveal with clip-path, as
+ * the old capsule did; everything else is colour, opacity and transform.
  */
 :root {
   --bar-h: 56px;
@@ -345,6 +345,8 @@
   /* How far below the top of the screen content is clear of the capsule. */
   --nav-clear: calc(var(--nav-gap) * 2 + var(--bar-h));
   --nav-search-w: 132px;
+  /* The open field from 900px: the capsule grows by the difference. */
+  --nav-field-w: min(300px, 100vw - 640px);
   --header-bg: color-mix(in srgb, var(--surface) 82%, transparent);
   --header-highlight: inset 0 1px 0 color-mix(in srgb, white 6%, transparent);
   --header-shadow:
@@ -470,7 +472,7 @@ html {
 .nav-search-pill {
   width: var(--nav-search-w);
   margin-left: 6px;
-  border: 1px solid var(--control);
+  border: 0.5px solid var(--control);
   color: var(--muted);
 }
 .nav-kbd {
@@ -515,7 +517,7 @@ html {
   gap: 4px;
   height: 100%;
   padding: 0 4px;
-  border: 1px solid var(--control);
+  border: 0.5px solid var(--control);
   border-radius: 999px;
   background: var(--surface);
 }
@@ -632,13 +634,37 @@ body {
     position: relative;
     margin: 0 4px;
   }
-  /* The field covers the tabs and the pill, and grows out of the pill. */
+  /*
+   * The field takes the pill's place in the row, wider, so the centred capsule grows; the
+   * motion is SiteNav.tsx's `slide`. The tabs, name, city and More stay.
+   */
   .nav-search {
-    --field-closed: inset(0 0 0 calc(100% - var(--nav-search-w)) round 999px);
-    inset: 0;
+    position: relative;
+    inset: auto;
+    display: none;
+    width: var(--nav-field-w);
+    height: 44px;
+    margin-left: 6px;
+    visibility: visible;
+    transition: none;
   }
-  .site-header[data-search] .site-brand,
-  .site-header[data-search] .nav-end {
+  .site-header[data-search] .nav-search {
+    display: flex;
+  }
+  .site-header[data-search] .nav-search-pill {
+    display: none;
+  }
+  .nav-field,
+  .site-header[data-search] .nav-field {
+    clip-path: none;
+    transition: none;
+  }
+  .nav-field > *,
+  .site-header[data-search] .nav-field > * {
+    opacity: 1;
+    transition: none;
+  }
+  .site-header[data-search] :is(.site-brand, .nav-tabs, .nav-end) {
     opacity: 1;
     visibility: visible;
   }

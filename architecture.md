@@ -674,6 +674,9 @@ GET /api/v1/cinemas/nearby?lat=31.5&lng=74.35&radiusKm=10&limit=5
 ```
 GET /api/v1/movies/example-movie-2026/showtimes?city=lahore&date=2026-11-23
 ```
+`city` is optional here and on `GET /api/v1/movies?city&date`. Without it, both cover every
+city (the site's "All cities"); the showtimes response then has no `city` field, and its
+cinemas are ordered by city, then name.
 ```json
 {
   "data": {
@@ -729,7 +732,7 @@ Next.js (App Router) with TypeScript, Tailwind CSS and TanStack Query (client da
 ### 8.2 Pages and Routes
 | Route | Rendering | Purpose |
 |---|---|---|
-| `/` | ISR (300 s) plus client enhancement | Landing: location prompt, now-showing grid for the default city (Lahore) |
+| `/` | ISR (300 s) plus client enhancement | Landing: "All cities": the now-showing grid for every city, cinemas grouped by city |
 | `/{city}` (e.g. `/lahore`) | ISR (300 s) | City page: now showing, cinemas, SEO landing |
 | `/movies/[slug]` | ISR (3600 s) | Movie details; showtimes loaded client-side for the chosen city and date, sorted by distance |
 | `/cinemas/[id]` | ISR (300 s) | Cinema page: info, "Directions" link, today's showtimes with a date switcher |
@@ -769,7 +772,7 @@ flowchart TD
 flowchart TD
     A[User opens site] --> B{Saved location in localStorage?}
     B -- yes --> G[Use it, show Change link]
-    B -- no --> C[Show default city + prompt: Use my location]
+    B -- no --> C[Show All cities + prompt: Use my location]
     C -- user clicks --> D[navigator.geolocation]
     D -- granted --> E[Keep coordinates in the browser only]
     D -- denied / timeout --> F[City picker]
@@ -781,7 +784,7 @@ flowchart TD
     G --> I[Fetch /cinemas once and /movies?city&date; sort cinemas by haversine distance in the browser]
 ```
 - Geolocation is requested only after a user action (not on load).
-- No IP-geolocation third party (privacy and cost). The fallback is the city picker with the default city (Lahore).
+- No IP-geolocation third party (privacy and cost). With nothing chosen the site shows "All cities"; the fallback is the city picker, whose first option is "All cities" (it forgets a saved location).
 - Distances are labelled "approx. straight-line distance".
 
 ### 8.6 Performance Strategy

@@ -16,13 +16,13 @@ import {
 import { useSearchableMovies } from "../features/movies/useSearchableMovies";
 import { browserGet } from "../lib/api";
 import { areaLabel } from "../lib/area";
-import { CITIES } from "../lib/cities";
+import { CITIES, cityParam } from "../lib/cities";
 import type { Cinema, Movie } from "../lib/types";
 import { Poster } from "./Poster";
 
 /**
  * Search (plan §9.3, P3-09). While typing, the movies and cinemas already loaded for the
- * user's city are filtered in the browser (no request per keystroke). Submitting calls the
+ * user's city (or every city, on "All cities") are filtered in the browser (no request per keystroke). Submitting calls the
  * API's `/search`, which also finds movies with shows on later days. A query shorter than
  * 2 characters never calls the API. The submitted query is in the URL (`?q=`). At most 18
  * posters at w185 (§11.3.4).
@@ -43,22 +43,23 @@ export function SearchPage() {
   const pathname = usePathname();
   const id = useId();
   const { city } = useLocation();
+  const slug = city?.slug ?? null;
 
   const submitted = normalizeQuery(params.get("q") ?? "");
   const [text, setText] = useState(params.get("q") ?? "");
   const typed = normalizeQuery(text);
 
   // The city's lists, the same requests (and cache) as the city pages.
-  const moviesQuery = useSearchableMovies(city.slug);
+  const moviesQuery = useSearchableMovies(slug);
   const cinemasQuery = useQuery({
-    queryKey: ["cinemas", city.slug],
-    queryFn: () => browserGet<Cinema[]>(`cinemas?city=${city.slug}`),
+    queryKey: ["cinemas", slug],
+    queryFn: () => browserGet<Cinema[]>(`cinemas${cityParam(slug, "?")}`),
   });
 
   const apiQuery = useQuery({
-    queryKey: ["search", submitted, city.slug],
+    queryKey: ["search", submitted, slug],
     queryFn: () =>
-      browserGet<ApiResults>(`search?q=${encodeURIComponent(submitted)}&city=${city.slug}`),
+      browserGet<ApiResults>(`search?q=${encodeURIComponent(submitted)}${cityParam(slug)}`),
     enabled: searchable(submitted),
   });
 
@@ -85,7 +86,7 @@ export function SearchPage() {
       <form role="search" onSubmit={onSubmit} className="flex flex-wrap items-end gap-3">
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <label htmlFor={id} className="text-sm text-muted">
-            Movie or cinema in {city.name}
+            {city ? `Movie or cinema in ${city.name}` : "Movie or cinema, in any city"}
           </label>
           <input
             id={id}
@@ -151,7 +152,8 @@ function Results({
   movies: readonly Movie[];
   cinemas: readonly Cinema[];
   query: string;
-  city: { slug: string; name: string };
+  /** Null for all cities. */
+  city: { slug: string; name: string } | null;
 }) {
   if (movies.length === 0 && cinemas.length === 0) {
     return (
@@ -159,7 +161,10 @@ function Results({
         <p className="font-medium">No movies or cinemas match &ldquo;{query}&rdquo;.</p>
         <p className="text-muted">
           Check the spelling, try a shorter word, or{" "}
-          <Link href={`/${city.slug}`}>browse what&apos;s showing in {city.name}</Link>.
+          <Link href={`/${city?.slug ?? ""}`}>
+            browse what&apos;s showing {city ? `in ${city.name}` : "in every city"}
+          </Link>
+          .
         </p>
       </div>
     );
@@ -202,7 +207,10 @@ function Results({
                   <Highlight text={c.name} query={query} />
                 </Link>
                 <span className="text-sm text-muted">
-                  {areaLabel(c.address, CITIES.find((x) => x.slug === c.city)?.name ?? city.name)}
+                  {areaLabel(
+                    c.address,
+                    CITIES.find((x) => x.slug === c.city)?.name ?? city?.name ?? "",
+                  )}
                 </span>
               </li>
             ))}

@@ -28,7 +28,7 @@ for (const scheme of SCHEMES) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto("/");
       await expect(
-        page.getByRole("heading", { level: 1, name: /Now showing in Lahore/ }),
+        page.getByRole("heading", { level: 1, name: /Now showing in all cities/ }),
       ).toBeVisible();
       await expect(page.getByText(/uses the TMDB API but is not endorsed/)).toBeVisible();
       // On a phone the footer's link groups are folded <details>; from 768px they are open.
@@ -150,6 +150,6 @@ test("a forced render error shows the error page; Try again and Home work; no im
   await page.getByRole("link", { name: "Go to the home page" }).click();
   await expect(page).toHaveURL(/\/$/);
   await expect(
-    page.getByRole("heading", { level: 1, name: /Now showing in Lahore/ }),
+    page.getByRole("heading", { level: 1, name: /Now showing in all cities/ }),
   ).toBeVisible();
 });
