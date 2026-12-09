@@ -22,32 +22,28 @@ import { CHOOSE_CITY_EVENT } from "./ChangeCity";
 import type { Cinema, Movie } from "../lib/types";
 
 /**
- * The site nav (ui.md §2, PR 3): the index.html shell. It loads as a pull-tab; the tab opens
- * a floating capsule with the brand, the tabs (Movies, Cinemas, Near me), search, the city
- * pill and More. Only the chevron collapses it again; Escape never does.
+ * The site nav (figma-redesign-plan.md, PR 2): always visible, no pull-tab.
  *
- * Motion (ui.md §1.4): Web Animations on clip-path, transform and opacity only, never
- * layout. Every animation ends by cancelling itself, so the resting state is always the CSS
- * one (globals.css, "Site nav"); a click during an animation reverses it. With reduced
- * motion it is a 120 ms opacity change.
+ * - From 900px, one sticky bar: the name (`SITE_NAME`, a logo can go beside it later), the
+ *   tabs (Movies, Cinemas, Near me), an always-open search box, the city picker and More.
+ * - Under 900px, a slim top bar (name, city, More) and a tab bar at the bottom of the screen
+ *   (Movies, Cinemas, Near me, Search). Search then takes the top bar, with a Back button.
  *
  * Search is text-only and makes no request per keystroke (plan P3-09): it filters the
  * city's movie and cinema lists (the same cached requests as /search), loaded when search
- * opens. Enter goes to /search?q=, which also asks the API.
+ * starts; when nothing showing today or tomorrow matches, it asks the search API once typing
+ * pauses. Enter goes to /search?q=. `/` focuses it from anywhere but a text field. Without
+ * JavaScript the links work and the search box is a plain form to /search.
  */
 
-const EASE = "cubic-bezier(0.22, 1, 0.36, 1)"; // --motion-ease
-const DROP = "cubic-bezier(0.34, 1.45, 0.64, 1)";
-const OUT = "cubic-bezier(0.4, 0, 0.2, 1)";
-const TAB_W = 168;
-const TAB_H = 46;
 const MAX_MOVIES = 5;
 /** Pause in typing before the nav asks the search API (only when nothing local matches). */
 export const API_SEARCH_DELAY_MS = 300;
 const MAX_CINEMAS = 3;
+/** The width from which the full bar shows (globals.css, "Site nav"). */
+const WIDE = "(min-width: 900px)";
 
 type Pop = "city" | "more" | null;
-type Phase = "nav" | "search" | null;
 
 interface Option {
   href: string;
@@ -55,16 +51,9 @@ interface Option {
   sub?: string;
 }
 
-// Skips items hidden by the breakpoint rules (More repeats the tabs only when they are hidden).
+// Skips items hidden by the breakpoint rules.
 const visible = (el: Element) => el.checkVisibility?.() ?? true;
-
-/** No animation: reduced motion, or no Web Animations (tests). */
-const still = (el: HTMLElement) =>
-  typeof el.animate !== "function" ||
-  typeof matchMedia !== "function" ||
-  matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-const ANIM: KeyframeAnimationOptions = { fill: "both" };
+const wide = () => typeof matchMedia === "function" && matchMedia(WIDE).matches;
 
 function Icon({ d, size = 15, fill }: { d: ReactNode; size?: number; fill?: boolean }) {
   return (
@@ -91,6 +80,26 @@ const glass = (
     <path d="M21 21l-4.35-4.35" />
   </>
 );
+const ICONS: Record<string, ReactNode> = {
+  movies: (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M7 4v16M17 4v16M3 9h4m10 0h4M3 15h4m10 0h4" />
+    </>
+  ),
+  cinemas: (
+    <>
+      <path d="M4 20V9l8-5 8 5v11" />
+      <path d="M2 20h20M9 20v-5h6v5" />
+    </>
+  ),
+  near: (
+    <>
+      <path d="M12 21s-6-5.4-6-10a6 6 0 1 1 12 0c0 4.6-6 10-6 10z" />
+      <circle cx="12" cy="11" r="2" />
+    </>
+  ),
+};
 
 export function SiteNav() {
   const pathname = usePathname();
@@ -107,292 +116,86 @@ export function SiteNav() {
         ? "cinemas"
         : pathname === "/near-me"
           ? "near"
-          : null;
+          : pathname === "/search"
+            ? "search"
+            : null;
   const tabs = [
     { key: "movies", label: "Movies", href: `/${city.slug}` },
     { key: "cinemas", label: "Cinemas", href: `/${city.slug}#cinemas` },
     { key: "near", label: "Near me", href: "/near-me" },
   ];
 
-  const [open, setOpen] = useState(false);
-  const [fresh, setFresh] = useState(true);
+  /** Under 900px: search has taken the top bar. */
   const [searching, setSearching] = useState(false);
+  /** From 900px: the search box has focus (or had it, with results still open). */
+  const [focused, setFocused] = useState(false);
   const [pop, setPop] = useState<Pop>(null);
   const [q, setQ] = useState("");
   const [panel, setPanel] = useState(true);
   const [active, setActive] = useState(-1);
+  const engaged = searching || focused;
 
-  // A new page closes search and menus, never the bar.
+  // A new page closes search and menus.
   const [page, setPage] = useState(pathname);
   if (page !== pathname) {
     setPage(pathname);
     setPop(null);
     setSearching(false);
+    setFocused(false);
     setQ("");
   }
 
-  const header = useRef<HTMLElement>(null);
-  const shadow = useRef<HTMLDivElement>(null);
-  const tab = useRef<HTMLButtonElement>(null);
-  const brand = useRef<HTMLAnchorElement>(null);
-  const searchBtn = useRef<HTMLButtonElement>(null);
   const input = useRef<HTMLInputElement>(null);
+  const searchTab = useRef<HTMLAnchorElement>(null);
   const cityBtn = useRef<HTMLButtonElement>(null);
   const moreBtn = useRef<HTMLButtonElement>(null);
-
-  const want = useRef(false); // where the nav animation is heading
-  const anims = useRef<Animation[]>([]);
-  const phase = useRef<Phase>(null);
-  const pendingSearch = useRef(false);
-  /** Keys typed after `/` while the bar is still opening, handed to the search box. */
-  const typeAhead = useRef("");
-  const pendingCity = useRef(false);
-  const afterSearch = useRef<"button" | "collapse" | null>(null);
-  const closedW = useRef(0);
-  const mounted = useRef({ open: false, searching: false });
-
-  const clear = () => {
-    anims.current.forEach((a) => a.cancel());
-    anims.current = [];
-    phase.current = null;
-    if (header.current) delete header.current.dataset.anim;
-  };
-
-  const play = (kind: Phase, list: Animation[], done: () => void) => {
-    clear();
-    phase.current = kind;
-    anims.current = list;
-    if (header.current) header.current.dataset.anim = "";
-    Promise.all(list.map((a) => a.finished)).then(done, () => undefined);
-  };
-
-  /** End of a nav animation, forwards or reversed. Collapsing hands over to React. */
-  const settleNav = () => {
-    if (!want.current) {
-      setOpen(false); // the layout effect clears the animations before the next paint
-      return;
-    }
-    clear();
-    if (pendingSearch.current) {
-      pendingSearch.current = false;
-      openSearch();
-    }
-    if (pendingCity.current) {
-      pendingCity.current = false;
-      setPop("city");
-    }
-  };
-
-  const expand = () => {
-    want.current = true;
-    setFresh(false);
-    if (phase.current === "nav") {
-      anims.current.forEach((a) => a.reverse()); // reopening mid-collapse
-      brand.current?.focus();
-      return;
-    }
-    setOpen(true);
-  };
-
-  const collapse = () => {
-    const h = header.current;
-    const s = shadow.current;
-    if (!h || !s) return;
-    setPop(null);
-    if (searching) {
-      afterSearch.current = "collapse";
-      closeSearch();
-      return;
-    }
-    want.current = false;
-    pendingSearch.current = false;
-    typeAhead.current = "";
-    pendingCity.current = false;
-    if (phase.current === "nav") {
-      anims.current.forEach((a) => a.reverse()); // closing mid-expand
-      return;
-    }
-    if (still(h)) {
-      if (typeof h.animate !== "function") settleNav();
-      else
-        play(
-          "nav",
-          [h.animate([{ opacity: 1 }, { opacity: 0.7 }], { ...ANIM, duration: 120 })],
-          settleNav,
-        );
-      return;
-    }
-    const { clip, at, items, y } = geometry(h);
-    play(
-      "nav",
-      [
-        ...items.map((el) =>
-          el.animate([{ opacity: 1 }, { opacity: 0 }], {
-            ...ANIM,
-            duration: 80,
-            easing: "ease-out",
-          }),
-        ),
-        s.animate([{ opacity: 1 }, { opacity: 0 }], { ...ANIM, duration: 180, easing: "ease-out" }),
-        h.animate([{ clipPath: "inset(0 round 999px)" }, { clipPath: clip }], {
-          ...ANIM,
-          duration: 300,
-          delay: 40,
-          easing: OUT,
-        }),
-        h.animate([{ transform: at(y) }, { transform: at(0) }], {
-          ...ANIM,
-          duration: 300,
-          delay: 40,
-          easing: OUT,
-        }),
-      ],
-      settleNav,
-    );
-  };
+  /** Keys typed after `/` before the phone search box has focus, handed to it. */
+  const typeAhead = useRef<string | null>(null);
 
   const openSearch = () => {
-    if (header.current) closedW.current = header.current.offsetWidth;
-    if (typeAhead.current) {
-      setQ(typeAhead.current);
-      typeAhead.current = "";
-    }
     setPop(null);
     setPanel(true);
+    if (wide()) {
+      input.current?.focus();
+      return;
+    }
+    typeAhead.current ??= "";
     setSearching(true);
   };
 
   const closeSearch = () => {
-    const h = header.current;
-    if (!h) return;
-    const done = () => {
-      setSearching(false);
-      setQ("");
-      setActive(-1);
-    };
-    const shrink = (h.offsetWidth - closedW.current) / 2;
-    if (still(h) || shrink <= 0) return done();
-    play("search", slide(h, shrink, false), done);
+    setSearching(false);
+    setFocused(false);
+    setQ("");
+    setActive(-1);
+    if (wide()) input.current?.blur();
+    else searchTab.current?.focus();
   };
 
-  // Expanding runs after React has drawn the open capsule and before the browser paints it.
+  // The phone search box takes focus once it is drawn, with any keys typed meanwhile.
   useLayoutEffect(() => {
-    if (mounted.current.open === open) return;
-    mounted.current.open = open;
-    const h = header.current;
-    const s = shadow.current;
-    if (!h || !s) return;
-    if (!open) {
-      clear();
-      tab.current?.focus();
-      return;
-    }
-    if (!pendingSearch.current && !pendingCity.current) brand.current?.focus();
-    if (still(h)) {
-      if (typeof h.animate !== "function") settleNav();
-      else
-        play(
-          "nav",
-          [h.animate([{ opacity: 0.7 }, { opacity: 1 }], { ...ANIM, duration: 120 })],
-          settleNav,
-        );
-      return;
-    }
-    const { clip, at, items, y } = geometry(h);
-    play(
-      "nav",
-      [
-        h.animate([{ clipPath: clip }, { clipPath: "inset(0 round 999px)" }], {
-          ...ANIM,
-          duration: 480,
-          easing: EASE,
-        }),
-        h.animate([{ transform: at(0) }, { transform: at(y) }], {
-          ...ANIM,
-          duration: 520,
-          easing: DROP,
-        }),
-        s.animate([{ opacity: 0 }, { opacity: 1 }], {
-          ...ANIM,
-          duration: 400,
-          delay: 80,
-          easing: "ease-out",
-        }),
-        ...items.map((el, i) =>
-          el.animate(
-            [
-              { opacity: 0, transform: "translateY(6px)" },
-              { opacity: 1, transform: "none" },
-            ],
-            { ...ANIM, duration: 200, delay: 140 + i * 35, easing: EASE },
-          ),
-        ),
-      ],
-      settleNav,
-    );
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs on open/close only
-  }, [open]);
-
-  useLayoutEffect(() => {
-    if (mounted.current.searching === searching) return;
-    mounted.current.searching = searching;
-    const h = header.current;
-    if (!h) return;
-    if (searching) {
-      input.current?.focus();
-      const grow = (h.offsetWidth - closedW.current) / 2;
-      if (!still(h) && grow > 0) play("search", slide(h, grow, true), clear);
-      return;
-    }
-    clear();
-    const next = afterSearch.current;
-    afterSearch.current = null;
-    if (next === "collapse") collapse();
-    else if (next === "button") searchBtn.current?.focus();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs on open/close only
+    if (!searching) return;
+    const keys = typeAhead.current;
+    typeAhead.current = null;
+    if (keys) setQ((v) => v + keys);
+    input.current?.focus();
   }, [searching]);
-
-  // The shadow sits outside the capsule (so the clip never cuts it) and follows its size.
-  useEffect(() => {
-    const h = header.current;
-    const s = shadow.current;
-    if (!h || !s || typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(() => {
-      s.style.width = `${h.offsetWidth}px`;
-      s.style.height = `${h.offsetHeight}px`;
-    });
-    ro.observe(h);
-    return () => {
-      ro.disconnect();
-      anims.current.forEach((a) => a.cancel());
-    };
-  }, []);
 
   // `/` opens search from anywhere except a text field or an open dialog.
   const slash = useRef<() => void>(() => undefined);
   const chooseCity = useRef<() => void>(() => undefined);
   useLayoutEffect(() => {
-    slash.current = () => {
-      if (!want.current) {
-        pendingSearch.current = true;
-        expand();
-      } else if (!searching) openSearch();
-      else input.current?.focus();
-    };
-    // "Change city" on the page opens the city list, opening the bar first if needed.
+    slash.current = openSearch;
+    // "Change city" on the page opens the city list.
     chooseCity.current = () => {
-      if (!want.current) {
-        pendingCity.current = true;
-        expand();
-      } else setPop("city");
+      setPop("city");
+      cityBtn.current?.scrollIntoView?.({ block: "nearest" });
     };
   });
   useEffect(() => {
     const onKey = (e: globalThis.KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
-      // Typing straight after `/`: the box takes focus only once the bar has opened, so keep
-      // the keys pressed meanwhile instead of losing them.
-      if (pendingSearch.current && (e.key.length === 1 || e.key === "Backspace")) {
+      if (typeAhead.current !== null && (e.key.length === 1 || e.key === "Backspace")) {
         e.preventDefault();
         typeAhead.current =
           e.key === "Backspace" ? typeAhead.current.slice(0, -1) : typeAhead.current + e.key;
@@ -416,15 +219,18 @@ export function SiteNav() {
 
   // A click outside closes the open menu and hides the results.
   useEffect(() => {
-    if (!pop && !searching) return;
+    if (!pop && !engaged) return;
     const onDown = (e: PointerEvent) => {
       const t = e.target as Element;
       if (pop && !t.closest(`[data-pop="${pop}"]`)) setPop(null);
-      if (searching && !t.closest(".nav-search")) setPanel(false);
+      if (engaged && !t.closest(".nav-search")) {
+        setPanel(false);
+        setFocused(false);
+      }
     };
     document.addEventListener("pointerdown", onDown);
     return () => document.removeEventListener("pointerdown", onDown);
-  }, [pop, searching]);
+  }, [pop, engaged]);
 
   // Opening a menu moves focus into it: the selected item, else the first.
   useEffect(() => {
@@ -479,14 +285,14 @@ export function SiteNav() {
   };
 
   // Search results: the city's lists, loaded once search opens.
-  const moviesQ = useSearchableMovies(city.slug, searching);
+  const moviesQ = useSearchableMovies(city.slug, engaged);
   const cinemasQ = useQuery({
     queryKey: ["cinemas", city.slug],
     queryFn: () => browserGet<Cinema[]>(`cinemas?city=${city.slug}`),
-    enabled: searching,
+    enabled: engaged,
   });
   const ready = searchable(q);
-  const showPanel = searching && panel && ready;
+  const showPanel = engaged && panel && ready;
   const allHref = `/search?q=${encodeURIComponent(normalizeQuery(q))}`;
   const toOption = (m: Pick<Movie, "slug" | "title" | "year" | "rating">): Option => ({
     href: `/movies/${m.slug}`,
@@ -508,7 +314,7 @@ export function SiteNav() {
     return () => clearTimeout(timer);
   }, [term]);
   const askApi =
-    searching && ready && !moviesQ.isPending && localMovies.length === 0 && settled === term;
+    engaged && ready && !moviesQ.isPending && localMovies.length === 0 && settled === term;
   const apiQ = useQuery({
     queryKey: ["search", term, city.slug],
     queryFn: () =>
@@ -543,10 +349,7 @@ export function SiteNav() {
     if (e.key === "Escape") {
       e.preventDefault();
       if (showPanel) setPanel(false);
-      else {
-        afterSearch.current = "button";
-        closeSearch();
-      }
+      else closeSearch();
     } else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && showPanel) {
       e.preventDefault();
       const n = options.length;
@@ -585,55 +388,14 @@ export function SiteNav() {
 
   return (
     <>
-      <div
-        ref={shadow}
-        className="nav-shadow"
-        data-open={open ? "" : undefined}
-        aria-hidden="true"
-      />
-      <header
-        ref={header}
-        className="nav-header"
-        data-open={open ? "" : undefined}
-        data-search={searching ? "" : undefined}
-        data-fresh={fresh ? "" : undefined}
-      >
-        <button
-          ref={tab}
-          type="button"
-          className="nav-tab"
-          aria-expanded={open}
-          aria-controls="site-nav"
-          aria-label={`${SITE_NAME}, open navigation`}
-          onClick={expand}
-          inert={open}
-        >
-          <span className="nav-dot" aria-hidden="true" />
-          <span>{SITE_NAME}</span>
-          <span className="nav-chevron">
-            <Icon d={chevron} size={12} />
-          </span>
-        </button>
-
-        <nav
-          id="site-nav"
-          aria-label="Primary"
-          className="nav-bar"
-          inert={!open}
-          aria-hidden={!open}
-        >
-          <Link
-            ref={brand}
-            href="/"
-            className="nav-brand"
-            translate="no"
-            aria-label={`${SITE_NAME}, home`}
-          >
-            <span className="nav-dot" aria-hidden="true" />
+      <header className="site-header" data-search={searching ? "" : undefined}>
+        <div className="site-bar mx-auto max-w-7xl px-4">
+          <Link href="/" className="site-brand" translate="no" aria-label={`${SITE_NAME}, home`}>
+            {/* The logo goes here once there is one (brand is temporary). */}
             <span className="nav-wordmark">{SITE_NAME}</span>
           </Link>
 
-          <div className="nav-tabs">
+          <nav aria-label="Primary" className="nav-tabs">
             {tabs.map((t) => (
               <Link
                 key={t.key}
@@ -644,81 +406,69 @@ export function SiteNav() {
                 {t.label}
               </Link>
             ))}
-          </div>
+          </nav>
 
           <div className="nav-search">
-            {searching ? (
-              <form
-                role="search"
-                action="/search"
-                className="nav-field"
-                onSubmit={(e) => e.preventDefault()}
+            <form
+              role="search"
+              action="/search"
+              className="nav-field"
+              onSubmit={(e) => e.preventDefault()}
+            >
+              <button
+                type="button"
+                className="nav-btn nav-icon nav-back"
+                aria-label="Close search"
+                onClick={closeSearch}
               >
-                <button
-                  type="button"
-                  className="nav-btn nav-icon nav-back"
-                  aria-label="Close search"
-                  onClick={() => {
-                    afterSearch.current = "button";
-                    closeSearch();
-                  }}
-                >
-                  <Icon d={<path d="M15 18l-6-6 6-6" />} size={16} />
-                </button>
-                <span className="nav-field-icon nav-chevron">
-                  <Icon d={glass} />
-                </span>
-                <input
-                  ref={input}
-                  type="search"
-                  name="q"
-                  role="combobox"
-                  aria-label="Search movies or cinemas"
-                  placeholder="Movies or cinemas"
-                  autoComplete="off"
-                  spellCheck={false}
-                  aria-autocomplete="list"
-                  aria-expanded={showPanel}
-                  aria-controls={`${id}-results`}
-                  aria-activedescendant={showPanel && active >= 0 ? optId(active) : undefined}
-                  value={q}
-                  onChange={(e) => {
-                    setQ(e.target.value);
-                    setPanel(true);
-                    setActive(-1);
-                  }}
-                  onKeyDown={onSearchKey}
-                />
+                <Icon d={<path d="M15 18l-6-6 6-6" />} size={18} />
+              </button>
+              <span className="nav-field-icon nav-chevron">
+                <Icon d={glass} />
+              </span>
+              <input
+                ref={input}
+                type="search"
+                name="q"
+                role="combobox"
+                aria-label="Search movies or cinemas"
+                placeholder="Search movies or cinemas"
+                autoComplete="off"
+                spellCheck={false}
+                aria-autocomplete="list"
+                aria-expanded={showPanel}
+                aria-controls={`${id}-results`}
+                aria-activedescendant={showPanel && active >= 0 ? optId(active) : undefined}
+                value={q}
+                onFocus={() => {
+                  setFocused(true);
+                  setPanel(true);
+                }}
+                onChange={(e) => {
+                  setQ(e.target.value);
+                  setPanel(true);
+                  setActive(-1);
+                }}
+                onKeyDown={onSearchKey}
+              />
+              {q ? (
                 <button
                   type="button"
                   className="nav-btn nav-icon"
-                  aria-label={q ? "Clear search" : "Close search"}
+                  aria-label="Clear search"
                   onClick={() => {
-                    if (q) {
-                      setQ("");
-                      input.current?.focus();
-                    } else {
-                      afterSearch.current = "button";
-                      closeSearch();
-                    }
+                    setQ("");
+                    input.current?.focus();
                   }}
                 >
-                  <Icon d={<path d="M18 6L6 18M6 6l12 12" />} size={13} />
+                  <Icon d={<path d="M18 6L6 18M6 6l12 12" />} size={14} />
                 </button>
-              </form>
-            ) : (
-              <button
-                ref={searchBtn}
-                type="button"
-                className="nav-btn nav-search-open"
-                aria-label="Search"
-                title="Search (/)"
-                onClick={openSearch}
-              >
-                <Icon d={glass} />
-                <span aria-hidden="true">Search</span>
-              </button>
-            )}
+              ) : (
+                <kbd className="nav-kbd" aria-hidden="true" title="Press / to search">
+                  /
+                </kbd>
+              )}
+            </form>
             <div
               id={`${id}-results`}
               role="listbox"
@@ -756,147 +506,150 @@ export function SiteNav() {
             </div>
           </div>
 
-          <div className="nav-popwrap" data-pop="city" onKeyDown={onTriggerKey("city")}>
-            <button
-              ref={cityBtn}
-              type="button"
-              className="nav-btn"
-              aria-label={`City: ${city.name}`}
-              aria-haspopup="listbox"
-              aria-expanded={pop === "city"}
-              aria-controls={`${id}-city`}
-              onClick={() => togglePop("city")}
-            >
-              <Icon
-                d={
-                  <>
-                    <path d="M12 21s-6-5.4-6-10a6 6 0 1 1 12 0c0 4.6-6 10-6 10z" />
-                    <circle cx="12" cy="11" r="2" />
-                  </>
-                }
-                size={14}
-              />
-              <span>{city.name}</span>
-              <span className="nav-chevron">
-                <Icon d={chevron} size={12} />
-              </span>
-            </button>
-            <div
-              id={`${id}-city`}
-              role="listbox"
-              aria-label="Choose a city"
-              className="nav-pop"
-              hidden={pop !== "city"}
-              onKeyDown={onMenuKey}
-            >
+          <div className="nav-end flex items-center gap-1">
+            <div className="nav-popwrap" data-pop="city" onKeyDown={onTriggerKey("city")}>
               <button
+                ref={cityBtn}
                 type="button"
-                role="option"
-                aria-selected={false}
-                className="nav-item"
-                onClick={() => loc.requestLocation((slug) => go(slug))}
+                className="nav-btn"
+                aria-label={`City: ${city.name}`}
+                aria-haspopup="listbox"
+                aria-expanded={pop === "city"}
+                aria-controls={`${id}-city`}
+                onClick={() => togglePop("city")}
               >
-                Use my location
+                <Icon
+                  d={
+                    <>
+                      <path d="M12 21s-6-5.4-6-10a6 6 0 1 1 12 0c0 4.6-6 10-6 10z" />
+                      <circle cx="12" cy="11" r="2" />
+                    </>
+                  }
+                  size={14}
+                />
+                <span className="nav-city-name">{city.name}</span>
+                <span className="nav-chevron">
+                  <Icon d={chevron} size={12} />
+                </span>
               </button>
-              <p className="nav-note" aria-live="polite" hidden={!geoNote}>
-                {geoNote}
-              </p>
-              <div className="nav-divider" role="separator" />
-              {CITIES.map((c) => (
+              <div
+                id={`${id}-city`}
+                role="listbox"
+                aria-label="Choose a city"
+                className="nav-pop"
+                hidden={pop !== "city"}
+                onKeyDown={onMenuKey}
+              >
                 <button
-                  key={c.slug}
                   type="button"
                   role="option"
-                  aria-selected={c.slug === city.slug}
+                  aria-selected={false}
                   className="nav-item"
-                  onClick={() => {
-                    loc.pickCity(c.slug);
-                    go(c.slug);
-                  }}
+                  onClick={() => loc.requestLocation((slug) => go(slug))}
                 >
-                  {c.name}
+                  Use my location
                 </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="nav-popwrap" data-pop="more" onKeyDown={onTriggerKey("more")}>
-            <button
-              ref={moreBtn}
-              type="button"
-              className="nav-btn nav-icon"
-              aria-label="More"
-              aria-haspopup="menu"
-              aria-expanded={pop === "more"}
-              aria-controls={`${id}-more`}
-              onClick={() => togglePop("more")}
-            >
-              <Icon
-                d={
-                  <>
-                    <circle cx="5" cy="12" r="1.8" />
-                    <circle cx="12" cy="12" r="1.8" />
-                    <circle cx="19" cy="12" r="1.8" />
-                  </>
-                }
-                size={16}
-                fill
-              />
-            </button>
-            <div
-              id={`${id}-more`}
-              role="menu"
-              aria-label="More"
-              className="nav-pop"
-              hidden={pop !== "more"}
-              onKeyDown={onMenuKey}
-              onClick={(e) => {
-                if ((e.target as Element).closest("a")) setPop(null);
-              }}
-            >
-              <div className="nav-more-tabs">
-                {tabs.map((t) => (
-                  <Link
-                    key={t.key}
-                    href={t.href}
-                    role="menuitem"
-                    className="nav-item"
-                    aria-current={current === t.key ? "page" : undefined}
-                  >
-                    {t.label}
-                  </Link>
-                ))}
+                <p className="nav-note" aria-live="polite" hidden={!geoNote}>
+                  {geoNote}
+                </p>
                 <div className="nav-divider" role="separator" />
+                {CITIES.map((c) => (
+                  <button
+                    key={c.slug}
+                    type="button"
+                    role="option"
+                    aria-selected={c.slug === city.slug}
+                    className="nav-item"
+                    onClick={() => {
+                      loc.pickCity(c.slug);
+                      go(c.slug);
+                    }}
+                  >
+                    {c.name}
+                  </button>
+                ))}
               </div>
-              <Link href="/about" role="menuitem" className="nav-item">
-                About
-              </Link>
-              <Link href="/privacy" role="menuitem" className="nav-item">
-                Privacy
-              </Link>
-              <Link href="/status" role="menuitem" className="nav-item">
-                Status
-              </Link>
-              <a href={`mailto:${CONTACT_EMAIL}`} role="menuitem" className="nav-item">
-                Contact
-              </a>
+            </div>
+
+            <div className="nav-popwrap" data-pop="more" onKeyDown={onTriggerKey("more")}>
+              <button
+                ref={moreBtn}
+                type="button"
+                className="nav-btn nav-icon"
+                aria-label="More"
+                aria-haspopup="menu"
+                aria-expanded={pop === "more"}
+                aria-controls={`${id}-more`}
+                onClick={() => togglePop("more")}
+              >
+                <Icon
+                  d={
+                    <>
+                      <circle cx="5" cy="12" r="1.8" />
+                      <circle cx="12" cy="12" r="1.8" />
+                      <circle cx="19" cy="12" r="1.8" />
+                    </>
+                  }
+                  size={16}
+                  fill
+                />
+              </button>
+              <div
+                id={`${id}-more`}
+                role="menu"
+                aria-label="More"
+                className="nav-pop"
+                hidden={pop !== "more"}
+                onKeyDown={onMenuKey}
+                onClick={(e) => {
+                  if ((e.target as Element).closest("a")) setPop(null);
+                }}
+              >
+                <Link href="/about" role="menuitem" className="nav-item">
+                  About
+                </Link>
+                <Link href="/privacy" role="menuitem" className="nav-item">
+                  Privacy
+                </Link>
+                <Link href="/status" role="menuitem" className="nav-item">
+                  Status
+                </Link>
+                <a href={`mailto:${CONTACT_EMAIL}`} role="menuitem" className="nav-item">
+                  Contact
+                </a>
+              </div>
             </div>
           </div>
-
-          <button
-            type="button"
-            className="nav-btn nav-icon"
-            aria-label="Collapse navigation"
-            aria-expanded={open}
-            aria-controls="site-nav"
-            onClick={collapse}
-          >
-            <span className="nav-up">
-              <Icon d={chevron} size={14} />
-            </span>
-          </button>
-        </nav>
+        </div>
       </header>
+
+      <nav aria-label="Sections" className="tabbar">
+        {tabs.map((t) => (
+          <Link
+            key={t.key}
+            href={t.href}
+            className="nav-pill"
+            aria-current={current === t.key ? "page" : undefined}
+          >
+            <Icon d={ICONS[t.key]} size={20} />
+            {t.label}
+          </Link>
+        ))}
+        <Link
+          href="/search"
+          className="nav-pill"
+          aria-current={current === "search" ? "page" : undefined}
+          onClick={(e) => {
+            if (pathname === "/search") return; // the page has its own box
+            e.preventDefault();
+            openSearch();
+          }}
+          ref={searchTab}
+        >
+          <Icon d={glass} size={20} />
+          Search
+        </Link>
+      </nav>
     </>
   );
 }
@@ -905,46 +658,4 @@ function menuItems(menu: Element): HTMLElement[] {
   return Array.from(
     menu.querySelectorAll<HTMLElement>('[role="option"], [role="menuitem"]'),
   ).filter(visible);
-}
-
-/** The collapsed (pull-tab) clip for the capsule's current size, and its resting drop. */
-function geometry(h: HTMLElement) {
-  const dx = Math.max(0, (h.offsetWidth - TAB_W) / 2);
-  const dy = Math.max(0, h.offsetHeight - TAB_H);
-  const m = new DOMMatrix(getComputedStyle(h).transform);
-  return {
-    clip: `inset(0 ${dx}px ${dy}px ${dx}px round 0 0 22px 22px)`,
-    at: (y: number) => `matrix(1, 0, 0, 1, ${m.e}, ${y})`,
-    y: m.f,
-    items: Array.from(h.querySelectorAll<HTMLElement>(".nav-bar > *")).filter(visible),
-  };
-}
-
-/**
- * Search opening (or closing) widens the centred capsule by 2 × `d`: the clip grows from the
- * old width while the items before the field slide left and those after it slide right, so
- * nothing jumps.
- */
-function slide(h: HTMLElement, d: number, opening: boolean): Animation[] {
-  const items = Array.from(h.querySelectorAll<HTMLElement>(".nav-bar > *")).filter(visible);
-  const at = items.findIndex((el) => el.classList.contains("nav-search"));
-  const timing = { ...ANIM, duration: opening ? 240 : 200, easing: opening ? EASE : OUT };
-  const pair = <T,>(a: T, b: T) => (opening ? [a, b] : [b, a]);
-  return [
-    h.animate(
-      pair({ clipPath: `inset(0 ${d}px round 999px)` }, { clipPath: "inset(0 round 999px)" }),
-      timing,
-    ),
-    ...items.map((el, i) => {
-      const from = i <= at ? d : -d;
-      const frames =
-        i === at
-          ? pair(
-              { opacity: 0, transform: `translateX(${from}px)` },
-              { opacity: 1, transform: "none" },
-            )
-          : pair({ transform: `translateX(${from}px)` }, { transform: "none" });
-      return el.animate(frames, timing);
-    }),
-  ];
 }

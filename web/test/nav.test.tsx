@@ -3,9 +3,9 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
- * UI redesign PR 3 (ui.md §2): the pull-tab nav. jsdom has no Web Animations, so every
- * change is instant here (the same path as reduced motion); the motion itself is checked in
- * a browser.
+ * Figma redesign PR 2: the always-visible nav. jsdom has no `matchMedia`, so the nav takes
+ * its phone path (search takes the top bar) unless a test stubs a wide screen; the layout
+ * itself is checked in a browser (e2e/nav.spec.ts).
  */
 
 const nav = vi.hoisted(() => ({ path: "/lahore", push: vi.fn() }));
@@ -74,74 +74,63 @@ function setup() {
   );
 }
 
-const tab = () => screen.getByRole("button", { name: "MoviesPK, open navigation" });
-const openNav = () => fireEvent.click(tab());
+/** A screen at least 900px wide: the search box is always there. */
+function wideScreen() {
+  vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("min-width: 900px") }));
+}
 
-describe("pull-tab", () => {
-  it("loads collapsed: only the tab is reachable", () => {
-    setup();
-    expect(tab()?.getAttribute("aria-expanded")).toBe("false");
-    expect(screen.queryByRole("navigation", { name: "Primary" })).toBeNull();
-    expect(document.getElementById("site-nav")?.hasAttribute("inert")).toBe(true);
-    expect(fetchMock).not.toHaveBeenCalled();
+const box = () => screen.getByRole("combobox", { name: "Search movies or cinemas" });
+const slash = () =>
+  act(() => {
+    fireEvent.keyDown(document.body, { key: "/" });
   });
 
-  it("opens to the full bar and moves focus to the brand", () => {
+describe("bar", () => {
+  it("everything is there at load, with no request and no pull-tab", () => {
     setup();
-    openNav();
-    expect(screen.getByRole("navigation", { name: "Primary" })?.hasAttribute("inert")).toBe(false);
-    expect(document.activeElement).toBe(screen.getByRole("link", { name: "MoviesPK, home" }));
-    expect(
-      screen.getByRole("button", { name: "Collapse navigation" })?.getAttribute("aria-expanded"),
-    ).toBe("true");
-  });
-
-  it("only the chevron collapses it, and focus returns to the tab", () => {
-    setup();
-    openNav();
-    fireEvent.keyDown(screen.getByRole("link", { name: "MoviesPK, home" }), { key: "Escape" });
+    expect(screen.getByRole("link", { name: "MoviesPK, home" }).getAttribute("href")).toBe("/");
     expect(screen.getByRole("navigation", { name: "Primary" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Collapse navigation" }));
-    expect(screen.queryByRole("navigation", { name: "Primary" })).toBeNull();
-    expect(document.activeElement).toBe(tab());
+    expect(screen.getByRole("navigation", { name: "Sections" })).toBeTruthy();
+    expect(box()).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /open navigation/ })).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled(); // lists load only once search starts
   });
-});
 
-describe("tabs", () => {
   it("Movies, Cinemas and Near me follow the page's city, with the current page marked", () => {
     nav.path = "/karachi";
     setup();
-    openNav();
-    const bar = screen.getByRole("navigation", { name: "Primary" });
-    const links = Array.from(bar.querySelectorAll(".nav-tabs a"));
-    expect(links.map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
-      ["Movies", "/karachi"],
-      ["Cinemas", "/karachi#cinemas"],
-      ["Near me", "/near-me"],
-    ]);
-    expect(links[0]?.getAttribute("aria-current")).toBe("page");
+    for (const name of ["Primary", "Sections"]) {
+      const links = Array.from(
+        screen.getByRole("navigation", { name }).querySelectorAll("a"),
+      ).slice(0, 3);
+      expect(links.map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
+        ["Movies", "/karachi"],
+        ["Cinemas", "/karachi#cinemas"],
+        ["Near me", "/near-me"],
+      ]);
+      expect(links[0]?.getAttribute("aria-current")).toBe("page");
+    }
     expect(screen.getByRole("button", { name: /City: Karachi/ })).toBeTruthy();
   });
 
-  it("marks Cinemas on a cinema page and Near me on /near-me", () => {
+  it("marks Cinemas on a cinema page, Near me on /near-me and Search on /search", () => {
+    const marked = () =>
+      Array.from(document.querySelectorAll('[aria-current="page"]')).map((a) => a.textContent);
     nav.path = "/cinemas/cinestar-township-lahore";
-    const { unmount } = setup();
-    openNav();
-    expect(document.querySelector('.nav-tabs [aria-current="page"]')?.textContent).toContain(
-      "Cinemas",
-    );
-    unmount();
+    const first = setup();
+    expect(marked()).toEqual(["Cinemas", "Cinemas"]);
+    first.unmount();
     nav.path = "/near-me";
+    const second = setup();
+    expect(marked()).toEqual(["Near me", "Near me"]);
+    second.unmount();
+    nav.path = "/search";
     setup();
-    openNav();
-    expect(document.querySelector('.nav-tabs [aria-current="page"]')?.textContent).toContain(
-      "Near me",
-    );
+    expect(marked()).toEqual(["Search"]); // the tab bar's Search
   });
 
   it("More holds the info links and the contact address", () => {
     setup();
-    openNav();
     fireEvent.click(screen.getByRole("button", { name: "More" }));
     const menu = screen.getByRole("menu", { name: "More" });
     expect(menu.hidden).toBe(false);
@@ -159,10 +148,9 @@ describe("tabs", () => {
   });
 });
 
-describe("city pill", () => {
+describe("city picker", () => {
   it("lists every city, marks the current one, and goes to the chosen city's page", () => {
     setup();
-    openNav();
     fireEvent.click(screen.getByRole("button", { name: /City: Lahore/ }));
     const list = screen.getByRole("listbox", { name: "Choose a city" });
     const options = Array.from(list.querySelectorAll('[role="option"]'));
@@ -180,6 +168,14 @@ describe("city pill", () => {
     expect(nav.push).toHaveBeenCalledWith("/karachi");
     expect(list.hidden).toBe(true);
   });
+
+  it("the page's Change city opens the same list", () => {
+    setup();
+    act(() => {
+      window.dispatchEvent(new Event("site:choose-city"));
+    });
+    expect(screen.getByRole("listbox", { name: "Choose a city" }).hidden).toBe(false);
+  });
 });
 
 describe("search", () => {
@@ -196,26 +192,21 @@ describe("search", () => {
         : local(url),
     );
     setup();
-    act(() => {
-      fireEvent.keyDown(document.body, { key: "/" });
-    });
-    const box = screen.getByRole("combobox", { name: "Search movies or cinemas" });
-    fireEvent.change(box, { target: { value: "clay" } });
+    slash();
+    fireEvent.change(box(), { target: { value: "clay" } });
     await waitFor(() => expect(screen.getByRole("option", { name: /Clayface/ })).toBeTruthy());
     const searches = fetchMock.mock.calls.map(([u]) => u).filter((u) => u.includes("/search"));
     expect(searches).toEqual(["/api/v1/search?q=clay&city=lahore"]); // once, after the pause
   });
 
-  it("`/` opens the bar straight into search; typing filters the city's lists", async () => {
+  it("on a phone, `/` gives search the top bar; typing filters the city's lists", async () => {
     setup();
-    act(() => {
-      fireEvent.keyDown(document.body, { key: "/" });
-    });
-    const box = screen.getByRole("combobox", { name: "Search movies or cinemas" });
-    expect(document.activeElement).toBe(box);
-    fireEvent.change(box, { target: { value: "s" } });
+    slash();
+    expect(document.querySelector(".site-header")?.hasAttribute("data-search")).toBe(true);
+    expect(document.activeElement).toBe(box());
+    fireEvent.change(box(), { target: { value: "s" } });
     expect(screen.queryByRole("listbox", { name: "Search results" })).toBeNull();
-    fireEvent.change(box, { target: { value: "sa" } });
+    fireEvent.change(box(), { target: { value: "sa" } });
     await waitFor(() => expect(screen.getByRole("option", { name: /Sanjog/ }).hidden).toBe(false));
     expect(screen.getByRole("option", { name: /Sanjog/ })?.textContent).toContain("2025, PG");
     expect(screen.queryByRole("option", { name: /Superman/ })).toBeNull();
@@ -227,43 +218,49 @@ describe("search", () => {
       `/api/v1/movies?city=lahore&date=${addDays(pktDate(), 1)}`,
     ]);
 
-    fireEvent.keyDown(box, { key: "ArrowDown" });
+    fireEvent.keyDown(box(), { key: "ArrowDown" });
     const first = screen.getByRole("option", { name: /Sanjog/ });
-    expect(box.getAttribute("aria-activedescendant")).toBe(first.id);
-    fireEvent.keyDown(box, { key: "Enter" });
+    expect(box().getAttribute("aria-activedescendant")).toBe(first.id);
+    fireEvent.keyDown(box(), { key: "Enter" });
     expect(nav.push).toHaveBeenCalledWith("/movies/sanjog");
   });
 
-  it("Enter with nothing chosen goes to /search; cinemas are found too", async () => {
+  it("on a wide screen, `/` focuses the box that is always there", async () => {
+    wideScreen();
     setup();
-    openNav();
-    fireEvent.click(screen.getByRole("button", { name: "Search" }));
-    const box = screen.getByRole("combobox");
-    fireEvent.change(box, { target: { value: "Cine" } });
+    slash();
+    expect(document.activeElement).toBe(box());
+    expect(document.querySelector(".site-header")?.hasAttribute("data-search")).toBe(false);
+    fireEvent.change(box(), { target: { value: "sa" } });
+    await waitFor(() => expect(screen.getByRole("option", { name: /Sanjog/ }).hidden).toBe(false));
+  });
+
+  it("the tab bar's Search opens search; Enter with nothing chosen goes to /search", async () => {
+    setup();
+    fireEvent.click(screen.getByRole("link", { name: "Search" }));
+    expect(document.activeElement).toBe(box());
+    fireEvent.change(box(), { target: { value: "Cine" } });
     await waitFor(() =>
       expect(screen.getByRole("option", { name: /CineStar Township/ }).hidden).toBe(false),
     );
     expect(screen.getByRole("option", { name: "See all results" })?.getAttribute("href")).toBe(
       "/search?q=cine",
     );
-    fireEvent.keyDown(box, { key: "Enter" });
+    fireEvent.keyDown(box(), { key: "Enter" });
     expect(nav.push).toHaveBeenCalledWith("/search?q=cine");
   });
 
-  it("Escape hides the results, then closes search, and never collapses the bar", async () => {
+  it("Escape hides the results, then closes search and returns focus to the Search tab", async () => {
     setup();
-    openNav();
-    fireEvent.click(screen.getByRole("button", { name: "Search" }));
-    const box = screen.getByRole("combobox");
-    fireEvent.change(box, { target: { value: "sa" } });
-    await waitFor(() => expect(box?.getAttribute("aria-expanded")).toBe("true"));
-    fireEvent.keyDown(box, { key: "Escape" });
-    expect(box?.getAttribute("aria-expanded")).toBe("false");
-    fireEvent.keyDown(box, { key: "Escape" });
-    expect(screen.queryByRole("combobox")).toBeNull();
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Search" }));
-    fireEvent.keyDown(screen.getByRole("button", { name: "Search" }), { key: "Escape" });
-    expect(screen.getByRole("navigation", { name: "Primary" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("link", { name: "Search" }));
+    fireEvent.change(box(), { target: { value: "sa" } });
+    await waitFor(() => expect(box().getAttribute("aria-expanded")).toBe("true"));
+    fireEvent.keyDown(box(), { key: "Escape" });
+    expect(box().getAttribute("aria-expanded")).toBe("false");
+    fireEvent.keyDown(box(), { key: "Escape" });
+    expect(document.querySelector(".site-header")?.hasAttribute("data-search")).toBe(false);
+    expect(box()).toHaveProperty("value", "");
+    expect(document.activeElement).toBe(screen.getByRole("link", { name: "Search" }));
   });
 
   it("`/` is ignored while typing in a field", () => {
@@ -272,7 +269,8 @@ describe("search", () => {
     document.body.append(other);
     other.focus();
     fireEvent.keyDown(other, { key: "/" });
-    expect(tab()?.getAttribute("aria-expanded")).toBe("false");
+    expect(document.querySelector(".site-header")?.hasAttribute("data-search")).toBe(false);
+    expect(document.activeElement).toBe(other);
     other.remove();
   });
 });

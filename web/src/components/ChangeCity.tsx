@@ -5,7 +5,7 @@ import { useLocation } from "../features/location/useLocation";
 
 /**
  * "Change city" next to the city heading (ui.md §3.1). It opens the nav's city list (the same
- * list as the city pill), so the collapsed nav needs no city of its own. The nav listens for
+ * list as the city button), so the page needs no picker of its own. The nav listens for
  * {@link CHOOSE_CITY_EVENT}.
  */
 export const CHOOSE_CITY_EVENT = "site:choose-city";
