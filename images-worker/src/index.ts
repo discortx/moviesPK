@@ -1,8 +1,10 @@
 /**
- * Worker `moviespk-img` (plan §11.3.2, P1-19): posters from a private R2 bucket.
+ * Worker `moviespk-img` (plan §11.3.2, P1-19): posters and backdrops from a private R2 bucket.
  *
  * - Methods: GET and HEAD; anything else → 405 with `Allow: GET, HEAD`, R2 untouched.
- * - Paths: only `/img/movies/<24 hex>/poster-<8 hex>-w(185|342|780).webp`, matched on the
+ * - Paths: only `/img/movies/<24 hex>/poster-<8 hex>-w(185|342|780).webp` and
+ *   `/img/movies/<24 hex>/backdrop-<8 hex>-w(780|1280).webp` (each kind with its own widths),
+ *   matched on the
  *   raw (still percent-encoded) path, so `..`, encoded slashes and uppercase hex never
  *   match; anything else → 404, R2 untouched. The key is the path without `/img/`.
  * - Query strings: any non-empty query → 404, R2 untouched (the cache key includes the
@@ -19,7 +21,8 @@ export interface Env {
   IMAGES: R2Bucket;
 }
 
-export const POSTER_PATH = /^\/img\/movies\/[a-f0-9]{24}\/poster-[a-f0-9]{8}-w(185|342|780)\.webp$/;
+export const IMAGE_PATH =
+  /^\/img\/movies\/[a-f0-9]{24}\/(?:poster-[a-f0-9]{8}-w(?:185|342|780)|backdrop-[a-f0-9]{8}-w(?:780|1280))\.webp$/;
 const PREFIX = "/img/";
 
 const NOSNIFF = { "X-Content-Type-Options": "nosniff" } as const;
@@ -53,7 +56,7 @@ export async function handle(request: Request, env: Env): Promise<Response> {
   if (request.method !== "GET" && request.method !== "HEAD") return methodNotAllowed();
 
   const url = new URL(request.url);
-  if (url.search !== "" || !POSTER_PATH.test(url.pathname)) return notFound();
+  if (url.search !== "" || !IMAGE_PATH.test(url.pathname)) return notFound();
   const key = url.pathname.slice(PREFIX.length);
 
   try {

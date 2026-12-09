@@ -28,6 +28,7 @@ from pydantic import (
 )
 
 from moviespk_scraper.models.vocab import (
+    BACKDROP_KEY_PATTERN,
     MAX_LAT,
     MAX_LNG,
     MIN_LAT,
@@ -71,6 +72,7 @@ Slug = Annotated[str, StringConstraints(pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$", max
 ObjectIdHex = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{24}$")]
 Url = Annotated[str, StringConstraints(pattern=r"^https?://", max_length=2048)]
 PosterKey = Annotated[str, StringConstraints(pattern=POSTER_KEY_PATTERN)]
+BackdropKey = Annotated[str, StringConstraints(pattern=BACKDROP_KEY_PATTERN)]
 Latitude = Annotated[float, Field(ge=MIN_LAT, le=MAX_LAT)]
 Longitude = Annotated[float, Field(ge=MIN_LNG, le=MAX_LNG)]
 NonNegInt = Annotated[int, Field(ge=0)]
@@ -188,6 +190,12 @@ class Poster(ContractModel):
     height: Annotated[int, Field(ge=1)]
 
 
+class Backdrop(ContractModel):
+    key: BackdropKey
+    width: Annotated[int, Field(ge=1)]
+    height: Annotated[int, Field(ge=1)]
+
+
 class Rating(ContractModel):
     certification: Text20 | None = None
     tmdb_score: Annotated[float, Field(ge=0, le=10)] | None = Field(default=None, alias="tmdbScore")
@@ -210,6 +218,7 @@ class Movie(ContractModel):
     languages: list[Language]
     rating: Rating
     poster: Poster | None
+    backdrop: Backdrop | None = None
     trailer_url: Url | None = Field(default=None, alias="trailerUrl")
     release_date: IsoDate | None = Field(default=None, alias="releaseDate")
     match_status: MatchStatus = Field(alias="matchStatus")

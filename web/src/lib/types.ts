@@ -4,7 +4,7 @@
  * in step with `shared/schemas`.
  */
 
-import type { PosterRef } from "./images";
+import type { BackdropRef, PosterRef } from "./images";
 
 export interface LatLng {
   lat: number;
@@ -50,6 +50,8 @@ export interface Movie {
   languages: string[];
   rating: { certification?: string; tmdbScore?: number };
   poster: PosterRef | null;
+  /** The wide TMDB still for the hero; absent when the movie has none. */
+  backdrop?: BackdropRef;
   trailerUrl?: string;
   releaseDate?: string;
   matchStatus: "matched" | "provisional" | "unmatched";

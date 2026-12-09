@@ -73,6 +73,11 @@ export function movieItem(doc: Document): Json {
     languages: doc.languages ?? [],
     rating: pick((doc.rating ?? {}) as Document, ["certification", "tmdbScore"]),
     poster: doc.poster ?? null,
+    // Optional in the contract: absent when the movie has none. The database also stores
+    // `backdrop: null` ("TMDB has none, checked"), which is not sent.
+    ...(doc.backdrop
+      ? { backdrop: pick(doc.backdrop as Document, ["key", "width", "height"]) }
+      : {}),
     nowShowing: Boolean(doc.nowShowing),
   };
 }

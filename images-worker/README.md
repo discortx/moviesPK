@@ -1,6 +1,6 @@
 # images-worker (`moviespk-img`)
 
-Serves movie posters from a **private** Cloudflare R2 bucket on the account's free
+Serves movie posters and backdrops from a **private** Cloudflare R2 bucket on the account's free
 `workers.dev` subdomain (plan §11.3.2, ADR-0009). No zone, no custom domain, no secrets:
 the R2 binding in `wrangler.jsonc` is the only access, one bucket per environment.
 
@@ -10,6 +10,7 @@ the R2 binding in `wrangler.jsonc` is the only access, one bucket per environmen
 | dev         | `moviespk-img-dev` | `moviespk-dev`  | `deploy-images-worker.yml`, automatically (P1-20)       |
 
 URLs: `https://moviespk-img.moviespk.workers.dev/img/movies/<movieId>/poster-<hash8>-w<185|342|780>.webp`
+and `…/backdrop-<hash8>-w<780|1280>.webp`
 (dev: `moviespk-img-dev.moviespk.workers.dev`). The web reads the base only from
 `NEXT_PUBLIC_IMAGE_BASE`.
 

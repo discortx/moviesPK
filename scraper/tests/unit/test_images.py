@@ -17,10 +17,12 @@ from botocore.stub import ANY, Stubber
 from bson import ObjectId
 from PIL import Image
 
+from moviespk_scraper.models.vocab import BACKDROP_WIDTHS
 from moviespk_scraper.services.images import (
     WIDTHS,
     ImageStep,
     PosterProcessingError,
+    process_backdrop,
     process_poster,
 )
 from moviespk_scraper.services.r2 import (
@@ -35,6 +37,11 @@ from moviespk_scraper.services.tmdb import PosterDownloadError, TmdbClient, Tmdb
 NOW = datetime(2026, 11, 28, 12, 0, tzinfo=UTC)
 BUCKET = "moviespk-dev"
 MOVIE = ObjectId("6740a1b2c3d4e5f6a7b8c9d0")
+
+
+def wide(width: int = 1920, height: int = 1080) -> bytes:
+    """A backdrop-shaped JPEG (TMDB backdrops are 16:9)."""
+    return jpeg(width, height)
 
 
 def jpeg(width: int = 1000, height: int = 1500, exif: bool = False) -> bytes:
@@ -84,6 +91,16 @@ def test_metadata_is_stripped_and_alpha_dropped() -> None:
 def test_hash_is_deterministic_and_content_addressed() -> None:
     assert process_poster(jpeg()).hash8 == process_poster(jpeg()).hash8
     assert process_poster(jpeg()).hash8 != process_poster(jpeg(1000, 1400)).hash8
+
+
+def test_backdrop_two_webp_widths_named_by_kind() -> None:
+    p = process_backdrop(wide())
+    assert set(p.variants) == set(BACKDROP_WIDTHS) == {780, 1280}
+    with Image.open(io.BytesIO(p.variants[780])) as img:
+        assert img.format == "WEBP" and img.size == (780, 439)
+    assert (p.width, p.height) == (1280, 720)  # stored size: the w1280 variant
+    assert p.stem(str(MOVIE)) == f"movies/{MOVIE}/backdrop-{p.hash8}"
+    assert len(p.variants[1280]) < 1024 * 1024  # under the R2 object cap
 
 
 def test_undecodable_data_is_rejected() -> None:
@@ -143,6 +160,20 @@ def test_download_stream_cap_without_content_length(tmdb: TmdbClient) -> None:
     )
     with pytest.raises(PosterDownloadError, match="exceeds"):
         tmdb.download_poster(CDN, "/p.jpg")
+
+
+@respx.mock
+def test_backdrop_download_uses_w1280(tmdb: TmdbClient) -> None:
+    route = respx.get(f"{CDN}w1280/b.jpg").mock(
+        return_value=httpx.Response(200, content=wide(), headers={"content-type": "image/jpeg"})
+    )
+    assert tmdb.download_backdrop(CDN, "/b.jpg")[:2] == b"\xff\xd8"
+    assert route.called
+
+
+def test_backdrop_download_rejects_odd_paths(tmdb: TmdbClient) -> None:
+    with pytest.raises(PosterDownloadError, match="unexpected backdrop path"):
+        tmdb.download_backdrop(CDN, "/../x.jpg")
 
 
 @pytest.mark.parametrize("path", ["abc.jpg", "/a/b.jpg", "/../x.jpg"])
@@ -230,10 +261,19 @@ def test_head_server_error_is_an_r2_error(s3: tuple[Any, Stubber]) -> None:
 
 
 class FakeTmdb:
-    def __init__(self, data: bytes, poster_path: str | None = "/p.jpg") -> None:
+    def __init__(
+        self,
+        data: bytes,
+        poster_path: str | None = "/p.jpg",
+        backdrop: bytes | None = None,
+        backdrop_path: str | None = "/b.jpg",
+    ) -> None:
         self.data = data
         self.poster_path = poster_path
+        self.backdrop = backdrop if backdrop is not None else wide()
+        self.backdrop_path = backdrop_path
         self.downloads = 0
+        self.backdrop_downloads = 0
         self.details_calls = 0
 
     def configuration(self) -> Any:
@@ -241,11 +281,17 @@ class FakeTmdb:
 
     def movie_details(self, tmdb_id: int) -> TmdbMovie:
         self.details_calls += 1
-        return TmdbMovie(tmdb_id, "T", None, None, 100, (), None, self.poster_path)
+        return TmdbMovie(
+            tmdb_id, "T", None, None, 100, (), None, self.poster_path, self.backdrop_path
+        )
 
     def download_poster(self, base: str, path: str) -> bytes:
         self.downloads += 1
         return self.data
+
+    def download_backdrop(self, base: str, path: str) -> bytes:
+        self.backdrop_downloads += 1
+        return self.backdrop
 
 
 @pytest.fixture
@@ -350,6 +396,87 @@ def test_cap_reached_reports_once(s3: tuple[Any, Stubber], db: Any) -> None:
     assert reports == ["cap"]
 
 
+# --- the backdrop step -------------------------------------------------------------------
+
+
+def test_backdrop_uploads_two_variants_and_leaves_showtimes_alone(
+    s3: tuple[Any, Stubber], db: Any
+) -> None:
+    client, stubber = s3
+    stem = process_backdrop(wide()).stem(str(MOVIE))
+    for w in BACKDROP_WIDTHS:
+        missing(stubber, f"{stem}-w{w}.webp")
+        put(stubber, f"{stem}-w{w}.webp")
+    fake = FakeTmdb(jpeg())
+    outcome, puts = step(fake, client, db).backdrop_for(str(MOVIE), 7, None, None, NOW)
+    assert (outcome, puts) == ("uploaded", 2)
+    assert db.movies.find_one({"_id": MOVIE})["backdrop"] == {
+        "key": stem,
+        "width": 1280,
+        "height": 720,
+    }
+    assert db.showtimes.find_one({"_id": "s1"})["movie"] == {"posterKey": None}
+    assert fake.details_calls == 1 and fake.downloads == 0  # no poster download
+
+
+def test_tmdb_without_backdrop_records_checked_none_and_drops_the_old_one(
+    s3: tuple[Any, Stubber], db: Any
+) -> None:
+    client, _ = s3  # no R2 call at all
+    old = f"movies/{MOVIE}/backdrop-00000000"
+    db.movies.update_one({"_id": MOVIE}, {"$set": {"backdrop": {"key": old}}})
+    fake = FakeTmdb(jpeg(), backdrop_path=None)
+    assert step(fake, client, db).backdrop_for(str(MOVIE), 7, None, old, NOW) == ("skipped", 0)
+    assert db.movies.find_one({"_id": MOVIE})["backdrop"] is None  # checked: TMDB has none
+    assert fake.backdrop_downloads == 0
+
+
+def test_refreshed_details_are_used_without_another_tmdb_call(
+    s3: tuple[Any, Stubber], db: Any
+) -> None:
+    client, _ = s3
+    fake = FakeTmdb(jpeg())
+    details = TmdbMovie(7, "T", None, None, 100, (), None, "/p.jpg", None)
+    assert step(fake, client, db).backdrop_for(str(MOVIE), 7, details, None, NOW)[0] == "skipped"
+    assert fake.details_calls == 0
+
+
+def test_poster_and_backdrop_share_one_details_call(s3: tuple[Any, Stubber], db: Any) -> None:
+    client, _ = s3
+    fake = FakeTmdb(jpeg(), poster_path=None, backdrop_path=None)
+    images = step(fake, client, db)
+    images.poster_for(str(MOVIE), 7, None, None, NOW)
+    images.backdrop_for(str(MOVIE), 7, None, None, NOW)
+    assert fake.details_calls == 1
+
+
+def test_unchanged_backdrop_makes_zero_r2_calls(s3: tuple[Any, Stubber], db: Any) -> None:
+    client, _ = s3
+    stem = process_backdrop(wide()).stem(str(MOVIE))
+    images = step(FakeTmdb(jpeg()), client, db)
+    assert images.backdrop_for(str(MOVIE), 7, None, stem, NOW) == ("unchanged", 0)
+    assert images.backdrop_for(str(MOVIE), 7, None, stem, NOW) == ("skipped", 0)  # once a run
+
+
+def test_failed_backdrop_upload_keeps_the_previous_state(s3: tuple[Any, Stubber], db: Any) -> None:
+    client, stubber = s3
+    stem = process_backdrop(wide()).stem(str(MOVIE))
+    missing(stubber, f"{stem}-w780.webp")
+    stubber.add_client_error("put_object", "InternalError", "boom", 500)
+    outcome, _ = step(FakeTmdb(jpeg()), client, db).backdrop_for(str(MOVIE), 7, None, None, NOW)
+    assert outcome == "failed"
+    assert "backdrop" not in db.movies.find_one({"_id": MOVIE})  # still "not checked": retried
+
+
+def test_bad_backdrop_image_fails_without_touching_the_poster(
+    s3: tuple[Any, Stubber], db: Any
+) -> None:
+    client, _ = s3
+    fake = FakeTmdb(jpeg(), backdrop=b"junk")
+    assert step(fake, client, db).backdrop_for(str(MOVIE), 7, None, None, NOW)[0] == "failed"
+    assert db.movies.find_one({"_id": MOVIE})["poster"] is None
+
+
 def test_r2_settings_need_all_four_and_never_show_secrets(monkeypatch: pytest.MonkeyPatch) -> None:
     from moviespk_scraper.services.r2 import R2Settings, make_client
 
@@ -386,3 +513,60 @@ def test_dry_run_builds_no_image_step(monkeypatch: pytest.MonkeyPatch) -> None:
     with TmdbClient("key", sleep=lambda _s: None) as tmdb_client:
         assert _image_step(args, None, tmdb_client, None) is None  # dry run: db is None
     assert _image_step(args, mongomock.MongoClient().db, None, None) is None  # no TMDB key
+
+
+# --- when the runner asks for images ------------------------------------------------------
+
+
+class RecordingImages:
+    def __init__(self, rebuild: bool = False) -> None:
+        self.rebuild = rebuild
+        self.calls: list[str] = []
+
+    def poster_for(self, *_a: Any) -> tuple[str, int]:
+        self.calls.append("poster")
+        return "uploaded", 3
+
+    def backdrop_for(self, *_a: Any) -> tuple[str, int]:
+        self.calls.append("backdrop")
+        return "failed", 0
+
+
+def run_images(images: RecordingImages, stored: Any, details: Any = None) -> Any:
+    from moviespk_scraper.runner import _run_images
+
+    match = SimpleNamespace(status="matched", tmdb_id=7, details=details, poster_path=None)
+    result = SimpleNamespace(matches={"k": match}, images_uploaded=0, images_failed=0)
+    counts = SimpleNamespace(stored={"k": stored})
+    _run_images(images, result, counts, SimpleNamespace(now=NOW))  # type: ignore[arg-type]
+    return result
+
+
+def stored(poster: str | None, backdrop: str | None, checked: bool) -> Any:
+    return SimpleNamespace(
+        id=MOVIE, poster_key=poster, backdrop_key=backdrop, backdrop_checked=checked
+    )
+
+
+@pytest.mark.parametrize(
+    ("movie", "details", "rebuild", "expected"),
+    [
+        # An existing movie from before backdrops: poster done, backdrop never checked.
+        (stored("p", None, False), None, False, ["backdrop"]),
+        # Checked, and TMDB had none: not asked again until its TMDB data is refreshed.
+        (stored("p", None, True), None, False, []),
+        (stored("p", "b", True), None, False, []),
+        (stored(None, None, True), None, False, ["poster"]),
+        # Refreshed from TMDB this run, or --rebuild-images: both.
+        (stored("p", "b", True), object(), False, ["poster", "backdrop"]),
+        (stored("p", "b", True), None, True, ["poster", "backdrop"]),
+    ],
+)
+def test_runner_asks_for_each_image_only_when_needed(
+    movie: Any, details: Any, rebuild: bool, expected: list[str]
+) -> None:
+    images = RecordingImages(rebuild)
+    result = run_images(images, movie, details)
+    assert images.calls == expected
+    assert result.images_uploaded == (3 if "poster" in expected else 0)
+    assert result.images_failed == (1 if "backdrop" in expected else 0)

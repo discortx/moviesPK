@@ -5,7 +5,13 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { CONTRACT_SCHEMAS } from "../src/schemas/contract.js";
-import { POSTER_KEY_PATTERN, POSTER_WIDTHS, VOCABULARIES } from "../src/schemas/vocab.js";
+import {
+  BACKDROP_KEY_PATTERN,
+  BACKDROP_WIDTHS,
+  POSTER_KEY_PATTERN,
+  POSTER_WIDTHS,
+  VOCABULARIES,
+} from "../src/schemas/vocab.js";
 
 const SHARED = join(import.meta.dirname, "..", "..", "shared");
 const FIXTURES = join(SHARED, "fixtures", "contract");
@@ -66,8 +72,12 @@ describe("vocabularies", () => {
     const images = readJson(join(CONSTANTS, "images.json")) as {
       posterWidths: number[];
       posterKeyPattern: string;
+      backdropWidths: number[];
+      backdropKeyPattern: string;
     };
     expect(images.posterWidths).toEqual([...POSTER_WIDTHS]);
     expect(images.posterKeyPattern).toBe(POSTER_KEY_PATTERN);
+    expect(images.backdropWidths).toEqual([...BACKDROP_WIDTHS]);
+    expect(images.backdropKeyPattern).toBe(BACKDROP_KEY_PATTERN);
   });
 });

@@ -84,6 +84,21 @@ def test_orphan_selection() -> None:
     assert found == ["movies/bbb/poster-22222222-w342.webp", "movies/ddd/notes.txt"]
 
 
+def test_variant_keys_follow_the_kind() -> None:
+    assert variant_keys("movies/aaa/backdrop-11111111") == [
+        "movies/aaa/backdrop-11111111-w780.webp",
+        "movies/aaa/backdrop-11111111-w1280.webp",
+    ]
+    assert len(variant_keys("movies/aaa/poster-11111111")) == 3
+
+
+def test_a_referenced_backdrop_is_not_an_orphan() -> None:
+    stem = "movies/aaa/backdrop-11111111"
+    objects = [*(obj(k, 30) for k in variant_keys(stem)), obj(f"{stem[:-8]}22222222-w780.webp", 30)]
+    found = [o.key for o in orphans(objects, {stem}, NOW)]
+    assert found == ["movies/aaa/backdrop-22222222-w780.webp"]
+
+
 # --- R2 usage --------------------------------------------------------------------------------
 
 

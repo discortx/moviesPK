@@ -81,6 +81,9 @@ class StoredMovie:
     genres: list[str]
     runtime_min: int | None
     poster_key: str | None
+    backdrop_key: str | None = None
+    #: True once the image step has looked for a backdrop (the field exists, maybe null).
+    backdrop_checked: bool = False
 
 
 @dataclass(frozen=True)
@@ -214,7 +217,8 @@ def _upsert_movie(
     on_insert: Document = {"slug": slug, "localKey": local_key, "poster": None, "createdAt": now}
     repo.upsert_movie(db, movie_id, fields, on_insert)
     stored = db[repo.MOVIES].find_one(
-        {"_id": movie_id}, {"title": 1, "genres": 1, "runtimeMin": 1, "poster": 1, "tmdbId": 1}
+        {"_id": movie_id},
+        {"title": 1, "genres": 1, "runtimeMin": 1, "poster": 1, "backdrop": 1, "tmdbId": 1},
     )
     assert stored is not None
     key = movie_key(stored.get("tmdbId"), local_key)
@@ -230,6 +234,7 @@ def _upsert_movie(
             relinked += relink_showtimes(db, own["_id"], own_key, movie_id, key, cinema_id)
 
     poster = stored.get("poster") or {}
+    backdrop = stored.get("backdrop") or {}
     return StoredMovie(
         id=movie_id,
         key=key,
@@ -238,6 +243,8 @@ def _upsert_movie(
         genres=list(stored.get("genres") or []),
         runtime_min=stored.get("runtimeMin"),
         poster_key=poster.get("key") if isinstance(poster, dict) else None,
+        backdrop_key=backdrop.get("key") if isinstance(backdrop, dict) else None,
+        backdrop_checked="backdrop" in stored,
     ), relinked
 
 
