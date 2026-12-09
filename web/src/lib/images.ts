@@ -1,11 +1,12 @@
 /**
- * Poster URLs (plan §11.3.4). The ONLY file that reads the image base: no other source
+ * Poster and backdrop URLs (plan §11.3.4). The ONLY file that reads the image base: no other source
  * file contains the Worker host (a unit test checks this).
  *
  * - `NEXT_PUBLIC_IMAGE_BASE` = `https://<worker host>/img` (environment configuration).
  * - `posterUrl(key, w)` = `<base>/<key>-w<w>.webp`, w ∈ {185, 342, 780}.
- * - Kill switch `NEXT_PUBLIC_IMAGES_ENABLED=false`: no poster URL is ever produced, so no
- *   image request is made; every poster shows the local placeholder.
+ * - `backdropSources(key)`: the wide TMDB still for the city hero, w780 and w1280.
+ * - Kill switch `NEXT_PUBLIC_IMAGES_ENABLED=false`: no poster or backdrop URL is ever
+ *   produced, so no image request is made; every poster shows the local placeholder.
  *
  * `NEXT_PUBLIC_*` values are inlined at build time, so they are read with their literal
  * names below (a computed `process.env[name]` would not be inlined).
@@ -40,6 +41,29 @@ export function imagesEnabled(): boolean {
 }
 
 const KEY = /^movies\/[0-9a-f]{24}\/poster-[0-9a-f]{8}$/;
+
+/** A movie's wide still (API `backdrop`): {key, width, height} of the w1280 variant. */
+export type BackdropRef = PosterRef;
+
+export const BACKDROP_WIDTHS = [780, 1280] as const;
+export type BackdropWidth = (typeof BACKDROP_WIDTHS)[number];
+
+const BACKDROP_KEY = /^movies\/[0-9a-f]{24}\/backdrop-[0-9a-f]{8}$/;
+
+/** The URL of one backdrop variant, or null (kill switch, no base, or a malformed key). */
+export function backdropUrl(key: string, width: BackdropWidth): string | null {
+  const base = imageBase();
+  if (!imagesEnabled() || base === null || !BACKDROP_KEY.test(key)) return null;
+  return `${base}/${key}-w${width}.webp`;
+}
+
+/** `src` (w1280) and `srcSet` (w780 and w1280) of a backdrop, or null. */
+export function backdropSources(key: string): PosterSources | null {
+  const small = backdropUrl(key, 780);
+  const large = backdropUrl(key, 1280);
+  if (small === null || large === null) return null;
+  return { src: large, srcSet: `${small} 780w, ${large} 1280w` };
+}
 
 /** The URL of one variant, or null (kill switch, no base, or a malformed key). */
 export function posterUrl(key: string, width: PosterWidth): string | null {

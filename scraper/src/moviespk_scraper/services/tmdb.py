@@ -39,6 +39,8 @@ ATTEMPTS = 3
 RETRY_AFTER_MAX_S = 60.0
 CONFIG_MAX_AGE = timedelta(days=7)
 POSTER_SIZE = "w780"
+#: The wide still for the city hero: 1280 px is the largest variant we keep.
+BACKDROP_SIZE = "w1280"
 POSTER_MAX_BYTES = 5 * 1024 * 1024
 POSTER_TYPES = frozenset({"image/jpeg", "image/png", "image/webp"})
 
@@ -105,6 +107,7 @@ class TmdbMovie:
     genres: tuple[str, ...]
     release_date: date | None
     poster_path: str | None  # handed to the image step (P1-23); never stored
+    backdrop_path: str | None = None  # likewise, for the backdrop
 
 
 @dataclass(frozen=True)
@@ -276,6 +279,7 @@ class TmdbClient:
             genres=genres,
             release_date=_date(data.get("release_date")),
             poster_path=_str(data.get("poster_path")),
+            backdrop_path=_str(data.get("backdrop_path")),
         )
 
     def configuration(
@@ -299,29 +303,36 @@ class TmdbClient:
     def download_poster(self, image_base_url: str, poster_path: str) -> bytes:
         """The `w780` poster bytes (plan §10.3 step 5a.1): TMDB throttle, 10 s timeout,
         JPEG/PNG/WebP only, aborted above 5 MB (Content-Length and while streaming)."""
-        if not poster_path.startswith("/") or "/" in poster_path[1:] or ".." in poster_path:
-            raise PosterDownloadError(f"unexpected poster path {poster_path!r}")
-        url = image_base_url.rstrip("/") + "/" + POSTER_SIZE + poster_path
+        return self._download_image(image_base_url, poster_path, POSTER_SIZE, "poster")
+
+    def download_backdrop(self, image_base_url: str, backdrop_path: str) -> bytes:
+        """The `w1280` backdrop bytes, with the same checks as a poster."""
+        return self._download_image(image_base_url, backdrop_path, BACKDROP_SIZE, "backdrop")
+
+    def _download_image(self, image_base_url: str, path: str, size_name: str, what: str) -> bytes:
+        if not path.startswith("/") or "/" in path[1:] or ".." in path:
+            raise PosterDownloadError(f"unexpected {what} path {path!r}")
+        url = image_base_url.rstrip("/") + "/" + size_name + path
         self.limiter.wait()
         self.calls += 1
         try:
             with self._images.stream("GET", url) as resp:
                 if resp.status_code != 200:
-                    raise PosterDownloadError(f"poster answered {resp.status_code}")
+                    raise PosterDownloadError(f"{what} answered {resp.status_code}")
                 ctype = resp.headers.get("content-type", "").split(";")[0].strip().lower()
                 if ctype not in POSTER_TYPES:
-                    raise PosterDownloadError(f"poster content type {ctype or 'missing'}")
+                    raise PosterDownloadError(f"{what} content type {ctype or 'missing'}")
                 length = resp.headers.get("content-length")
                 if length is not None and length.isdigit() and int(length) > POSTER_MAX_BYTES:
-                    raise PosterDownloadError(f"poster is {length} bytes (max {POSTER_MAX_BYTES})")
+                    raise PosterDownloadError(f"{what} is {length} bytes (max {POSTER_MAX_BYTES})")
                 chunks: list[bytes] = []
                 size = 0
                 for chunk in resp.iter_bytes():
                     size += len(chunk)
                     if size > POSTER_MAX_BYTES:
-                        raise PosterDownloadError(f"poster exceeds {POSTER_MAX_BYTES} bytes")
+                        raise PosterDownloadError(f"{what} exceeds {POSTER_MAX_BYTES} bytes")
                     chunks.append(chunk)
         except httpx.HTTPError as exc:
-            raise PosterDownloadError(f"poster download failed: {type(exc).__name__}") from exc
-        self._log.info("tmdb.poster", url_path=POSTER_SIZE + poster_path, bytes=size)
+            raise PosterDownloadError(f"{what} download failed: {type(exc).__name__}") from exc
+        self._log.info(f"tmdb.{what}", url_path=size_name + path, bytes=size)
         return b"".join(chunks)

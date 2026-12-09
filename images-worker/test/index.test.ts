@@ -7,10 +7,12 @@ const STEM = `movies/${ID}/poster-1a2b3c4d`;
 const BASE = "https://moviespk-img.moviespk.workers.dev";
 const url = (path: string) => `${BASE}${path}`;
 const POSTER = `/img/${STEM}-w342.webp`;
+const BACKDROP = `movies/${ID}/backdrop-5e6f7a8b`;
 const BYTES = new Uint8Array([0x52, 0x49, 0x46, 0x46, 1, 2, 3, 4, 0x57, 0x45, 0x42, 0x50]);
 
 beforeAll(async () => {
   for (const w of [185, 342, 780]) await env.IMAGES.put(`${STEM}-w${w}.webp`, BYTES);
+  for (const w of [780, 1280]) await env.IMAGES.put(`${BACKDROP}-w${w}.webp`, BYTES);
 });
 
 /** A bucket stand-in that records every call: proves "no R2 call" for rejected requests. */
@@ -68,6 +70,16 @@ describe("valid poster (real local R2)", () => {
   });
 });
 
+describe("valid backdrop (real local R2)", () => {
+  it.each([780, 1280])("GET w%i → 200 with the backdrop bytes, immutable", async (w) => {
+    const res = await SELF.fetch(url(`/img/${BACKDROP}-w${w}.webp`));
+    expect(res.status).toBe(200);
+    expect(new Uint8Array(await res.arrayBuffer())).toEqual(BYTES);
+    expect(res.headers.get("Content-Type")).toBe("image/webp");
+    expect(res.headers.get("Cache-Control")).toBe("public, max-age=31536000, immutable");
+  });
+});
+
 describe("rejected without touching R2", () => {
   it.each(["POST", "PUT", "DELETE", "PATCH", "OPTIONS"])("%s → 405 with Allow", async (method) => {
     const spy = spyEnv();
@@ -80,6 +92,9 @@ describe("rejected without touching R2", () => {
 
   it.each([
     ["width not allowed", `/img/${STEM}-w500.webp`],
+    ["poster at a backdrop width", `/img/${STEM}-w1280.webp`],
+    ["backdrop at a poster-only width", `/img/${BACKDROP}-w342.webp`],
+    ["unknown kind", `/img/movies/${ID}/still-1a2b3c4d-w780.webp`],
     ["width missing", `/img/${STEM}.webp`],
     ["wrong extension", `/img/${STEM}-w342.jpg`],
     ["uppercase hex id", `/img/movies/${ID.toUpperCase()}/poster-1a2b3c4d-w342.webp`],

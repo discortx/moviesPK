@@ -16,7 +16,13 @@ from pydantic import ValidationError
 from referencing import Registry, Resource
 
 from moviespk_scraper.models.contract import CONTRACT_MODELS
-from moviespk_scraper.models.vocab import POSTER_KEY_PATTERN, POSTER_WIDTHS, VOCABULARIES
+from moviespk_scraper.models.vocab import (
+    BACKDROP_KEY_PATTERN,
+    BACKDROP_WIDTHS,
+    POSTER_KEY_PATTERN,
+    POSTER_WIDTHS,
+    VOCABULARIES,
+)
 
 SHARED = Path(__file__).resolve().parents[3] / "shared"
 SCHEMAS = SHARED / "schemas"
@@ -89,6 +95,8 @@ def test_image_constants() -> None:
     images = _load(CONSTANTS / "images.json")
     assert tuple(images["posterWidths"]) == POSTER_WIDTHS
     assert images["posterKeyPattern"] == POSTER_KEY_PATTERN
+    assert tuple(images["backdropWidths"]) == BACKDROP_WIDTHS
+    assert images["backdropKeyPattern"] == BACKDROP_KEY_PATTERN
 
 
 def test_schema_enums_match_constants() -> None:

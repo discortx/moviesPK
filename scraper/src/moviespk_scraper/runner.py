@@ -236,19 +236,28 @@ def _run_images(
     images: ImageStep, result: CinemaResult, counts: UpsertCounts, ctx: RunContext
 ) -> None:
     """Posters for matched movies that have none, were refreshed from TMDB this run, or on
-    --rebuild-images (plan §10.3 step 5a). Failures are counted, never raised."""
+    --rebuild-images (plan §10.3 step 5a); backdrops on the same terms, with "not checked
+    yet" in place of "has none" (a movie TMDB has no backdrop for is not asked every run).
+    Failures are counted, never raised."""
     for key, match in result.matches.items():
         stored = counts.stored.get(key)
         if match.status != "matched" or match.tmdb_id is None or stored is None:
             continue
-        if stored.poster_key is not None and match.details is None and not images.rebuild:
-            continue
-        outcome, puts = images.poster_for(
-            str(stored.id), match.tmdb_id, match.poster_path, stored.poster_key, ctx.now
-        )
-        result.images_uploaded += puts
-        if outcome == "failed":
-            result.images_failed += 1
+        movie_id, tmdb_id = str(stored.id), match.tmdb_id
+        refresh = match.details is not None or images.rebuild
+        outcomes: list[tuple[str, int]] = []
+        if stored.poster_key is None or refresh:
+            outcomes.append(
+                images.poster_for(movie_id, tmdb_id, match.poster_path, stored.poster_key, ctx.now)
+            )
+        if not stored.backdrop_checked or refresh:
+            outcomes.append(
+                images.backdrop_for(movie_id, tmdb_id, match.details, stored.backdrop_key, ctx.now)
+            )
+        for outcome, puts in outcomes:
+            result.images_uploaded += puts
+            if outcome == "failed":
+                result.images_failed += 1
 
 
 JOB_STEPS: dict[Job, Callable[[RunContext, CinemaConfig, Services], CinemaResult]] = {

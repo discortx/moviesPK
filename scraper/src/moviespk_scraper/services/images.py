@@ -14,6 +14,18 @@ poster, its TMDB data was refreshed this run, or `--rebuild-images` is set:
    and `showtimes.movie.posterKey`. Old objects become orphans for the monthly cleanup.
 6. Any failure is logged and counted (`imagesFailed`); the previous poster is kept; the
    cinema run never fails because of an image.
+
+Backdrops (the wide TMDB still for the city hero; figma-redesign-plan.md PR 0) take the
+same path with their own step, so a backdrop problem never touches the poster:
+
+* the TMDB `w1280` backdrop → WebP at 780 and 1280 px; `hash8` of the w1280 bytes; stem
+  `movies/{movieId}/backdrop-{hash8}`;
+* `movies.backdrop = {key, width, height}` (w1280 size) once both variants exist;
+* TMDB has no backdrop → `movies.backdrop = null`, which means "checked, none" (a missing
+  field means "not checked yet"), so the movie is not asked again until its TMDB data is
+  refreshed. A previous backdrop is dropped then too, so a re-matched movie never keeps
+  another film's still; its objects become orphans for the monthly cleanup;
+* not denormalised into showtimes (only the hero uses it).
 """
 
 from __future__ import annotations
@@ -32,8 +44,9 @@ from structlog.typing import FilteringBoundLogger
 from ..core.logging import get_logger
 from ..db import repositories as repo
 from ..db.client import DB
+from ..models.vocab import BACKDROP_WIDTHS
 from .r2 import R2Error, R2Store, UploadCapReached
-from .tmdb import TmdbClient, TmdbError
+from .tmdb import TmdbClient, TmdbError, TmdbMovie
 
 WIDTHS = (185, 342, 780)
 WEBP_QUALITY = 80
@@ -53,13 +66,25 @@ class Processed:
     width: int  # actual size of the w780 variant
     height: int
     hash8: str
+    kind: Literal["poster", "backdrop"] = "poster"
 
     def stem(self, movie_id: str) -> str:
-        return f"movies/{movie_id}/poster-{self.hash8}"
+        return f"movies/{movie_id}/{self.kind}-{self.hash8}"
 
 
 def process_poster(data: bytes) -> Processed:
     """Decode, strip metadata, resize to the three widths and encode WebP."""
+    return _process(data, WIDTHS, 780, "poster")
+
+
+def process_backdrop(data: bytes) -> Processed:
+    """The same for a backdrop: two widths, named and hashed by the w1280 variant."""
+    return _process(data, BACKDROP_WIDTHS, 1280, "backdrop")
+
+
+def _process(
+    data: bytes, widths: tuple[int, ...], main: int, kind: Literal["poster", "backdrop"]
+) -> Processed:
     Image.MAX_IMAGE_PIXELS = MAX_PIXELS
     try:
         with Image.open(io.BytesIO(data)) as src:
@@ -71,8 +96,8 @@ def process_poster(data: bytes) -> Processed:
         raise PosterProcessingError(f"cannot decode poster: {type(exc).__name__}") from exc
 
     variants: dict[int, bytes] = {}
-    size_780 = (0, 0)
-    for width in WIDTHS:
+    main_size = (0, 0)
+    for width in widths:
         if rgb.width > width:  # never upscale
             height = max(1, round(rgb.height * width / rgb.width))
             img = rgb.resize((width, height), Image.Resampling.LANCZOS)
@@ -81,10 +106,10 @@ def process_poster(data: bytes) -> Processed:
         out = io.BytesIO()
         img.save(out, format="WEBP", quality=WEBP_QUALITY)  # no exif/icc passed → none kept
         variants[width] = out.getvalue()
-        if width == 780:
-            size_780 = img.size
-    digest = hashlib.sha256(variants[780]).hexdigest()
-    return Processed(variants, size_780[0], size_780[1], digest[:8])
+        if width == main:
+            main_size = img.size
+    digest = hashlib.sha256(variants[main]).hexdigest()
+    return Processed(variants, main_size[0], main_size[1], digest[:8], kind)
 
 
 @dataclass
@@ -104,6 +129,8 @@ class ImageStep:
     log: FilteringBoundLogger = field(default_factory=get_logger)
     on_cap_reached: Any = None  # callable() → None, called once per run
     _done: set[str] = field(default_factory=set)
+    _backdrops_done: set[str] = field(default_factory=set)
+    _details: dict[int, TmdbMovie] = field(default_factory=dict)
     _lock: threading.Lock = field(default_factory=threading.Lock)
     _image_base: str | None = None
     _cap_reported: bool = False
@@ -129,7 +156,7 @@ class ImageStep:
         log = self.log.bind(phase="images", movieId=movie_id)
         try:
             if poster_path is None:
-                poster_path = self.tmdb.movie_details(tmdb_id).poster_path
+                poster_path = self._movie_details(tmdb_id).poster_path
             if poster_path is None:
                 log.info("images.no_poster", tmdbId=tmdb_id)
                 return "skipped", 0
@@ -157,6 +184,69 @@ class ImageStep:
         except (TmdbError, PosterProcessingError, R2Error) as exc:
             log.warning("images.failed", error=type(exc).__name__, detail=str(exc)[:200])
             return "failed", 0
+
+    def backdrop_for(
+        self,
+        movie_id: str,
+        tmdb_id: int,
+        details: TmdbMovie | None,
+        current_key: str | None,
+        now: datetime,
+    ) -> tuple[Outcome, int]:
+        """The backdrop for one movie, at most once per run. ``details`` is this run's TMDB
+        data when it was refreshed, else ``None`` (fetched here, shared with the poster).
+        Returns (outcome, PUT count). Never raises."""
+        with self._lock:
+            if movie_id in self._backdrops_done:
+                return "skipped", 0
+            self._backdrops_done.add(movie_id)
+        log = self.log.bind(phase="images", movieId=movie_id)
+        try:
+            path = (details or self._movie_details(tmdb_id)).backdrop_path
+            if path is None:
+                log.info("images.no_backdrop", tmdbId=tmdb_id, dropped=current_key)
+                self._store_backdrop(movie_id, None, now)
+                return "skipped", 0
+            processed = process_backdrop(self.tmdb.download_backdrop(self._base(), path))
+            stem = processed.stem(movie_id)
+            if stem == current_key and not self.rebuild:
+                log.info("images.backdrop_unchanged", key=stem)
+                return "unchanged", 0
+            puts = 0
+            for width in BACKDROP_WIDTHS:
+                if self.store.ensure(f"{stem}-w{width}.webp", processed.variants[width]):
+                    puts += 1
+            self._store_backdrop(
+                movie_id, {"key": stem, "width": processed.width, "height": processed.height}, now
+            )
+            log.info(
+                "images.backdrop_stored",
+                key=stem,
+                uploads=puts,
+                bytes=sum(len(b) for b in processed.variants.values()),
+            )
+            return "uploaded", puts
+        except UploadCapReached:
+            self._report_cap()
+            log.warning("images.cap_reached")
+            return "failed", 0
+        except (TmdbError, PosterProcessingError, R2Error) as exc:
+            log.warning("images.backdrop_failed", error=type(exc).__name__, detail=str(exc)[:200])
+            return "failed", 0
+
+    def _movie_details(self, tmdb_id: int) -> TmdbMovie:
+        """TMDB details, fetched at most once per movie per run (poster and backdrop)."""
+        cached = self._details.get(tmdb_id)
+        if cached is None:
+            cached = self._details[tmdb_id] = self.tmdb.movie_details(tmdb_id)
+        return cached
+
+    def _store_backdrop(
+        self, movie_id: str, backdrop: dict[str, Any] | None, now: datetime
+    ) -> None:
+        self.db[repo.MOVIES].update_one(
+            {"_id": ObjectId(movie_id)}, {"$set": {"backdrop": backdrop, "updatedAt": now}}
+        )
 
     def _store_key(self, movie_id: str, stem: str, processed: Processed, now: datetime) -> None:
         oid = ObjectId(movie_id)

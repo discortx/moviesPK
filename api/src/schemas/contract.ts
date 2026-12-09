@@ -3,6 +3,7 @@
 // be omitted but not null (except Movie.poster and Showtime.movie.posterKey), UTC "Z" times.
 import { z } from "zod";
 import {
+  BACKDROP_KEY_PATTERN,
   BOUNDS,
   FORMATS,
   GENRES,
@@ -33,6 +34,7 @@ export const Url = z
   .max(2048)
   .regex(/^https?:\/\//);
 export const PosterKey = z.string().regex(new RegExp(POSTER_KEY_PATTERN));
+export const BackdropKey = z.string().regex(new RegExp(BACKDROP_KEY_PATTERN));
 export const Latitude = z.number().min(BOUNDS.minLat).max(BOUNDS.maxLat);
 export const Longitude = z.number().min(BOUNDS.minLng).max(BOUNDS.maxLng);
 const NonNegInt = z.int().min(0);
@@ -106,6 +108,12 @@ export const Poster = z.strictObject({
   height: z.int().min(1),
 });
 
+export const Backdrop = z.strictObject({
+  key: BackdropKey,
+  width: z.int().min(1),
+  height: z.int().min(1),
+});
+
 const RuntimeMin = z.int().min(30).max(300);
 
 export const Movie = z.strictObject({
@@ -124,6 +132,7 @@ export const Movie = z.strictObject({
     tmdbScore: z.number().min(0).max(10).optional(),
   }),
   poster: Poster.nullable(),
+  backdrop: Backdrop.optional(),
   trailerUrl: Url.optional(),
   releaseDate: IsoDate.optional(),
   matchStatus: z.enum(MATCH_STATUSES),

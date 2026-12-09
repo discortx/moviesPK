@@ -1,17 +1,19 @@
 """Daily maintenance inside the canary (plan P2-10, §11.3.5, §7.4.3 item 6).
 
 * **TMDB purge (daily):** movies whose ``lastShowingAt`` is older than
-  ``PURGE_AFTER_DAYS`` (90) lose their R2 poster objects and their TMDB-derived fields
-  (``poster``, ``synopsis``, ``genres``, ``runtimeMin``, ``rating.tmdbScore``,
+  ``PURGE_AFTER_DAYS`` (90) lose their R2 poster and backdrop objects and their TMDB-derived
+  fields (``poster``, ``backdrop``, ``synopsis``, ``genres``, ``runtimeMin``, ``rating.tmdbScore``,
   ``trailerUrl``, ``releaseDate``, ``originalTitle``, ``tmdbRefreshedAt``). ``tmdbId``,
   ``title``, ``slug`` and the aliases stay as identifiers; a movie that shows again is
   re-matched and refreshed. Only movies with TMDB data (a poster or ``tmdbRefreshedAt``)
-  are touched, so a purged movie is not purged again.
+  are touched, so a purged movie is not purged again. ``backdrop`` is removed, not set to
+  null, so a movie that shows again is checked for one again.
 * **R2 usage (daily):** the bucket's total size and object count go into the canary's
   ``scrape_runs`` document; above 1 GB, one ``[alert] r2: storage`` issue (posted once,
   never repeated). It is an observation: uploads are never stopped (OD11).
 * **Orphan cleanup (UTC day 1):** objects under ``movies/`` whose stem is not any movie's
-  ``poster.key`` and that are older than 7 days (grace for in-flight runs) are deleted.
+  ``poster.key`` or ``backdrop.key`` and that are older than 7 days (grace for in-flight
+  runs) are deleted.
 
 A dry run counts what it would do and changes nothing.
 """
@@ -27,6 +29,7 @@ from typing import Any, Protocol
 from ..core.config import PURGE_AFTER_DAYS
 from ..db import repositories as repo
 from ..db.client import DB
+from ..models.vocab import BACKDROP_WIDTHS
 from ..services.alerts import Alert, Alerter, run_url
 from ..services.images import WIDTHS
 from ..services.r2 import StoredObject
@@ -45,6 +48,7 @@ PURGED_FIELDS = (
     "releaseDate",
     "originalTitle",
     "tmdbRefreshedAt",
+    "backdrop",
 )
 
 
@@ -77,7 +81,14 @@ class MaintenanceCounts:
 
 
 def variant_keys(stem: str) -> list[str]:
-    return [f"{stem}-w{width}.webp" for width in WIDTHS]
+    widths = BACKDROP_WIDTHS if "/backdrop-" in stem else WIDTHS
+    return [f"{stem}-w{width}.webp" for width in widths]
+
+
+def _stem(movie: dict[str, Any], field: str) -> str | None:
+    value = movie.get(field) or {}
+    key = value.get("key") if isinstance(value, dict) else None
+    return str(key) if key else None
 
 
 # --- TMDB purge ----------------------------------------------------------------------------
@@ -89,9 +100,13 @@ def purge_candidates(db: DB, now: datetime, days: int = PURGE_AFTER_DAYS) -> lis
         db[repo.MOVIES].find(
             {
                 "lastShowingAt": {"$lt": cutoff},
-                "$or": [{"poster": {"$ne": None}}, {"tmdbRefreshedAt": {"$exists": True}}],
+                "$or": [
+                    {"poster": {"$ne": None}},
+                    {"backdrop.key": {"$exists": True}},
+                    {"tmdbRefreshedAt": {"$exists": True}},
+                ],
             },
-            {"poster": 1, "title": 1},
+            {"poster": 1, "backdrop": 1, "title": 1},
         )
     )
 
@@ -106,18 +121,17 @@ def purge_tmdb(
     days: int = PURGE_AFTER_DAYS,
 ) -> None:
     for movie in purge_candidates(db, now, days):
-        poster = movie.get("poster") or {}
-        stem = poster.get("key") if isinstance(poster, dict) else None
-        if stem and bucket is None:
+        stems = [s for s in (_stem(movie, "poster"), _stem(movie, "backdrop")) if s]
+        if stems and bucket is None:
             counts.notes.append(f"purge of {movie['_id']} postponed: R2 not configured")
             continue  # never clear the reference while the objects cannot be deleted
         counts.purged_movies += 1
-        if stem:
-            counts.purged_objects += len(WIDTHS)
+        keys = [key for stem in stems for key in variant_keys(stem)]
+        counts.purged_objects += len(keys)
         if dry_run:
             continue
-        if stem and bucket is not None:
-            for key in variant_keys(stem):
+        if bucket is not None:
+            for key in keys:
                 bucket.delete(key)
         db[repo.MOVIES].update_one(
             {"_id": movie["_id"]},
@@ -182,11 +196,12 @@ def orphans(
 
 
 def referenced_stems(db: DB) -> set[str]:
-    return {
-        str(d["poster"]["key"])
-        for d in db[repo.MOVIES].find({"poster.key": {"$exists": True}}, {"poster.key": 1})
-        if isinstance(d.get("poster"), dict) and d["poster"].get("key")
-    }
+    """Every poster and backdrop stem a movie points to: these objects are never orphans."""
+    found: set[str] = set()
+    query = {"$or": [{"poster.key": {"$exists": True}}, {"backdrop.key": {"$exists": True}}]}
+    for d in db[repo.MOVIES].find(query, {"poster.key": 1, "backdrop.key": 1}):
+        found.update(s for s in (_stem(d, "poster"), _stem(d, "backdrop")) if s)
+    return found
 
 
 def cleanup_orphans(

@@ -45,6 +45,8 @@ export const RESERVED_PATHS = [
 
 export const POSTER_WIDTHS = [185, 342, 780] as const;
 export const POSTER_KEY_PATTERN = "^movies/[0-9a-f]{24}/poster-[0-9a-f]{8}$";
+export const BACKDROP_WIDTHS = [780, 1280] as const;
+export const BACKDROP_KEY_PATTERN = "^movies/[0-9a-f]{24}/backdrop-[0-9a-f]{8}$";
 
 // Pakistan bounding box (plan §8.1).
 export const BOUNDS = { minLng: 60.8, maxLng: 77.9, minLat: 23.6, maxLat: 37.1 } as const;

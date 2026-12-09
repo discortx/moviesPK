@@ -6,7 +6,13 @@ import NotFound, { metadata as notFoundMetadata } from "../src/app/not-found";
 import { Poster } from "../src/components/Poster";
 import { SiteFooter, TMDB_NOTICE } from "../src/components/SiteFooter";
 import { browserGet, serverGet, serverGetOrNull } from "../src/lib/api";
-import { imagesEnabled, posterSources, posterUrl } from "../src/lib/images";
+import {
+  backdropSources,
+  backdropUrl,
+  imagesEnabled,
+  posterSources,
+  posterUrl,
+} from "../src/lib/images";
 import { addDays, asOfLabel, formatPktDay, formatPktTime, pktDate } from "../src/lib/time";
 
 /** P3-04: images, time, API client, footer, 404 (plan §9.3, §11.3.4). */
@@ -52,6 +58,26 @@ describe("lib/images", () => {
     images("true");
     expect(posterUrl("../../secret", 342)).toBeNull();
     expect(posterUrl("movies/x/poster-1", 342)).toBeNull();
+  });
+});
+
+describe("lib/images: backdrops", () => {
+  const BACKDROP = "movies/6b0ad79304040967adf0d459/backdrop-0a1b2c3d";
+
+  it("w780 and w1280 in the srcset, w1280 as src", () => {
+    images("true");
+    expect(backdropSources(BACKDROP)).toEqual({
+      src: `${BASE}/${BACKDROP}-w1280.webp`,
+      srcSet: `${BASE}/${BACKDROP}-w780.webp 780w, ${BASE}/${BACKDROP}-w1280.webp 1280w`,
+    });
+  });
+
+  it("kill switch or a poster key: no URL at all", () => {
+    images("false");
+    expect(backdropSources(BACKDROP)).toBeNull();
+    images("true");
+    expect(backdropUrl(KEY, 780)).toBeNull(); // a poster key is not a backdrop
+    expect(posterUrl(BACKDROP, 780)).toBeNull(); // and the other way round
   });
 });
 

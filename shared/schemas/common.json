@@ -65,6 +65,7 @@
     "Language": { "enum": ["ur", "en", "pa", "hi", "ps", "sd", "other"] },
     "Format": { "enum": ["2D", "3D", "IMAX", "4DX", "OTHER"] },
     "PosterKey": { "type": "string", "pattern": "^movies/[0-9a-f]{24}/poster-[0-9a-f]{8}$" },
+    "BackdropKey": { "type": "string", "pattern": "^movies/[0-9a-f]{24}/backdrop-[0-9a-f]{8}$" },
     "CinemaHealth": {
       "type": "object",
       "additionalProperties": false,

@@ -1,4 +1,6 @@
 {
   "posterWidths": [185, 342, 780],
-  "posterKeyPattern": "^movies/[0-9a-f]{24}/poster-[0-9a-f]{8}$"
+  "posterKeyPattern": "^movies/[0-9a-f]{24}/poster-[0-9a-f]{8}$",
+  "backdropWidths": [780, 1280],
+  "backdropKeyPattern": "^movies/[0-9a-f]{24}/backdrop-[0-9a-f]{8}$"
 }

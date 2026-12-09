@@ -43,6 +43,8 @@ function cinema(id: string, city: string, enabled = true): Record<string, unknow
   };
 }
 
+const BELKIS_BACKDROP = `movies/${"a".repeat(24)}/backdrop-0a1b2c3d`;
+
 function movie(_id: ObjectId, slug: string, title: string, extra: object = {}): object {
   return {
     _id,
@@ -97,13 +99,19 @@ beforeAll(async () => {
       cinema("ocean", "karachi") as never,
       cinema("closed", "lahore", false) as never,
     ]);
-  await db
-    .collection("movies")
-    .insertMany([
-      movie(BELKIS, "belkis", "Belkis", { tmdbId: 1196970, runtimeMin: 85 }) as never,
-      movie(LOCAL, "carry-on-jatta-4", "Carry On Jatta 4", { matchStatus: "unmatched" }) as never,
-      movie(ROBOTS_ONLY, "only-closed", "Only At A Closed Cinema") as never,
-    ]);
+  await db.collection("movies").insertMany([
+    movie(BELKIS, "belkis", "Belkis", {
+      tmdbId: 1196970,
+      runtimeMin: 85,
+      backdrop: { key: BELKIS_BACKDROP, width: 1280, height: 720 },
+    }) as never,
+    // `backdrop: null` = the scraper checked and TMDB has none: not sent.
+    movie(LOCAL, "carry-on-jatta-4", "Carry On Jatta 4", {
+      matchStatus: "unmatched",
+      backdrop: null,
+    }) as never,
+    movie(ROBOTS_ONLY, "only-closed", "Only At A Closed Cinema") as never,
+  ]);
   await db.collection("showtimes").insertMany([
     show(BELKIS, "packages", pkt(D1, "23:30"), { hall: "Screen 4" }) as never,
     show(BELKIS, "emporium", pkt(D2, "00:15"), { format: "3D" }) as never, // after midnight
@@ -168,6 +176,8 @@ describe("GET /api/v1/movies", () => {
     if (!belkis) throw new Error("no movies");
     expect(belkis.cinemaIds).toEqual(["packages"]); // 18:00 is cancelled; 00:15 is D2
     expect(belkis.formats).toEqual(["2D"]);
+    expect(belkis.backdrop).toEqual({ key: BELKIS_BACKDROP, width: 1280, height: 720 });
+    expect(items[1]).not.toHaveProperty("backdrop");
     expect(res.headers["vercel-cdn-cache-control"]).toBe(
       "max-age=300, stale-while-revalidate=600, stale-if-error=86400",
     );

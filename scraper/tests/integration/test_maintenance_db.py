@@ -42,9 +42,12 @@ class MemoryBucket:
         self.objects.pop(key, None)
 
 
-def movie(db: DB, bucket: MemoryBucket, *, last_shown_days: int) -> dict[str, Any]:
+def movie(
+    db: DB, bucket: MemoryBucket, *, last_shown_days: int, backdrop: bool = False
+) -> dict[str, Any]:
     mid = ObjectId()
     stem = f"movies/{mid}/poster-{str(mid)[-8:]}"
+    backdrop_stem = f"movies/{mid}/backdrop-{str(mid)[-8:]}"
     doc: dict[str, Any] = {
         "_id": mid,
         "slug": f"m-{mid}",
@@ -62,9 +65,14 @@ def movie(db: DB, bucket: MemoryBucket, *, last_shown_days: int) -> dict[str, An
         "lastShowingAt": NOW - timedelta(days=last_shown_days),
         "poster": {"key": stem, "width": 780, "height": 1170},
     }
+    stems = [stem]
+    if backdrop:
+        doc["backdrop"] = {"key": backdrop_stem, "width": 1280, "height": 720}
+        stems.append(backdrop_stem)
     db.movies.insert_one(doc)
-    for key in variant_keys(stem):
-        bucket.put(key, NOW - timedelta(days=last_shown_days))
+    for s in stems:
+        for key in variant_keys(s):
+            bucket.put(key, NOW - timedelta(days=last_shown_days))
     return doc
 
 
@@ -122,3 +130,43 @@ def test_orphans_only_on_day_one(db: DB) -> None:
     assert ORPHAN_OLD not in bucket.objects and ORPHAN_NEW in bucket.objects
     assert all(k in bucket.objects for k in variant_keys(kept["poster"]["key"]))
     assert day1.r2_objects == 4 and day1.as_document()["r2Bytes"] == 400
+
+
+def test_purge_deletes_the_backdrop_and_forgets_it(db: DB) -> None:
+    bucket = MemoryBucket()
+    old = movie(db, bucket, last_shown_days=91, backdrop=True)
+    counts = MaintenanceCounts()
+    purge_tmdb(db, bucket, NOW, counts, dry_run=False)
+
+    assert (counts.purged_movies, counts.purged_objects) == (1, 5)  # 3 poster + 2 backdrop
+    assert bucket.objects == {}
+    purged = db.movies.find_one({"_id": old["_id"]})
+    # Removed, not null: if the movie shows again, the scraper looks for a backdrop again.
+    assert purged is not None and "backdrop" not in purged
+
+
+def test_backdrop_only_movie_is_still_purged(db: DB) -> None:
+    bucket = MemoryBucket()
+    old = movie(db, bucket, last_shown_days=100, backdrop=True)
+    db.movies.update_one(
+        {"_id": old["_id"]}, {"$set": {"poster": None}, "$unset": {"tmdbRefreshedAt": ""}}
+    )
+    counts = MaintenanceCounts()
+    purge_tmdb(db, bucket, NOW, counts, dry_run=False)
+    assert counts.purged_movies == 1
+    assert not any("/backdrop-" in k for k in bucket.objects)
+
+
+def test_monthly_cleanup_keeps_every_backdrop_a_movie_uses(db: DB) -> None:
+    """The cleanup once knew posters only: it must not delete backdrops still in use."""
+    bucket = MemoryBucket()
+    kept = movie(db, bucket, last_shown_days=30, backdrop=True)  # objects 30 days old
+    replaced = f"movies/{kept['_id']}/backdrop-00000000"
+    for key in variant_keys(replaced):
+        bucket.put(key, NOW - timedelta(days=30))  # an older backdrop of the same movie
+
+    day1 = run_maintenance(db, bucket, None, NOW, dry_run=False)
+    assert day1.orphans_deleted == 2
+    assert all(k in bucket.objects for k in variant_keys(kept["backdrop"]["key"]))
+    assert all(k in bucket.objects for k in variant_keys(kept["poster"]["key"]))
+    assert not any(k.startswith(replaced) for k in bucket.objects)

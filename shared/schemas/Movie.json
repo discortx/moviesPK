@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://schemas.moviespk.local/Movie.json",
   "title": "Movie",
-  "description": "Movie item returned by the API. poster is {key, width, height} of the w780 variant, or null (plan §8.1, §11.3).",
+  "description": "Movie item returned by the API. poster is {key, width, height} of the w780 variant, or null (plan §8.1, §11.3). backdrop (the wide TMDB still, for the hero) is {key, width, height} of the w1280 variant; absent when the movie has none.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -49,6 +49,16 @@
           }
         }
       ]
+    },
+    "backdrop": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "width", "height"],
+      "properties": {
+        "key": { "$ref": "common.json#/$defs/BackdropKey" },
+        "width": { "type": "integer", "minimum": 1 },
+        "height": { "type": "integer", "minimum": 1 }
+      }
     },
     "trailerUrl": { "$ref": "common.json#/$defs/Url" },
     "releaseDate": { "$ref": "common.json#/$defs/Date" },
