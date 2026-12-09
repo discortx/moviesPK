@@ -2,17 +2,19 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 /**
- * Figma redesign PR 2: the always-visible nav in a real browser. From 900px one sticky bar
- * (tabs, search box, city, More); under 900px a slim top bar and a tab bar at the bottom of
- * the screen. Search behaviour is unchanged from the pull-tab nav.
+ * Figma redesign PR 2 and 2b: the nav in a real browser. A floating capsule that stays on
+ * screen: from 900px it holds the tabs, a Search pill, city and More; under 900px the name,
+ * city and More, with a capsule tab bar at the bottom of the screen. Search opens inside the
+ * capsule, over the tabs (or, on a phone, over the whole capsule).
  */
 
 const header = (page: Page) => page.locator(".site-header");
 const bar = (page: Page) => page.getByRole("navigation", { name: "Primary" });
 const tabbar = (page: Page) => page.getByRole("navigation", { name: "Sections" });
 const box = (page: Page) => page.getByRole("combobox", { name: "Search movies or cinemas" });
+const pill = (page: Page) => header(page).getByRole("link", { name: "Search" });
 
-test("wide: tabs, search and city are visible at once, and the bar stays on scroll", async ({
+test("wide: a centred capsule with tabs, Search and city, that stays on scroll", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -23,19 +25,45 @@ test("wide: tabs, search and city are visible at once, and the bar stays on scro
   );
   for (const name of ["Cinemas", "Near me"])
     await expect(bar(page).getByRole("link", { name })).toBeVisible();
-  await expect(box(page)).toBeVisible();
+  await expect(pill(page)).toBeVisible();
+  await expect(box(page)).toBeHidden();
   await expect(page.getByRole("button", { name: "City: Lahore" })).toBeVisible();
   await expect(tabbar(page)).toBeHidden();
-  const height = (await header(page).boundingBox())?.height ?? 0;
-  expect(height).toBeGreaterThanOrEqual(64);
-  expect(height).toBeLessThanOrEqual(66);
+  const capsule = await page.locator(".site-bar").boundingBox();
+  expect(capsule?.y).toBe(12);
+  expect(capsule?.height).toBe(56);
+  expect(capsule?.width ?? 0).toBeLessThan(900); // floats, not edge to edge
+  expect(Math.abs((capsule?.x ?? 0) * 2 + (capsule?.width ?? 0) - 1280)).toBeLessThanOrEqual(2);
 
   await page.mouse.wheel(0, 1500);
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(500);
-  expect((await header(page).boundingBox())?.y).toBe(0); // sticky
+  expect((await page.locator(".site-bar").boundingBox())?.y).toBe(12); // stays on screen
 });
 
-test("phone: a slim top bar and a tab bar fixed to the bottom", async ({ page }) => {
+test("wide: Search opens over the tabs, the capsule keeps its size, Escape closes it", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/lahore");
+  await page.waitForLoadState("networkidle");
+  const before = await page.locator(".site-bar").boundingBox();
+  await pill(page).click();
+  await expect(box(page)).toBeFocused();
+  await expect(bar(page)).toBeHidden();
+  await expect(page.getByRole("button", { name: "City: Lahore" })).toBeVisible();
+  expect(await page.locator(".site-bar").boundingBox()).toEqual(before);
+  const field = await page.locator(".nav-field").boundingBox();
+  expect(field?.width ?? 0).toBeGreaterThan(300);
+  await box(page).fill("sa");
+  await page.screenshot({ path: "test-results/screenshots/nav-search-1280.png" });
+  await box(page).press("Escape"); // hide the results first
+  await box(page).press("Escape");
+  await expect(box(page)).toBeHidden();
+  await expect(bar(page)).toBeVisible();
+  await expect(pill(page)).toBeFocused();
+});
+
+test("phone: a top capsule and a capsule tab bar at the bottom", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
   await page.goto("/lahore");
   await expect(bar(page)).toBeHidden();
@@ -43,7 +71,8 @@ test("phone: a slim top bar and a tab bar fixed to the bottom", async ({ page })
   await expect(page.getByRole("button", { name: "City: Lahore" })).toBeVisible();
   await expect(tabbar(page)).toBeVisible();
   const tb = await tabbar(page).boundingBox();
-  expect(Math.round((tb?.y ?? 0) + (tb?.height ?? 0))).toBe(800);
+  expect(Math.round((tb?.y ?? 0) + (tb?.height ?? 0))).toBe(792);
+  expect(Math.round(tb?.x ?? 0)).toBe(8);
   for (const name of ["Movies", "Cinemas", "Near me", "Search"]) {
     const link = tabbar(page).getByRole("link", { name });
     await expect(link).toBeVisible();
@@ -58,6 +87,7 @@ test("phone: a slim top bar and a tab bar fixed to the bottom", async ({ page })
   await expect(box(page)).toBeFocused();
   await expect(page.getByRole("button", { name: "City: Lahore" })).toBeHidden();
   expect((await page.locator(".nav-field").boundingBox())?.width).toBeGreaterThan(300);
+  await page.screenshot({ path: "test-results/screenshots/nav-search-375.png" });
   await page.getByRole("button", { name: "Close search" }).click();
   await expect(page.getByRole("button", { name: "City: Lahore" })).toBeVisible();
   await expect(tabbar(page).getByRole("link", { name: "Search" })).toBeFocused();
@@ -90,8 +120,9 @@ test("`/` focuses search; results are text links to the city's movies", async ({
   await box(page).press("Escape");
   await expect(page.getByRole("listbox", { name: "Search results" })).toBeHidden();
   await box(page).press("Escape");
-  await expect(box(page)).not.toBeFocused();
-  await expect(box(page)).toHaveValue("");
+  await expect(box(page)).toBeHidden();
+  await expect(page.locator('.site-header input[name="q"]')).toHaveValue("");
+  await expect(pill(page)).toBeFocused();
 });
 
 test("the city picker goes to the chosen city's page", async ({ page }) => {
@@ -119,15 +150,16 @@ for (const scheme of ["light", "dark"] as const) {
   }
 }
 
-test("without JavaScript the links and the search form still work", async ({ browser }) => {
+test("without JavaScript the links work and Search goes to the search page", async ({
+  browser,
+}) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
   await page.goto("/lahore");
   for (const name of ["Movies", "Cinemas", "Near me"])
     await expect(bar(page).getByRole("link", { name })).toBeVisible();
-  await box(page).fill("sanjog");
-  await box(page).press("Enter");
-  await expect(page).toHaveURL(/\/search\?q=sanjog$/);
+  await pill(page).click();
+  await expect(page).toHaveURL(/\/search$/);
   await context.close();
 });
 

@@ -1,11 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
- * Figma redesign PR 2: the always-visible nav. jsdom has no `matchMedia`, so the nav takes
- * its phone path (search takes the top bar) unless a test stubs a wide screen; the layout
- * itself is checked in a browser (e2e/nav.spec.ts).
+ * Figma redesign PR 2 and 2b: the capsule nav. Search opens inside the capsule at every
+ * size; jsdom has no layout, so where the field sits and what it covers is checked in a
+ * browser (e2e/nav.spec.ts).
  */
 
 const nav = vi.hoisted(() => ({ path: "/lahore", push: vi.fn() }));
@@ -74,12 +74,13 @@ function setup() {
   );
 }
 
-/** A screen at least 900px wide: the search box is always there. */
-function wideScreen() {
-  vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("min-width: 900px") }));
-}
-
 const box = () => screen.getByRole("combobox", { name: "Search movies or cinemas" });
+const open = () => document.querySelector(".site-header")?.hasAttribute("data-search");
+const pill = () => screen.getByRole("link", { name: "Search", expanded: false });
+const tabSearch = () =>
+  within(screen.getByRole("navigation", { name: "Sections" })).getByRole("link", {
+    name: "Search",
+  });
 const slash = () =>
   act(() => {
     fireEvent.keyDown(document.body, { key: "/" });
@@ -126,7 +127,7 @@ describe("bar", () => {
     second.unmount();
     nav.path = "/search";
     setup();
-    expect(marked()).toEqual(["Search"]); // the tab bar's Search
+    expect(marked()).toEqual(["Search/", "Search"]); // the capsule's pill and the tab bar's
   });
 
   it("More holds the info links and the contact address", () => {
@@ -199,10 +200,10 @@ describe("search", () => {
     expect(searches).toEqual(["/api/v1/search?q=clay&city=lahore"]); // once, after the pause
   });
 
-  it("on a phone, `/` gives search the top bar; typing filters the city's lists", async () => {
+  it("`/` opens search in the capsule; typing filters the city's lists", async () => {
     setup();
     slash();
-    expect(document.querySelector(".site-header")?.hasAttribute("data-search")).toBe(true);
+    expect(open()).toBe(true);
     expect(document.activeElement).toBe(box());
     fireEvent.change(box(), { target: { value: "s" } });
     expect(screen.queryByRole("listbox", { name: "Search results" })).toBeNull();
@@ -225,19 +226,35 @@ describe("search", () => {
     expect(nav.push).toHaveBeenCalledWith("/movies/sanjog");
   });
 
-  it("on a wide screen, `/` focuses the box that is always there", async () => {
-    wideScreen();
+  it("the capsule's Search pill opens the field, marks itself open, and takes focus back", () => {
     setup();
-    slash();
+    const link = pill();
+    expect(box().closest(".nav-search")?.hasAttribute("inert")).toBe(true); // closed: unreachable
+    fireEvent.click(link);
+    expect(open()).toBe(true);
+    expect(link.getAttribute("aria-expanded")).toBe("true");
+    expect(box().closest(".nav-search")?.hasAttribute("inert")).toBe(false);
     expect(document.activeElement).toBe(box());
-    expect(document.querySelector(".site-header")?.hasAttribute("data-search")).toBe(false);
+    fireEvent.keyDown(box(), { key: "Escape" });
+    expect(open()).toBe(false);
+    expect(document.activeElement).toBe(link);
+  });
+
+  it("a click outside closes an empty search, and keeps one with text in it", async () => {
+    setup();
+    fireEvent.click(pill());
+    fireEvent.pointerDown(document.body);
+    expect(open()).toBe(false);
+    fireEvent.click(pill());
     fireEvent.change(box(), { target: { value: "sa" } });
-    await waitFor(() => expect(screen.getByRole("option", { name: /Sanjog/ }).hidden).toBe(false));
+    fireEvent.pointerDown(document.body);
+    expect(open()).toBe(true);
+    expect(box()).toHaveProperty("value", "sa");
   });
 
   it("the tab bar's Search opens search; Enter with nothing chosen goes to /search", async () => {
     setup();
-    fireEvent.click(screen.getByRole("link", { name: "Search" }));
+    fireEvent.click(tabSearch());
     expect(document.activeElement).toBe(box());
     fireEvent.change(box(), { target: { value: "Cine" } });
     await waitFor(() =>
@@ -252,15 +269,15 @@ describe("search", () => {
 
   it("Escape hides the results, then closes search and returns focus to the Search tab", async () => {
     setup();
-    fireEvent.click(screen.getByRole("link", { name: "Search" }));
+    fireEvent.click(tabSearch());
     fireEvent.change(box(), { target: { value: "sa" } });
     await waitFor(() => expect(box().getAttribute("aria-expanded")).toBe("true"));
     fireEvent.keyDown(box(), { key: "Escape" });
     expect(box().getAttribute("aria-expanded")).toBe("false");
     fireEvent.keyDown(box(), { key: "Escape" });
-    expect(document.querySelector(".site-header")?.hasAttribute("data-search")).toBe(false);
+    expect(open()).toBe(false);
     expect(box()).toHaveProperty("value", "");
-    expect(document.activeElement).toBe(screen.getByRole("link", { name: "Search" }));
+    expect(document.activeElement).toBe(tabSearch());
   });
 
   it("`/` is ignored while typing in a field", () => {
@@ -269,7 +286,7 @@ describe("search", () => {
     document.body.append(other);
     other.focus();
     fireEvent.keyDown(other, { key: "/" });
-    expect(document.querySelector(".site-header")?.hasAttribute("data-search")).toBe(false);
+    expect(open()).toBe(false);
     expect(document.activeElement).toBe(other);
     other.remove();
   });
