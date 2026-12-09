@@ -40,26 +40,36 @@ test("wide: a centred capsule with tabs, Search and city, that stays on scroll",
   expect((await page.locator(".site-bar").boundingBox())?.y).toBe(12); // stays on screen
 });
 
-test("wide: Search opens over the tabs, the capsule keeps its size, Escape closes it", async ({
+test("wide: Search widens the capsule from both sides, pushing the tabs out; Escape undoes it", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/lahore");
   await page.waitForLoadState("networkidle");
-  const before = await page.locator(".site-bar").boundingBox();
+  const capsule = page.locator(".site-bar");
+  const settled = () => page.waitForFunction(() => document.getAnimations().length === 0);
+  const before = (await capsule.boundingBox())!;
+  const tabBefore = (await bar(page).boundingBox())!;
   await pill(page).click();
   await expect(box(page)).toBeFocused();
-  await expect(bar(page)).toBeHidden();
+  await settled();
+  const after = (await capsule.boundingBox())!;
+  const grew = after.width - before.width;
+  expect(grew).toBeGreaterThan(150); // the field is wider than the pill
+  // Centred before and after: each side moved out by half.
+  expect(Math.abs(before.x - after.x - grew / 2)).toBeLessThanOrEqual(1);
+  await expect(bar(page)).toBeVisible(); // the tabs stay, pushed left
+  expect(tabBefore.x - (await bar(page).boundingBox())!.x).toBeCloseTo(grew / 2, 0);
   await expect(page.getByRole("button", { name: "City: Lahore" })).toBeVisible();
-  expect(await page.locator(".site-bar").boundingBox()).toEqual(before);
-  const field = await page.locator(".nav-field").boundingBox();
-  expect(field?.width ?? 0).toBeGreaterThan(300);
+  expect((await page.locator(".nav-field").boundingBox())?.width ?? 0).toBeGreaterThan(280);
   await box(page).fill("sa");
+  await expect(page.getByRole("option", { name: /Sanjog/ })).toBeVisible(); // not clipped
   await page.screenshot({ path: "test-results/screenshots/nav-search-1280.png" });
-  await box(page).press("Escape"); // hide the results first
-  await box(page).press("Escape");
+  await box(page).press("Escape"); // hides the results
+  await box(page).press("Escape"); // closes search
   await expect(box(page)).toBeHidden();
-  await expect(bar(page)).toBeVisible();
+  await settled();
+  expect(await capsule.boundingBox()).toEqual(before);
   await expect(pill(page)).toBeFocused();
 });
 

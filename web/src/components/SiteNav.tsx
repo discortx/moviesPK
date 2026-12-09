@@ -27,8 +27,9 @@ import type { Cinema, Movie } from "../lib/types";
  * It never collapses; only search opens and closes inside it.
  *
  * - From 900px: the name (`SITE_NAME`, a logo can go beside it later), the tabs (Movies,
- *   Cinemas, Near me), a "Search" pill, the city picker and More. Opening search grows the
- *   field from the pill over the tabs; the capsule keeps its size.
+ *   Cinemas, Near me), a "Search" pill, the city picker and More. Opening search widens the
+ *   pill into the field and the capsule grows from both sides, pushing the items beside it
+ *   outwards (`slide`, below); closing runs the same in reverse.
  * - Under 900px: the capsule holds the name, city and More, and a capsule tab bar at the
  *   bottom holds Movies, Cinemas, Near me and Search. Search grows over the whole top capsule,
  *   with a Back button.
@@ -55,6 +56,11 @@ interface Option {
 
 // Skips items hidden by the breakpoint rules.
 const visible = (el: Element) => el.checkVisibility?.() ?? true;
+const media = (q: string) => typeof matchMedia === "function" && matchMedia(q).matches;
+/** The width from which search opens inside a wider capsule (globals.css, "Site nav"). */
+const WIDE = "(min-width: 900px)";
+const EASE = "cubic-bezier(0.22, 1, 0.36, 1)"; // --motion-ease
+const EASE_IN_OUT = "cubic-bezier(0.65, 0, 0.35, 1)"; // --motion-ease-in-out
 
 function Icon({ d, size = 15, fill }: { d: ReactNode; size?: number; fill?: boolean }) {
   return (
@@ -148,10 +154,17 @@ export function SiteNav() {
   const searchPill = useRef<HTMLAnchorElement>(null);
   const cityBtn = useRef<HTMLButtonElement>(null);
   const moreBtn = useRef<HTMLButtonElement>(null);
+  const capsule = useRef<HTMLDivElement>(null);
+  /** The running open or close animation, kept until the new layout is drawn. */
+  const motion = useRef<Animation[]>([]);
+  const closing = useRef(false);
   /** The Search link that opened search, to take focus back on close (none for `/`). */
   const opener = useRef<HTMLElement | null>(null);
-  /** Where focus goes once search has closed (the link is hidden until then). */
-  const refocus = useRef<HTMLElement | null>(null);
+  /**
+   * Where focus goes once search has closed (the link is hidden until then): a link, or
+   * "shown" for whichever Search link is on screen in the closed layout.
+   */
+  const refocus = useRef<HTMLElement | "shown" | null>(null);
   /** Keys typed after `/` before the search box has focus, handed to it. */
   const typeAhead = useRef<string | null>(null);
 
@@ -166,29 +179,45 @@ export function SiteNav() {
     setSearching(true);
   };
 
-  /** Closes search; `focus` returns focus to whichever Search link is on screen. */
+  /**
+   * Closes search; `focus` returns focus to the Search link that opened it (or the one on
+   * screen). On a wide screen the capsule first narrows back around the pill.
+   */
   const closeSearch = (focus = true) => {
-    setSearching(false);
-    setQ("");
-    setActive(-1);
-    if (!focus) {
-      opener.current = null;
-      return;
-    }
-    const back =
-      opener.current ?? [searchPill.current, searchTab.current].find((el) => el && visible(el));
+    if (closing.current) return;
+    const back = focus ? (opener.current ?? "shown") : null;
     opener.current = null;
-    refocus.current = back ?? null;
+    setPanel(false);
+    setActive(-1);
+    const finish = () => {
+      closing.current = false;
+      refocus.current = back;
+      setSearching(false);
+      setQ("");
+    };
+    const anims = capsule.current ? slide(capsule.current, false) : [];
+    if (anims.length === 0) return finish();
+    closing.current = true;
+    motion.current = anims;
+    void Promise.all(anims.map((a) => a.finished)).then(finish, finish);
   };
 
   // The search box takes focus once it is drawn, with any keys typed meanwhile; on close,
   // the Search link that opened it gets focus back.
   useLayoutEffect(() => {
+    for (const a of motion.current) a.cancel();
+    motion.current = [];
     if (!searching) {
-      refocus.current?.focus();
+      closing.current = false;
+      const back = refocus.current;
       refocus.current = null;
+      (back === "shown"
+        ? [searchPill.current, searchTab.current].find((el) => el && visible(el))
+        : back
+      )?.focus();
       return;
     }
+    if (capsule.current) motion.current = slide(capsule.current, true);
     const keys = typeAhead.current;
     typeAhead.current = null;
     if (keys) setQ((v) => v + keys);
@@ -412,7 +441,7 @@ export function SiteNav() {
   return (
     <>
       <header className="site-header" data-search={searching ? "" : undefined}>
-        <div className="site-bar">
+        <div ref={capsule} className="site-bar">
           <Link href="/" className="site-brand" translate="no" aria-label={`${SITE_NAME}, home`}>
             {/* The logo goes here once there is one (brand is temporary). */}
             <span className="nav-wordmark">{SITE_NAME}</span>
@@ -682,6 +711,49 @@ export function SiteNav() {
       </nav>
     </>
   );
+}
+
+/**
+ * Search opening (or closing) on a wide screen: the pill (`--nav-search-w`) becomes the field,
+ * which is 2 × `d` wider, and the centred capsule grows by the same 2 × `d`. The capsule's
+ * clip starts `d` in from each side while the items before the field start `d` to the right
+ * and those after it `d` to the left, so each side grows outwards and nothing jumps. Closing
+ * plays the same frames backwards on the open layout. Transform, opacity and clip-path only; nothing under 900px or with
+ * reduced motion.
+ */
+function slide(h: HTMLElement, opening: boolean): Animation[] {
+  const search = h.querySelector<HTMLElement>(".nav-search");
+  const field = h.querySelector<HTMLElement>(".nav-field");
+  if (!search || !field || typeof h.animate !== "function") return [];
+  if (!media(WIDE) || media("(prefers-reduced-motion: reduce)")) return [];
+  const pill = parseFloat(getComputedStyle(h).getPropertyValue("--nav-search-w")) || 132;
+  const d = Math.max(0, (search.offsetWidth - pill) / 2);
+  if (d === 0) return [];
+  const timing: KeyframeAnimationOptions = {
+    duration: opening ? 280 : 220,
+    easing: opening ? EASE : EASE_IN_OUT,
+    // Open: nothing is held afterwards, so no clip stays on the capsule (it would cut off
+    // the results and menus). Close: the end is held until the closed layout is drawn.
+    fill: opening ? "backwards" : "forwards",
+  };
+  const pair = <T,>(closed: T, open: T) => (opening ? [closed, open] : [open, closed]);
+  const clip = (x: number) => ({ clipPath: `inset(0 ${x}px round 999px)` });
+  const shift = (x: number) => ({ transform: x ? `translateX(${x}px)` : "none" });
+  const before = Array.from(h.querySelectorAll<HTMLElement>(".site-brand, .nav-tabs"));
+  const after = Array.from(h.querySelectorAll<HTMLElement>(".nav-end"));
+  return [
+    h.animate(pair(clip(d), clip(0)), timing),
+    field.animate(pair(clip(d), clip(0)), timing),
+    ...Array.from(field.children).map((el) =>
+      el.animate(pair({ opacity: 0 }, { opacity: 1 }), {
+        ...timing,
+        duration: opening ? 200 : 120,
+        delay: opening ? 80 : 0,
+      }),
+    ),
+    ...before.map((el) => el.animate(pair(shift(d), shift(0)), timing)),
+    ...after.map((el) => el.animate(pair(shift(-d), shift(0)), timing)),
+  ];
 }
 
 function menuItems(menu: Element): HTMLElement[] {
