@@ -2,154 +2,133 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 /**
- * UI redesign PR 3 (ui.md §2): the pull-tab nav in a real browser, where the Web Animations
- * run. Each animation must end in the CSS resting state (no clip-path or transform left
- * inline), the open bar must pass axe in both schemes, and the breakpoints must hold.
+ * Figma redesign PR 2: the always-visible nav in a real browser. From 900px one sticky bar
+ * (tabs, search box, city, More); under 900px a slim top bar and a tab bar at the bottom of
+ * the screen. Search behaviour is unchanged from the pull-tab nav.
  */
 
-const tab = (page: Page) => page.getByRole("button", { name: "MoviesPK, open navigation" });
+const header = (page: Page) => page.locator(".site-header");
 const bar = (page: Page) => page.getByRole("navigation", { name: "Primary" });
-/** The capsule; the page has its own city select and links with the same names. */
-const nav = (page: Page) => page.locator(".nav-header");
+const tabbar = (page: Page) => page.getByRole("navigation", { name: "Sections" });
+const box = (page: Page) => page.getByRole("combobox", { name: "Search movies or cinemas" });
 
-async function settled(page: Page) {
-  await expect
-    .poll(() =>
-      page.locator(".nav-header").evaluate((h) => h.getAnimations({ subtree: true }).length),
-    )
-    .toBe(0);
-}
-
-test("opens with motion, ends at rest, and collapses back to the tab", async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: "no-preference" });
+test("wide: tabs, search and city are visible at once, and the bar stays on scroll", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/lahore");
-  await expect(tab(page)).toBeVisible();
-  await expect(bar(page)).toHaveCount(0); // inert and aria-hidden while collapsed
-
-  // The capsule animates (clip-path, transform, the items' stagger) rather than appearing at
-  // once. Counted one frame after the click, well inside the 480 ms expand.
-  await page.waitForFunction(() =>
-    Object.keys(document.querySelector(".nav-tab") ?? {}).some((k) => k.startsWith("__react")),
+  await expect(bar(page).getByRole("link", { name: "Movies" })).toHaveAttribute(
+    "aria-current",
+    "page",
   );
-  const started = await tab(page).evaluate(async (b: HTMLElement) => {
-    b.click();
-    await new Promise(requestAnimationFrame);
-    return document.querySelector(".nav-header")!.getAnimations({ subtree: true }).length;
-  });
-  expect(started).toBeGreaterThan(3);
-  await settled(page);
-  await expect(bar(page)).toBeVisible();
-  await expect(page.getByRole("link", { name: "MoviesPK, home" })).toBeFocused();
-  const rest = await page.locator(".nav-header").evaluate((h) => ({
-    inline: h.getAttribute("style"),
-    anim: h.dataset.anim,
-    clip: getComputedStyle(h).clipPath,
-  }));
-  expect(rest).toEqual({ inline: null, anim: undefined, clip: "none" });
+  for (const name of ["Cinemas", "Near me"])
+    await expect(bar(page).getByRole("link", { name })).toBeVisible();
+  await expect(box(page)).toBeVisible();
+  await expect(page.getByRole("button", { name: "City: Lahore" })).toBeVisible();
+  await expect(tabbar(page)).toBeHidden();
+  const height = (await header(page).boundingBox())?.height ?? 0;
+  expect(height).toBeGreaterThanOrEqual(64);
+  expect(height).toBeLessThanOrEqual(66);
 
-  await expect(
-    bar(page).locator(".nav-tabs").getByRole("link", { name: "Movies" }),
-  ).toHaveAttribute("aria-current", "page");
-  await page.keyboard.press("Escape"); // never collapses the bar
-  await expect(bar(page)).toBeVisible();
-
-  await page.getByRole("button", { name: "Collapse navigation" }).click();
-  await settled(page);
-  await expect(bar(page)).toHaveCount(0);
-  await expect(tab(page)).toBeFocused();
+  await page.mouse.wheel(0, 1500);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(500);
+  expect((await header(page).boundingBox())?.y).toBe(0); // sticky
 });
 
-test("typing straight after `/` keeps every key while the bar opens", async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: "no-preference" });
+test("phone: a slim top bar and a tab bar fixed to the bottom", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto("/lahore");
+  await expect(bar(page)).toBeHidden();
+  await expect(box(page)).toBeHidden();
+  await expect(page.getByRole("button", { name: "City: Lahore" })).toBeVisible();
+  await expect(tabbar(page)).toBeVisible();
+  const tb = await tabbar(page).boundingBox();
+  expect(Math.round((tb?.y ?? 0) + (tb?.height ?? 0))).toBe(800);
+  for (const name of ["Movies", "Cinemas", "Near me", "Search"]) {
+    const link = tabbar(page).getByRole("link", { name });
+    await expect(link).toBeVisible();
+    expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44); // touch target
+  }
+  // The footer's last line is not hidden behind the tab bar.
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  const notice = page.getByText(/uses the TMDB API but is not endorsed/);
+  expect(((await notice.boundingBox())?.y ?? 0) + 20).toBeLessThan(tb?.y ?? 0);
+
+  await tabbar(page).getByRole("link", { name: "Search" }).click();
+  await expect(box(page)).toBeFocused();
+  await expect(page.getByRole("button", { name: "City: Lahore" })).toBeHidden();
+  expect((await page.locator(".nav-field").boundingBox())?.width).toBeGreaterThan(300);
+  await page.getByRole("button", { name: "Close search" }).click();
+  await expect(page.getByRole("button", { name: "City: Lahore" })).toBeVisible();
+  await expect(tabbar(page).getByRole("link", { name: "Search" })).toBeFocused();
+});
+
+test("typing straight after `/` keeps every key (phone, where the box opens first)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 800 });
   await page.goto("/lahore");
   await page.waitForLoadState("networkidle"); // hydrated
   await page.locator("body").press("/");
   await page.keyboard.type("sanj", { delay: 30 });
-  const box = page.getByRole("combobox", { name: "Search movies or cinemas" });
-  await expect(box).toHaveValue("sanj");
+  await expect(box(page)).toHaveValue("sanj");
   await expect(page.getByRole("option", { name: /Sanjog/ })).toBeVisible();
 });
 
-test("`/` opens straight into search; results are text links to the city's movies", async ({
-  page,
-}) => {
+test("`/` focuses search; results are text links to the city's movies", async ({ page }) => {
   await page.goto("/lahore");
+  await page.waitForLoadState("networkidle");
   await page.locator("body").press("/");
-  const box = page.getByRole("combobox", { name: "Search movies or cinemas" });
-  await expect(box).toBeFocused();
-  await settled(page);
-  await box.fill("zz");
+  await expect(box(page)).toBeFocused();
+  await box(page).fill("zz");
   await expect(page.getByRole("listbox", { name: "Search results" })).toBeVisible();
   await expect(page.getByRole("option", { name: "See all results" })).toHaveAttribute(
     "href",
     "/search?q=zz",
   );
   await expect(page.getByRole("listbox", { name: "Search results" }).locator("img")).toHaveCount(0);
-  await box.press("Escape");
-  await box.press("Escape");
-  await expect(box).toHaveCount(0);
-  await expect(nav(page).getByRole("button", { name: "Search" })).toBeFocused();
+  await box(page).press("Escape");
+  await expect(page.getByRole("listbox", { name: "Search results" })).toBeHidden();
+  await box(page).press("Escape");
+  await expect(box(page)).not.toBeFocused();
+  await expect(box(page)).toHaveValue("");
 });
 
-test("the city pill goes to the chosen city's page", async ({ page }) => {
+test("the city picker goes to the chosen city's page", async ({ page }) => {
   await page.goto("/lahore");
-  await tab(page).click();
-  await settled(page);
   await page.getByRole("button", { name: "City: Lahore" }).click();
-  await nav(page).getByRole("option", { name: "Karachi" }).click();
+  await header(page).getByRole("option", { name: "Karachi" }).click();
   await expect(page).toHaveURL(/\/karachi$/);
   await expect(page.getByRole("button", { name: "City: Karachi" })).toBeVisible();
 });
 
 for (const scheme of ["light", "dark"] as const) {
-  test(`open bar and menus: AA contrast (${scheme})`, async ({ page }) => {
-    await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
-    await page.goto("/lahore");
-    await tab(page).click();
-    await settled(page);
-    await nav(page).getByRole("button", { name: "More" }).click();
-    await expect(page.getByRole("menu", { name: "More" })).toBeVisible();
-    const r = await new AxeBuilder({ page }).include(".nav-header").analyze();
-    expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" ")}`)).toEqual(
-      [],
-    );
-  });
+  for (const width of [375, 1280]) {
+    test(`bar, menus and tab bar: AA contrast at ${width}px (${scheme})`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("/lahore");
+      await header(page).getByRole("button", { name: "More" }).click();
+      await expect(page.getByRole("menu", { name: "More" })).toBeVisible();
+      const r = await new AxeBuilder({ page }).include(".site-header").include(".tabbar").analyze();
+      expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" ")}`)).toEqual(
+        [],
+      );
+      await page.screenshot({ path: `test-results/screenshots/nav-${scheme}-${width}.png` });
+    });
+  }
 }
 
-test("breakpoints: tabs move into More below 900px, and search takes the bar on a phone", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 768, height: 900 });
+test("without JavaScript the links and the search form still work", async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
   await page.goto("/lahore");
-  await tab(page).click();
-  await settled(page);
-  await expect(bar(page).locator(".nav-tabs").getByRole("link", { name: "Movies" })).toBeVisible();
-  await expect(bar(page).locator(".nav-tabs").getByRole("link", { name: "Cinemas" })).toBeHidden();
-  await nav(page).getByRole("button", { name: "More" }).click();
-  await expect(nav(page).getByRole("menuitem", { name: "Cinemas" })).toBeVisible();
-  await expect(nav(page).getByRole("menuitem", { name: "Movies" })).toBeHidden();
-
-  await page.setViewportSize({ width: 375, height: 800 });
-  await page.keyboard.press("Escape");
-  await expect(
-    page.getByRole("link", { name: "MoviesPK, home" }).locator(".nav-wordmark"),
-  ).toBeHidden();
-  await nav(page).getByRole("button", { name: "Search" }).click();
-  await settled(page);
-  const header = await page.locator(".nav-header").boundingBox();
-  expect(header?.width).toBeGreaterThan(375 - 20);
-  await expect(page.getByRole("button", { name: "City: Lahore" })).toBeHidden();
-  await page.getByRole("button", { name: "Close search" }).first().click();
-  await expect(page.getByRole("button", { name: "City: Lahore" })).toBeVisible();
-});
-
-// Playwright cannot render <noscript> (its parser runs with scripting on even when scripts
-// are disabled), so this checks the served HTML instead.
-test("without JavaScript a plain bar of links replaces the capsule", async ({ request }) => {
-  const html = await (await request.get("/lahore")).text();
-  const block = html.match(/<noscript>([\s\S]*?)<\/noscript>/)?.[1] ?? "";
-  expect(block).toContain(".nav-header,.nav-shadow{display:none}");
-  for (const href of ["/search", "/near-me", "/about"]) expect(block).toContain(`href="${href}"`);
+  for (const name of ["Movies", "Cinemas", "Near me"])
+    await expect(bar(page).getByRole("link", { name })).toBeVisible();
+  await box(page).fill("sanjog");
+  await box(page).press("Enter");
+  await expect(page).toHaveURL(/\/search\?q=sanjog$/);
+  await context.close();
 });
 
 test("city hero: 3 slides, Next scrolls one slide, the counter follows; one high-priority image", async ({

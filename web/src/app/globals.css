@@ -326,13 +326,18 @@
 }
 
 /*
- * Site nav (ui.md §2): a floating capsule that starts as a pull-tab. The shell is the
- * index.html prototype's. Expand and collapse are Web Animations in SiteNav.tsx
- * (clip-path, transform and opacity only); everything here is the resting state.
+ * Site nav (figma-redesign-plan.md, PR 2). A plain bar, always visible:
+ * - from 900px: the name, the tabs (Movies, Cinemas, Near me), an always-open search box,
+ *   the city picker and More, in one sticky bar;
+ * - under 900px: a slim top bar (name, city, More) and a tab bar fixed to the bottom of the
+ *   screen (Movies, Cinemas, Near me, Search). Search then takes the top bar.
+ * Motion: colour, opacity and transform only (the base layer's control transitions and the
+ * popover fade below).
  */
 :root {
-  --nav-float: max(16px, env(safe-area-inset-top));
-  --header-bg: color-mix(in srgb, var(--surface) 92%, transparent);
+  --bar-h: 56px;
+  --tabbar-h: 64px;
+  --header-bg: color-mix(in srgb, var(--background) 88%, transparent);
   --header-highlight: inset 0 1px 0 color-mix(in srgb, white 6%, transparent);
   --header-shadow:
     0 14px 34px -8px color-mix(in srgb, var(--steel-obsidian) 62%, transparent),
@@ -340,169 +345,65 @@
   --hover-fill: color-mix(in srgb, var(--foreground) 8%, transparent);
   --current-fill: color-mix(in srgb, var(--foreground) 10%, transparent);
 }
+@media (min-width: 900px) {
+  :root {
+    --bar-h: 64px;
+  }
+}
 
 html {
-  scroll-padding-top: 96px;
+  scroll-padding-top: calc(var(--bar-h) + 16px);
 }
 
-.nav-header {
-  position: fixed;
+.site-header {
+  position: sticky;
   top: 0;
-  left: 50%;
   z-index: 60;
-  width: max-content;
-  max-width: calc(100vw - 16px);
-  height: 52px;
-  padding: 4px 8px;
-  transform: translateX(-50%);
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--foreground);
+  border-bottom: 1px solid var(--border);
+  background: var(--background);
 }
 @supports (backdrop-filter: blur(1px)) {
-  .nav-header {
+  .site-header {
     background: var(--header-bg);
     backdrop-filter: blur(16px) saturate(120%);
   }
-  /* Blur is costly to repaint every frame: a solid capsule while it moves. */
-  .nav-header[data-anim] {
-    background: var(--surface);
-    backdrop-filter: none;
-  }
 }
-.nav-header[data-anim] {
-  will-change: transform, clip-path;
-}
-.nav-header[data-anim] .nav-bar > * {
-  pointer-events: none;
-}
-.nav-header:not([data-open]) {
-  clip-path: inset(0 calc(50% - 84px) calc(100% - 46px) calc(50% - 84px) round 0 0 22px 22px);
-}
-.nav-header[data-open] {
-  transform: translateX(-50%) translateY(var(--nav-float));
-}
-@media (min-width: 640px) {
-  .nav-header {
-    height: 56px;
-    padding: 8px;
-  }
-}
-
-/* The shadow lives outside the capsule, so the clip-path never cuts it. */
-.nav-shadow {
-  position: fixed;
-  top: 0;
-  left: 50%;
-  z-index: 59;
-  border-radius: 999px;
-  transform: translateX(-50%) translateY(var(--nav-float));
-  box-shadow: var(--header-highlight), var(--header-shadow);
-  opacity: 0;
-  pointer-events: none;
-}
-.nav-shadow[data-open] {
-  opacity: 1;
-}
-
-.nav-tab {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  width: 168px;
-  height: 46px;
-  padding: 0 14px;
-  border-radius: 0 0 22px 22px;
-  font-size: 14px;
-  font-weight: 600;
-}
-.nav-tab:focus-visible {
-  outline-offset: -4px;
-}
-.nav-chevron {
-  color: var(--muted);
-}
-.nav-tab:hover .nav-chevron {
-  color: var(--foreground);
-  transform: translateY(1px);
-}
-.nav-header[data-open] .nav-tab,
-.nav-header:not([data-open]) .nav-bar {
-  opacity: 0;
-  pointer-events: none;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .nav-header[data-fresh]:not([data-open]) {
-    animation: nav-bob 550ms var(--motion-ease) 1.2s 1;
-  }
-}
-@keyframes nav-bob {
-  50% {
-    transform: translateX(-50%) translateY(3px);
-  }
-}
-
-.nav-bar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 100%;
-}
-.nav-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  height: 40px;
-  padding: 0 10px 0 6px;
-  border-radius: 999px;
-  color: var(--foreground);
-  font-size: 14px;
-  font-weight: 600;
-  text-decoration: none;
-  white-space: nowrap;
-}
-.nav-dot {
-  position: relative;
-  flex-shrink: 0;
-  width: 18px;
-  height: 18px;
-  border: 1.5px solid currentColor;
-  border-radius: 50%;
-}
-.nav-dot::after {
-  content: "";
-  position: absolute;
-  top: 3px;
-  right: 3px;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
-}
-
-.nav-tabs {
+.site-bar {
   display: flex;
   align-items: center;
   gap: 4px;
+  height: var(--bar-h);
 }
+
+.site-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  margin-right: 8px;
+  padding: 0 4px;
+  border-radius: var(--radius-control);
+  color: var(--foreground);
+  font-size: 1.125rem;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+/* The tabs, the bar's buttons and the bottom tab bar share one shape. */
 .nav-pill,
 .nav-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: 40px;
+  height: 44px;
   padding: 0 12px;
-  border-radius: 999px;
+  border-radius: var(--radius-control);
   color: var(--muted);
-  font-size: 13.5px;
-  font-weight: 500;
+  font-size: 0.875rem;
+  font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
 }
@@ -510,10 +411,10 @@ html {
   color: var(--foreground);
 }
 .nav-icon {
-  width: 40px;
+  width: 44px;
   padding: 0;
 }
-.nav-brand:hover,
+.site-brand:hover,
 .nav-pill:hover,
 .nav-btn:hover {
   background: var(--hover-fill);
@@ -527,30 +428,39 @@ html {
   background: var(--current-fill);
   color: var(--foreground);
 }
+.nav-chevron {
+  display: inline-flex;
+  color: var(--muted);
+}
+
+.nav-tabs {
+  display: none;
+  align-items: center;
+  gap: 2px;
+}
 
 .nav-search,
 .nav-popwrap {
   position: relative;
   display: inline-flex;
 }
-.nav-up {
-  display: inline-flex;
-  transform: rotate(180deg);
+.nav-search {
+  display: none;
+  margin-left: auto;
 }
-.nav-search-open {
-  border: 1px solid var(--control);
-  background: var(--background);
+.nav-end {
+  margin-left: auto;
 }
 .nav-field {
   display: flex;
   align-items: center;
   gap: 6px;
-  width: clamp(220px, 18vw, 260px);
-  height: 40px;
+  width: clamp(200px, 22vw, 300px);
+  height: 44px;
   padding: 0 4px 0 12px;
   border: 1px solid var(--control);
-  border-radius: 999px;
-  background: var(--background);
+  border-radius: var(--radius-control);
+  background: var(--surface);
 }
 .nav-field:has(input:focus-visible) {
   border-color: var(--focus);
@@ -564,36 +474,124 @@ html {
   padding: 0 4px;
   background: transparent;
   color: var(--foreground);
-  font-size: 14px;
+  font-size: 0.875rem;
   outline: none;
+}
+.nav-field input::placeholder {
+  color: var(--muted);
 }
 .nav-field input::-webkit-search-cancel-button {
   appearance: none;
 }
 .nav-field .nav-icon {
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
+}
+.nav-kbd {
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.5;
 }
 .nav-back {
   display: none;
 }
 
+/* Under 900px, search takes the whole top bar, with a Back button. */
+.site-header[data-search] .site-bar > :not(.nav-search) {
+  display: none;
+}
+.site-header[data-search] .nav-search {
+  display: flex;
+  flex: 1 1 auto;
+  margin: 0;
+  animation: nav-fade var(--motion-base) var(--motion-ease);
+}
+.site-header[data-search] .nav-field {
+  flex: 1 1 auto;
+  width: 100%;
+  padding: 0 4px;
+}
+.site-header[data-search] .nav-back {
+  display: inline-flex;
+}
+.site-header[data-search] .nav-field-icon,
+.site-header[data-search] .nav-kbd {
+  display: none;
+}
+@keyframes nav-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The bottom tab bar (phones and small tablets). */
+.tabbar {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 60;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  height: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  border-top: 1px solid var(--border);
+  background: var(--background);
+}
+@supports (backdrop-filter: blur(1px)) {
+  .tabbar {
+    background: var(--header-bg);
+    backdrop-filter: blur(16px) saturate(120%);
+  }
+}
+.tabbar > * {
+  flex-direction: column;
+  gap: 4px;
+  height: 100%;
+  border-radius: 0;
+  font-size: 0.75rem;
+}
+.tabbar > [aria-current="page"] {
+  background: transparent;
+  color: var(--foreground);
+}
+body {
+  padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
+}
+
+@media (min-width: 900px) {
+  .nav-tabs,
+  .nav-search {
+    display: flex;
+  }
+  .nav-end {
+    margin-left: 0;
+  }
+  .tabbar {
+    display: none;
+  }
+  body {
+    padding-bottom: 0;
+  }
+}
+
 /* Popovers and the results panel: fade and scale in and out (ui.md §1.4). */
 .nav-pop {
   position: absolute;
-  top: calc(100% + 14px);
+  top: calc(100% + 10px);
   right: 0;
   z-index: 70;
   display: flex;
   flex-direction: column;
   gap: 2px;
-  min-width: 204px;
-  max-height: 60vh;
+  min-width: 220px;
+  max-height: min(60vh, 480px);
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 6px;
   border: 1px solid var(--border);
-  border-radius: 16px;
+  border-radius: var(--radius-card);
   background: var(--surface);
   box-shadow: var(--header-highlight), var(--header-shadow);
   transform-origin: top right;
@@ -616,19 +614,22 @@ html {
 .nav-results {
   left: 0;
   right: auto;
-  width: min(320px, calc(100vw - 16px));
+  width: max(100%, 320px);
   transform-origin: top left;
+}
+.site-header[data-search] .nav-results {
+  width: 100%;
 }
 .nav-item {
   display: flex;
   flex-direction: column;
   justify-content: center;
   width: 100%;
-  min-height: 38px;
+  min-height: 44px;
   padding: 6px 12px;
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   color: var(--foreground);
-  font-size: 13px;
+  font-size: 0.875rem;
   text-align: left;
   text-decoration: none;
 }
@@ -637,12 +638,12 @@ html {
   background: var(--current-fill);
 }
 .nav-item[aria-selected="true"] {
-  font-weight: 500;
+  font-weight: 600;
 }
 .nav-sub,
 .nav-note {
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: 0.8125rem;
   font-weight: 400;
 }
 .nav-note {
@@ -651,98 +652,12 @@ html {
 .nav-group {
   padding: 6px 12px 2px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .nav-divider {
   height: 1px;
   margin: 4px 6px;
   background: var(--border);
-}
-.nav-more-tabs {
-  display: none;
-  flex-direction: column;
-  gap: 2px;
-}
-
-/* 640-899px: the first tab stays, the others move into More. Under 640px: all of them. */
-@media (max-width: 899px) {
-  .nav-tabs > :not(:first-child) {
-    display: none;
-  }
-  .nav-more-tabs {
-    display: flex;
-  }
-  .nav-more-tabs > :first-child {
-    display: none;
-  }
-}
-@media (max-width: 639px) {
-  .nav-header {
-    height: 52px;
-  }
-  .nav-brand {
-    padding: 0 6px;
-  }
-  .nav-wordmark,
-  .nav-tabs {
-    display: none;
-  }
-  .nav-more-tabs > :first-child {
-    display: flex;
-  }
-  .nav-pill,
-  .nav-btn {
-    height: 44px;
-  }
-  .nav-icon {
-    width: 44px;
-  }
-  /* Search takes the whole capsule, with a Back button. */
-  .nav-header[data-search] {
-    width: calc(100vw - 16px);
-  }
-  .nav-header[data-search] .nav-bar > :not(.nav-search) {
-    display: none;
-  }
-  .nav-header[data-search] .nav-search,
-  .nav-header[data-search] .nav-field {
-    flex: 1 1 auto;
-    width: 100%;
-  }
-  .nav-header[data-search] .nav-field {
-    height: 44px;
-    padding: 0 4px;
-  }
-  .nav-back {
-    display: inline-flex;
-  }
-  .nav-field-icon {
-    display: none;
-  }
-  .nav-results {
-    width: 100%;
-  }
-}
-@media (max-width: 359px) {
-  .nav-header {
-    padding: 0 6px;
-  }
-  .nav-bar {
-    gap: 2px;
-  }
-  .nav-pill,
-  .nav-btn {
-    height: 36px;
-    padding: 0 8px;
-    font-size: 12.5px;
-  }
-  .nav-icon {
-    width: 32px;
-    padding: 0;
-  }
-  .nav-brand {
-    height: 36px;
-  }
 }
 
 /* Footer groups (ui.md §6): collapsible on a phone, always open as columns from 768px. */

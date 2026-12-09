@@ -44,8 +44,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Providers>
           <LocationProvider cities={CITIES}>
             <SiteHeader />
-            {/* Room for the pull-tab (46px) and, at the top of the page, the open capsule. */}
-            <div className="flex flex-1 flex-col pt-12">{children}</div>
+            <div className="flex flex-1 flex-col">{children}</div>
             <SiteFooter />
           </LocationProvider>
         </Providers>
