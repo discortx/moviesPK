@@ -1,0 +1,95 @@
+# Figma redesign: build plan
+
+Source: the Figma code prototype "MoviesPK" (file `mOlAlritk3dpXXsRnSxovQ`, node `6:3`), audited on
+2026-12-09. The prototype is a reference for look and layout. It is not code to copy: its
+data, routes and some features do not match the real site.
+
+## Decisions already made (owner, 2026-12-09)
+
+- **Navigation:** a visible top bar, not the collapsed "MoviesPK ⌄" capsule.
+- **No logo yet.** The owner adds it later. Keep the wordmark as `SITE_NAME` text in one component,
+  with room for a logo beside it.
+- **Steel grey only.** No red from the logo concepts.
+- **No Showtimes page.** The city-wide showtimes list stays deferred. The menu is Movies, Cinemas,
+  Near me.
+- **No ratings.** No ★ score anywhere. `rating.tmdbScore` is never filled, and many local films
+  have too few TMDB votes for a score to mean anything.
+- **Genre as filter chips above the grid,** not in the nav. Chips list only the genres playing that
+  day in the chosen city, with counts. They replace the "Browse by genre" tiles.
+- **Dark theme only.** The prototype's light mode is dropped.
+- **Deferred features stay out:** Coming soon, city-wide sessions, Find a showtime, disabling empty
+  days, a real area field.
+
+## What we take from the design
+
+- the large, tight hero type;
+- the location bar ("Find movies playing near you", with the city and "Use my location");
+- the section heading pattern (heading, one line of text, "View all" link on the right);
+- cleaner movie cards and cinema cards, and showtime rows with a poster, info and time chips;
+- the "page shell" header (small label, large title, one line of text) for the inner pages;
+- freshness notices, empty and error states, and skeletons in the prototype's style;
+- the mobile bottom tab bar and the mobile filter drawer;
+- the 3-column footer.
+
+## What we fix compared with the design
+
+- **Text size:** at least 12px everywhere, and 16px for body text. The prototype goes down to 8px.
+- **Time chips are booking links** (they already are on the site: `ShowtimeChip`). Status text
+  is readable, with the existing seat colours.
+- **One main hero button,** "Showtimes", to that movie's times in the city. No 01–04 counter and
+  no auto-rotating slides.
+- **The first row of posters shows on the first screen** at 1280×800 and on a phone.
+- **No "Now showing" badge on every card,** and no "curated" wording.
+- **No monogram blocks** on cinema cards.
+- **Uppercase tracked labels** are used once or twice, not on every section.
+- **Motion** animates transform and opacity only (the existing `--motion-*` tokens). No width
+  animation.
+- **Accessibility:** labelled links and groups, focus kept inside the drawer, and the axe check
+  in e2e stays green.
+- **The late-evening rollover** ("No more shows today, showing tomorrow") is kept on every page
+  that has it.
+
+## Answers to the open questions (owner, 2026-12-09)
+
+1. **Hero image: TMDB backdrops.** PR 0 makes the scraper store the TMDB backdrop and serves it
+   through the image proxy. A movie without one falls back to the blurred-poster look.
+2. **Font: Manrope,** self-hosted with `next/font` (PR 1).
+3. **"More to discover" rail: dropped** (PR 3).
+4. **Hero: 5 movies, changing every 7 seconds** (owner's choice; the design showed 1). To stay
+   accessible (WCAG 2.2.2), the slideshow:
+   - has a visible Pause/Play button;
+   - pauses while the pointer is over it or keyboard focus is inside it, and while the tab is
+     hidden;
+   - does not auto-advance for people who prefer reduced motion;
+   - lets people move between slides by hand (previous/next and swipe);
+   - only the first slide's image loads eagerly; the other four load after the page.
+   The design's "01 — 05" counter is kept because the slides are real.
+
+## PR order
+
+Each PR: vitest, Playwright (including axe), Lighthouse within the existing budgets, and
+screenshots at 1280 desktop and 390 phone for review before merge. The owner commits, pushes and
+merges.
+
+| PR | Scope | Main files |
+|---|---|---|
+| 0 | Scraper and API: store the TMDB backdrop path, serve it through the image proxy | `scraper/.../services/tmdb.py`, contract, `api` serializer, `web/src/lib/images.ts` |
+| 1 | **Foundations:** font, type scale with 12px floor, radii, button, chip and card styles, label style; tokens keep the current steel values (already contrast-checked) | `globals.css`, `layout.tsx` |
+| 2 | **Header, nav, footer:** visible top bar (wordmark, Movies, Cinemas, Near me, search, city picker); keep the "/" shortcut, local search with API fallback, and the type-ahead buffer; mobile top bar (wordmark, search, city) and bottom tab bar; 3-column footer | `SiteHeader.tsx`, `SiteNav.tsx`, `SiteFooter.tsx` |
+| 3 | **City page:** shorter 5-movie hero slideshow (7 s, pausable), location bar with a real city picker, "Showing today in {city}" with the genre chips and the full grid, cinema cards, rollover note | `CityView.tsx`, `CityMovies.tsx`, `Hero.tsx`, `CityExtras.tsx`, `MovieCard.tsx`, `CityCinemas.tsx` |
+| 4 | **Movie page:** detail header (poster, title, facts, Showtimes button), date tabs, cinema rows with time chips, "Also showing" | `movies/[slug]/page.tsx`, `MovieShowtimes.tsx`, `CinemaShowtimeList.tsx`, `ShowtimeChip.tsx`, `DateTabs.tsx` |
+| 5 | **Cinema page:** cinema header (name, area, Directions, Website, phone), date tabs, movie rows | `cinemas/[id]/page.tsx`, `CinemaShowtimes.tsx`, `CinemaProgramme.tsx` |
+| 6 | **Remaining pages:** Near me, Search, Status, About, Privacy, 404 and error pages in the page-shell style | `NearMe.tsx`, `SearchPage.tsx`, `status/`, `about/`, `privacy/`, `not-found.tsx`, `error.tsx` |
+
+## Data the design shows, and what is real
+
+| In the design | On the site | Plan |
+|---|---|---|
+| Genres | Real (TMDB and Cinepax) | Genre chips |
+| ★ rating | Never filled | Dropped |
+| Seat status per time | Real where the cinema gives it (`SeatLine`) | Keep, readable size |
+| Formats (IMAX, 3D) | Real per showtime (`formats`) | Show on cards and rows |
+| Cinema facilities (Recliner, Gold) | Not collected | Dropped |
+| "18 screenings today" | Can be counted from showtimes | Optional on cinema cards |
+| Distance | Only after "Use my location" | Show only when known |
+| Booking | Links to the cinema's own page | Time chips stay links |

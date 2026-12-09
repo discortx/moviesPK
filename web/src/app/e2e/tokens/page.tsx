@@ -31,6 +31,29 @@ const chip = (status: SeatStatusValue, i: number): Showtime => ({
 const STATES: SeatStatusValue[] = ["available", "filling", "sold_out", "unknown"];
 const SHOWS = STATES.map(chip);
 
+/** The redesign's shared controls (globals.css, components layer), in every resting state. */
+function Controls({ where }: { where: string }) {
+  return (
+    <div className="flex flex-wrap items-center gap-2" data-controls={where}>
+      <a className="btn btn-primary" href="#primary">
+        Primary
+      </a>
+      <button type="button" className="btn btn-secondary">
+        Secondary
+      </button>
+      <button type="button" className="btn btn-ghost">
+        Ghost
+      </button>
+      <button type="button" className="chip" aria-pressed="false">
+        Drama <span className="chip-count">3</span>
+      </button>
+      <button type="button" className="chip" aria-pressed="true">
+        Action <span className="chip-count">4</span>
+      </button>
+    </div>
+  );
+}
+
 export default function Tokens() {
   if (process.env.MOVIESPK_E2E !== "1") notFound();
   return (
@@ -41,7 +64,13 @@ export default function Tokens() {
       <p>
         <Link href="/">A link on the page background</Link>
       </p>
+      <p className="eyebrow">An eyebrow label</p>
+      <p className="text-display uppercase">Display</p>
+      <p className="text-title">Page title</p>
+      <p className="text-section">Section heading</p>
+      <Controls where="background" />
       <section className="flex flex-col gap-3 rounded-md border border-border bg-surface p-4">
+        <Controls where="surface" />
         <p>Body text on a surface.</p>
         <p className="text-muted">Muted text on a surface.</p>
         <Link href="/">A link on a surface</Link>
