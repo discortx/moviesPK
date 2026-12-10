@@ -12,7 +12,7 @@ const BYTES = new Uint8Array([0x52, 0x49, 0x46, 0x46, 1, 2, 3, 4, 0x57, 0x45, 0x
 
 beforeAll(async () => {
   for (const w of [185, 342, 780]) await env.IMAGES.put(`${STEM}-w${w}.webp`, BYTES);
-  for (const w of [780, 1280]) await env.IMAGES.put(`${BACKDROP}-w${w}.webp`, BYTES);
+  for (const w of [780, 1280, 1920]) await env.IMAGES.put(`${BACKDROP}-w${w}.webp`, BYTES);
 });
 
 /** A bucket stand-in that records every call: proves "no R2 call" for rejected requests. */
@@ -71,7 +71,7 @@ describe("valid poster (real local R2)", () => {
 });
 
 describe("valid backdrop (real local R2)", () => {
-  it.each([780, 1280])("GET w%i → 200 with the backdrop bytes, immutable", async (w) => {
+  it.each([780, 1280, 1920])("GET w%i → 200 with the backdrop bytes, immutable", async (w) => {
     const res = await SELF.fetch(url(`/img/${BACKDROP}-w${w}.webp`));
     expect(res.status).toBe(200);
     expect(new Uint8Array(await res.arrayBuffer())).toEqual(BYTES);
@@ -93,6 +93,8 @@ describe("rejected without touching R2", () => {
   it.each([
     ["width not allowed", `/img/${STEM}-w500.webp`],
     ["poster at a backdrop width", `/img/${STEM}-w1280.webp`],
+    ["poster at the w1920 backdrop width", `/img/${STEM}-w1920.webp`],
+    ["backdrop wider than w1920", `/img/${BACKDROP}-w3840.webp`],
     ["backdrop at a poster-only width", `/img/${BACKDROP}-w342.webp`],
     ["unknown kind", `/img/movies/${ID}/still-1a2b3c4d-w780.webp`],
     ["width missing", `/img/${STEM}.webp`],

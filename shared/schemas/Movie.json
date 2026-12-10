@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://schemas.moviespk.local/Movie.json",
   "title": "Movie",
-  "description": "Movie item returned by the API. poster is {key, width, height} of the w780 variant, or null (plan §8.1, §11.3). backdrop (the wide TMDB still, for the hero) is {key, width, height} of the w1280 variant; absent when the movie has none.",
+  "description": "Movie item returned by the API. poster is {key, width, height} of the w780 variant, or null (plan §8.1, §11.3). backdrop (the wide TMDB still, for the hero) is {key, width, height} of its largest variant (w1920; w1280 for backdrops stored before the w1920 variant existed); absent when the movie has none.",
   "type": "object",
   "additionalProperties": false,
   "required": [

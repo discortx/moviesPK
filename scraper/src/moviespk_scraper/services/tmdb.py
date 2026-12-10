@@ -39,8 +39,11 @@ ATTEMPTS = 3
 RETRY_AFTER_MAX_S = 60.0
 CONFIG_MAX_AGE = timedelta(days=7)
 POSTER_SIZE = "w780"
-#: The wide still for the city hero: 1280 px is the largest variant we keep.
-BACKDROP_SIZE = "w1280"
+#: The wide still for the city hero, which runs edge to edge: the original (usually 1920 or
+#: 3840 px wide), so the w1920 variant is a downscale, never an upscale of TMDB's w1280.
+BACKDROP_SIZE = "original"
+#: Used when the original is refused (over 5 MB, or an unexpected type or status).
+BACKDROP_FALLBACK_SIZE = "w1280"
 POSTER_MAX_BYTES = 5 * 1024 * 1024
 POSTER_TYPES = frozenset({"image/jpeg", "image/png", "image/webp"})
 
@@ -306,8 +309,17 @@ class TmdbClient:
         return self._download_image(image_base_url, poster_path, POSTER_SIZE, "poster")
 
     def download_backdrop(self, image_base_url: str, backdrop_path: str) -> bytes:
-        """The `w1280` backdrop bytes, with the same checks as a poster."""
-        return self._download_image(image_base_url, backdrop_path, BACKDROP_SIZE, "backdrop")
+        """The `original` backdrop bytes, with the same checks as a poster; when the original
+        is refused, the `w1280` one (a second TMDB call)."""
+        try:
+            return self._download_image(image_base_url, backdrop_path, BACKDROP_SIZE, "backdrop")
+        except PosterDownloadError as exc:
+            if not backdrop_path.startswith("/") or "/" in backdrop_path[1:]:
+                raise
+            self._log.info("tmdb.backdrop_fallback", reason=str(exc)[:200])
+            return self._download_image(
+                image_base_url, backdrop_path, BACKDROP_FALLBACK_SIZE, "backdrop"
+            )
 
     def _download_image(self, image_base_url: str, path: str, size_name: str, what: str) -> bytes:
         if not path.startswith("/") or "/" in path[1:] or ".." in path:

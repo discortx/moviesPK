@@ -93,14 +93,25 @@ def test_hash_is_deterministic_and_content_addressed() -> None:
     assert process_poster(jpeg()).hash8 != process_poster(jpeg(1000, 1400)).hash8
 
 
-def test_backdrop_two_webp_widths_named_by_kind() -> None:
-    p = process_backdrop(wide())
-    assert set(p.variants) == set(BACKDROP_WIDTHS) == {780, 1280}
+def test_backdrop_three_webp_widths_named_by_kind() -> None:
+    p = process_backdrop(wide(3840, 2160))
+    assert set(p.variants) == set(BACKDROP_WIDTHS) == {780, 1280, 1920}
     with Image.open(io.BytesIO(p.variants[780])) as img:
         assert img.format == "WEBP" and img.size == (780, 439)
-    assert (p.width, p.height) == (1280, 720)  # stored size: the w1280 variant
+    with Image.open(io.BytesIO(p.variants[1920])) as img:
+        assert img.size == (1920, 1080)
+    assert (p.width, p.height) == (1920, 1080)  # stored size: the w1920 variant
     assert p.stem(str(MOVIE)) == f"movies/{MOVIE}/backdrop-{p.hash8}"
-    assert len(p.variants[1280]) < 1024 * 1024  # under the R2 object cap
+    assert all(len(b) < 1024 * 1024 for b in p.variants.values())  # under the R2 object cap
+
+
+def test_backdrop_smaller_than_1920_is_never_upscaled() -> None:
+    # The w1280 fallback: the w1920 variant keeps the source size, and so does the stored
+    # width, so the web never asks for w1920 (it does only above 1280).
+    p = process_backdrop(wide(1280, 720))
+    with Image.open(io.BytesIO(p.variants[1920])) as img:
+        assert img.size == (1280, 720)
+    assert (p.width, p.height) == (1280, 720)
 
 
 def test_undecodable_data_is_rejected() -> None:
@@ -163,12 +174,33 @@ def test_download_stream_cap_without_content_length(tmdb: TmdbClient) -> None:
 
 
 @respx.mock
-def test_backdrop_download_uses_w1280(tmdb: TmdbClient) -> None:
-    route = respx.get(f"{CDN}w1280/b.jpg").mock(
+def test_backdrop_download_uses_the_original(tmdb: TmdbClient) -> None:
+    route = respx.get(f"{CDN}original/b.jpg").mock(
         return_value=httpx.Response(200, content=wide(), headers={"content-type": "image/jpeg"})
     )
     assert tmdb.download_backdrop(CDN, "/b.jpg")[:2] == b"\xff\xd8"
     assert route.called
+
+
+@respx.mock
+def test_backdrop_download_falls_back_to_w1280_when_the_original_is_refused(
+    tmdb: TmdbClient,
+) -> None:
+    original = respx.get(f"{CDN}original/b.jpg").mock(
+        return_value=httpx.Response(
+            200,
+            content=b"x",
+            headers={"content-type": "image/jpeg", "content-length": str(6 * 1024 * 1024)},
+        )
+    )
+    w1280 = respx.get(f"{CDN}w1280/b.jpg").mock(
+        return_value=httpx.Response(
+            200, content=wide(1280, 720), headers={"content-type": "image/jpeg"}
+        )
+    )
+    assert tmdb.download_backdrop(CDN, "/b.jpg")[:2] == b"\xff\xd8"
+    assert original.called and w1280.called
+    assert tmdb.calls == 2
 
 
 def test_backdrop_download_rejects_odd_paths(tmdb: TmdbClient) -> None:
@@ -399,7 +431,7 @@ def test_cap_reached_reports_once(s3: tuple[Any, Stubber], db: Any) -> None:
 # --- the backdrop step -------------------------------------------------------------------
 
 
-def test_backdrop_uploads_two_variants_and_leaves_showtimes_alone(
+def test_backdrop_uploads_three_variants_and_leaves_showtimes_alone(
     s3: tuple[Any, Stubber], db: Any
 ) -> None:
     client, stubber = s3
@@ -409,11 +441,11 @@ def test_backdrop_uploads_two_variants_and_leaves_showtimes_alone(
         put(stubber, f"{stem}-w{w}.webp")
     fake = FakeTmdb(jpeg())
     outcome, puts = step(fake, client, db).backdrop_for(str(MOVIE), 7, None, None, NOW)
-    assert (outcome, puts) == ("uploaded", 2)
+    assert (outcome, puts) == ("uploaded", 3)
     assert db.movies.find_one({"_id": MOVIE})["backdrop"] == {
         "key": stem,
-        "width": 1280,
-        "height": 720,
+        "width": 1920,
+        "height": 1080,
     }
     assert db.showtimes.find_one({"_id": "s1"})["movie"] == {"posterKey": None}
     assert fake.details_calls == 1 and fake.downloads == 0  # no poster download
