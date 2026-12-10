@@ -75,6 +75,9 @@ test.describe("real data", () => {
     const total = await cards.count();
     expect(total).toBeGreaterThan(0);
     expect(total).toBeLessThanOrEqual(18);
+    // The grid can start below the fold (the hero is above it): bring it in so its lazy
+    // posters are requested.
+    await cards.first().scrollIntoViewIfNeeded();
 
     // Every poster ends as a loaded image or the placeholder, never a broken image: the test
     // image host does not exist, so every poster fails, some before React hydrates.
@@ -83,8 +86,8 @@ test.describe("real data", () => {
         page.locator("main img").evaluateAll((imgs) =>
           imgs
             .map((i) => i as HTMLImageElement)
-            // Decorative images (alt="", aria-hidden: the hero's blurred background) draw
-            // nothing when they fail; PR 3's hero hides a failed backdrop.
+            // Decorative images (alt="", aria-hidden) draw nothing when they fail; the
+            // city hero removes a failed backdrop or poster.
             .filter((i) => i.getAttribute("aria-hidden") !== "true")
             .filter((i) => i.complete && i.naturalWidth === 0)
             .map((i) => i.alt),

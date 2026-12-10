@@ -22,7 +22,7 @@ import { cityAnd } from "../lib/cities";
 import { addDays, pktDate } from "../lib/time";
 import type { Cinema, MovieListItem } from "../lib/types";
 import { CityCinemas } from "./CityCinemas";
-import { DateTabs, dayPhrase, validDate } from "./DateTabs";
+import { DateTabs, MIDNIGHT_NOTE, dayPhrase, validDate } from "./DateTabs";
 import { FIRST_PAGE, MORE_PAGE, MovieGrid } from "./MovieGrid";
 import { PillSelect } from "./PillSelect";
 
@@ -187,15 +187,18 @@ export function Programme({
         <h2 id="movies-heading" className="sr-only">
           Movies
         </h2>
-        <DateTabs
-          value={day}
-          today={today}
-          onChange={(d) => {
-            const next = d ?? today;
-            setParam("date", next === defaultDay ? null : next);
-          }}
-          midnightNote
-          status={
+        <div className="city-toolbar">
+          <div className="city-days">
+            <DateTabs
+              value={day}
+              today={today}
+              onChange={(d) => {
+                const next = d ?? today;
+                setParam("date", next === defaultDay ? null : next);
+              }}
+            />
+          </div>
+          <div className="city-status">
             <p
               role="status"
               aria-live="polite"
@@ -209,53 +212,53 @@ export function Programme({
                     ? `${list.length} ${list.length === 1 ? "movie" : "movies"} ${when}`
                     : `${shown.length} of ${list.length} movies match`}
             </p>
-          }
-        />
+            <p>{MIDNIGHT_NOTE}</p>
+          </div>
+          <div className="city-filters">
+            {genres.length > 1 ? (
+              <div role="group" aria-label="Genre" className="city-genres">
+                {genreChip(null, "All", list?.length ?? 0)}
+                {genres.map(([g, n]) => genreChip(g, label("genre", g), n))}
+              </div>
+            ) : null}
+            <form
+              aria-label="Sort and filter movies"
+              className="city-sort"
+              onSubmit={(e) => e.preventDefault()}
+            >
+              {select(
+                "sort",
+                "Sort",
+                sort,
+                sort !== "cinemas",
+                SORTS.map((s) => [s, SORT_LABELS[s]]),
+              )}
+              {FILTER_KEYS.map((key) =>
+                key !== "genre" && options[key].length > 1
+                  ? select(key, FILTER_LABELS[key], filters[key] ?? "", filters[key] !== null, [
+                      ["", "All"],
+                      ...options[key].map((v): [string, string] => [v, label(key, v)]),
+                    ])
+                  : null,
+              )}
+              {filtered || sort !== "cinemas" ? (
+                <button
+                  type="button"
+                  onClick={clearAll}
+                  className="min-h-11 shrink-0 px-2 text-sm underline"
+                >
+                  Clear all
+                </button>
+              ) : null}
+            </form>
+          </div>
+        </div>
         {rolled ? (
           <p className="text-sm font-medium">
             No more shows today {inPlace}. Showing {dayPhrase(day, today).replace(/^on /, "")}
             &apos;s showtimes.
           </p>
         ) : null}
-
-        <div className="city-filters">
-          {genres.length > 1 ? (
-            <div role="group" aria-label="Genre" className="city-genres">
-              {genreChip(null, "All", list?.length ?? 0)}
-              {genres.map(([g, n]) => genreChip(g, label("genre", g), n))}
-            </div>
-          ) : null}
-          <form
-            aria-label="Sort and filter movies"
-            className="city-sort"
-            onSubmit={(e) => e.preventDefault()}
-          >
-            {select(
-              "sort",
-              "Sort",
-              sort,
-              sort !== "cinemas",
-              SORTS.map((s) => [s, SORT_LABELS[s]]),
-            )}
-            {FILTER_KEYS.map((key) =>
-              key !== "genre" && options[key].length > 1
-                ? select(key, FILTER_LABELS[key], filters[key] ?? "", filters[key] !== null, [
-                    ["", "All"],
-                    ...options[key].map((v): [string, string] => [v, label(key, v)]),
-                  ])
-                : null,
-            )}
-            {filtered || sort !== "cinemas" ? (
-              <button
-                type="button"
-                onClick={clearAll}
-                className="min-h-11 shrink-0 px-2 text-sm underline"
-              >
-                Clear all
-              </button>
-            ) : null}
-          </form>
-        </div>
 
         {loading ? null : list === null ? (
           <p>Showtimes are not available right now. Please try again shortly.</p>

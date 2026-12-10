@@ -61,7 +61,7 @@ export async function CityView({ city, heading }: { city: City | null; heading: 
   // its fallback, replaced at hydration, and the page's largest element must not be in it
   // (it would paint again then, and LCP would move to hydration time).
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 pt-2 pb-8 sm:gap-8">
+    <main className="mx-auto flex w-full max-w-[96rem] flex-col gap-6 px-4 pt-2 pb-8 sm:gap-8">
       <div className="flex flex-col gap-3">
         {hero.length > 0 ? (
           <Hero

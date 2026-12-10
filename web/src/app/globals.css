@@ -1017,10 +1017,16 @@ body {
 }
 @media (min-width: 1024px) {
   .hero-slide {
-    padding-bottom: 40px;
+    min-height: 300px;
+    padding-top: 32px;
+    padding-bottom: 32px;
+  }
+  /* One line of synopsis until there is room for two (the first poster row at 1280×800). */
+  .hero-synopsis {
+    -webkit-line-clamp: 1;
   }
   .hero-controls {
-    bottom: 40px;
+    bottom: 32px;
     left: auto;
   }
   .hero-count {
@@ -1030,9 +1036,9 @@ body {
   .hero-poster {
     display: block;
     position: absolute;
-    top: 40px;
+    top: 32px;
     right: 40px;
-    height: calc(100% - 136px);
+    height: calc(100% - 128px);
     aspect-ratio: 2 / 3;
     border-radius: var(--radius-poster);
     object-fit: cover;
@@ -1090,7 +1096,7 @@ body {
 @media (min-width: 768px) {
   .locbar {
     grid-template-columns: auto minmax(0, 1fr) auto;
-    padding: 16px 20px;
+    padding: 12px 20px;
   }
   .locbar-icon {
     display: grid;
@@ -1112,8 +1118,29 @@ body {
   }
 }
 
-/* Genre chips, then sort and the other filters: one row that scrolls sideways on a phone.
-   Both scrollers are positioned, so the chips' screen-reader text (absolute) is clipped with
+/*
+ * The programme's toolbar: day pills, the movie count with the midnight note, genre chips,
+ * then sort and the other filters.
+ * - Phone: stacked; the chips and the selects share one row that scrolls sideways.
+ * - From 1024px: the day pills with sort and filters on the right; the chips on a row of their
+ *   own that wraps, so none hides under the selects; the count and the note under them.
+ */
+.city-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.city-status {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.city-status p {
+  margin: 0;
+}
+/* Both scrollers are positioned, so the chips' screen-reader text (absolute) is clipped with
    them instead of widening the page. */
 .city-filters {
   position: relative;
@@ -1132,20 +1159,41 @@ body {
   flex-shrink: 0;
   gap: 8px;
 }
-@media (min-width: 1024px) {
-  .city-filters {
-    margin-inline: 0;
-    padding: 0;
-    overflow: visible;
+@media (min-width: 1440px) {
+  .hero-synopsis {
+    -webkit-line-clamp: 2;
   }
-  /* The chips scroll inside their own box; the edge fades so a cut chip reads as "more". */
-  .city-genres {
-    flex: 1 1 auto;
+}
+@media (min-width: 1024px) {
+  .city-toolbar {
+    display: grid;
+    grid-template-areas:
+      "days sort"
+      "genres genres"
+      "status status";
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px 24px;
+  }
+  .city-days {
+    grid-area: days;
     min-width: 0;
-    padding-bottom: 4px;
-    overflow-x: auto;
-    scrollbar-width: thin;
-    mask-image: linear-gradient(90deg, black calc(100% - 40px), transparent);
+  }
+  .city-filters {
+    display: contents;
+  }
+  .city-genres {
+    grid-area: genres;
+    flex-wrap: wrap;
+  }
+  .city-sort {
+    grid-area: sort;
+  }
+  .city-status {
+    grid-area: status;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 0 16px;
   }
 }
 

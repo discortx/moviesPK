@@ -114,7 +114,7 @@ function SlideImage({
         ref={img}
         src={backdrop.src}
         srcSet={backdrop.srcSet}
-        sizes="(min-width: 1280px) 1248px, 100vw"
+        sizes="(min-width: 1536px) 1504px, 100vw"
         alt=""
         loading={first ? "eager" : "lazy"}
         fetchPriority={first ? "high" : undefined}

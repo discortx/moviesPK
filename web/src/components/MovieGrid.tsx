@@ -34,7 +34,7 @@ export function MovieGrid({
     <div className="flex flex-col gap-6">
       <ul
         data-grid
-        className="grid grid-cols-2 gap-x-4 gap-y-6 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 min-[1440px]:grid-cols-6"
+        className="grid grid-cols-2 gap-x-4 gap-y-6 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6"
       >
         {movies.slice(0, limit).map((movie, i) => (
           <MovieCard
