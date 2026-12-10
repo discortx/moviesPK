@@ -162,6 +162,32 @@ def test_median_guard_after_warm_up(db: DB, run: Callable[..., CinemaResult]) ->
     assert showtimes(db) == before
 
 
+def test_shows_that_started_do_not_trip_the_median_guard(
+    db: DB, run: Callable[..., CinemaResult]
+) -> None:
+    """Late in the evening the earlier runs had more shows to come (median 19). The guard
+    also compares with what the database still holds upcoming: while 19 are upcoming, one
+    film's 6 shows are a loss; once the others are over, they are not."""
+    for _ in range(3):
+        assert run().status == "ok"
+    assert run(lambda data: data[:1]).status == "failed"
+    db.showtimes.update_many({"cinemaId": CINEMA}, {"$set": {"status": "cancelled"}})
+    result = run(lambda data: data[:1])
+    assert result.status == "ok", result.error
+
+
+def test_nothing_listed_and_nothing_upcoming_is_ok_and_writes_nothing(
+    db: DB, run: Callable[..., CinemaResult]
+) -> None:
+    """The night before a new week: today's shows are over, the next programme is not out."""
+    assert run().status == "ok"
+    db.showtimes.update_many({"cinemaId": CINEMA}, {"$set": {"status": "cancelled"}})
+    before = showtimes(db)
+    result = run(lambda data: [])
+    assert result.status == "ok" and result.error is None
+    assert showtimes(db) == before
+
+
 def test_past_shows_are_left_to_the_ttl(db: DB, run: Callable[..., CinemaResult]) -> None:
     run()
     now = captured_at(SOURCE)

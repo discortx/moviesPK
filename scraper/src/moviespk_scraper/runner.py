@@ -196,11 +196,19 @@ def _run_full(ctx: RunContext, cinema: CinemaConfig, services: Services) -> Cine
         if services.db is not None
         else []
     )
-    reason = guard_reason(len(checked.showtimes), history)
+    upcoming = (
+        repo.upcoming_showtime_count(services.db, cinema.id, ctx.now)
+        if services.db is not None
+        else None
+    )
+    reason = guard_reason(len(checked.showtimes), history, upcoming)
     if reason is not None:  # zero-result / median guard: nothing is written (§8.4)
         result.status = "failed"
         result.error_type = "ZeroResult" if "zero result" in reason else "MedianGuard"
         result.error = reason
+        return result
+    if not checked.showtimes:  # nothing listed and nothing upcoming: ok, nothing to write
+        ctx.log.info("guard.nothing_listed", phase="guard")
         return result
     result.matches = _match_all(services, cinema, checked.movies, checked.showtimes)
     if services.db is not None:

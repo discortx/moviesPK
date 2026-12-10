@@ -1,9 +1,15 @@
 """Reconcile and run guards (plan §8.4, P1-11).
 
 Guards (checked before anything is written for the cinema):
-* **zero result** — 0 valid showtimes → ``failed``;
+* **zero result** — 0 valid showtimes → ``failed``, unless the database holds no upcoming
+  show for the cinema either and it has had an ``ok`` run before: nothing is listed and
+  nothing would be lost (late on the night before a new week, when today's shows are over
+  and the next programme is not out yet). Such a run is ``ok`` and writes nothing;
 * **median** — fewer than 50% of the median showtime count of the cinema's last 7 ``ok``
-  ``full`` runs → ``failed``; active only after a warm-up of 3 such runs;
+  ``full`` runs → ``failed``; active only after a warm-up of 3 such runs. Those runs may
+  have been hours earlier, with a whole day still to come, so the guard also needs the run
+  to have fewer than 50% of the cinema's upcoming shows in the database: a count that only
+  fell because shows started is not a failure;
 * the **invalid-rate** guard (> 20%) lives in ``pipeline/validate.py``.
 A failed cinema writes nothing (its ``scrape_runs`` document comes with P1-12).
 
@@ -37,13 +43,21 @@ class ReconcileCounts:
     cancelled: int
 
 
-def guard_reason(valid_showtimes: int, recent_counts: Sequence[int]) -> str | None:
-    """Why this run must be ``failed`` (zero-result or median guard), or ``None``."""
+def guard_reason(
+    valid_showtimes: int, recent_counts: Sequence[int], upcoming: int | None = None
+) -> str | None:
+    """Why this run must be ``failed`` (zero-result or median guard), or ``None``.
+
+    ``upcoming``: the cinema's active showtimes in the database that have not started yet
+    (``None`` without a database: the guards then judge by the run history alone)."""
     if valid_showtimes == 0:
+        if upcoming == 0 and recent_counts:
+            return None
         return "zero result: no valid showtimes"
     if len(recent_counts) >= WARM_UP_RUNS:
         median = statistics.median(recent_counts[:MEDIAN_RUNS])
-        if valid_showtimes < MEDIAN_FLOOR * median:
+        losing = upcoming is None or valid_showtimes < MEDIAN_FLOOR * upcoming
+        if valid_showtimes < MEDIAN_FLOOR * median and losing:
             return (
                 f"zero-result guard: {valid_showtimes} showtimes is below 50% of the "
                 f"median of the last {min(len(recent_counts), MEDIAN_RUNS)} ok runs ({median:g})"

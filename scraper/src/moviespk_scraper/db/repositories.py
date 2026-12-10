@@ -134,6 +134,15 @@ def recent_ok_showtime_counts(db: DB, cinema_id: str, limit: int) -> list[int]:
     return [int(d["counts"]["showtimes"]) for d in cursor if "counts" in d]
 
 
+def upcoming_showtime_count(db: DB, cinema_id: str, now: datetime) -> int:
+    """The cinema's active showtimes that have not started yet (the run guards, §8.4)."""
+    return int(
+        db[SHOWTIMES].count_documents(
+            {"cinemaId": cinema_id, "status": "active", "startsAt": {"$gte": now}}
+        )
+    )
+
+
 def recent_image_failures(db: DB, cinema_id: str, limit: int = 2) -> list[int]:
     """``counts.imagesFailed`` of the cinema's latest ``full`` runs, newest first."""
     cursor = (
