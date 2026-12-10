@@ -67,7 +67,7 @@ def movie(
     }
     stems = [stem]
     if backdrop:
-        doc["backdrop"] = {"key": backdrop_stem, "width": 1280, "height": 720}
+        doc["backdrop"] = {"key": backdrop_stem, "width": 1920, "height": 1080}
         stems.append(backdrop_stem)
     db.movies.insert_one(doc)
     for s in stems:
@@ -138,7 +138,7 @@ def test_purge_deletes_the_backdrop_and_forgets_it(db: DB) -> None:
     counts = MaintenanceCounts()
     purge_tmdb(db, bucket, NOW, counts, dry_run=False)
 
-    assert (counts.purged_movies, counts.purged_objects) == (1, 5)  # 3 poster + 2 backdrop
+    assert (counts.purged_movies, counts.purged_objects) == (1, 6)  # 3 poster + 3 backdrop
     assert bucket.objects == {}
     purged = db.movies.find_one({"_id": old["_id"]})
     # Removed, not null: if the movie shows again, the scraper looks for a backdrop again.
@@ -166,7 +166,7 @@ def test_monthly_cleanup_keeps_every_backdrop_a_movie_uses(db: DB) -> None:
         bucket.put(key, NOW - timedelta(days=30))  # an older backdrop of the same movie
 
     day1 = run_maintenance(db, bucket, None, NOW, dry_run=False)
-    assert day1.orphans_deleted == 2
+    assert day1.orphans_deleted == 3  # the replaced backdrop's three variants
     assert all(k in bucket.objects for k in variant_keys(kept["backdrop"]["key"]))
     assert all(k in bucket.objects for k in variant_keys(kept["poster"]["key"]))
     assert not any(k.startswith(replaced) for k in bucket.objects)
