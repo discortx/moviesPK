@@ -232,15 +232,18 @@ describe("city programme (ui.md §3)", () => {
 
   const key = (n: number, kind: "poster" | "backdrop") =>
     `movies/${n.toString(16).padStart(24, "0")}/${kind}-${n.toString(16).padStart(8, "0")}`;
-  /** Film 1 plays at the most cinemas, film n at the fewest; `backdrops` lists who has one. */
-  const withPosters = (n: number, backdrops: number[] = []) =>
+  /** Film 1 plays at the most cinemas, film n at the fewest; `backdrops` lists who has a sharp
+   * (1920px) one, `soft` who has only a 1280px one. */
+  const withPosters = (n: number, backdrops: number[] = [], soft: number[] = []) =>
     Array.from({ length: n }, (_, i) =>
       movie(i + 1, {
         cinemaIds: Array.from({ length: n - i }, (_, k) => `c${k}`),
         poster: { key: key(i + 1, "poster"), width: 780, height: 1170 },
         ...(backdrops.includes(i + 1)
-          ? { backdrop: { key: key(i + 1, "backdrop"), width: 1280, height: 720 } }
-          : {}),
+          ? { backdrop: { key: key(i + 1, "backdrop"), width: 1920, height: 1080 } }
+          : soft.includes(i + 1)
+            ? { backdrop: { key: key(i + 1, "backdrop"), width: 1280, height: 720 } }
+            : {}),
       }),
     );
   const images = () => {
@@ -273,7 +276,8 @@ describe("city programme (ui.md §3)", () => {
     const first = slides[0]?.querySelector("img.hero-backdrop");
     expect(first?.getAttribute("srcset")).toBe(
       `https://img.example.test/img/${key(2, "backdrop")}-w780.webp 780w, ` +
-        `https://img.example.test/img/${key(2, "backdrop")}-w1280.webp 1280w`,
+        `https://img.example.test/img/${key(2, "backdrop")}-w1280.webp 1280w, ` +
+        `https://img.example.test/img/${key(2, "backdrop")}-w1920.webp 1920w`,
     );
     expect(first?.getAttribute("fetchpriority")).toBe("high");
     expect(first?.getAttribute("loading")).toBe("eager");
@@ -293,6 +297,33 @@ describe("city programme (ui.md §3)", () => {
         .getByRole("link", { name: "Showtimes: Film 02" })
         .getAttribute("href"),
     ).toBe("/movies/film-2?city=lahore#showtimes");
+  });
+
+  it("hero: a movie with only a soft backdrop gives its place to the next candidate", () => {
+    images();
+    // Film 1 is at the most cinemas but, like Sanjog, TMDB has only a 1280px backdrop for it.
+    show(withPosters(8, [2, 3, 4, 5, 6], [1]));
+    const slides = within(hero()).getAllByRole("group", { hidden: true });
+    expect(slides.map((s) => s.getAttribute("aria-label"))).toEqual([
+      "1 of 5: Film 02",
+      "2 of 5: Film 03",
+      "3 of 5: Film 04",
+      "4 of 5: Film 05",
+      "5 of 5: Film 06",
+    ]);
+  });
+
+  it("hero: too few sharp backdrops: movies without one fill in before a soft one", () => {
+    images();
+    show(withPosters(8, [3], [1]));
+    const slides = within(hero()).getAllByRole("group", { hidden: true });
+    expect(slides.map((s) => s.getAttribute("aria-label"))).toEqual([
+      "1 of 5: Film 03",
+      "2 of 5: Film 02",
+      "3 of 5: Film 04",
+      "4 of 5: Film 05",
+      "5 of 5: Film 06",
+    ]);
   });
 
   it("the page HTML has only slide 1's image; the others wait for the page's load", async () => {
