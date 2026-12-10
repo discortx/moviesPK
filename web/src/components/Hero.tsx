@@ -14,12 +14,12 @@ import { runtimeLabel } from "./MovieCard";
  * movies at the most cinemas, those with a TMDB backdrop first (`heroPick`). It is rendered
  * by the server page outside the programme's Suspense boundary, so its HTML is kept at
  * hydration and slide 1 stays the LCP element; it shows the server's day, not the date tabs'. It moves on every 7 seconds,
- * and stays accessible (WCAG 2.2.2):
- * - a visible Pause/Play button;
+ * and the owner chose no Pause button (a WCAG 2.2.2 trade-off). What remains:
  * - it holds while the mouse is over it, while keyboard focus is inside it and while the tab
  *   is hidden;
- * - it does not start by itself for people who prefer reduced motion (Play still works);
- * - Previous/Next and a swipe move by hand, and the "01 — 05" counter shows where you are.
+ * - it does not move by itself for people who prefer reduced motion;
+ * - Previous/Next (at the screen's edges from 1024px) and a swipe move by hand, and the
+ *   "01 — 05" counter shows where you are.
  *
  * The timer is the progress line's CSS animation: the next slide comes on its `animationend`,
  * and holding sets `animation-play-state: paused`, so a hold resumes where it stopped.
@@ -63,14 +63,14 @@ function onLoad(cb: () => void) {
 
 const two = (n: number) => String(n).padStart(2, "0");
 
-function Icon({ d, fill }: { d: string; fill?: boolean }) {
+function Icon({ d }: { d: string }) {
   return (
     <svg
       width="16"
       height="16"
       viewBox="0 0 24 24"
-      fill={fill ? "currentColor" : "none"}
-      stroke={fill ? "none" : "currentColor"}
+      fill="none"
+      stroke="currentColor"
       strokeWidth="2"
       strokeLinecap="round"
       strokeLinejoin="round"
@@ -82,8 +82,6 @@ function Icon({ d, fill }: { d: string; fill?: boolean }) {
 }
 const PREV = "M15 18l-6-6 6-6";
 const NEXT = "M9 18l6-6-6-6";
-const PAUSE = "M7 5h3v14H7zM14 5h3v14h-3z";
-const PLAY = "M8 5.5v13l10.5-6.5z";
 
 /** The backdrop, or the poster fallback. `load` false: nothing is requested yet. */
 function SlideImage({
@@ -114,7 +112,7 @@ function SlideImage({
         ref={img}
         src={backdrop.src}
         srcSet={backdrop.srcSet}
-        sizes="(min-width: 1536px) 1504px, 100vw"
+        sizes="100vw"
         alt=""
         loading={first ? "eager" : "lazy"}
         fetchPriority={first ? "high" : undefined}
@@ -172,8 +170,6 @@ export function Hero({
 }) {
   const n = movies.length;
   const [at, setAt] = useState(0);
-  // null until someone presses Pause or Play: then it plays unless they prefer reduced motion.
-  const [choice, setChoice] = useState<boolean | null>(null);
   const [hover, setHover] = useState(false);
   const [focused, setFocused] = useState(false);
   const reduced = useSyncExternalStore(onMotionChange, reducedMotion, () => false);
@@ -185,11 +181,10 @@ export function Hero({
     () => pktDate(),
     () => serverToday,
   );
-  const playing = choice ?? !reduced;
   const swipe = useRef<{ x: number; y: number; moved: boolean } | null>(null);
 
   const go = (step: number) => setAt((i) => (i + step + n) % n);
-  const running = playing && n > 1;
+  const running = !reduced && n > 1;
   const held = hover || focused || hidden;
 
   const onPointerDown = (e: PointerEvent) => {
@@ -296,19 +291,16 @@ export function Hero({
             type="button"
             aria-label="Previous movie"
             onClick={() => go(-1)}
-            className="hero-btn"
+            className="hero-btn hero-prev"
           >
             <Icon d={PREV} />
           </button>
           <button
             type="button"
-            aria-label={running ? "Pause slideshow" : "Play slideshow"}
-            onClick={() => setChoice(!running)}
-            className="hero-btn"
+            aria-label="Next movie"
+            onClick={() => go(1)}
+            className="hero-btn hero-next"
           >
-            <Icon d={running ? PAUSE : PLAY} fill />
-          </button>
-          <button type="button" aria-label="Next movie" onClick={() => go(1)} className="hero-btn">
             <Icon d={NEXT} />
           </button>
         </div>

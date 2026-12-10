@@ -220,20 +220,21 @@ test("without JavaScript the links work and Search goes to the search page", asy
   await context.close();
 });
 
-test("city hero: 5 slides, Pause, Next and the counter; one high-priority image", async ({
+test("city hero: 5 slides, the edge arrows and the counter; one high-priority image", async ({
   page,
 }) => {
   const image = readFileSync(join(__dirname, "fixtures", "poster.webp"));
   await page.route("https://img.e2e.invalid/**", (route) =>
     route.fulfill({ status: 200, contentType: "image/webp", body: image }),
   );
+  // Reduced motion: the slideshow stays put while the arrows move it (there is no Pause).
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/lahore");
   const hero = page.getByRole("region", { name: "Featured movies" });
   await expect(hero.locator("[aria-roledescription=slide]")).toHaveCount(5);
   const current = hero.locator("[data-current]");
   await expect(current).toHaveAttribute("aria-label", /^1 of 5: /);
-  await hero.getByRole("button", { name: "Pause slideshow" }).click();
-  await expect(hero.getByRole("button", { name: "Play slideshow" })).toBeVisible();
+  await expect(hero.getByRole("button", { name: /slideshow/ })).toHaveCount(0);
   await hero.getByRole("button", { name: "Next movie" }).click();
   await expect(current).toHaveAttribute("aria-label", /^2 of 5: /);
   await expect(hero.getByText("02", { exact: true })).toBeVisible();
@@ -252,10 +253,12 @@ test("city hero: no autoplay with reduced motion; it moves on by itself otherwis
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/lahore");
   const hero = page.getByRole("region", { name: "Featured movies" });
-  await expect(hero.getByRole("button", { name: "Play slideshow" })).toBeVisible();
+  await expect(hero.locator("[data-current]")).toHaveAttribute("aria-label", /^1 of 5: /);
+  await expect(hero.locator(".hero-progress")).toHaveCount(0);
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.reload();
-  await page.mouse.move(0, 0); // the pointer off the hero, so it does not hold
+  // The pointer off the hero (it runs edge to edge from the top), so it does not hold.
+  await page.mouse.move(640, page.viewportSize()!.height - 1);
   await expect(hero.locator("[data-current]")).toHaveAttribute("aria-label", /^2 of 5: /, {
     timeout: 10_000,
   });

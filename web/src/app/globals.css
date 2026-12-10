@@ -796,10 +796,15 @@ body {
  * animation (Hero.tsx), so its 7s matches SLIDE_MS.
  */
 .hero {
+  /* The text's left edge: the content column's from 1024px, so it lines up with the page. */
+  --hero-x: 16px;
+  /* Room under the slide for the location bar, which overlaps the hero's faded bottom. */
+  --hero-overlap: 40px;
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  border-radius: var(--radius-card);
+  /* Edge to edge and up behind the floating nav (the header is in the page flow). */
+  margin-top: calc(-1 * (var(--nav-gap) + var(--bar-h)));
   background: var(--surface);
   color: var(--steel-white);
   touch-action: pan-y;
@@ -813,8 +818,7 @@ body {
   isolation: isolate;
   display: flex;
   align-items: flex-end;
-  min-height: 240px;
-  padding: 32px 16px 72px;
+  padding: calc(var(--nav-gap) + var(--bar-h) + 32px) var(--hero-x) calc(var(--hero-overlap) + 72px);
   opacity: 0;
   transition: opacity var(--motion-slow) var(--motion-ease);
 }
@@ -822,7 +826,8 @@ body {
   z-index: 1;
   opacity: 1;
 }
-/* The shade: from the bottom on a phone, from the left and the bottom on wider screens. */
+/* The shade: from the bottom on a phone, from the left and the bottom on wider screens. The
+   bottom always ends in the page background, so the hero melts into the page. */
 .hero-slide::before {
   content: "";
   position: absolute;
@@ -830,8 +835,8 @@ body {
   z-index: -1;
   background: linear-gradient(
     0deg,
-    color-mix(in srgb, var(--steel-obsidian) 96%, transparent) 0%,
-    color-mix(in srgb, var(--steel-obsidian) 78%, transparent) 55%,
+    var(--background) 0%,
+    color-mix(in srgb, var(--steel-obsidian) 80%, transparent) 50%,
     color-mix(in srgb, var(--steel-obsidian) 25%, transparent) 100%
   );
 }
@@ -905,11 +910,12 @@ body {
   border-color: var(--steel-white);
   color: var(--steel-white);
 }
+/* Under 1024px: one row under the text (counter, Previous, Next). */
 .hero-controls {
   position: absolute;
-  right: 16px;
-  bottom: 16px;
-  left: 16px;
+  right: var(--hero-x);
+  bottom: calc(var(--hero-overlap) + 16px);
+  left: var(--hero-x);
   z-index: 2;
   display: flex;
   align-items: center;
@@ -953,12 +959,6 @@ body {
     transform: scaleX(1);
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  /* Only after Play: the line still times the slides, but does not move. */
-  .hero-progress {
-    opacity: 0;
-  }
-}
 .hero-btn {
   display: inline-flex;
   align-items: center;
@@ -973,28 +973,24 @@ body {
 }
 .hero-btn:hover {
   border-color: var(--steel-white);
+  background: color-mix(in srgb, var(--steel-obsidian) 75%, transparent);
 }
 .hero-btn:active {
   transform: scale(0.96);
 }
 @media (min-width: 640px) {
-  .hero-slide {
-    min-height: 320px;
-    padding: 40px 40px 88px;
+  .hero {
+    --hero-x: 40px;
   }
   .hero-slide::before {
     background:
       linear-gradient(
         90deg,
         color-mix(in srgb, var(--steel-obsidian) 94%, transparent) 0%,
-        color-mix(in srgb, var(--steel-obsidian) 80%, transparent) 45%,
-        color-mix(in srgb, var(--steel-obsidian) 15%, transparent) 80%
+        color-mix(in srgb, var(--steel-obsidian) 78%, transparent) 40%,
+        color-mix(in srgb, var(--steel-obsidian) 10%, transparent) 75%
       ),
-      linear-gradient(
-        0deg,
-        color-mix(in srgb, var(--steel-obsidian) 85%, transparent) 0%,
-        transparent 50%
-      );
+      linear-gradient(0deg, var(--background) 0%, transparent 45%);
   }
   .hero-kicker {
     display: block;
@@ -1009,41 +1005,80 @@ body {
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
   }
-  .hero-controls {
-    right: 40px;
-    bottom: 24px;
-    left: 40px;
-  }
 }
 @media (min-width: 1024px) {
+  .hero {
+    /* The content column's edge (96rem, 16px gutters), and never closer than the arrows. */
+    --hero-x: max(96px, calc((100% - 96rem) / 2 + 16px));
+  }
   .hero-slide {
-    min-height: 300px;
-    padding-top: 32px;
-    padding-bottom: 32px;
+    min-height: 420px;
+    padding-top: calc(var(--nav-gap) + var(--bar-h) + 40px);
+    padding-bottom: calc(var(--hero-overlap) + 36px);
   }
   /* One line of synopsis until there is room for two (the first poster row at 1280×800). */
   .hero-synopsis {
     -webkit-line-clamp: 1;
   }
+  /* The arrows at the screen's edges, the counter at the content column's right edge. */
   .hero-controls {
-    bottom: 32px;
-    left: auto;
+    display: contents;
   }
   .hero-count {
-    margin-right: 8px;
+    position: absolute;
+    right: var(--hero-x);
+    bottom: calc(var(--hero-overlap) + 48px);
+    z-index: 2;
+    margin: 0;
+  }
+  .hero-prev,
+  .hero-next {
+    position: absolute;
+    top: calc(50% + (var(--nav-gap) + var(--bar-h) - var(--hero-overlap)) / 2);
+    z-index: 2;
+    width: 52px;
+    height: 52px;
+    translate: 0 -50%;
+  }
+  .hero-prev {
+    left: 24px;
+  }
+  .hero-next {
+    right: 24px;
   }
   /* A movie without a backdrop: its poster on the right, over the blurred copy. */
   .hero-poster {
     display: block;
     position: absolute;
-    top: 32px;
-    right: 40px;
-    height: calc(100% - 128px);
+    top: calc(var(--nav-gap) + var(--bar-h) + 24px);
+    right: var(--hero-x);
+    height: calc(100% - var(--nav-gap) - var(--bar-h) - var(--hero-overlap) - 112px);
     aspect-ratio: 2 / 3;
     border-radius: var(--radius-poster);
     object-fit: cover;
     box-shadow: 0 24px 48px color-mix(in srgb, black 45%, transparent);
   }
+}
+@media (min-width: 1440px) {
+  .hero-synopsis {
+    -webkit-line-clamp: 2;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-progress {
+    opacity: 0;
+  }
+}
+
+/* The rest of the page; with a hero above, it overlaps the hero's faded foot. */
+.city-body {
+  padding-top: 8px;
+}
+.hero + .city-body {
+  position: relative;
+  z-index: 1;
+  margin-top: -40px; /* .hero --hero-overlap */
+  padding-top: 0;
 }
 
 /* The location bar: the page's heading, its city and "Use my location". */
@@ -1158,11 +1193,6 @@ body {
   display: flex;
   flex-shrink: 0;
   gap: 8px;
-}
-@media (min-width: 1440px) {
-  .hero-synopsis {
-    -webkit-line-clamp: 2;
-  }
 }
 @media (min-width: 1024px) {
   .city-toolbar {
