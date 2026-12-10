@@ -96,6 +96,13 @@ const MOVIES = Array.from({ length: 22 }, (_, i) => {
     languages: [LANGS[i % LANGS.length]],
     rating: { certification: "U" },
     poster: { key: `movies/${hex(n, 24)}/poster-${hex(n, 8)}`, width: 780, height: 1170 },
+    // A TMDB backdrop for the first four (the city hero); Fixture Film 05 and later have none,
+    // so the hero's poster fallback shows too.
+    ...(n <= 4
+      ? {
+          backdrop: { key: `movies/${hex(n, 24)}/backdrop-${hex(n, 8)}`, width: 1280, height: 720 },
+        }
+      : {}),
     matchStatus: "matched",
     nowShowing: true,
   };
@@ -210,12 +217,13 @@ function route(path, q) {
   return undefined;
 }
 
-// Posters for Lighthouse (P3-13), which cannot intercept requests: with
-// NEXT_PUBLIC_IMAGE_BASE=http://127.0.0.1:3200/img every poster is this fixture, sent with
+// Posters and backdrops for Lighthouse (P3-13), which cannot intercept requests: with
+// NEXT_PUBLIC_IMAGE_BASE=http://127.0.0.1:3200/img every image is this fixture, sent with
 // the same immutable caching as the real Worker. The Playwright specs use their own
 // `.invalid` base and route interception instead.
 const POSTER = readFileSync(new URL("./fixtures/poster.webp", import.meta.url));
-const POSTER_PATH = /^\/img\/movies\/[0-9a-f]{24}\/poster-[0-9a-f]{8}-w(185|342|780)\.webp$/;
+const POSTER_PATH =
+  /^\/img\/movies\/[0-9a-f]{24}\/(poster-[0-9a-f]{8}-w(185|342|780)|backdrop-[0-9a-f]{8}-w(780|1280))\.webp$/;
 
 createServer((req, res) => {
   const url = new URL(req.url ?? "/", `http://127.0.0.1:${PORT}`);

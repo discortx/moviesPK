@@ -16,21 +16,22 @@ import {
   withFilter,
   type FilterKey,
 } from "../features/movies/filters";
+import { heroPick } from "../features/movies/hero";
 import { browserGet } from "../lib/api";
-import { cityAnd, moviePageQuery } from "../lib/cities";
+import { cityAnd } from "../lib/cities";
 import { addDays, pktDate } from "../lib/time";
 import type { Cinema, MovieListItem } from "../lib/types";
 import { CityCinemas } from "./CityCinemas";
-import { DiscoverRail, GenreTiles, RAIL_POSTERS } from "./CityExtras";
 import { DateTabs, dayPhrase, validDate } from "./DateTabs";
-import { Hero, heroPick } from "./Hero";
 import { FIRST_PAGE, MORE_PAGE, MovieGrid } from "./MovieGrid";
 import { PillSelect } from "./PillSelect";
 
 /**
- * The city page's programme (ui.md §3): day pills, sort and filters, the poster grid, the
- * cinemas, genre tiles and the rail, all for the chosen day. The day, sort and filters live
- * in the URL (`?date=&sort=&genre=&lang=&format=`), so a reload or a shared link keeps them.
+ * The city page's programme (figma-redesign-plan.md, PR 3), under the hero and the location
+ * bar (`CityView`): day pills, genre chips with sort and the other filters, the full poster
+ * grid and the cinemas, all for the chosen day. The day, sort
+ * and filters live in the URL (`?date=&sort=&genre=&lang=&format=`), so a reload or a shared
+ * link keeps them.
  *
  * The server render (ISR, every 5 min) carries the list for the PKT day it was built on
  * (`serverDate`); other days load from the same-origin API by date. Just after midnight the
@@ -42,8 +43,6 @@ import { PillSelect } from "./PillSelect";
  * then renders the same markup with the URL's state, so nothing shifts on hydration.
  */
 export const DAY_CHECK_MS = 60_000;
-/** Posters on a city page's first screen, all sections together (plan §11.3.4). */
-export const POSTER_BUDGET = 18;
 
 /** The current PKT date, re-read every minute. `initial` on the server and first render. */
 function usePktToday(initial: string): string {
@@ -130,19 +129,10 @@ export function Programme({
   const sort = parseSort(params);
   const shown = sortMovies(applyFilters(list ?? [], filters), sort);
   const filtered = FILTER_KEYS.some((k) => filters[k] !== null);
-  // The hero shows the day's top 3 (ui.md §3.2). Under the default view (most cinemas, no
-  // filters) those are the grid's first 3, so the grid skips them (18 posters, 18 movies) —
-  // but only when the grid still has a full first page. On a small day the grid lists every
-  // movie, so it never looks empty, and the rail gives up posters to stay within 18.
-  const hero = loading ? [] : heroPick(list ?? []);
-  const heroIds = new Set(hero.map((m) => m.id));
-  const skipHero =
-    hero.length > 0 && !filtered && sort === "cinemas" && shown.length - hero.length >= FIRST_PAGE;
-  const gridMovies = skipHero ? shown.slice(hero.length) : shown;
-  const railPosters = Math.max(
-    0,
-    Math.min(RAIL_POSTERS, POSTER_BUDGET - hero.length - Math.min(gridMovies.length, FIRST_PAGE)),
-  );
+  // The server page shows a hero for its day when it has enough movies; the grid's first
+  // poster is then not the LCP image. The grid always lists every movie.
+  const hasHero = heroPick(movies ?? []).length > 0;
+  const genres = genreCounts(list ?? []);
 
   // "Show more" pages reset whenever the day, sort or filters change.
   const [paging, setPaging] = useState({ key: query, limit: FIRST_PAGE });
@@ -157,7 +147,7 @@ export function Programme({
     router.replace(`${pathname}${qs ? `?${qs}` : ""}`, { scroll: false });
   };
 
-  const chip = (
+  const select = (
     key: string,
     text: string,
     value: string,
@@ -174,17 +164,21 @@ export function Programme({
       onChange={(v) => setParam(key, v === "" || (key === "sort" && v === "cinemas") ? null : v)}
     />
   );
+  const genreChip = (value: string | null, text: string, n: number) => (
+    <button
+      key={value ?? ""}
+      type="button"
+      aria-pressed={filters.genre === value}
+      onClick={() => setParam("genre", value)}
+      className="chip"
+    >
+      {text} <span className="chip-count">{n}</span>{" "}
+      <span className="sr-only">{n === 1 ? "movie" : "movies"}</span>
+    </button>
+  );
 
   return (
-    <div className="flex flex-col gap-12">
-      {hero.length > 0 ? (
-        <Hero
-          movies={hero}
-          showtimesHref={(m) =>
-            `/movies/${m.slug}${moviePageQuery(citySlug, day === today ? null : day)}#showtimes`
-          }
-        />
-      ) : null}
+    <div className="flex flex-col gap-6 sm:gap-8">
       <section
         id="movies"
         aria-labelledby="movies-heading"
@@ -201,6 +195,21 @@ export function Programme({
             setParam("date", next === defaultDay ? null : next);
           }}
           midnightNote
+          status={
+            <p
+              role="status"
+              aria-live="polite"
+              className="font-medium text-foreground empty:hidden"
+            >
+              {loading
+                ? `Loading showtimes ${when}…`
+                : list === null || list.length === 0
+                  ? ""
+                  : shown.length === list.length
+                    ? `${list.length} ${list.length === 1 ? "movie" : "movies"} ${when}`
+                    : `${shown.length} of ${list.length} movies match`}
+            </p>
+          }
         />
         {rolled ? (
           <p className="text-sm font-medium">
@@ -209,46 +218,44 @@ export function Programme({
           </p>
         ) : null}
 
-        <form
-          aria-label="Sort and filter movies"
-          className="-mx-4 flex snap-x scroll-px-4 gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]"
-          onSubmit={(e) => e.preventDefault()}
-        >
-          {chip(
-            "sort",
-            "Sort",
-            sort,
-            sort !== "cinemas",
-            SORTS.map((s) => [s, SORT_LABELS[s]]),
-          )}
-          {FILTER_KEYS.map((key) =>
-            options[key].length > 1
-              ? chip(key, FILTER_LABELS[key], filters[key] ?? "", filters[key] !== null, [
-                  ["", "All"],
-                  ...options[key].map((v): [string, string] => [v, label(key, v)]),
-                ])
-              : null,
-          )}
-          {filtered || sort !== "cinemas" ? (
-            <button
-              type="button"
-              onClick={clearAll}
-              className="min-h-11 shrink-0 px-2 text-sm underline"
-            >
-              Clear all
-            </button>
+        <div className="city-filters">
+          {genres.length > 1 ? (
+            <div role="group" aria-label="Genre" className="city-genres">
+              {genreChip(null, "All", list?.length ?? 0)}
+              {genres.map(([g, n]) => genreChip(g, label("genre", g), n))}
+            </div>
           ) : null}
-        </form>
-
-        <p role="status" aria-live="polite" className="text-sm text-muted">
-          {loading
-            ? `Loading showtimes ${when}…`
-            : list === null || list.length === 0
-              ? ""
-              : shown.length === list.length
-                ? `${list.length} ${list.length === 1 ? "movie" : "movies"} ${when}`
-                : `${shown.length} of ${list.length} movies match`}
-        </p>
+          <form
+            aria-label="Sort and filter movies"
+            className="city-sort"
+            onSubmit={(e) => e.preventDefault()}
+          >
+            {select(
+              "sort",
+              "Sort",
+              sort,
+              sort !== "cinemas",
+              SORTS.map((s) => [s, SORT_LABELS[s]]),
+            )}
+            {FILTER_KEYS.map((key) =>
+              key !== "genre" && options[key].length > 1
+                ? select(key, FILTER_LABELS[key], filters[key] ?? "", filters[key] !== null, [
+                    ["", "All"],
+                    ...options[key].map((v): [string, string] => [v, label(key, v)]),
+                  ])
+                : null,
+            )}
+            {filtered || sort !== "cinemas" ? (
+              <button
+                type="button"
+                onClick={clearAll}
+                className="min-h-11 shrink-0 px-2 text-sm underline"
+              >
+                Clear all
+              </button>
+            ) : null}
+          </form>
+        </div>
 
         {loading ? null : list === null ? (
           <p>Showtimes are not available right now. Please try again shortly.</p>
@@ -262,9 +269,9 @@ export function Programme({
           <p>No movie matches these filters.</p>
         ) : (
           <MovieGrid
-            movies={gridMovies}
+            movies={shown}
             citySlug={citySlug}
-            priorityFirst={hero.length === 0}
+            priorityFirst={!hasHero}
             limit={limit}
             day={day}
             onMore={() => setPaging({ key: query, limit: limit + MORE_PAGE })}
@@ -273,25 +280,20 @@ export function Programme({
       </section>
 
       <CityCinemas
+        className="mt-4 sm:mt-8"
         cinemas={cinemas}
         movies={loading ? null : list}
         cityName={citySlug ? cityName : null}
         when={when}
         renderedAt={renderedAt}
       />
-
-      {list && list.length > 0 ? (
-        <>
-          <GenreTiles
-            movies={list}
-            onPick={(g) => {
-              setParam("genre", g);
-              document.getElementById("movies")?.scrollIntoView?.();
-            }}
-          />
-          <DiscoverRail movies={list.filter((m) => !heroIds.has(m.id))} posters={railPosters} />
-        </>
-      ) : null}
     </div>
   );
+}
+
+/** The day's genres with how many movies each, most first (then A–Z). */
+export function genreCounts(movies: readonly MovieListItem[]): [string, number][] {
+  const counts = new Map<string, number>();
+  for (const m of movies) for (const g of m.genres) counts.set(g, (counts.get(g) ?? 0) + 1);
+  return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 }

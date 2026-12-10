@@ -787,3 +787,415 @@ body {
     }
   }
 }
+
+/*
+ * City page (figma-redesign-plan.md, PR 3): the hero slideshow, the location bar that heads
+ * the page, the genre chips row and the cinema cards. The hero's text sits on a photo, so it
+ * uses the fixed steel values, with a shade that keeps it at AA over any backdrop. Motion is
+ * opacity (the cross-fade) and transform (the progress line); the timer is that line's
+ * animation (Hero.tsx), so its 7s matches SLIDE_MS.
+ */
+.hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  color: var(--steel-white);
+  touch-action: pan-y;
+}
+.hero-slides {
+  display: grid;
+}
+.hero-slide {
+  grid-area: 1 / 1;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: flex-end;
+  min-height: 240px;
+  padding: 32px 16px 72px;
+  opacity: 0;
+  transition: opacity var(--motion-slow) var(--motion-ease);
+}
+.hero-slide[data-current] {
+  z-index: 1;
+  opacity: 1;
+}
+/* The shade: from the bottom on a phone, from the left and the bottom on wider screens. */
+.hero-slide::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    0deg,
+    color-mix(in srgb, var(--steel-obsidian) 96%, transparent) 0%,
+    color-mix(in srgb, var(--steel-obsidian) 78%, transparent) 55%,
+    color-mix(in srgb, var(--steel-obsidian) 25%, transparent) 100%
+  );
+}
+.hero-backdrop,
+.hero-blur {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 25%;
+}
+.hero-blur {
+  opacity: 0.7;
+  filter: blur(40px);
+  transform: scale(1.25);
+}
+.hero-poster {
+  display: none;
+}
+.hero-copy {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  max-width: 40rem;
+}
+/* "Featured in …" from 640px: on a phone the first poster row needs the room. */
+.hero-kicker {
+  display: none;
+  color: var(--steel-silver);
+}
+.hero-title {
+  display: -webkit-box;
+  margin: 0;
+  padding-block: 0.06em;
+  overflow: hidden;
+  font-size: clamp(2rem, 1.05rem + 3.6vw, 4.25rem);
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.05em;
+  text-transform: uppercase;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.hero-meta {
+  margin: 0;
+  color: var(--steel-silver);
+  font-size: 0.875rem;
+}
+.hero-synopsis {
+  display: none;
+}
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding-top: 6px;
+}
+.btn-glass {
+  border-color: color-mix(in srgb, var(--steel-white) 40%, transparent);
+  background: color-mix(in srgb, var(--steel-obsidian) 45%, transparent);
+  color: var(--steel-white);
+}
+.btn-glass:hover {
+  border-color: var(--steel-white);
+  color: var(--steel-white);
+}
+.hero-controls {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  left: 16px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.hero-count {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 auto 0 0;
+  font-size: 0.875rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.hero-count > span:last-child {
+  color: var(--steel-muted);
+}
+.hero-line {
+  position: relative;
+  width: 64px;
+  height: 2px;
+  overflow: hidden;
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--steel-white) 25%, transparent);
+}
+.hero-progress {
+  position: absolute;
+  inset: 0;
+  background: var(--steel-white);
+  transform-origin: left;
+  animation: hero-progress 7000ms linear forwards;
+}
+.hero-progress[data-held] {
+  animation-play-state: paused;
+}
+@keyframes hero-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* Only after Play: the line still times the slides, but does not move. */
+  .hero-progress {
+    opacity: 0;
+  }
+}
+.hero-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid color-mix(in srgb, var(--steel-white) 35%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--steel-obsidian) 50%, transparent);
+  color: var(--steel-white);
+  cursor: pointer;
+}
+.hero-btn:hover {
+  border-color: var(--steel-white);
+}
+.hero-btn:active {
+  transform: scale(0.96);
+}
+@media (min-width: 640px) {
+  .hero-slide {
+    min-height: 320px;
+    padding: 40px 40px 88px;
+  }
+  .hero-slide::before {
+    background:
+      linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--steel-obsidian) 94%, transparent) 0%,
+        color-mix(in srgb, var(--steel-obsidian) 80%, transparent) 45%,
+        color-mix(in srgb, var(--steel-obsidian) 15%, transparent) 80%
+      ),
+      linear-gradient(
+        0deg,
+        color-mix(in srgb, var(--steel-obsidian) 85%, transparent) 0%,
+        transparent 50%
+      );
+  }
+  .hero-kicker {
+    display: block;
+  }
+  .hero-synopsis {
+    display: -webkit-box;
+    max-width: 34rem;
+    margin: 0;
+    overflow: hidden;
+    color: var(--steel-silver);
+    line-height: 1.6;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  .hero-controls {
+    right: 40px;
+    bottom: 24px;
+    left: 40px;
+  }
+}
+@media (min-width: 1024px) {
+  .hero-slide {
+    padding-bottom: 40px;
+  }
+  .hero-controls {
+    bottom: 40px;
+    left: auto;
+  }
+  .hero-count {
+    margin-right: 8px;
+  }
+  /* A movie without a backdrop: its poster on the right, over the blurred copy. */
+  .hero-poster {
+    display: block;
+    position: absolute;
+    top: 40px;
+    right: 40px;
+    height: calc(100% - 136px);
+    aspect-ratio: 2 / 3;
+    border-radius: var(--radius-poster);
+    object-fit: cover;
+    box-shadow: 0 24px 48px color-mix(in srgb, black 45%, transparent);
+  }
+}
+
+/* The location bar: the page's heading, its city and "Use my location". */
+.locbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: 10px 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+.locbar-icon {
+  display: none;
+}
+.locbar-title {
+  margin: 0;
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  overflow-wrap: break-word;
+}
+.locbar-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.locbar-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.locbar-actions .btn {
+  min-width: 0;
+}
+.locbar-actions .btn > span:not(.sr-only) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.locbar-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+@media (min-width: 768px) {
+  .locbar {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    padding: 16px 20px;
+  }
+  .locbar-icon {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 999px;
+    background: var(--foreground);
+    color: var(--background);
+  }
+  .locbar-title {
+    font-size: 1.625rem;
+  }
+  .locbar-actions {
+    display: flex;
+  }
+  .locbar-note {
+    grid-column: 2 / -1;
+  }
+}
+
+/* Genre chips, then sort and the other filters: one row that scrolls sideways on a phone.
+   Both scrollers are positioned, so the chips' screen-reader text (absolute) is clipped with
+   them instead of widening the page. */
+.city-filters {
+  position: relative;
+  display: flex;
+  gap: 8px;
+  margin-inline: -16px;
+  padding: 0 16px 4px;
+  overflow-x: auto;
+  scroll-padding-inline: 16px;
+  scrollbar-width: none;
+}
+.city-genres,
+.city-sort {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  gap: 8px;
+}
+@media (min-width: 1024px) {
+  .city-filters {
+    margin-inline: 0;
+    padding: 0;
+    overflow: visible;
+  }
+  /* The chips scroll inside their own box; the edge fades so a cut chip reads as "more". */
+  .city-genres {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding-bottom: 4px;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    mask-image: linear-gradient(90deg, black calc(100% - 40px), transparent);
+  }
+}
+
+/* Section heading pattern: a heading, one line of text, an action on the right. */
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+.section-head h2 {
+  margin: 0;
+  font-size: var(--text-section);
+  font-weight: var(--text-section--font-weight);
+  line-height: var(--text-section--line-height);
+  letter-spacing: var(--text-section--letter-spacing);
+}
+.section-head p {
+  margin: 6px 0 0;
+  color: var(--muted);
+}
+
+/* Cinema cards: no monogram block; name, distance, area, today's count, two actions. */
+.cinema-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+.cinema-card:hover {
+  border-color: var(--control);
+}
+.cinema-distance {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--steel-silver);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+.cinema-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 6px;
+}

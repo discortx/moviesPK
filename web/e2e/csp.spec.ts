@@ -56,7 +56,10 @@ for (const path of ROUTES) {
 test("hydrated and interactive under the CSP: a filter changes the URL", async ({ page }) => {
   const violations = await recordViolations(page);
   await page.goto("/lahore");
-  await page.getByLabel("Genre", { exact: true }).selectOption("comedy");
+  await page
+    .getByRole("group", { name: "Genre" })
+    .getByRole("button", { name: /^Comedy / })
+    .click();
   await expect(page).toHaveURL(/\?genre=comedy$/);
   await expect(page.getByText("5 of 22 movies match")).toBeVisible();
   const loaded = await page

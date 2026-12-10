@@ -5,8 +5,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-/** P3-06 and UI redesign PR 4: city list, sort and filters, day pills, grid (12 + "Show
- * more"), cinemas, genre tiles, rail, the city view (plan §9.3, §11.3.4; ui.md §3). */
+/** P3-06, UI redesign PR 4 and Figma PR 3: city list, sort and filters, genre chips, day
+ * pills, grid (12 + "Show more"), hero slideshow, location bar, cinemas, the city view
+ * (plan §9.3, §11.3.4; ui.md §3; figma-redesign-plan.md). */
 
 // --- next/navigation stand-in: a URL the components read and write ----------------------------
 const nav = vi.hoisted(() => ({
@@ -38,6 +39,8 @@ const { LocationProvider } = await import("../src/features/location/LocationProv
 const { STORAGE_KEY } = await import("../src/features/location/storage");
 const filters = await import("../src/features/movies/filters");
 const { CityProgramme } = await import("../src/components/CityMovies");
+const { Hero } = await import("../src/components/Hero");
+const { heroPick } = await import("../src/features/movies/hero");
 const { addDays, pktDate } = await import("../src/lib/time");
 const cityPage = await import("../src/app/[city]/page");
 type MovieListItem = import("../src/lib/types").MovieListItem;
@@ -163,17 +166,30 @@ describe("city programme (ui.md §3)", () => {
     },
   ] as import("../src/lib/types").Cinema[];
 
+  /** The page as CityView lays it out: the hero for the server's day, then the programme. */
   function show(movies: MovieListItem[] | null, serverDate = pktDate()) {
+    const picks = heroPick(movies ?? []);
     return render(
       wrap(
-        <CityProgramme
-          renderedAt={Date.now()}
-          citySlug="lahore"
-          cityName="Lahore"
-          serverDate={serverDate}
-          movies={movies}
-          cinemas={CINEMAS}
-        />,
+        <>
+          {picks.length > 0 ? (
+            <Hero
+              movies={picks}
+              place="Lahore"
+              citySlug="lahore"
+              day={null}
+              serverToday={pktDate()}
+            />
+          ) : null}
+          <CityProgramme
+            renderedAt={Date.now()}
+            citySlug="lahore"
+            cityName="Lahore"
+            serverDate={serverDate}
+            movies={movies}
+            cinemas={CINEMAS}
+          />
+        </>,
       ),
     );
   }
@@ -202,91 +218,141 @@ describe("city programme (ui.md §3)", () => {
     expect(nav.replace).toHaveBeenLastCalledWith("/lahore");
   });
 
-  it("12 grid posters after the hero's 3, then 18 more per Show more", () => {
+  it("12 grid posters, then 18 more per Show more; the grid lists every movie", () => {
     const many = Array.from({ length: 40 }, (_, i) => movie(i + 1));
     const { container } = show(many);
     const cards = () => container.querySelectorAll("[data-grid] > li").length;
-    expect(cards()).toBe(12); // 37 left after the hero's 3
-    fireEvent.click(screen.getByRole("button", { name: "Show more (25 more)" }));
+    expect(cards()).toBe(12); // hero movies included: the grid is the full list
+    fireEvent.click(screen.getByRole("button", { name: "Show more (28 more)" }));
     expect(cards()).toBe(30);
-    fireEvent.click(screen.getByRole("button", { name: "Show more (7 more)" }));
-    expect(cards()).toBe(37);
+    fireEvent.click(screen.getByRole("button", { name: "Show more (10 more)" }));
+    expect(cards()).toBe(40);
     expect(screen.queryByRole("button", { name: /Show more/ })).toBeNull();
   });
 
-  const withPosters = (n: number) =>
+  const key = (n: number, kind: "poster" | "backdrop") =>
+    `movies/${n.toString(16).padStart(24, "0")}/${kind}-${n.toString(16).padStart(8, "0")}`;
+  /** Film 1 plays at the most cinemas, film n at the fewest; `backdrops` lists who has one. */
+  const withPosters = (n: number, backdrops: number[] = []) =>
     Array.from({ length: n }, (_, i) =>
       movie(i + 1, {
-        cinemaIds: Array.from({ length: n - i }, (_, k) => `c${k}`), // film 1 at the most cinemas
-        poster: {
-          key: `movies/${(i + 1).toString(16).padStart(24, "0")}/poster-0000000${i}`,
-          width: 780,
-          height: 1170,
-        },
+        cinemaIds: Array.from({ length: n - i }, (_, k) => `c${k}`),
+        poster: { key: key(i + 1, "poster"), width: 780, height: 1170 },
+        ...(backdrops.includes(i + 1)
+          ? { backdrop: { key: key(i + 1, "backdrop"), width: 1280, height: 720 } }
+          : {}),
       }),
     );
-
-  it("hero: the day's top 3 at w342 only, slide 1 high priority; the grid loads lazily", () => {
+  const images = () => {
     vi.stubEnv("NEXT_PUBLIC_IMAGE_BASE", "https://img.example.test/img");
     vi.stubEnv("NEXT_PUBLIC_IMAGES_ENABLED", "true");
-    const { container } = show(withPosters(8));
-    const hero = screen.getByRole("region", { name: "Featured movies" });
-    const slides = within(hero).getAllByRole("group");
-    expect(slides.map((s) => s.getAttribute("aria-label"))).toEqual([
-      "1 of 3: Film 01",
-      "2 of 3: Film 02",
-      "3 of 3: Film 03",
-    ]);
-    const posters = [...hero.querySelectorAll('img[alt^="Poster:"]')];
-    for (const img of posters) expect(img.getAttribute("srcset")).toMatch(/^\S+-w342\.webp 342w$/);
-    expect(posters.map((i) => i.getAttribute("fetchpriority"))).toEqual(["high", null, null]);
-    expect(posters.map((i) => i.getAttribute("loading"))).toEqual(["eager", "lazy", "lazy"]);
-    // The backdrop is the same w342 file, so it costs no request of its own.
-    const backdrop = hero.querySelector('img[alt=""]');
-    expect(backdrop?.getAttribute("src")).toBe(posters[0]?.getAttribute("src"));
+  };
+  const hero = () => screen.getByRole("region", { name: "Featured movies" });
+  const current = () => hero().querySelector("[data-current]")?.getAttribute("aria-label");
 
-    // A small day (8 movies): the grid lists every movie, hero ones included.
-    expect(gridTitles(container)).toHaveLength(8);
-    const grid = [...container.querySelectorAll("[data-grid] img")];
-    for (const img of grid) {
-      expect(img.getAttribute("srcset")).toMatch(/-w185\.webp 185w, .*-w342\.webp 342w$/);
-      expect(img.getAttribute("loading")).toBe("lazy");
-    }
+  it("hero: 5 movies, those with a backdrop first; slide 1's backdrop is the LCP image", () => {
+    images();
+    const { container } = show(withPosters(8, [2, 6]));
+    const slides = within(hero()).getAllByRole("group", { hidden: true });
+    expect(slides.map((s) => s.getAttribute("aria-label"))).toEqual([
+      "1 of 5: Film 02",
+      "2 of 5: Film 06",
+      "3 of 5: Film 01",
+      "4 of 5: Film 03",
+      "5 of 5: Film 04",
+    ]);
+    // Only the current slide is visible to assistive tech and in the tab order.
+    expect(slides.map((s) => s.getAttribute("aria-hidden"))).toEqual([
+      "false",
+      "true",
+      "true",
+      "true",
+      "true",
+    ]);
+    expect(slides.slice(1).every((s) => s.hasAttribute("inert"))).toBe(true);
+    const first = slides[0]?.querySelector("img.hero-backdrop");
+    expect(first?.getAttribute("srcset")).toBe(
+      `https://img.example.test/img/${key(2, "backdrop")}-w780.webp 780w, ` +
+        `https://img.example.test/img/${key(2, "backdrop")}-w1280.webp 1280w`,
+    );
+    expect(first?.getAttribute("fetchpriority")).toBe("high");
+    expect(first?.getAttribute("loading")).toBe("eager");
+    // No backdrop: the w342 poster over a blurred copy of the same file.
+    const fallback = slides[2]?.querySelectorAll("img") ?? [];
+    expect([...fallback].map((i) => i.getAttribute("src"))).toEqual([
+      `https://img.example.test/img/${key(1, "poster")}-w342.webp`,
+      `https://img.example.test/img/${key(1, "poster")}-w342.webp`,
+    ]);
     expect(container.querySelectorAll('img[fetchpriority="high"]')).toHaveLength(1);
-    // Showtimes goes to this city's showtimes on the movie page.
+    // The grid lists every movie, hero ones included, and loads lazily.
+    expect(gridTitles(container)).toHaveLength(8);
+    for (const img of container.querySelectorAll("[data-grid] img"))
+      expect(img.getAttribute("loading")).toBe("lazy");
     expect(
       within(slides[0] as HTMLElement)
-        .getByRole("link", { name: "Showtimes: Film 01" })
+        .getByRole("link", { name: "Showtimes: Film 02" })
         .getAttribute("href"),
-    ).toBe("/movies/film-1?city=lahore#showtimes");
+    ).toBe("/movies/film-2?city=lahore#showtimes");
   });
 
-  it("a full day: the grid skips the hero's 3 and the page stays within 18 posters", () => {
-    vi.stubEnv("NEXT_PUBLIC_IMAGE_BASE", "https://img.example.test/img");
-    vi.stubEnv("NEXT_PUBLIC_IMAGES_ENABLED", "true");
-    const { container } = show(withPosters(20));
-    expect(gridTitles(container)[0]).toBe("Film 04");
+  it("the page HTML has only slide 1's image; the others wait for the page's load", async () => {
+    images();
+    const { renderToString } = await import("react-dom/server");
+    const html = renderToString(
+      <Hero
+        movies={heroPick(withPosters(8, [1, 2, 3, 4, 5]))}
+        place="Lahore"
+        citySlug="lahore"
+        day={null}
+        serverToday={pktDate()}
+      />,
+    );
+    expect(html.match(/<img[^>]*hero-(backdrop|blur|poster)/g)).toHaveLength(1);
+  });
+
+  it("a page left open past midnight: the hero for the server's day steps aside", () => {
+    render(
+      wrap(
+        <Hero
+          movies={heroPick(withPosters(8))}
+          place="Lahore"
+          citySlug="lahore"
+          day={null}
+          serverToday={addDays(pktDate(), -1)}
+        />,
+      ),
+    );
+    expect(screen.queryByRole("region", { name: "Featured movies" })).toBeNull();
+  });
+
+  it("a backdrop that fails falls back to the poster", () => {
+    images();
+    show(withPosters(8, [1]));
+    const img = hero().querySelector("img.hero-backdrop") as HTMLImageElement;
+    fireEvent.error(img);
+    expect(hero().querySelector("img.hero-backdrop")).toBeNull();
+    expect(hero().querySelector("img.hero-poster")?.getAttribute("src")).toBe(
+      `https://img.example.test/img/${key(1, "poster")}-w342.webp`,
+    );
+  });
+
+  it("a full day stays within 18 posters and backdrops before Show more", () => {
+    images();
+    const { container } = show(withPosters(20, [1, 2, 3]));
     expect(gridTitles(container)).toHaveLength(12);
-    expect(container.querySelectorAll('img[alt^="Poster:"]').length).toBeLessThanOrEqual(18);
+    // A blurred copy is the same file as its poster: one request.
+    const urls = new Set([...container.querySelectorAll("img")].map((i) => i.getAttribute("src")));
+    expect(urls.size).toBeLessThanOrEqual(18);
   });
 
-  it("a small day stays within 18 posters too (the rail gives up posters)", () => {
-    vi.stubEnv("NEXT_PUBLIC_IMAGE_BASE", "https://img.example.test/img");
-    vi.stubEnv("NEXT_PUBLIC_IMAGES_ENABLED", "true");
-    const { container } = show(withPosters(14));
-    expect(gridTitles(container)).toHaveLength(12); // first page of all 14
-    expect(container.querySelectorAll('img[alt^="Poster:"]').length).toBeLessThanOrEqual(18);
-  });
-
-  it("with a filter or another sort, the grid shows every match, hero movies included", () => {
+  it("with a filter or another sort, the grid shows every match", () => {
     nav.search = "sort=az";
     const { container } = show(withPosters(8));
     expect(gridTitles(container)).toHaveLength(8);
   });
 
   it("no hero for a day with fewer than 4 movies: the grid's first poster is the LCP one", () => {
-    vi.stubEnv("NEXT_PUBLIC_IMAGE_BASE", "https://img.example.test/img");
-    vi.stubEnv("NEXT_PUBLIC_IMAGES_ENABLED", "true");
+    images();
     const { container } = show(withPosters(3));
     expect(screen.queryByRole("region", { name: "Featured movies" })).toBeNull();
     const imgs = [...container.querySelectorAll("[data-grid] img")];
@@ -294,24 +360,60 @@ describe("city programme (ui.md §3)", () => {
     expect(imgs.map((i) => i.getAttribute("loading"))).toEqual(["eager", "eager", "lazy"]);
   });
 
-  it("Previous and Next scroll by one slide; the counter follows the scroll", () => {
+  it("slideshow: Previous and Next wrap around; the progress line's end moves it on", () => {
     show(withPosters(8));
-    const hero = screen.getByRole("region", { name: "Featured movies" });
-    const track = hero.querySelector("ul") as HTMLUListElement;
-    const scrollBy = vi.fn();
-    Object.assign(track, { scrollBy });
-    Object.defineProperty(track, "clientWidth", { value: 800 });
-    expect(
-      (screen.getByRole("button", { name: "Previous movie" }) as HTMLButtonElement).disabled,
-    ).toBe(true);
+    expect(current()).toBe("1 of 5: Film 01");
+    expect(within(hero()).getByText("01")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Previous movie" }));
+    expect(current()).toBe("5 of 5: Film 05");
     fireEvent.click(screen.getByRole("button", { name: "Next movie" }));
-    expect(scrollBy).toHaveBeenCalledWith({ left: 800, behavior: "smooth" });
-    track.scrollLeft = 1600;
-    fireEvent.scroll(track);
-    expect(within(hero).getByText("3 of 3")).toBeTruthy();
-    expect((screen.getByRole("button", { name: "Next movie" }) as HTMLButtonElement).disabled).toBe(
-      true,
-    );
+    expect(current()).toBe("1 of 5: Film 01");
+    fireEvent.animationEnd(hero().querySelector(".hero-progress") as Element);
+    expect(current()).toBe("2 of 5: Film 02");
+    expect(within(hero()).getByText("02")).toBeTruthy();
+  });
+
+  it("slideshow: Pause stops it; the mouse or focus inside holds it", () => {
+    show(withPosters(8));
+    const progress = () => hero().querySelector(".hero-progress");
+    expect(hero().querySelector(".hero-slides")?.getAttribute("aria-live")).toBe("off");
+    fireEvent.pointerEnter(hero(), { pointerType: "mouse" });
+    expect(progress()?.hasAttribute("data-held")).toBe(true);
+    fireEvent.pointerLeave(hero(), { pointerType: "mouse" });
+    expect(progress()?.hasAttribute("data-held")).toBe(false);
+    fireEvent.focus(screen.getByRole("button", { name: "Next movie" }));
+    expect(progress()?.hasAttribute("data-held")).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Pause slideshow" }));
+    expect(progress()).toBeNull();
+    // Stopped: slide changes are announced.
+    expect(hero().querySelector(".hero-slides")?.getAttribute("aria-live")).toBe("polite");
+    fireEvent.click(screen.getByRole("button", { name: "Play slideshow" }));
+    expect(progress()).not.toBeNull();
+  });
+
+  it("slideshow: does not start by itself for people who prefer reduced motion", () => {
+    vi.stubGlobal("matchMedia", (q: string) => ({
+      matches: q.includes("reduce"),
+      addEventListener() {},
+      removeEventListener() {},
+    }));
+    show(withPosters(8));
+    expect(screen.getByRole("button", { name: "Play slideshow" })).toBeTruthy();
+    expect(hero().querySelector(".hero-progress")).toBeNull();
+  });
+
+  it("slideshow: a swipe moves it; a short drag does not", () => {
+    show(withPosters(8));
+    const swipe = (from: number, to: number) => {
+      fireEvent.pointerDown(hero(), { clientX: from, clientY: 100, pointerType: "touch" });
+      fireEvent.pointerUp(hero(), { clientX: to, clientY: 104, pointerType: "touch" });
+    };
+    swipe(300, 180);
+    expect(current()).toBe("2 of 5: Film 02");
+    swipe(180, 300);
+    expect(current()).toBe("1 of 5: Film 01");
+    swipe(300, 280);
+    expect(current()).toBe("1 of 5: Film 01");
   });
 
   it("no match → a message, not an empty grid", () => {
@@ -368,21 +470,35 @@ describe("city programme (ui.md §3)", () => {
     ).toMatch(/^https:\/\/www\.openstreetmap\.org\//);
   });
 
-  it("a genre tile filters the grid; the rail shows at most 3 posters and no hero movie", () => {
+  it("genre chips: only the day's genres, with counts; one filters the grid", () => {
     const list = Array.from({ length: 8 }, (_, i) =>
       movie(i + 1, { genres: i < 3 ? ["horror"] : ["comedy"] }),
     );
     show(list);
-    fireEvent.click(screen.getByRole("button", { name: "Horror, 3 movies" }));
+    const group = screen.getByRole("group", { name: "Genre" });
+    expect(
+      within(group)
+        .getAllByRole("button")
+        .map((b) => b.textContent),
+    ).toEqual(["All 8 movies", "Comedy 5 movies", "Horror 3 movies"]);
+    expect(
+      within(group).getByRole("button", { name: "All 8 movies" }).getAttribute("aria-pressed"),
+    ).toBe("true");
+    fireEvent.click(within(group).getByRole("button", { name: "Horror 3 movies" }));
     expect(nav.replace).toHaveBeenLastCalledWith("/lahore?genre=horror");
-    const rail = screen.getByRole("region", { name: "Showing at one cinema only" });
-    expect(rail.querySelectorAll("ul > li")).toHaveLength(3);
-    expect(rail.textContent).toContain("Also:");
-    for (const heroTitle of ["Film 01", "Film 02", "Film 03"])
-      expect(rail.textContent).not.toContain(heroTitle);
+    cleanup();
+    const { container } = show(list);
+    expect(gridTitles(container)).toEqual(["Film 01", "Film 02", "Film 03"]);
+    expect(screen.getByText("3 of 8 movies match")).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Horror 3 movies" }).getAttribute("aria-pressed"),
+    ).toBe("true");
+    expect(screen.queryByLabelText("Genre", { selector: "select" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "All 8 movies" }));
+    expect(nav.replace).toHaveBeenLastCalledWith("/lahore");
   });
 
-  it("card: runtime and top genre, cinema count, New, premium formats and TMDB score", () => {
+  it("card: runtime and top genre, cinema count, New, premium formats; no score", () => {
     const day = pktDate();
     show([
       movie(1, {
@@ -398,8 +514,9 @@ describe("city programme (ui.md §3)", () => {
     ]);
     const grid = document.querySelector("[data-grid]") as HTMLElement;
     const card = within(grid).getByRole("link", { name: /^Fresh/ });
-    for (const text of ["2h 10m, Action", "At 3 cinemas", "New", "IMAX", "PG", "TMDB 7.4"])
+    for (const text of ["2h 10m, Action", "At 3 cinemas", "New", "IMAX", "PG"])
       expect(card.textContent).toContain(text);
+    expect(card.textContent).not.toContain("7.4");
     expect(within(grid).getByRole("link", { name: /^Old/ }).textContent).not.toContain("New");
   });
 });
@@ -418,7 +535,7 @@ describe("CityView (server), Change city and the saved city", () => {
     return fetchMock;
   }
 
-  it("renders real-shaped data with the 'Showtimes updated' time", async () => {
+  it("renders real-shaped data with the 'Showtimes updated' time; hero and h1 outside Suspense", async () => {
     const fetchMock = api((url) =>
       url.includes("/movies")
         ? Response.json({ data: SAMPLE, meta: { generatedAt: "2026-11-30T14:00:00Z" } })
@@ -429,7 +546,9 @@ describe("CityView (server), Change city and the saved city", () => {
     );
     render(wrap(await CityView({ city: lahore, heading: "Now showing in Lahore" })));
     expect(screen.getByRole("heading", { level: 1, name: "Now showing in Lahore" })).toBeTruthy();
-    expect(screen.getByText(/Showtimes updated/).textContent).toBe("Showtimes updated 7:08 PM PKT");
+    expect(screen.getByText(/^Showtimes updated/).textContent).toBe(
+      "Showtimes updated 7:08 PM PKT",
+    );
     for (const title of ["Sanjog", "Hexed", "Resident Evil"])
       expect(screen.getAllByText(title).length).toBeGreaterThan(0);
     // The PKT date is in the URL: each day has its own cache entry (the midnight fix).
@@ -470,6 +589,23 @@ describe("CityView (server), Change city and the saved city", () => {
     ]);
   });
 
+  it("the server page renders the hero for its day; after the rollover it links tomorrow", async () => {
+    const tomorrow = addDays(pktDate(), 1);
+    const eight = Array.from({ length: 8 }, (_, i) => movie(i + 1));
+    api((url) =>
+      url.includes(`/movies?city=lahore&date=${tomorrow}`)
+        ? Response.json({ data: eight, meta: { generatedAt: "x" } })
+        : Response.json({ data: [], meta: { generatedAt: "x" } }),
+    );
+    render(wrap(await CityView({ city: lahore, heading: "Now showing in Lahore" })));
+    const hero = screen.getByRole("region", { name: "Featured movies" });
+    expect(
+      within(hero)
+        .getAllByRole("link", { name: /^Showtimes/ })[0]
+        ?.getAttribute("href"),
+    ).toBe(`/movies/film-1?city=lahore&date=${tomorrow}#showtimes`);
+  });
+
   it("the out-of-date bar is in the server HTML when the data was stale at render", async () => {
     const { renderToString } = await import("react-dom/server");
     const { DataAgeBar } = await import("../src/components/StaleNote");
@@ -487,8 +623,8 @@ describe("CityView (server), Change city and the saved city", () => {
   it("Change city asks the nav to open its city list", () => {
     const heard = vi.fn();
     window.addEventListener(CHOOSE_CITY_EVENT, heard);
-    render(<ChangeCity />);
-    fireEvent.click(screen.getByRole("button", { name: "Change city" }));
+    render(<ChangeCity place="Lahore" />);
+    fireEvent.click(screen.getByRole("button", { name: "Change city, now Lahore" }));
     expect(heard).toHaveBeenCalledTimes(1);
     window.removeEventListener(CHOOSE_CITY_EVENT, heard);
   });
