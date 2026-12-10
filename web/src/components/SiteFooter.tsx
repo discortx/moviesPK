@@ -80,7 +80,7 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 export function SiteFooter() {
   return (
     <footer className="mt-16 border-t border-border bg-surface">
-      <div className="mx-auto flex max-w-7xl flex-col gap-8 px-4 py-10 text-sm">
+      <div className="mx-auto flex max-w-[96rem] flex-col gap-8 px-4 py-10 text-sm">
         <nav aria-label="Site" className="grid gap-0 md:grid-cols-[2fr_1fr_1fr] md:gap-10">
           {GROUPS.map((g) => (
             <Group key={g.title} title={g.title}>

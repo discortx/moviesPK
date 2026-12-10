@@ -61,7 +61,7 @@ export function MovieCard({
             poster={movie.poster}
             title={movie.title}
             set="list"
-            sizes="(min-width: 1280px) 200px, (min-width: 1024px) 22vw, (min-width: 768px) 30vw, 45vw"
+            sizes="(min-width: 1280px) 240px, (min-width: 1024px) 22vw, (min-width: 768px) 30vw, 45vw"
             eager={eager}
             priority={lcp}
           />
