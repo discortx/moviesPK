@@ -67,8 +67,16 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm audit --omit=dev --audit-level=high
+      # The download (browser and apt packages) sometimes fails on the runner: up to 3 tries,
+      # 20 s apart, before the job fails.
       - name: Install Playwright's Chromium
-        run: npx playwright install --with-deps chromium
+        run: |
+          for attempt in 1 2 3; do
+            npx playwright install --with-deps chromium && exit 0
+            echo "::warning::Playwright install failed (attempt $attempt of 3)"
+            [ "$attempt" -lt 3 ] && sleep 20
+          done
+          exit 1
       - name: E2E (Playwright, mock API)
         run: npx playwright test
       # P3-13: mobile Lighthouse (simulated 4G) on `/`, 3 runs, median; fails when LCP is
