@@ -399,7 +399,8 @@ sequenceDiagram
 | 429 / block (403) | Back off, honor `Retry-After`, trip the circuit breaker, mark `blocked`, alert. |
 | robots.txt disallows a needed URL | `RobotsDisallowedError` before any request; run `blocked`; alert; no override. |
 | Layout change (parse errors, missing selectors) | The adapter raises `SchemaDriftError`. Raw payload saved as an artifact. Existing data is left untouched. Alert. |
-| Zero results where the previous run had many | Treated as failure, not as "all shows removed". Reconcile is skipped for that cinema. |
+| Zero results where the previous run had many | Treated as failure, not as "all shows removed". Reconcile is skipped for that cinema. The exception: the database holds no upcoming show for the cinema either (the night before a new week, when today's shows are over and the next programme is not out yet). That run is `ok` and writes nothing. |
+| Far fewer shows than the recent runs (median guard) | Treated as failure only if the run also has fewer than half of the cinema's upcoming shows in the database. Late in the evening the earlier runs still had the whole day to come, so a count that fell only because shows started is not a failure. |
 | TMDB down | Use the alias cache. Unknown titles become provisional movies and are re-matched in the next run. |
 | Poster download or R2 upload failure | The movie is saved without a new image key. Retried next run. The cinema run status is not affected. |
 | Mongo failure | Job fails fast and alerts. Idempotency makes re-runs safe. |

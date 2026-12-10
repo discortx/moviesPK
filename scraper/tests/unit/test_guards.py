@@ -24,6 +24,29 @@ def test_guard(count: int, history: list[int], fails: bool) -> None:
     assert (guard_reason(count, history) is not None) is fails
 
 
+@pytest.mark.parametrize(
+    ("count", "history", "upcoming", "fails"),
+    [
+        # Late evening: earlier runs had the whole day to come, the database agrees few shows
+        # are left (CineGold, 2026-12-10: 3 found, median 8, 4 upcoming).
+        (3, [8, 8, 9, 8, 7, 8, 8], 4, False),
+        # The site still lists shows the scraper no longer finds: a real loss.
+        (3, [8, 8, 9, 8, 7, 8, 8], 8, True),
+        (2, [8, 8, 8], 4, False),  # exactly 50% of what is upcoming is not a loss
+        # Nothing listed, nothing upcoming, the cinema has worked before: the night before a
+        # new week (CineStar, Thursday 2026-12-10). ok, nothing written.
+        (0, [3, 3, 3], 0, False),
+        (0, [3, 3, 3], 2, True),  # shows still upcoming: a zero result is a failure
+        (0, [], 0, True),  # a cinema that never worked: a zero result is a failure
+        (9, [19, 19, 19], None, True),  # no database: the run history alone
+    ],
+)
+def test_guard_with_upcoming(
+    count: int, history: list[int], upcoming: int | None, fails: bool
+) -> None:
+    assert (guard_reason(count, history, upcoming) is not None) is fails
+
+
 def test_messages_explain_the_guard() -> None:
     assert "zero result" in (guard_reason(0, []) or "")
     assert "median" in (guard_reason(1, [19, 19, 19]) or "")
