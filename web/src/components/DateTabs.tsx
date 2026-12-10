@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { addDays, formatPktDay, formatPktShortDay, pktDate } from "../lib/time";
 
 /**
@@ -29,16 +30,21 @@ export function DateTabs({
   onChange,
   today = pktDate(),
   midnightNote = false,
+  status,
 }: {
   value: string;
   onChange: ((date: string | null) => void) | null;
   /** The PKT date the pills start from. */
   today?: string;
-  /** The permanent line under the pills (city page). */
+  /** The permanent line under the pills (city page); beside them from 1024px. */
   midnightNote?: boolean;
+  /** A line shown with the note (the city page's movie count). */
+  status?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-2">
+    <div
+      className={`flex flex-col gap-2 ${midnightNote ? "lg:flex-row lg:items-center lg:justify-between lg:gap-6" : ""}`}
+    >
       <nav
         aria-label="Date"
         className="-mx-4 scroll-px-4 overflow-x-auto px-4 pb-1 [scrollbar-width:none]"
@@ -63,7 +69,12 @@ export function DateTabs({
           ))}
         </ul>
       </nav>
-      {midnightNote ? <p className="text-sm text-muted">{MIDNIGHT_NOTE}</p> : null}
+      {midnightNote || status ? (
+        <div className="flex flex-col gap-1 text-sm text-muted lg:shrink-0 lg:items-end lg:text-right">
+          {status}
+          {midnightNote ? <p>{MIDNIGHT_NOTE}</p> : null}
+        </div>
+      ) : null}
     </div>
   );
 }

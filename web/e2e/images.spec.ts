@@ -4,8 +4,8 @@ import { expect, test, type Page } from "@playwright/test";
 
 /**
  * Image checks (plan §11.3.4, P3-14) against the mock API:
- * - `/` and `/[city]`: no `-w780.webp`, at most 18 poster requests before "Show more"
- *   (after scrolling to the bottom, so lazy posters count too);
+ * - `/` and `/[city]`: no w780 poster, at most 18 poster and backdrop requests before
+ *   "Show more" (after scrolling to the bottom, so lazy images count too);
  * - `/movies/[slug]`: exactly one hero request (w342 or w780), with `fetchpriority=high`;
  * - a poster answered with 404, or Cloudflare's Error 1027 (HTTP 429), shows the placeholder;
  * - the kill-switch build (port 3101, `NEXT_PUBLIC_IMAGES_ENABLED=false`) makes zero requests
@@ -72,7 +72,7 @@ for (const viewport of [
   { name: "phone", width: 360, height: 780, deviceScaleFactor: 3 },
 ]) {
   for (const path of ["/", "/lahore"]) {
-    test(`${path} (${viewport.name}): ≤ 18 poster requests before Show more, no w780`, async ({
+    test(`${path} (${viewport.name}): ≤ 18 image requests before Show more, no w780 poster`, async ({
       browser,
     }) => {
       const context = await browser.newContext({
@@ -82,13 +82,13 @@ for (const viewport of [
       const page = await context.newPage();
       const t = await watch(page);
       await page.goto(path);
-      await expect(page.getByRole("button", { name: /Show more \(7 more\)/ })).toBeVisible();
+      await expect(page.getByRole("button", { name: /Show more \(10 more\)/ })).toBeVisible();
       await scrollToBottom(page);
       expect(posters(t).length).toBeGreaterThan(0);
       expect(posters(t).length).toBeLessThanOrEqual(18);
-      expect(posters(t).filter((u) => u.includes("-w780.webp"))).toEqual([]);
-      // The first poster is the likely LCP element: its origin is preconnected, and at most
-      // one image on the page asks for high priority.
+      expect(posters(t).filter((u) => /\/poster-\w+-w780\.webp$/.test(u))).toEqual([]);
+      // The hero's first backdrop is the likely LCP element: its origin is preconnected, and
+      // at most one image on the page asks for high priority.
       await expect(page.locator(`link[rel="preconnect"][href="${IMAGE_ORIGIN}"]`)).toHaveCount(1);
       expect(await page.locator('img[fetchpriority="high"]').count()).toBeLessThanOrEqual(1);
       await context.close();
@@ -150,8 +150,8 @@ test("kill-switch build: zero requests to the image host, placeholders everywher
     await scrollToBottom(page);
   }
   await page.goto(`${KILL_SWITCH}/lahore`);
-  // The hero's 3, 12 grid cards and the rail's 3 (ui.md §3.10).
-  await expect(page.getByRole("img", { name: /\(no poster\)$/ })).toHaveCount(18);
+  // The 12 grid cards; the hero has no image at all without the image host.
+  await expect(page.getByRole("img", { name: /\(no poster\)$/ })).toHaveCount(12);
   await expect(page.locator('img[alt^="Poster:"]')).toHaveCount(0);
   await expect(page.locator(`link[rel="preconnect"][href="${IMAGE_ORIGIN}"]`)).toHaveCount(0);
   await page.goto(`${KILL_SWITCH}/near-me`);

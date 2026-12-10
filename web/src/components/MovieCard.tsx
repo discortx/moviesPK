@@ -7,8 +7,9 @@ import { Poster } from "./Poster";
 /**
  * One movie in the grid (ui.md §3.6, option B). The whole card is one link: poster (w185 or
  * w342 only), title, runtime and top genre, "At 7 cinemas", premium formats, "New" for a
- * release in the last 7 days (never for an unknown date), certification and TMDB score when
- * known. `lcp`: the first card, the page's likely LCP element, loads with high priority.
+ * release in the last 7 days (never for an unknown date) and the certification when known. No
+ * score (figma-redesign-plan.md: no ratings). On hover the poster zooms a little inside its
+ * frame. `lcp`: the first card, the page's likely LCP element, loads with high priority.
  */
 export const PREMIUM_FORMATS = ["3D", "IMAX", "4DX"] as const;
 
@@ -49,14 +50,13 @@ export function MovieCard({
     ...(isNew(movie.releaseDate, day) ? ["New"] : []),
     ...PREMIUM_FORMATS.filter((f) => movie.formats.includes(f)),
   ];
-  const score = movie.rating.tmdbScore;
   return (
     <li>
       <Link
         href={href}
         className="group flex flex-col gap-2 rounded-lg text-foreground no-underline"
       >
-        <span className="relative block overflow-hidden rounded-md transition-transform duration-(--motion-base) group-hover:-translate-y-0.5">
+        <span className="relative block overflow-hidden rounded-(--radius-poster) bg-surface [&_img]:transition-transform [&_img]:duration-(--motion-slow) group-hover:[&_img]:scale-[1.035]">
           <Poster
             poster={movie.poster}
             title={movie.title}
@@ -78,7 +78,9 @@ export function MovieCard({
             </span>
           ) : null}
         </span>
-        <span className="font-medium leading-snug group-hover:underline">{movie.title}</span>
+        <span className="pt-1 font-bold leading-snug tracking-tight group-hover:underline">
+          {movie.title}
+        </span>
         {meta ? <span className="text-sm text-muted">{meta}</span> : null}
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
           {cinemas > 0 ? <span>At {cinemas === 1 ? "1 cinema" : `${cinemas} cinemas`}</span> : null}
@@ -87,7 +89,6 @@ export function MovieCard({
               {movie.rating.certification}
             </span>
           ) : null}
-          {score ? <span>TMDB {score.toFixed(1)}</span> : null}
         </span>
       </Link>
     </li>

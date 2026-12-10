@@ -38,8 +38,9 @@ data, routes and some features do not match the real site.
 - **Text size:** at least 12px everywhere, and 16px for body text. The prototype goes down to 8px.
 - **Time chips are booking links** (they already are on the site: `ShowtimeChip`). Status text
   is readable, with the existing seat colours.
-- **One main hero button,** "Showtimes", to that movie's times in the city. No 01–04 counter and
-  no auto-rotating slides.
+- **One main hero button,** "Showtimes", to that movie's times in the city ("Details" stays as
+  the quieter second). The counter and the 7-second slideshow came back with the owner's answer
+  to question 4 below.
 - **The first row of posters shows on the first screen** at 1280×800 and on a phone.
 - **No "Now showing" badge on every card,** and no "curated" wording.
 - **No monogram blocks** on cinema cards.
@@ -80,7 +81,7 @@ merges.
 | 2 | **Header, nav, footer:** visible top bar (wordmark, Movies, Cinemas, Near me, search, city picker); keep the "/" shortcut, local search with API fallback, and the type-ahead buffer; mobile top bar (wordmark, search, city) and bottom tab bar; 3-column footer | `SiteHeader.tsx`, `SiteNav.tsx`, `SiteFooter.tsx` |
 | 2b | **Capsule nav:** the PR 2 nav as a floating, fixed capsule (centred from 900px, edge to edge with an 8px gap on phones) and a capsule tab bar; search widens the "Search /" pill into the field and the capsule grows from both sides, pushing the tabs out (on phones the field grows over the whole capsule); 0.5px search border | `SiteNav.tsx`, `globals.css` |
 | 2c | **All cities by default:** `city` optional on `/movies` and `/movies/:slug/showtimes`; `/` shows every city; the city picker's first option is "All cities" (forgets the saved city); cinemas and a movie's showtimes grouped by city; movie cards carry the page's `?city=` | `api/src/routes/movies.ts`, `LocationProvider.tsx`, `SiteNav.tsx`, `CityView.tsx`, `CityCinemas.tsx`, `MovieShowtimes.tsx` |
-| 3 | **City page:** shorter 5-movie hero slideshow (7 s, pausable), location bar with a real city picker, "Showing today in {city}" with the genre chips and the full grid, cinema cards, rollover note | `CityView.tsx`, `CityMovies.tsx`, `Hero.tsx`, `CityExtras.tsx`, `MovieCard.tsx`, `CityCinemas.tsx` |
+| 3 | **City page:** a 5-movie hero slideshow on TMDB backdrops (7 s; Pause/Play, holds on hover, focus and a hidden tab, no autoplay with reduced motion, swipe, "01 — 05" counter; the poster look when a backdrop is missing or fails); the location bar heads the page (h1, "Showtimes updated", the city button that opens the nav's list, "Use my location"); the hero and the bar are server-rendered outside the programme's Suspense boundary, so the LCP stays at first paint (the hero shows the server's day, not the date tabs'); the movie count sits with the midnight note beside the day pills; genre chips with counts replace the Genre select and the "Browse by genre" tiles; the grid lists every movie; "More to discover" dropped (`CityExtras.tsx` removed); cinema cards with View cinema and Directions; no score on movie cards; rollover note kept. First poster row starts at 720px at 1280×800 and 682px at 390×844 | `CityView.tsx`, `CityMovies.tsx`, `Hero.tsx`, `features/movies/hero.ts`, `ChangeCity.tsx`, `MovieCard.tsx`, `CityCinemas.tsx`, `DateTabs.tsx`, `globals.css` |
 | 4 | **Movie page:** detail header (poster, title, facts, Showtimes button), date tabs, cinema rows with time chips, "Also showing" | `movies/[slug]/page.tsx`, `MovieShowtimes.tsx`, `CinemaShowtimeList.tsx`, `ShowtimeChip.tsx`, `DateTabs.tsx` |
 | 5 | **Cinema page:** cinema header (name, area, Directions, Website, phone), date tabs, movie rows | `cinemas/[id]/page.tsx`, `CinemaShowtimes.tsx`, `CinemaProgramme.tsx` |
 | 6 | **Remaining pages:** Near me, Search, Status, About, Privacy, 404 and error pages in the page-shell style | `NearMe.tsx`, `SearchPage.tsx`, `status/`, `about/`, `privacy/`, `not-found.tsx`, `error.tsx` |

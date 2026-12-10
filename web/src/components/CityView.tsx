@@ -1,10 +1,12 @@
 import { Suspense } from "react";
 import { serverGetOrNull } from "../lib/api";
 import { ALL_CITIES, cityAnd, cityParam, type City } from "../lib/cities";
-import { addDays, formatPktTime, nowMs, pktDate } from "../lib/time";
+import { addDays, nowMs, pktDate } from "../lib/time";
 import type { Cinema, MovieListItem } from "../lib/types";
-import { ChangeCity, SavedCityNote } from "./ChangeCity";
+import { heroPick } from "../features/movies/hero";
+import { LocationBar, SavedCityNote } from "./ChangeCity";
 import { CityProgramme, Programme } from "./CityMovies";
+import { Hero } from "./Hero";
 import { DataAgeBar } from "./StaleNote";
 
 /**
@@ -16,9 +18,10 @@ import { DataAgeBar } from "./StaleNote";
  * data cache) and a new day never gets the previous day's cached answer; the browser covers
  * the rest (`CityProgramme`).
  *
- * Freshness (ui.md §3.11): "Showtimes updated" is `meta.dataAsOf` from /cinemas (the newest
- * successful scrape among the listed cinemas), an absolute PKT time that stays true on a
- * cached page. The warning bar and the per-cinema notes are judged in the browser.
+ * Freshness (ui.md §3.11): "Showtimes updated … PKT" (in the location bar) is `meta.dataAsOf` from
+ * /cinemas (the newest successful scrape among the listed cinemas), an absolute PKT time that
+ * stays true on a cached page. The warning bar and the per-cinema notes are judged in the
+ * browser. The page's heading is in the location bar, under the hero.
  */
 export const SHOWTIMES_REVALIDATE = 300;
 
@@ -40,33 +43,39 @@ export async function CityView({ city, heading }: { city: City | null; heading: 
   const rolled = tomorrows !== null && tomorrows.data.length > 0;
   const movies = rolled ? tomorrows : todays;
   const renderedAt = nowMs();
+  const asOf = cinemas?.meta.dataAsOf;
+  const serverDate = rolled ? tomorrow : today;
+  const place = city?.name ?? ALL_CITIES;
   const props = {
     citySlug: city?.slug ?? null,
-    cityName: city?.name ?? ALL_CITIES,
-    serverDate: rolled ? tomorrow : today,
+    cityName: place,
+    serverDate,
     serverToday: today,
     movies: movies?.data ?? null,
     cinemas: cinemas?.data ?? [],
     renderedAt,
   };
-  const asOf = cinemas?.meta.dataAsOf;
+  const hero = heroPick(movies?.data ?? []);
 
+  // The hero and the location bar are outside the Suspense boundary: the boundary's HTML is
+  // its fallback, replaced at hydration, and the page's largest element must not be in it
+  // (it would paint again then, and LCP would move to hydration time).
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-col gap-8 px-4 py-8">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{heading}</h1>
-        <div className="flex flex-wrap items-center gap-x-4 text-sm text-muted">
-          <ChangeCity />
-          {asOf ? (
-            <span>
-              Showtimes updated <time dateTime={asOf}>{formatPktTime(asOf)}</time> PKT
-            </span>
-          ) : null}
-        </div>
+    <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 pt-2 pb-8 sm:gap-8">
+      <div className="flex flex-col gap-3">
+        {hero.length > 0 ? (
+          <Hero
+            movies={hero}
+            place={city ? city.name : "all cities"}
+            citySlug={city?.slug ?? null}
+            day={rolled ? tomorrow : null}
+            serverToday={today}
+          />
+        ) : null}
+        <LocationBar heading={heading} place={place} asOf={asOf} />
         <SavedCityNote pageCity={city?.slug ?? null} />
-      </header>
-      <DataAgeBar dataAsOf={asOf} renderedAt={renderedAt} />
-
+        <DataAgeBar dataAsOf={asOf} renderedAt={renderedAt} />
+      </div>
       <Suspense fallback={<Programme {...props} query="" />}>
         <CityProgramme {...props} />
       </Suspense>

@@ -8,23 +8,28 @@ import { areaLabel } from "../lib/area";
 import { CITIES, cityNameOf } from "../lib/cities";
 import { directionsUrl } from "../lib/maps";
 import type { Cinema, MovieListItem } from "../lib/types";
+import { PIN } from "./ChangeCity";
 import { StaleNote } from "./StaleNote";
 
 /**
- * The city's cinemas (ui.md §3.8), where the nav's Cinemas tab points (`#cinemas`). Each card:
- * name, area, how many movies it shows on the chosen day (from the list's `cinemaIds`), a
- * stale note when needed and Directions. "Sort by distance" asks for the location only when
+ * The city's cinemas (ui.md §3.8, figma-redesign-plan.md PR 3), where the nav's Cinemas tab
+ * points (`#cinemas`). Each card: name, distance when sorted by it, area, how many movies it
+ * shows on the chosen day (from the list's `cinemaIds`), a stale note when needed, and two
+ * actions: View cinema and Directions. "Sort by distance" asks for the location only when
  * tapped. On "All cities" (`cityName` null) the cinemas are grouped by city, A–Z within each,
  * until they are sorted by distance.
  */
 
 export function CityCinemas({
+  className = "",
   cinemas,
   movies,
   cityName,
   when,
   renderedAt,
 }: {
+  /** Extra classes for the section (spacing). */
+  className?: string;
   cinemas: readonly Cinema[];
   /** The chosen day's list, or null while it loads or when it failed. */
   movies: readonly MovieListItem[] | null;
@@ -50,12 +55,24 @@ export function CityCinemas({
     byDistance &&
     (loc.status === "denied" || loc.status === "timeout" || loc.status === "unavailable");
 
+  const playing = movies ? cinemas.filter((c) => (counts.get(c.id) ?? 0) > 0).length : null;
+  const summary =
+    cinemas.length === 0
+      ? null
+      : `${cinemas.length} ${cinemas.length === 1 ? "cinema" : "cinemas"}` +
+        (playing === null ? "" : `, ${playing} with shows ${when}`);
+
   return (
-    <section id="cinemas" aria-labelledby="cinemas-heading" className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="cinemas-heading" className="text-xl font-semibold">
-          {cityName ? `Cinemas in ${cityName}` : "All cinemas"}
-        </h2>
+    <section
+      id="cinemas"
+      aria-labelledby="cinemas-heading"
+      className={`flex flex-col gap-5 ${className}`}
+    >
+      <div className="section-head">
+        <div>
+          <h2 id="cinemas-heading">{cityName ? `Cinemas in ${cityName}` : "All cinemas"}</h2>
+          {summary ? <p>{summary}</p> : null}
+        </div>
         {cinemas.length > 1 ? (
           <button
             type="button"
@@ -64,7 +81,7 @@ export function CityCinemas({
               setByDistance(true);
               if (!loc.point) loc.requestLocation();
             }}
-            className="min-h-11 rounded-full border border-control px-4 text-sm font-medium hover:bg-foreground/5 active:scale-[0.98]"
+            className="btn btn-ghost"
           >
             Sort by distance
           </button>
@@ -90,18 +107,31 @@ export function CityCinemas({
                   "distanceKm" in c && typeof c.distanceKm === "number" ? c.distanceKm : null;
                 const Name = g.name ? "h4" : "h3";
                 return (
-                  <li
-                    key={c.id}
-                    className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-4"
-                  >
-                    <Name className="font-semibold leading-snug">
-                      <Link href={`/cinemas/${c.id}`} className="text-foreground">
+                  <li key={c.id} className="cinema-card">
+                    <div className="flex items-start justify-between gap-3">
+                      <Name className="text-lg leading-snug font-bold tracking-tight">
                         {c.name}
-                      </Link>
-                    </Name>
-                    <p className="text-sm text-muted">
+                      </Name>
+                      {km !== null ? (
+                        <span className="cinema-distance">{formatDistance(km)} away</span>
+                      ) : null}
+                    </div>
+                    <p className="flex gap-1.5 text-sm text-muted">
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                        className="mt-0.5 shrink-0"
+                      >
+                        <path d={PIN} />
+                      </svg>
                       {areaLabel(c.address, cityNameOf(c.city) ?? cityName ?? "")}
-                      {km !== null ? <span>, {formatDistance(km)} away</span> : null}
                     </p>
                     {movies ? (
                       <p className="text-sm">
@@ -111,18 +141,23 @@ export function CityCinemas({
                       </p>
                     ) : null}
                     <StaleNote lastScrapedAt={c.lastScrapedAt} renderedAt={renderedAt} />
-                    <a
-                      href={directionsUrl(c.location)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="mt-auto self-start text-sm"
-                    >
-                      Directions
-                      <span className="sr-only">
-                        {" "}
-                        to {c.name} (OpenStreetMap, opens in new tab)
-                      </span>
-                    </a>
+                    <p className="cinema-actions">
+                      <Link href={`/cinemas/${c.id}`} className="btn btn-secondary">
+                        View cinema<span className="sr-only">: {c.name}</span>
+                      </Link>
+                      <a
+                        href={directionsUrl(c.location)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="btn btn-ghost"
+                      >
+                        Directions
+                        <span className="sr-only">
+                          {" "}
+                          to {c.name} (OpenStreetMap, opens in new tab)
+                        </span>
+                      </a>
+                    </p>
                   </li>
                 );
               })}

@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
@@ -47,7 +49,15 @@ test("wide: Search widens the capsule from both sides, pushing the tabs out; Esc
   await page.goto("/lahore");
   await page.waitForLoadState("networkidle");
   const capsule = page.locator(".site-bar");
-  const settled = () => page.waitForFunction(() => document.getAnimations().length === 0);
+  // The nav's own animations (the city hero's progress line always runs one of its own).
+  const settled = () =>
+    page.waitForFunction(
+      () =>
+        document.getAnimations().filter((a) => {
+          const el = (a.effect as KeyframeEffect | null)?.target;
+          return el?.closest(".site-header");
+        }).length === 0,
+    );
   const before = (await capsule.boundingBox())!;
   const tabBefore = (await bar(page).boundingBox())!;
   await pill(page).click();
@@ -210,20 +220,43 @@ test("without JavaScript the links work and Search goes to the search page", asy
   await context.close();
 });
 
-test("city hero: 3 slides, Next scrolls one slide, the counter follows; one high-priority image", async ({
+test("city hero: 5 slides, Pause, Next and the counter; one high-priority image", async ({
+  page,
+}) => {
+  const image = readFileSync(join(__dirname, "fixtures", "poster.webp"));
+  await page.route("https://img.e2e.invalid/**", (route) =>
+    route.fulfill({ status: 200, contentType: "image/webp", body: image }),
+  );
+  await page.goto("/lahore");
+  const hero = page.getByRole("region", { name: "Featured movies" });
+  await expect(hero.locator("[aria-roledescription=slide]")).toHaveCount(5);
+  const current = hero.locator("[data-current]");
+  await expect(current).toHaveAttribute("aria-label", /^1 of 5: /);
+  await hero.getByRole("button", { name: "Pause slideshow" }).click();
+  await expect(hero.getByRole("button", { name: "Play slideshow" })).toBeVisible();
+  await hero.getByRole("button", { name: "Next movie" }).click();
+  await expect(current).toHaveAttribute("aria-label", /^2 of 5: /);
+  await expect(hero.getByText("02", { exact: true })).toBeVisible();
+  await hero.getByRole("button", { name: "Previous movie" }).click();
+  await hero.getByRole("button", { name: "Previous movie" }).click();
+  await expect(current).toHaveAttribute("aria-label", /^5 of 5: /);
+  // Only the current slide's links can be reached.
+  await expect(hero.getByRole("link", { name: /^Showtimes\b/ })).toHaveCount(1);
+  expect(await page.locator('img[fetchpriority="high"]').count()).toBe(1);
+  await expect(page.locator("img.hero-backdrop").first()).toHaveAttribute("fetchpriority", "high");
+});
+
+test("city hero: no autoplay with reduced motion; it moves on by itself otherwise", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/lahore");
   const hero = page.getByRole("region", { name: "Featured movies" });
-  await expect(hero.getByRole("group")).toHaveCount(3);
-  await expect(hero.getByText("1 of 3")).toBeVisible();
-  await hero.getByRole("button", { name: "Next movie" }).click();
-  await expect(hero.getByText("2 of 3")).toBeVisible();
-  await expect(hero.getByRole("button", { name: "Previous movie" })).toBeEnabled();
-  expect(await page.locator('img[fetchpriority="high"]').count()).toBeLessThanOrEqual(1);
-  // The grid starts after the hero's 3 movies.
-  const heroTitles = await hero.getByRole("heading", { level: 2 }).allTextContents();
-  const gridTitles = await page.locator("[data-grid] > li a > span:nth-child(2)").allTextContents();
-  for (const t of heroTitles) expect(gridTitles).not.toContain(t);
+  await expect(hero.getByRole("button", { name: "Play slideshow" })).toBeVisible();
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.reload();
+  await page.mouse.move(0, 0); // the pointer off the hero, so it does not hold
+  await expect(hero.locator("[data-current]")).toHaveAttribute("aria-label", /^2 of 5: /, {
+    timeout: 10_000,
+  });
 });
