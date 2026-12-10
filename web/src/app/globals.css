@@ -1011,8 +1011,10 @@ body {
     /* The content column's edge (96rem, 16px gutters), and never closer than the arrows. */
     --hero-x: max(96px, calc((100% - 96rem) / 2 + 16px));
   }
+  /* Taller on tall screens, so more of the 16:9 backdrop shows; 420px until the screen is
+     over 808px tall, so the first poster row still shows at 1280×800. */
   .hero-slide {
-    min-height: 420px;
+    min-height: clamp(420px, 52vh, 640px);
     padding-top: calc(var(--nav-gap) + var(--bar-h) + 40px);
     padding-bottom: calc(var(--hero-overlap) + 36px);
   }
