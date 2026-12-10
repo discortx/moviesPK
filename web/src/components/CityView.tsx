@@ -61,24 +61,27 @@ export async function CityView({ city, heading }: { city: City | null; heading: 
   // its fallback, replaced at hydration, and the page's largest element must not be in it
   // (it would paint again then, and LCP would move to hydration time).
   return (
-    <main className="mx-auto flex w-full max-w-[96rem] flex-col gap-6 px-4 pt-2 pb-8 sm:gap-8">
-      <div className="flex flex-col gap-3">
-        {hero.length > 0 ? (
-          <Hero
-            movies={hero}
-            place={city ? city.name : "all cities"}
-            citySlug={city?.slug ?? null}
-            day={rolled ? tomorrow : null}
-            serverToday={today}
-          />
-        ) : null}
-        <LocationBar heading={heading} place={place} asOf={asOf} />
-        <SavedCityNote pageCity={city?.slug ?? null} />
-        <DataAgeBar dataAsOf={asOf} renderedAt={renderedAt} />
+    <main className="flex w-full flex-col pb-8">
+      {hero.length > 0 ? (
+        <Hero
+          movies={hero}
+          place={city ? city.name : "all cities"}
+          citySlug={city?.slug ?? null}
+          day={rolled ? tomorrow : null}
+          serverToday={today}
+        />
+      ) : null}
+      {/* Overlaps the hero's faded foot (globals.css, .hero + .city-body). */}
+      <div className="city-body mx-auto flex w-full max-w-[96rem] flex-col gap-6 px-4 sm:gap-8">
+        <div className="flex flex-col gap-3">
+          <LocationBar heading={heading} place={place} asOf={asOf} />
+          <SavedCityNote pageCity={city?.slug ?? null} />
+          <DataAgeBar dataAsOf={asOf} renderedAt={renderedAt} />
+        </div>
+        <Suspense fallback={<Programme {...props} query="" />}>
+          <CityProgramme {...props} />
+        </Suspense>
       </div>
-      <Suspense fallback={<Programme {...props} query="" />}>
-        <CityProgramme {...props} />
-      </Suspense>
     </main>
   );
 }

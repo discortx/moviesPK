@@ -373,7 +373,7 @@ describe("city programme (ui.md §3)", () => {
     expect(within(hero()).getByText("02")).toBeTruthy();
   });
 
-  it("slideshow: Pause stops it; the mouse or focus inside holds it", () => {
+  it("slideshow: no Pause button; the mouse or focus inside holds it", () => {
     show(withPosters(8));
     const progress = () => hero().querySelector(".hero-progress");
     expect(hero().querySelector(".hero-slides")?.getAttribute("aria-live")).toBe("off");
@@ -383,12 +383,7 @@ describe("city programme (ui.md §3)", () => {
     expect(progress()?.hasAttribute("data-held")).toBe(false);
     fireEvent.focus(screen.getByRole("button", { name: "Next movie" }));
     expect(progress()?.hasAttribute("data-held")).toBe(true);
-    fireEvent.click(screen.getByRole("button", { name: "Pause slideshow" }));
-    expect(progress()).toBeNull();
-    // Stopped: slide changes are announced.
-    expect(hero().querySelector(".hero-slides")?.getAttribute("aria-live")).toBe("polite");
-    fireEvent.click(screen.getByRole("button", { name: "Play slideshow" }));
-    expect(progress()).not.toBeNull();
+    expect(screen.queryByRole("button", { name: /slideshow/ })).toBeNull();
   });
 
   it("slideshow: does not start by itself for people who prefer reduced motion", () => {
@@ -398,8 +393,11 @@ describe("city programme (ui.md §3)", () => {
       removeEventListener() {},
     }));
     show(withPosters(8));
-    expect(screen.getByRole("button", { name: "Play slideshow" })).toBeTruthy();
     expect(hero().querySelector(".hero-progress")).toBeNull();
+    // Not moving by itself: slide changes are announced; the arrows still work.
+    expect(hero().querySelector(".hero-slides")?.getAttribute("aria-live")).toBe("polite");
+    fireEvent.click(screen.getByRole("button", { name: "Next movie" }));
+    expect(current()).toBe("2 of 5: Film 02");
   });
 
   it("slideshow: a swipe moves it; a short drag does not", () => {
