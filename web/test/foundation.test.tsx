@@ -64,17 +64,29 @@ describe("lib/images", () => {
 describe("lib/images: backdrops", () => {
   const BACKDROP = "movies/6b0ad79304040967adf0d459/backdrop-0a1b2c3d";
 
-  it("w780 and w1280 in the srcset, w1280 as src", () => {
+  const two = `${BASE}/${BACKDROP}-w780.webp 780w, ${BASE}/${BACKDROP}-w1280.webp 1280w`;
+
+  it("w780, w1280 and w1920 in the srcset, w1280 as src", () => {
     images("true");
-    expect(backdropSources(BACKDROP)).toEqual({
+    expect(backdropSources({ key: BACKDROP, width: 1920, height: 1080 })).toEqual({
       src: `${BASE}/${BACKDROP}-w1280.webp`,
-      srcSet: `${BASE}/${BACKDROP}-w780.webp 780w, ${BASE}/${BACKDROP}-w1280.webp 1280w`,
+      srcSet: `${two}, ${BASE}/${BACKDROP}-w1920.webp 1920w`,
     });
+    // A smaller original: its w1920 file is described at its real width.
+    expect(backdropSources({ key: BACKDROP, width: 1600, height: 900 })?.srcSet).toBe(
+      `${two}, ${BASE}/${BACKDROP}-w1920.webp 1600w`,
+    );
+  });
+
+  it("no w1920 for a backdrop stored before it existed, or no wider than w1280", () => {
+    images("true");
+    expect(backdropSources({ key: BACKDROP, width: 1280, height: 720 })?.srcSet).toBe(two);
+    expect(backdropSources({ key: BACKDROP, width: 1000, height: 562 })?.srcSet).toBe(two);
   });
 
   it("kill switch or a poster key: no URL at all", () => {
     images("false");
-    expect(backdropSources(BACKDROP)).toBeNull();
+    expect(backdropSources({ key: BACKDROP, width: 1920, height: 1080 })).toBeNull();
     images("true");
     expect(backdropUrl(KEY, 780)).toBeNull(); // a poster key is not a backdrop
     expect(posterUrl(BACKDROP, 780)).toBeNull(); // and the other way round

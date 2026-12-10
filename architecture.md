@@ -323,7 +323,7 @@ Notes:
    - store the key only after all three exist.
    A failure leaves the movie without a new poster and is retried next run. **It never fails the cinema run.**
 
-   **Backdrops** (the wide still for the city hero) take the same path in their own step: the TMDB `w1280` backdrop → WebP at 780 and 1280, stem `movies/{movieId}/backdrop-{hash8}` (hash of the w1280 bytes), `movies.backdrop` set once both exist. The step runs for movies whose backdrop was never checked, or whose TMDB data was refreshed. When TMDB has none, `backdrop` is set to `null` ("checked, none"), replacing any earlier one. A backdrop failure never affects the poster.
+   **Backdrops** (the wide still for the city hero) take the same path in their own step: the TMDB `original` backdrop (`w1280` if the original is refused, for example over 5 MB) → WebP at 780, 1280 and 1920, never upscaled, stem `movies/{movieId}/backdrop-{hash8}` (hash of the w1920 bytes), `movies.backdrop` set once all three exist. The hero runs edge to edge, so w1280 alone looked soft on wide and high-density screens. The step runs for movies whose backdrop was never checked, or whose TMDB data was refreshed. When TMDB has none, `backdrop` is set to `null` ("checked, none"), replacing any earlier one. A backdrop failure never affects the poster.
 8. **Reconcile**: showtimes not seen for this cinema and date range in this full run have `missCount` incremented. After 2 misses they are marked `cancelled`. (Avoids deleting a showtime because of one bad scrape.)
 9. **Health**: write the `scrape_runs` doc (counts, durations, errors, image counts). Evaluate alert rules.
 
@@ -471,7 +471,7 @@ Example:
 | `matchStatus` | enum | `matched` / `provisional` / `unmatched` |
 | `nowShowing` | bool | Maintained by the scraper |
 | `lastShowingAt` | date | Last date with an active showtime; drives the TMDB purge |
-| `backdrop` | `{key, width, height}`, null or absent | Wide TMDB still for the city hero. `key` = stem `movies/{movieId}/backdrop-{hash8}`; variants `-w780.webp` and `-w1280.webp`; `width`/`height` = w1280 size. `null` = checked, TMDB has none; absent = not checked yet. The API omits it unless it is an object |
+| `backdrop` | `{key, width, height}`, null or absent | Wide TMDB still for the city hero. `key` = stem `movies/{movieId}/backdrop-{hash8}`; variants `-w780.webp`, `-w1280.webp` and `-w1920.webp`; `width`/`height` = the w1920 variant's actual size. Backdrops stored before w1920 existed have only the first two and a width of 1280 at most; the web asks for w1920 only when `width` is over 1280. `null` = checked, TMDB has none; absent = not checked yet. The API omits it unless it is an object |
 | `tmdbRefreshedAt` | date? | Last TMDB details and poster refresh |
 | `createdAt`, `updatedAt` | date | |
 
@@ -581,13 +581,14 @@ movies/{movieId}/poster-{hash8}-w342.webp
 movies/{movieId}/poster-{hash8}-w780.webp
 movies/{movieId}/backdrop-{hash8}-w780.webp
 movies/{movieId}/backdrop-{hash8}-w1280.webp
+movies/{movieId}/backdrop-{hash8}-w1920.webp
 ```
 - **Naming:** `hash8` is the first 8 hex chars of the SHA-256 of the processed w780 WebP bytes, shared by the three variants. Filenames are immutable. Each object stores `Content-Type: image/webp` and `Cache-Control: public, max-age=31536000, immutable` as HTTP metadata. A changed image gets a new key.
 - **Referencing:** MongoDB stores keys only (`poster.key` = stem). The frontend builds `NEXT_PUBLIC_IMAGE_BASE + "/" + key + "-w{185|342|780}.webp"`, with `NEXT_PUBLIC_IMAGE_BASE = https://moviespk-img.<account>.workers.dev/img`. Changing the delivery host needs no data migration.
 - **Serving:** Worker `moviespk-img` on `*.workers.dev` (Workers **Free**), fronted by **Workers Caching** (`cache.enabled = true`, `cross_version_cache = true`).
   - **One** R2 binding (`IMAGES`) to the images bucket of its environment.
   - GET/HEAD only (else 405).
-  - Path allow-list `^/img/movies/[a-f0-9]{24}/(?:poster-[a-f0-9]{8}-w(?:185|342|780)|backdrop-[a-f0-9]{8}-w(?:780|1280))\.webp$`. Anything else, and any query string, gets a 404 without touching R2.
+  - Path allow-list `^/img/movies/[a-f0-9]{24}/(?:poster-[a-f0-9]{8}-w(?:185|342|780)|backdrop-[a-f0-9]{8}-w(?:780|1280|1920))\.webp$`. Anything else, and any query string, gets a 404 without touching R2.
   - 200 responses carry `image/webp`, the immutable `Cache-Control` and the R2 ETag. 404 responses carry `Cache-Control: public, max-age=60`.
   - Cache hits do not run the Worker (§10.7), and R2 is read only on a miss.
   - The old Cache API is not used. No Referer check: hits bypass the Worker.

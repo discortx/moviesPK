@@ -52,7 +52,7 @@ RESERVED_PATHS: Final = (
 )
 POSTER_WIDTHS: Final = (185, 342, 780)
 POSTER_KEY_PATTERN: Final = r"^movies/[0-9a-f]{24}/poster-[0-9a-f]{8}$"
-BACKDROP_WIDTHS: Final = (780, 1280)
+BACKDROP_WIDTHS: Final = (780, 1280, 1920)
 BACKDROP_KEY_PATTERN: Final = r"^movies/[0-9a-f]{24}/backdrop-[0-9a-f]{8}$"
 
 # Pakistan bounding box (plan §8.1).

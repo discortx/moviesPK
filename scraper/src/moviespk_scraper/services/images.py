@@ -18,9 +18,14 @@ poster, its TMDB data was refreshed this run, or `--rebuild-images` is set:
 Backdrops (the wide TMDB still for the city hero; figma-redesign-plan.md PR 0) take the
 same path with their own step, so a backdrop problem never touches the poster:
 
-* the TMDB `w1280` backdrop → WebP at 780 and 1280 px; `hash8` of the w1280 bytes; stem
-  `movies/{movieId}/backdrop-{hash8}`;
-* `movies.backdrop = {key, width, height}` (w1280 size) once both variants exist;
+* the TMDB `original` backdrop (`w1280` if the original is refused) → WebP at 780, 1280 and
+  1920 px (never upscaled: a smaller source gives same-size copies); `hash8` of the w1920
+  bytes; stem `movies/{movieId}/backdrop-{hash8}`. The hero runs edge to edge, so w1280 alone
+  looked soft on wide and high-density screens;
+* `movies.backdrop = {key, width, height}` (the w1920 variant's actual size) once all three
+  variants exist. The web asks for w1920 only when `width` is over 1280, so backdrops stored
+  before w1920 existed (two variants, width 1280 at most) keep working until a
+  `--rebuild-images` run replaces them;
 * TMDB has no backdrop → `movies.backdrop = null`, which means "checked, none" (a missing
   field means "not checked yet"), so the movie is not asked again until its TMDB data is
   refreshed. A previous backdrop is dropped then too, so a re-matched movie never keeps
@@ -78,8 +83,8 @@ def process_poster(data: bytes) -> Processed:
 
 
 def process_backdrop(data: bytes) -> Processed:
-    """The same for a backdrop: two widths, named and hashed by the w1280 variant."""
-    return _process(data, BACKDROP_WIDTHS, 1280, "backdrop")
+    """The same for a backdrop: three widths, named and hashed by the w1920 variant."""
+    return _process(data, BACKDROP_WIDTHS, 1920, "backdrop")
 
 
 def _process(

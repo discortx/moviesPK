@@ -4,7 +4,8 @@
  *
  * - `NEXT_PUBLIC_IMAGE_BASE` = `https://<worker host>/img` (environment configuration).
  * - `posterUrl(key, w)` = `<base>/<key>-w<w>.webp`, w ∈ {185, 342, 780}.
- * - `backdropSources(key)`: the wide TMDB still for the city hero, w780 and w1280.
+ * - `backdropSources(backdrop)`: the wide TMDB still for the city hero, w780, w1280 and,
+ *   for backdrops stored with it, w1920.
  * - Kill switch `NEXT_PUBLIC_IMAGES_ENABLED=false`: no poster or backdrop URL is ever
  *   produced, so no image request is made; every poster shows the local placeholder.
  *
@@ -42,10 +43,14 @@ export function imagesEnabled(): boolean {
 
 const KEY = /^movies\/[0-9a-f]{24}\/poster-[0-9a-f]{8}$/;
 
-/** A movie's wide still (API `backdrop`): {key, width, height} of the w1280 variant. */
+/**
+ * A movie's wide still (API `backdrop`): {key, width, height} of its largest variant. That is
+ * w1920, at its actual size (under 1920 when TMDB's original is smaller). Backdrops stored
+ * before w1920 existed have only w780 and w1280, and a width of 1280 at most.
+ */
 export type BackdropRef = PosterRef;
 
-export const BACKDROP_WIDTHS = [780, 1280] as const;
+export const BACKDROP_WIDTHS = [780, 1280, 1920] as const;
 export type BackdropWidth = (typeof BACKDROP_WIDTHS)[number];
 
 const BACKDROP_KEY = /^movies\/[0-9a-f]{24}\/backdrop-[0-9a-f]{8}$/;
@@ -57,12 +62,22 @@ export function backdropUrl(key: string, width: BackdropWidth): string | null {
   return `${base}/${key}-w${width}.webp`;
 }
 
-/** `src` (w1280) and `srcSet` (w780 and w1280) of a backdrop, or null. */
-export function backdropSources(key: string): PosterSources | null {
-  const small = backdropUrl(key, 780);
-  const large = backdropUrl(key, 1280);
-  if (small === null || large === null) return null;
-  return { src: large, srcSet: `${small} 780w, ${large} 1280w` };
+/**
+ * `src` (w1280) and `srcSet` of a backdrop, or null. The srcset has w780 and w1280, plus w1920
+ * (described at its stored width) only when the stored width is over 1280: so a backdrop
+ * stored before w1920 existed never asks for it, and one from a small original never offers
+ * a copy no sharper than w1280.
+ */
+export function backdropSources(backdrop: BackdropRef): PosterSources | null {
+  const small = backdropUrl(backdrop.key, 780);
+  const large = backdropUrl(backdrop.key, 1280);
+  const largest = backdropUrl(backdrop.key, 1920);
+  if (small === null || large === null || largest === null) return null;
+  const srcSet = `${small} 780w, ${large} 1280w`;
+  return {
+    src: large,
+    srcSet: backdrop.width > 1280 ? `${srcSet}, ${largest} ${backdrop.width}w` : srcSet,
+  };
 }
 
 /** The URL of one variant, or null (kill switch, no base, or a malformed key). */

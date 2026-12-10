@@ -88,6 +88,8 @@ def test_variant_keys_follow_the_kind() -> None:
     assert variant_keys("movies/aaa/backdrop-11111111") == [
         "movies/aaa/backdrop-11111111-w780.webp",
         "movies/aaa/backdrop-11111111-w1280.webp",
+        # Backdrops stored before w1920 existed have no such object: deleting it is a no-op.
+        "movies/aaa/backdrop-11111111-w1920.webp",
     ]
     assert len(variant_keys("movies/aaa/poster-11111111")) == 3
 

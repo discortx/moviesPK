@@ -100,7 +100,11 @@ const MOVIES = Array.from({ length: 22 }, (_, i) => {
     // so the hero's poster fallback shows too.
     ...(n <= 4
       ? {
-          backdrop: { key: `movies/${hex(n, 24)}/backdrop-${hex(n, 8)}`, width: 1280, height: 720 },
+          backdrop: {
+            key: `movies/${hex(n, 24)}/backdrop-${hex(n, 8)}`,
+            width: 1920,
+            height: 1080,
+          },
         }
       : {}),
     matchStatus: "matched",
@@ -223,7 +227,7 @@ function route(path, q) {
 // `.invalid` base and route interception instead.
 const POSTER = readFileSync(new URL("./fixtures/poster.webp", import.meta.url));
 const POSTER_PATH =
-  /^\/img\/movies\/[0-9a-f]{24}\/(poster-[0-9a-f]{8}-w(185|342|780)|backdrop-[0-9a-f]{8}-w(780|1280))\.webp$/;
+  /^\/img\/movies\/[0-9a-f]{24}\/(poster-[0-9a-f]{8}-w(185|342|780)|backdrop-[0-9a-f]{8}-w(780|1280|1920))\.webp$/;
 
 createServer((req, res) => {
   const url = new URL(req.url ?? "/", `http://127.0.0.1:${PORT}`);

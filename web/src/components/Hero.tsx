@@ -93,7 +93,7 @@ function SlideImage({
   first: boolean;
   load: boolean;
 }) {
-  const backdrop = movie.backdrop ? backdropSources(movie.backdrop.key) : null;
+  const backdrop = movie.backdrop ? backdropSources(movie.backdrop) : null;
   const [failed, setFailed] = useState(false);
   const [posterFailed, setPosterFailed] = useState(false);
   const img = useRef<HTMLImageElement>(null);
