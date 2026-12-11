@@ -6,7 +6,8 @@ import { expect, test, type Page } from "@playwright/test";
  * Image checks (plan §11.3.4, P3-14) against the mock API:
  * - `/` and `/[city]`: no w780 poster, at most 18 poster and backdrop requests before
  *   "Show more" (after scrolling to the bottom, so lazy images count too);
- * - `/movies/[slug]`: exactly one hero request (w342 or w780), with `fetchpriority=high`;
+ * - `/movies/[slug]`: the hero poster (w342 or w780) and, when sharp, the backdrop, which then
+ *   has `fetchpriority=high`; without one, one request (the blurred copy reuses the poster);
  * - a poster answered with 404, or Cloudflare's Error 1027 (HTTP 429), shows the placeholder;
  * - the kill-switch build (port 3101, `NEXT_PUBLIC_IMAGES_ENABLED=false`) makes zero requests
  *   to the image host;
@@ -96,21 +97,45 @@ for (const viewport of [
   }
 }
 
-test("/movies/[slug]: exactly one hero request (w342 or w780) with fetchpriority=high", async ({
+test("/movies/[slug]: the poster and the sharp backdrop; the backdrop has fetchpriority=high", async ({
   page,
 }) => {
   const t = await watch(page);
   await page.goto("/movies/sanjog?city=lahore");
-  const hero = page.locator('img[fetchpriority="high"]');
-  await expect(hero).toHaveCount(1);
-  await expect(hero).toHaveAttribute("alt", "Poster: Sanjog");
+  const high = page.locator('img[fetchpriority="high"]');
+  await expect(high).toHaveCount(1);
+  await expect(high).toHaveClass(/detail-backdrop/);
+  const poster = page.locator('img[alt="Poster: Sanjog"]');
   await expect // the fixture decoded
-    .poll(() => hero.evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .poll(() => poster.evaluate((img: HTMLImageElement) => img.naturalWidth))
     .toBeGreaterThan(0);
   await scrollToBottom(page);
+  const requests = posters(t);
+  expect(requests).toHaveLength(2);
+  expect(requests).toContainEqual(
+    expect.stringMatching(new RegExp(`^${IMAGE_BASE}/${SANJOG_KEY}-w(342|780)\\.webp$`)),
+  );
+  expect(requests).toContainEqual(
+    expect.stringMatching(
+      new RegExp(
+        `^${IMAGE_BASE}/${SANJOG_KEY.replace("poster", "backdrop")}-w(780|1280|1920)\\.webp$`,
+      ),
+    ),
+  );
+});
+
+test("/movies/[slug] without a backdrop: one request; the poster has fetchpriority=high and its blurred copy reuses it", async ({
+  page,
+}) => {
+  const t = await watch(page);
+  await page.goto("/movies/fixture-film-05?city=lahore");
+  const high = page.locator('img[fetchpriority="high"]');
+  await expect(high).toHaveCount(1);
+  await expect(high).toHaveAttribute("alt", "Poster: Fixture Film 05");
+  await expect(page.locator("img.detail-ambience")).toHaveCount(1);
+  await scrollToBottom(page);
   expect(posters(t)).toHaveLength(1);
-  expect(posters(t)[0]).toMatch(new RegExp(`^${IMAGE_BASE}/${SANJOG_KEY}-w(342|780)\\.webp$`));
-  expect(await hero.evaluate((img: HTMLImageElement) => img.currentSrc)).toBe(posters(t)[0]);
+  expect(await high.evaluate((img: HTMLImageElement) => img.currentSrc)).toBe(posters(t)[0]);
 });
 
 for (const answer of ["404", "1027"] as const) {
@@ -123,7 +148,9 @@ for (const answer of ["404", "1027"] as const) {
     await expect(placeholder).toBeVisible();
     await expect(placeholder).toHaveAttribute("data-placeholder", ""); // drawn, not loaded
     await expect(page.locator('img[alt="Poster: Sanjog"]')).toHaveCount(0);
-    expect(posters(t)).toHaveLength(1); // one failed try, then no retry
+    // One failed try of the poster, then no retry (the backdrop fails too, and leaves the
+    // header's plain surface rather than asking for the poster again).
+    expect(posters(t).filter((u) => u.includes("/poster-"))).toHaveLength(1);
 
     // A list too: the first row's posters fall back one by one.
     await page.goto("/lahore");
