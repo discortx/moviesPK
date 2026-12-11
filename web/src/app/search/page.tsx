@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { PageHeader } from "../../components/PageHeader";
 import { SearchPage } from "../../components/SearchPage";
 
 /** `/search` (plan §9.3, P3-09): client-rendered, `noindex`. */
@@ -11,8 +12,12 @@ export const metadata: Metadata = {
 
 export default function Search() {
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8">
-      <h1 className="text-2xl font-semibold sm:text-4xl">Search</h1>
+    <main className="page-shell">
+      <PageHeader
+        label="Movies and cinemas"
+        title="Search"
+        lead="Find a movie or a cinema. Matches for today and tomorrow show as you type; press Search for later days."
+      />
       <Suspense fallback={<p role="status">Loading…</p>}>
         <SearchPage />
       </Suspense>

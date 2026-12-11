@@ -36,10 +36,8 @@ const FAILED: Partial<Record<string, string>> = {
   unavailable: "Your location is not available.",
 };
 
-const BUTTON =
-  "inline-flex min-h-11 items-center rounded-full px-5 font-medium active:scale-[0.98] disabled:opacity-60";
-const PRIMARY = `${BUTTON} bg-foreground text-background hover:opacity-85`;
-const SECONDARY = `${BUTTON} border border-control text-foreground hover:bg-foreground/5`;
+const PRIMARY = "btn btn-primary";
+const SECONDARY = "btn btn-secondary";
 
 export function NearMe() {
   const { point, source, city, cities, status, restored, requestLocation, pickCity, forget } =
@@ -66,10 +64,10 @@ export function NearMe() {
   const failed = FAILED[status];
   if (point === null) {
     return (
-      <div className="flex flex-col gap-6">
-        <p className="max-w-prose text-lg">
-          See the cinemas nearest to you and what they show today. Your location stays on this
-          device: the distances are worked out in your browser and never sent anywhere.
+      <div className="panel max-w-3xl">
+        <p className="m-0">
+          Your location stays on this device: distances are worked out in your browser and never
+          sent anywhere.
         </p>
         {failed ? (
           <p role="status" className="font-medium">
@@ -98,8 +96,8 @@ export function NearMe() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-3">
-        <p className="text-muted">
+      <div className="panel">
+        <p className="m-0 text-muted">
           {source === "gps"
             ? `Distances from your location (${DISTANCE_LABEL}).`
             : `Distances from the centre of ${city?.name ?? "your city"} (${DISTANCE_LABEL}).`}
@@ -157,7 +155,7 @@ export function NearMe() {
       ) : (
         <>
           <BookingNote />
-          <ol className="flex flex-col gap-4">
+          <ol className="near-list">
             {nearest.map((cinema) => (
               <NearCinema
                 key={cinema.id}
@@ -175,13 +173,13 @@ export function NearMe() {
 function CityList({ cities, onPick }: { cities: readonly City[]; onPick: (slug: string) => void }) {
   return (
     <section aria-labelledby="near-cities" className="flex flex-col gap-3">
-      <h2 id="near-cities" className="text-lg font-semibold">
+      <h2 id="near-cities" className="text-base font-semibold">
         Choose a city
       </h2>
       <ul className="flex flex-wrap gap-2">
         {cities.map((c) => (
           <li key={c.slug}>
-            <button type="button" className={SECONDARY} onClick={() => onPick(c.slug)}>
+            <button type="button" className="chip" onClick={() => onPick(c.slug)}>
               {c.name}
             </button>
           </li>
@@ -209,31 +207,27 @@ function NearCinema({
   });
   const movies = q.data?.data.movies ?? [];
   return (
-    <li className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4 sm:p-5">
-      <div className="flex flex-col gap-1">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-          <h2 className="text-lg font-semibold">
-            <Link href={`/cinemas/${cinema.id}`}>{cinema.name}</Link>
-          </h2>
-          <a
-            href={directionsUrl(cinema.location)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-sm"
-          >
-            Directions
-          </a>
-        </div>
-        <p className="text-sm text-muted">
-          <span title={DISTANCE_LABEL}>{formatDistance(cinema.distanceKm)} away</span>,{" "}
-          {areaLabel(cinema.address, cityName)}
-        </p>
-        <StaleNote lastScrapedAt={cinema.lastScrapedAt} />
+    <li className="cinema-card">
+      <div className="flex items-start justify-between gap-3">
+        <h2 className="showtime-card-name">
+          <Link href={`/cinemas/${cinema.id}`}>{cinema.name}</Link>
+        </h2>
+        <span className="cinema-distance" title={DISTANCE_LABEL}>
+          {formatDistance(cinema.distanceKm)} away
+        </span>
       </div>
+      <p className="m-0 text-sm text-muted">{areaLabel(cinema.address, cityName)}</p>
+      <StaleNote lastScrapedAt={cinema.lastScrapedAt} />
+      <a
+        href={directionsUrl(cinema.location)}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="showtime-card-link self-start"
+      >
+        Directions
+      </a>
       <details onToggle={(e) => setOpen(e.currentTarget.open)}>
-        <summary className="min-h-11 cursor-pointer py-2 font-medium">
-          Today&apos;s showtimes
-        </summary>
+        <summary className="near-toggle">Today&apos;s showtimes</summary>
         <div className="flex flex-col gap-3 pt-2">
           {!open ? null : q.isPending ? (
             <ShowtimesSkeleton groups={1} />

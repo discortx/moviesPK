@@ -83,11 +83,25 @@ export function SearchPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <form role="search" onSubmit={onSubmit} className="flex flex-wrap items-end gap-3">
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <label htmlFor={id} className="text-sm text-muted">
-            {city ? `Movie or cinema in ${city.name}` : "Movie or cinema, in any city"}
-          </label>
+      <form role="search" onSubmit={onSubmit} className="flex max-w-3xl flex-col gap-2">
+        <label htmlFor={id} className="text-sm text-muted">
+          {city ? `Movie or cinema in ${city.name}` : "Movie or cinema, in any city"}
+        </label>
+        <div className="search-field">
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            aria-hidden="true"
+            className="shrink-0"
+          >
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-4-4" />
+          </svg>
           <input
             id={id}
             type="search"
@@ -95,15 +109,11 @@ export function SearchPage() {
             maxLength={Q_MAX}
             onChange={(e) => setText(e.target.value)}
             autoComplete="off"
-            className="min-h-11 rounded-full border border-control bg-background px-4 text-foreground"
           />
+          <button type="submit" className="btn btn-primary">
+            Search
+          </button>
         </div>
-        <button
-          type="submit"
-          className="min-h-11 rounded-full bg-foreground px-5 font-medium text-background hover:opacity-85 active:scale-[0.98]"
-        >
-          Search
-        </button>
       </form>
 
       {typed.length < Q_MIN ? (
@@ -170,22 +180,22 @@ function Results({
     );
   }
   return (
-    <div className="flex flex-col gap-8">
+    <div className="grid gap-8 lg:grid-cols-2 lg:gap-14">
       {movies.length > 0 ? (
         <section aria-labelledby="search-movies" className="flex flex-col gap-3">
-          <h2 id="search-movies" className="text-lg font-semibold">
+          <h2 id="search-movies" className="text-xl font-bold tracking-tight">
             Movies <span className="font-normal text-muted">({movies.length})</span>
           </h2>
-          <ul className="flex flex-col divide-y divide-border">
+          <ul className="panel result-list">
             {movies.map((m, i) => (
-              <li key={m.id} className="flex items-center gap-4 py-3 first:pt-0">
+              <li key={m.id} className="result-row">
                 <div className="w-12 shrink-0">
                   {i < SEARCH_POSTERS ? (
                     <Poster poster={m.poster} title={m.title} set="small" sizes="48px" />
                   ) : null}
                 </div>
                 <div className="flex min-w-0 flex-col">
-                  <Link href={`/movies/${m.slug}`} className="font-medium">
+                  <Link href={`/movies/${m.slug}`} className="font-semibold text-foreground">
                     <Highlight text={m.title} query={query} />
                   </Link>
                   {m.year ? <span className="text-sm text-muted">{m.year}</span> : null}
@@ -197,13 +207,13 @@ function Results({
       ) : null}
       {cinemas.length > 0 ? (
         <section aria-labelledby="search-cinemas" className="flex flex-col gap-3">
-          <h2 id="search-cinemas" className="text-lg font-semibold">
+          <h2 id="search-cinemas" className="text-xl font-bold tracking-tight">
             Cinemas <span className="font-normal text-muted">({cinemas.length})</span>
           </h2>
-          <ul className="flex flex-col divide-y divide-border">
+          <ul className="panel result-list">
             {cinemas.map((c) => (
-              <li key={c.id} className="flex flex-col py-3 first:pt-0">
-                <Link href={`/cinemas/${c.id}`} className="font-medium">
+              <li key={c.id} className="result-row result-row-stack">
+                <Link href={`/cinemas/${c.id}`} className="font-semibold text-foreground">
                   <Highlight text={c.name} query={query} />
                 </Link>
                 <span className="text-sm text-muted">
