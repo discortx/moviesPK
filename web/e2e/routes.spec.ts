@@ -29,7 +29,9 @@ test("/lahore renders the city page", async ({ page }) => {
   await expect(
     page.getByRole("heading", { level: 1, name: "Now showing in Lahore" }),
   ).toBeVisible();
-  await expect(page.getByRole("button", { name: "Change city" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "City: Lahore" })).toBeVisible();
+  // One place to choose the city: the nav. The location bar has no picker of its own.
+  await expect(page.getByRole("button", { name: /Change city/ })).toHaveCount(0);
 });
 
 test("every bundled city has a page", async ({ page }) => {
@@ -47,11 +49,9 @@ for (const path of ["/not-a-city", "/LAHORE", "/lahore-city"]) {
   });
 }
 
-test("Change city opens the nav's city list; choosing a city goes to its page", async ({
-  page,
-}) => {
+test("the nav's city list: choosing a city goes to its page", async ({ page }) => {
   await page.goto("/lahore");
-  await page.getByRole("button", { name: "Change city" }).click();
+  await page.getByRole("button", { name: "City: Lahore" }).click();
   const list = page.getByRole("listbox", { name: "Choose a city" });
   await expect(list.getByRole("option", { name: "Lahore" })).toBeFocused();
   await list.getByRole("option", { name: "Karachi" }).click();

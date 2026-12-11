@@ -88,7 +88,7 @@ test("flow 2: deny → pick a city → open a movie → its showtimes", async ({
   // No permission granted: the browser denies geolocation.
   const traffic = await watch(page);
   await page.goto("/");
-  await page.getByRole("button", { name: "Change city" }).click();
+  await page.getByRole("button", { name: /^City:/ }).click();
   const list = page.getByRole("listbox", { name: "Choose a city" });
   await list.getByRole("option", { name: "Use my location" }).click();
   await expect(list.getByText("Location is blocked. Pick a city.")).toBeVisible();

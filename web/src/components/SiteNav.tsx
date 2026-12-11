@@ -19,7 +19,6 @@ import { useSearchableMovies } from "../features/movies/useSearchableMovies";
 import { browserGet } from "../lib/api";
 import { ALL_CITIES, CITIES, cityParam } from "../lib/cities";
 import { CONTACT_EMAIL, SITE_NAME } from "../lib/site";
-import { CHOOSE_CITY_EVENT } from "./ChangeCity";
 import type { Cinema, Movie } from "../lib/types";
 
 /**
@@ -231,14 +230,8 @@ export function SiteNav() {
 
   // `/` opens search from anywhere except a text field or an open dialog.
   const slash = useRef<() => void>(() => undefined);
-  const chooseCity = useRef<() => void>(() => undefined);
   useLayoutEffect(() => {
     slash.current = openSearch;
-    // "Change city" on the page opens the city list.
-    chooseCity.current = () => {
-      setPop("city");
-      cityBtn.current?.scrollIntoView?.({ block: "nearest" });
-    };
   });
   useEffect(() => {
     const onKey = (e: globalThis.KeyboardEvent) => {
@@ -256,13 +249,8 @@ export function SiteNav() {
       e.preventDefault();
       slash.current();
     };
-    const onChoose = () => chooseCity.current();
     document.addEventListener("keydown", onKey);
-    window.addEventListener(CHOOSE_CITY_EVENT, onChoose);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      window.removeEventListener(CHOOSE_CITY_EVENT, onChoose);
-    };
+    return () => document.removeEventListener("keydown", onKey);
   }, []);
 
   // A click outside closes the open menu and hides the results; an empty search closes too.
