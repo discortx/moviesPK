@@ -1,6 +1,8 @@
 "use client";
 
 import "./globals.css";
+import { PageHeader } from "../components/PageHeader";
+import { SITE_NAME } from "../lib/site";
 
 /**
  * Root-layout failure (plan §9.3, P3-04). The layout is not rendered here, so this page has
@@ -17,31 +19,26 @@ export default function GlobalError({
     <html lang="en">
       <head>
         <meta name="robots" content="noindex, nofollow" />
-        <title>Something went wrong · MoviesPK</title>
+        <title>{`Something went wrong · ${SITE_NAME}`}</title>
       </head>
       <body className="flex min-h-screen flex-col">
-        <main className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center gap-4 px-4 py-16">
-          <p className="text-lg font-semibold">
-            Movies<span className="text-accent">PK</span>
-          </p>
-          <h1 className="text-2xl font-semibold">Something went wrong</h1>
-          <p className="text-muted">The site could not be shown. Please try again in a moment.</p>
-          <div className="flex flex-wrap gap-3">
-            <button
-              type="button"
-              onClick={() => reset()}
-              className="rounded-md bg-foreground px-4 py-2 font-medium text-background hover:opacity-85 active:opacity-75"
-            >
-              Try again
-            </button>
-            {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- the app shell failed; a full page load is the safe way home */}
-            <a
-              href="/"
-              className="rounded-md border border-control px-4 py-2 font-medium text-foreground no-underline hover:bg-surface"
-            >
-              Go to the home page
-            </a>
-          </div>
+        <main className="page-shell page-shell-center">
+          <p className="text-lg font-bold tracking-tight">{SITE_NAME}</p>
+          <PageHeader
+            label="Error"
+            title="Something went wrong"
+            lead="The site could not be shown. Please try again in a moment."
+          >
+            <div className="page-actions">
+              <button type="button" onClick={() => reset()} className="btn btn-primary">
+                Try again
+              </button>
+              {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- the app shell failed; a full page load is the safe way home */}
+              <a href="/" className="btn btn-ghost">
+                Go to the home page
+              </a>
+            </div>
+          </PageHeader>
         </main>
       </body>
     </html>

@@ -5,6 +5,7 @@ import { CITIES } from "../../lib/cities";
 import { SITE_NAME } from "../../lib/site";
 import { formatPktDay, formatPktTime, pktDate } from "../../lib/time";
 import type { HealthStatus } from "../../lib/types";
+import { PageHeader } from "../../components/PageHeader";
 import { STATUS_LABELS, StatusBadge } from "../../components/StatusBadge";
 
 /**
@@ -48,40 +49,38 @@ export default async function StatusPage() {
   const body = await serverGetOrNull<StatusCinema[]>("status", revalidate);
   const cityName = (slug: string) => CITIES.find((c) => c.slug === slug)?.name ?? slug;
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-8">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold sm:text-4xl">Scraper status</h1>
-        <p className="max-w-prose text-muted">
-          {SITE_NAME} reads each cinema&apos;s public website several times a day. If a cinema is
-          not up to date, its last good showtimes stay on the site with the time they were updated.
-        </p>
-      </header>
+    <main className="page-shell">
+      <PageHeader
+        label="Data status"
+        title="Scraper status"
+        lead={`${SITE_NAME} reads each cinema's public website several times a day. If a cinema is not up to date, its last good showtimes stay on the site with the time they were updated.`}
+      />
       {body === null ? (
         <p role="status">The status is not available right now. Try again in a few minutes.</p>
       ) : (
-        <div className="-mx-4 overflow-x-auto px-4">
+        <div className="overflow-x-auto rounded-(--radius-card) border border-border bg-surface">
           <table className="w-full min-w-[40rem] border-collapse text-left text-sm">
             <caption className="sr-only">Each cinema&apos;s state and when it was updated</caption>
             <thead className="text-muted">
               <tr className="border-b border-border">
-                <th scope="col" className="py-2 pr-4 font-medium">
+                <th scope="col" className="px-4 py-3 font-medium">
                   Cinema
                 </th>
-                <th scope="col" className="py-2 pr-4 font-medium">
+                <th scope="col" className="px-4 py-3 font-medium">
                   State
                 </th>
-                <th scope="col" className="py-2 pr-4 font-medium">
+                <th scope="col" className="px-4 py-3 font-medium">
                   Last successful update
                 </th>
-                <th scope="col" className="py-2 font-medium">
+                <th scope="col" className="px-4 py-3 font-medium">
                   Showtimes updated
                 </th>
               </tr>
             </thead>
             <tbody>
               {body.data.map((c) => (
-                <tr key={c.id} className="border-b border-border align-top">
-                  <th scope="row" className="py-3 pr-4 font-normal">
+                <tr key={c.id} className="border-b border-border align-top last:border-b-0">
+                  <th scope="row" className="px-4 py-3 font-normal">
                     <Link href={`/cinemas/${c.id}`} className="font-semibold">
                       {c.name}
                     </Link>
@@ -107,13 +106,13 @@ export default async function StatusPage() {
                       </details>
                     ) : null}
                   </th>
-                  <td className="py-3 pr-4">
+                  <td className="px-4 py-3">
                     <StatusBadge status={c.status} />
                   </td>
-                  <td className="py-3 pr-4 tabular-nums">
+                  <td className="px-4 py-3 tabular-nums">
                     {c.lastSuccessAt ? when(c.lastSuccessAt) : "Not yet"}
                   </td>
-                  <td className="py-3 tabular-nums">
+                  <td className="px-4 py-3 tabular-nums">
                     {c.lastScrapedAt ? when(c.lastScrapedAt) : "Not yet"}
                   </td>
                 </tr>
