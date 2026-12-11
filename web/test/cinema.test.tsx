@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -148,6 +148,30 @@ describe("poster budget", () => {
     for (const img of container.querySelectorAll("img"))
       expect(img.getAttribute("srcset")).toMatch(/-w185\.webp 185w$/); // w185 only (§4.4)
     expect(screen.getByRole("link", { name: "Film 14" })).toBeTruthy(); // still listed
+  });
+
+  it("as cards (the cinema page): the same limit, the facts, and no poster column past it", () => {
+    const groups = Array.from({ length: 3 }, (_, i) => ({
+      movie: {
+        ...movie(i + 1),
+        runtimeMin: 126,
+        genres: ["comedy"],
+        rating: { certification: "U" },
+      },
+      showtimes: [show()],
+    }));
+    const { container } = render(
+      <CinemaProgramme groups={groups} posterSet="small" posters={2} bookOn="CineStar" cards />,
+    );
+    const cards = container.querySelectorAll(".programme-card");
+    expect(cards).toHaveLength(3);
+    expect(container.querySelectorAll("img")).toHaveLength(2);
+    expect([...cards].map((c) => c.hasAttribute("data-poster"))).toEqual([true, true, false]);
+    const details = within(cards[0] as HTMLElement).getByRole("list", { name: "Details" });
+    expect(details.textContent).toBe("Rated U2h 6mComedy");
+    expect(
+      within(cards[2] as HTMLElement).getByRole("list", { name: "Showtimes of Film 3" }),
+    ).toBeTruthy();
   });
 });
 
