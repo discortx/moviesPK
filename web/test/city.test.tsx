@@ -456,7 +456,12 @@ describe("city programme (ui.md §3)", () => {
     show(SAMPLE, today);
     const pills = within(screen.getByRole("navigation", { name: "Date" })).getAllByRole("button");
     expect(pills).toHaveLength(8);
-    expect(pills.slice(0, 2).map((b) => b.textContent)).toEqual(["Today", "Tomorrow"]);
+    // The day's name over its date; Today and Tomorrow are named by the word alone.
+    expect(pills.slice(0, 2).map((b) => b.querySelector("span")?.textContent)).toEqual([
+      "Today",
+      "Tomorrow",
+    ]);
+    expect(screen.getByRole("button", { name: "Tomorrow" })).toBe(pills[1]);
     expect(pills[2]?.textContent).toMatch(/^[A-Z][a-z]{2} \d{1,2}$/);
     expect(screen.getByText("Shows after midnight are listed under the next day.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Tomorrow" }));

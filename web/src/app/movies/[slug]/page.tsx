@@ -8,17 +8,21 @@ import { Poster } from "../../../components/Poster";
 import { ShowtimesSkeleton } from "../../../components/Skeleton";
 import { LANGUAGE_NAMES } from "../../../features/movies/filters";
 import { ApiRequestError, serverGet } from "../../../lib/api";
-import { posterUrl } from "../../../lib/images";
+import { posterSources, posterUrl } from "../../../lib/images";
 import { movieJsonLd } from "../../../lib/seo";
 import type { Movie } from "../../../lib/types";
 
 /**
- * Movie details (plan §9.3, P3-07): ISR 3600 s. The single hero poster (w342/w780,
- * `fetchpriority="high"`: the only one on the site); showtimes load in the browser for the
- * user's city and date. An unknown slug is the custom 404; an API failure is an error (ISR
+ * Movie details (plan §9.3, P3-07; figma-redesign-plan.md, PR 4): ISR 3600 s. A full-width
+ * header with the single hero poster (w342/w780, `fetchpriority="high"`: the only one on the
+ * site), the title, facts, genres, synopsis and a Showtimes button; showtimes load in the
+ * browser for the user's city and date. An unknown slug is the custom 404; an API failure is an error (ISR
  * then keeps serving the last good page).
  */
 export const revalidate = 3600;
+
+/** The header poster's width on screen (and so the file the browser picks for it). */
+const HERO_POSTER_SIZES = "(min-width: 1024px) 220px, (min-width: 640px) 200px, 112px";
 
 async function loadMovie(slug: string): Promise<Movie> {
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) || slug.length > 80) notFound();
@@ -61,69 +65,94 @@ export default async function MoviePage({ params }: PageProps<"/movies/[slug]">)
     languages || null,
   ].filter((f): f is string => f !== null);
 
+  const ambience = movie.poster ? posterSources(movie.poster.key, "hero") : null;
+
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-col gap-10 px-4 py-8">
+    <main className="flex w-full flex-col pb-8">
       <JsonLdScript data={movieJsonLd(movie)} />
-      {/* ui.md §4.1: split on the web, compact on a phone (a smaller poster beside the title,
-          the synopsis folded). The one high-priority poster on the site. */}
-      <article className="grid grid-cols-[7rem_minmax(0,1fr)] items-start gap-x-4 gap-y-4 sm:grid-cols-[minmax(0,220px)_minmax(0,1fr)] sm:grid-rows-[auto_1fr] sm:gap-x-8">
-        <div className="sm:row-span-2">
-          <Poster
-            poster={movie.poster}
-            title={movie.title}
-            set="hero"
-            sizes="(min-width: 640px) 220px, 112px"
-            priority
+      {/* The detail header (figma-redesign-plan.md, PR 4): full width and up behind the
+          floating nav, over a blurred copy of the poster. That copy has the poster's own
+          srcset and sizes, so the browser picks the same file: one image request (plan
+          §11.3.4), and the poster stays the one high-priority image. */}
+      <section aria-labelledby="movie-title" className="detail-hero">
+        {ambience ? (
+          // eslint-disable-next-line @next/next/no-img-element -- the poster's file, blurred
+          <img
+            src={ambience.src}
+            srcSet={ambience.srcSet}
+            sizes={HERO_POSTER_SIZES}
+            alt=""
+            aria-hidden="true"
+            decoding="async"
+            className="detail-ambience"
           />
-        </div>
-        <div className="flex min-w-0 flex-col gap-3">
-          <h1 className="text-2xl font-semibold [overflow-wrap:break-word] sm:text-4xl">
-            {movie.title}
-          </h1>
-          {movie.originalTitle && movie.originalTitle !== movie.title ? (
-            <p className="text-muted" lang="und" dir="auto">
-              {movie.originalTitle}
-            </p>
+        ) : null}
+        <div className="detail-inner">
+          <div className="detail-poster">
+            <Poster
+              poster={movie.poster}
+              title={movie.title}
+              set="hero"
+              sizes={HERO_POSTER_SIZES}
+              priority
+            />
+          </div>
+          <div className="detail-copy">
+            <h1 id="movie-title" className="detail-title">
+              {movie.title}
+            </h1>
+            {movie.originalTitle && movie.originalTitle !== movie.title ? (
+              <p className="detail-original" lang="und" dir="auto">
+                {movie.originalTitle}
+              </p>
+            ) : null}
+            {facts.length > 0 ? (
+              <ul aria-label="Details" className="detail-facts">
+                {facts.map((f) => (
+                  <li key={f}>{f}</li>
+                ))}
+              </ul>
+            ) : null}
+            {movie.genres.length > 0 ? (
+              <ul className="detail-tags" aria-label="Genres">
+                {movie.genres.map((g) => (
+                  <li key={g}>{g.replace(/-/g, " ")}</li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+          {movie.synopsis ? (
+            <details className="synopsis detail-synopsis">
+              <summary>Synopsis</summary>
+              <p>{movie.synopsis}</p>
+            </details>
           ) : null}
-          {facts.length > 0 ? (
-            <ul aria-label="Details" className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
-              {facts.map((f) => (
-                <li key={f}>{f}</li>
-              ))}
-            </ul>
-          ) : null}
-          {movie.genres.length > 0 ? (
-            <ul className="flex flex-wrap gap-2" aria-label="Genres">
-              {movie.genres.map((g) => (
-                <li
-                  key={g}
-                  className="rounded-full border border-border px-2.5 py-0.5 text-xs capitalize"
-                >
-                  {g.replace(/-/g, " ")}
-                </li>
-              ))}
-            </ul>
-          ) : null}
-          <p>
-            <a
-              href="#showtimes"
-              className="inline-flex min-h-11 items-center rounded-full bg-foreground px-5 font-medium text-background no-underline hover:opacity-85 active:scale-[0.98]"
-            >
+          <p className="detail-actions">
+            <a href="#showtimes" className="btn btn-primary">
               Showtimes
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M12 5v14M6 13l6 6 6-6" />
+              </svg>
             </a>
           </p>
         </div>
-        {movie.synopsis ? (
-          <details className="synopsis col-span-2 sm:col-span-1 sm:col-start-2">
-            <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">Synopsis</summary>
-            <p className="max-w-prose leading-relaxed">{movie.synopsis}</p>
-          </details>
-        ) : null}
-      </article>
+      </section>
 
-      <Suspense fallback={<ShowtimesSkeleton />}>
-        <MovieShowtimes slug={movie.slug} title={movie.title} />
-      </Suspense>
+      <div className="detail-body mx-auto flex w-full max-w-[96rem] flex-col gap-12 px-4">
+        <Suspense fallback={<ShowtimesSkeleton />}>
+          <MovieShowtimes slug={movie.slug} title={movie.title} />
+        </Suspense>
+      </div>
     </main>
   );
 }
