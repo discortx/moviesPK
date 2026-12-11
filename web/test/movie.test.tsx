@@ -457,7 +457,7 @@ describe("MovieShowtimes (client)", () => {
     const { ui } = setup(payload);
     render(ui(<MovieShowtimes slug="sanjog-2026" title="Sanjog" />));
     const heading = await screen.findByRole("heading", { name: "Also showing in Lahore today" });
-    const list = heading.parentElement as HTMLElement;
+    const list = heading.closest("section") as HTMLElement;
     expect(
       within(list)
         .getAllByRole("link")

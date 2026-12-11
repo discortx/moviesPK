@@ -323,6 +323,97 @@
     letter-spacing: 0.14em;
     text-transform: uppercase;
   }
+
+  /* A day tab (DateTabs): the day's name over its date; pressed is the chosen day. */
+  .day-tab {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-width: 64px;
+    min-height: 52px;
+    padding: 6px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+    background: transparent;
+    color: var(--muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.1;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .day-tab-date {
+    color: var(--foreground);
+    font-size: 1rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .day-tab:hover {
+    border-color: var(--foreground);
+    color: var(--foreground);
+  }
+  .day-tab:active {
+    transform: scale(0.98);
+  }
+  .day-tab[aria-pressed="true"],
+  .day-tab[aria-pressed="true"] .day-tab-date {
+    border-color: var(--foreground);
+    background: var(--foreground);
+    color: var(--background);
+  }
+
+  /* A showtime (ShowtimeChip): a booking link with the time, its details and seat words. */
+  .time-chip {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 96px;
+    min-height: 52px;
+    padding: 8px 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+    background: var(--steel-graphite);
+    color: var(--foreground);
+    text-decoration: none;
+  }
+  a.time-chip:hover {
+    border-color: var(--foreground);
+    transform: translateY(-1px);
+  }
+  a.time-chip:active {
+    transform: translateY(0) scale(0.98);
+  }
+  .time-chip-soldout {
+    border-color: var(--status-soldout);
+  }
+  .time-chip-arrow {
+    position: absolute;
+    top: 4px;
+    right: 6px;
+    color: var(--muted);
+    font-size: 0.75rem;
+    line-height: 1;
+    opacity: 0;
+    transition: opacity var(--motion-fast) var(--motion-ease);
+  }
+  .time-chip:hover .time-chip-arrow,
+  .time-chip:focus-visible .time-chip-arrow {
+    opacity: 1;
+  }
+
+  /* A quiet notice above a list (the booking reminder). */
+  .notice {
+    margin: 0;
+    padding: 10px 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+    background: var(--surface);
+    color: var(--muted);
+    font-size: 0.875rem;
+  }
 }
 
 /*
@@ -1278,4 +1369,253 @@ body {
   gap: 8px;
   margin-top: auto;
   padding-top: 6px;
+}
+
+/*
+ * Movie page (figma-redesign-plan.md, PR 4): the detail header and the cinema cards.
+ * - The header is full width and up behind the floating nav, like the city hero. Its picture
+ *   is the poster's own file, blurred (no backdrop: the page's one image request, plan
+ *   §11.3.4). Its text uses the fixed steel values, over a shade that keeps it at AA.
+ * - Phone: a small poster beside the title, the synopsis folded and the button full width.
+ *   From 640px: the poster on the left, everything else beside it, bottom-aligned.
+ */
+.detail-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin-top: calc(-1 * (var(--nav-gap) + var(--bar-h)));
+  padding: calc(var(--nav-gap) + var(--bar-h) + 24px) 0 32px;
+  background: var(--surface);
+  color: var(--steel-white);
+}
+.detail-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    0deg,
+    var(--background) 0%,
+    color-mix(in srgb, var(--steel-obsidian) 82%, transparent) 45%,
+    color-mix(in srgb, var(--steel-obsidian) 55%, transparent) 100%
+  );
+}
+.detail-ambience {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.7;
+  filter: blur(48px) saturate(1.2);
+  transform: scale(1.3);
+}
+.detail-inner {
+  display: grid;
+  grid-template-areas:
+    "poster copy"
+    "synopsis synopsis"
+    "actions actions";
+  grid-template-columns: 112px minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+  max-width: 96rem;
+  margin-inline: auto;
+  padding-inline: 16px;
+}
+.detail-poster {
+  grid-area: poster;
+}
+.detail-poster > * {
+  border-radius: var(--radius-poster);
+  box-shadow: 0 24px 48px color-mix(in srgb, black 45%, transparent);
+}
+.detail-copy {
+  grid-area: copy;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.detail-title {
+  margin: 0;
+  font-size: clamp(1.75rem, 1.15rem + 2.6vw, 3.75rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.05em;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+.detail-original {
+  margin: 0;
+  color: var(--steel-silver);
+}
+.detail-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--steel-silver);
+  font-size: 0.875rem;
+}
+.detail-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.detail-tags > li {
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--steel-white) 12%, transparent);
+  color: var(--steel-silver);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+.detail-synopsis {
+  grid-area: synopsis;
+  max-width: 40rem;
+  color: var(--steel-silver);
+}
+.detail-synopsis > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--steel-white);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.detail-synopsis > p {
+  margin: 0;
+  line-height: 1.7;
+}
+.detail-actions {
+  grid-area: actions;
+  margin: 0;
+}
+.detail-actions .btn {
+  width: 100%;
+}
+.detail-body {
+  padding-top: 24px;
+}
+@media (min-width: 640px) {
+  .detail-hero {
+    padding: calc(var(--nav-gap) + var(--bar-h) + 40px) 0 48px;
+  }
+  .detail-hero::before {
+    background:
+      linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--steel-obsidian) 92%, transparent) 0%,
+        color-mix(in srgb, var(--steel-obsidian) 70%, transparent) 55%,
+        color-mix(in srgb, var(--steel-obsidian) 40%, transparent) 100%
+      ),
+      linear-gradient(0deg, var(--background) 0%, transparent 50%);
+  }
+  .detail-inner {
+    grid-template-areas:
+      "poster ."
+      "poster copy"
+      "poster synopsis"
+      "poster actions";
+    grid-template-columns: 200px minmax(0, 1fr);
+    grid-template-rows: 1fr auto auto auto;
+    gap: 14px 32px;
+  }
+  .detail-synopsis > p {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+  }
+  .detail-actions .btn {
+    width: auto;
+  }
+}
+/* From 640px the synopsis is open (the .synopsis rule above); so is its toggle hidden. */
+@supports selector(::details-content) {
+  @media (min-width: 640px) {
+    .detail-synopsis > summary {
+      display: none;
+    }
+  }
+}
+@media (min-width: 1024px) {
+  .detail-hero {
+    padding-bottom: 40px;
+  }
+  .detail-inner {
+    grid-template-columns: 220px minmax(0, 1fr);
+    column-gap: 40px;
+  }
+}
+
+/* One cinema's showtimes for the movie: details, then the time chips (beside them from
+   1024px). */
+.showtime-card {
+  display: grid;
+  gap: 16px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+.showtime-card-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+.showtime-card-name {
+  margin: 0 0 2px;
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  overflow-wrap: break-word;
+}
+.showtime-card-name a {
+  color: var(--foreground);
+  text-decoration-color: transparent;
+}
+.showtime-card-name a:hover {
+  text-decoration-color: currentColor;
+}
+.showtime-card-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.showtime-card-times {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media (min-width: 640px) {
+  .showtime-card {
+    padding: 20px;
+  }
+}
+@media (min-width: 1024px) {
+  .showtime-card {
+    grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr);
+    gap: 24px;
+    padding: 20px 24px;
+  }
 }

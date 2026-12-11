@@ -44,7 +44,7 @@ export function ShowtimeChip({ show, bookOn }: { show: Showtime; bookOn: string 
 
   const body = (
     <>
-      <span className="flex items-center gap-1.5 text-base font-semibold tabular-nums">
+      <span className="flex items-center gap-1.5 text-base font-bold tabular-nums">
         {dot ? <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${dot}`} /> : null}
         {time}
         {status === "available" ? <span className="sr-only">, seats available</span> : null}
@@ -59,9 +59,7 @@ export function ShowtimeChip({ show, bookOn }: { show: Showtime; bookOn: string 
       ) : null}
     </>
   );
-  const shape = `group relative flex min-h-11 min-w-24 flex-col justify-center rounded-md border px-3 py-2 ${
-    soldOut ? "border-status-soldout" : "border-control"
-  }`;
+  const shape = `time-chip group ${soldOut ? "time-chip-soldout" : ""}`;
   return (
     <li className="flex">
       {show.bookingUrl ? (
@@ -70,13 +68,10 @@ export function ShowtimeChip({ show, bookOn }: { show: Showtime; bookOn: string 
           target="_blank"
           rel="noopener noreferrer"
           aria-label={label}
-          className={`${shape} text-foreground no-underline hover:border-foreground hover:bg-foreground/5 active:scale-[0.98] motion-reduce:active:scale-100`}
+          className={shape}
         >
           {body}
-          <span
-            aria-hidden="true"
-            className="absolute top-1 right-1.5 text-xs leading-none text-muted opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
-          >
+          <span aria-hidden="true" className="time-chip-arrow">
             ↗
           </span>
         </a>

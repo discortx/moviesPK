@@ -4,8 +4,9 @@ import type { ReactNode } from "react";
 import { addDays, formatPktDay, formatPktShortDay, pktDate } from "../lib/time";
 
 /**
- * Day pills (ui.md §3.3): Today, Tomorrow, then "Sat 12", up to the API's 7 days ahead
- * (plan §9.1). Every pill is enabled: a list page cannot know which days have shows, so an
+ * Day tabs (ui.md §3.3; figma-redesign-plan.md, PR 4): Today, Tomorrow, then "Sat 12", up to
+ * the API's 7 days ahead (plan §9.1), each with the day's name over its date. Today and
+ * Tomorrow keep those words as their names (the date beside them is shown, not read). Every pill is enabled: a list page cannot know which days have shows, so an
  * empty day gets the empty state. On a phone the row scrolls and snaps.
  * `onChange(null)` means today (no `date` in the URL).
  */
@@ -57,13 +58,21 @@ export function DateTabs({
                 aria-pressed={d === value}
                 title={i > 1 ? formatPktDay(d) : undefined}
                 onClick={onChange ? () => onChange(d === today ? null : d) : undefined}
-                className={`min-h-11 rounded-full border px-4 text-sm font-medium active:scale-[0.98] ${
-                  d === value
-                    ? "border-foreground bg-foreground text-background"
-                    : "border-control text-foreground hover:bg-foreground/5"
-                }`}
+                className="day-tab"
               >
-                {i === 0 ? "Today" : i === 1 ? "Tomorrow" : formatPktShortDay(d)}
+                {i < 2 ? (
+                  <>
+                    <span>{i === 0 ? "Today" : "Tomorrow"}</span>
+                    <span aria-hidden="true" className="day-tab-date">
+                      {formatPktShortDay(d).split(" ")[1]}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <span>{formatPktShortDay(d).split(" ")[0]}</span>{" "}
+                    <span className="day-tab-date">{formatPktShortDay(d).split(" ")[1]}</span>
+                  </>
+                )}
               </button>
             </li>
           ))}

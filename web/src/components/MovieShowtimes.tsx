@@ -186,10 +186,16 @@ export function MovieShowtimes({ slug, title }: { slug: string; title: string })
         aria-labelledby={`${id}-h`}
         className="flex scroll-mt-24 flex-col gap-5"
       >
-        <h2 id={`${id}-h`} className="text-2xl font-semibold">
-          {city ? `Showtimes in ${city.name}` : "Showtimes in all cities"}
-        </h2>
-        <CityPicker value={citySlug} onCityChosen={(s) => setParam("city", s)} />
+        <div className="section-head">
+          <div>
+            <h2 id={`${id}-h`}>{city ? `Showtimes in ${city.name}` : "Showtimes in all cities"}</h2>
+            <p>
+              By cinema, {location.source === "gps" ? "nearest first" : "earliest show first"}. All
+              times are PKT.
+            </p>
+          </div>
+          <CityPicker value={citySlug} onCityChosen={(s) => setParam("city", s)} />
+        </div>
 
         <DateTabs
           value={date}
@@ -262,7 +268,7 @@ export function MovieShowtimes({ slug, title }: { slug: string; title: string })
             ) : (
               byCity(groups).map((g) => (
                 <section key={g.city.slug} aria-labelledby={`${id}-${g.city.slug}`}>
-                  <h3 id={`${id}-${g.city.slug}`} className="mb-3 text-xl font-semibold">
+                  <h3 id={`${id}-${g.city.slug}`} className="mb-3 text-xl font-bold tracking-tight">
                     {g.city.name}
                   </h3>
                   <CinemaShowtimeList groups={g.groups} cityName={g.city.name} level={4} />
@@ -274,27 +280,31 @@ export function MovieShowtimes({ slug, title }: { slug: string; title: string })
       </section>
 
       {alsoShowing.length > 0 ? (
-        <section aria-labelledby={`${id}-also`} className="flex flex-col gap-3">
-          <h2 id={`${id}-also`} className="text-lg font-semibold">
-            Also showing {city ? `in ${city.name}` : ""} {when}
-          </h2>
-          <ul className="flex flex-wrap gap-x-5 gap-y-2">
+        <section aria-labelledby={`${id}-also`} className="flex flex-col gap-4">
+          <div className="section-head">
+            <h2 id={`${id}-also`}>
+              Also showing {city ? `in ${city.name}` : ""} {when}
+            </h2>
+            {alsoShowing.length > ALSO_SHOWING ? (
+              <Link
+                href={`/${citySlug ?? ""}${date === today ? "" : `?date=${date}`}`}
+                className="btn btn-ghost"
+              >
+                All {alsoShowing.length + 1} movies {city ? `in ${city.name}` : ""}
+              </Link>
+            ) : null}
+          </div>
+          <ul className="flex flex-wrap gap-2">
             {alsoShowing.slice(0, ALSO_SHOWING).map((m) => (
               <li key={m.id}>
                 <Link
                   href={`/movies/${m.slug}${moviePageQuery(citySlug, date === today ? null : date)}`}
+                  className="chip text-foreground"
                 >
                   {m.title}
                 </Link>
               </li>
             ))}
-            {alsoShowing.length > ALSO_SHOWING ? (
-              <li>
-                <Link href={`/${citySlug ?? ""}${date === today ? "" : `?date=${date}`}`}>
-                  All {alsoShowing.length + 1} movies {city ? `in ${city.name}` : ""}
-                </Link>
-              </li>
-            ) : null}
           </ul>
         </section>
       ) : null}

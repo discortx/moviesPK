@@ -10,10 +10,11 @@ import { ShowtimeChip } from "./ShowtimeChip";
 import { StaleNote } from "./StaleNote";
 
 /**
- * Showtimes grouped by cinema (plan P3-07; ui.md §4.1). Each group header: the cinema's name,
- * its area and, when the user's location is known, its approximate straight-line distance;
- * "Directions"; one seat line for the cinema (§4.2); and a note when its showtimes are more
- * than 6 hours old (§5.5).
+ * Showtimes grouped by cinema (plan P3-07; ui.md §4.1; figma-redesign-plan.md, PR 4): one card
+ * per cinema, its details on the left and its time chips on the right from 1024px (under them
+ * on narrower screens). The details: the cinema's name, its area and, when the user's location
+ * is known, its approximate straight-line distance; one seat line for the cinema (§4.2); a
+ * note when its showtimes are more than 6 hours old (§5.5); and "Directions".
  */
 export interface CinemaShows {
   cinema: Cinema;
@@ -34,26 +35,13 @@ export function CinemaShowtimeList({
 }) {
   const Name = level === 4 ? "h4" : "h3";
   return (
-    <ul className="flex flex-col gap-4">
+    <ul className="flex flex-col gap-3">
       {groups.map(({ cinema, showtimes, distanceKm }) => (
-        <li
-          key={cinema.id}
-          className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-4 sm:p-5"
-        >
-          <div className="flex flex-col gap-1">
-            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-              <Name className="text-lg font-semibold">
-                <Link href={`/cinemas/${cinema.id}`}>{cinema.name}</Link>
-              </Name>
-              <a
-                href={directionsUrl(cinema.location)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-sm"
-              >
-                Directions
-              </a>
-            </div>
+        <li key={cinema.id} className="showtime-card">
+          <div className="showtime-card-info">
+            <Name className="showtime-card-name">
+              <Link href={`/cinemas/${cinema.id}`}>{cinema.name}</Link>
+            </Name>
             <p className="text-sm text-muted">
               {areaLabel(cinema.address, cityNameOf(cinema.city) ?? cityName)}
               {distanceKm !== undefined ? (
@@ -62,8 +50,29 @@ export function CinemaShowtimeList({
             </p>
             <SeatLine seatsEnabled={cinema.seatsEnabled} showtimes={showtimes} />
             <StaleNote lastScrapedAt={cinema.lastScrapedAt} />
+            <a
+              href={directionsUrl(cinema.location)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="showtime-card-link"
+            >
+              Directions
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M14 4h6v6M20 4l-9 9M18 13v6H5V6h6" />
+              </svg>
+            </a>
           </div>
-          <ul className="flex flex-wrap gap-2" aria-label={`Showtimes at ${cinema.name}`}>
+          <ul className="showtime-card-times" aria-label={`Showtimes at ${cinema.name}`}>
             {showtimes.map((show) => (
               <ShowtimeChip key={show.id} show={show} bookOn={bookingSiteName(cinema)} />
             ))}
