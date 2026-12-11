@@ -1,3 +1,4 @@
+import type { BackdropRef } from "../../lib/images";
 import type { MovieListItem } from "../../lib/types";
 import { sortMovies } from "./filters";
 
@@ -29,4 +30,9 @@ function rank(m: MovieListItem): number {
 export function heroPick(movies: readonly MovieListItem[]): MovieListItem[] {
   if (movies.length < HERO_MIN_MOVIES) return [];
   return [...sortMovies(movies, "cinemas")].sort((a, b) => rank(a) - rank(b)).slice(0, HERO_SIZE);
+}
+
+/** A backdrop sharp enough for a full-width header (the movie page uses it when this holds). */
+export function hasSharpBackdrop(backdrop: BackdropRef | undefined): backdrop is BackdropRef {
+  return backdrop !== undefined && backdrop.width >= HERO_BACKDROP_MIN_WIDTH;
 }
