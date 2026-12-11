@@ -1,21 +1,24 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { DetailBackdrop } from "../../../components/DetailBackdrop";
 import { JsonLdScript } from "../../../components/JsonLdScript";
 import { MovieShowtimes } from "../../../components/MovieShowtimes";
 import { runtimeLabel } from "../../../components/MovieCard";
 import { Poster } from "../../../components/Poster";
 import { ShowtimesSkeleton } from "../../../components/Skeleton";
 import { LANGUAGE_NAMES } from "../../../features/movies/filters";
+import { hasSharpBackdrop } from "../../../features/movies/hero";
 import { ApiRequestError, serverGet } from "../../../lib/api";
-import { posterSources, posterUrl } from "../../../lib/images";
+import { posterUrl } from "../../../lib/images";
 import { movieJsonLd } from "../../../lib/seo";
 import type { Movie } from "../../../lib/types";
 
 /**
  * Movie details (plan §9.3, P3-07; figma-redesign-plan.md, PR 4): ISR 3600 s. A full-width
- * header with the single hero poster (w342/w780, `fetchpriority="high"`: the only one on the
- * site), the title, facts, genres, synopsis and a Showtimes button; showtimes load in the
+ * header over the movie's TMDB backdrop (or a blurred copy of its poster), with the hero
+ * poster (w342/w780), the title, facts, genres, synopsis and a Showtimes button. One image has
+ * `fetchpriority="high"`: the backdrop when it is shown, else the poster; showtimes load in the
  * browser for the user's city and date. An unknown slug is the custom 404; an API failure is an error (ISR
  * then keeps serving the last good page).
  */
@@ -65,28 +68,20 @@ export default async function MoviePage({ params }: PageProps<"/movies/[slug]">)
     languages || null,
   ].filter((f): f is string => f !== null);
 
-  const ambience = movie.poster ? posterSources(movie.poster.key, "hero") : null;
+  const sharpBackdrop = hasSharpBackdrop(movie.backdrop);
 
   return (
     <main className="flex w-full flex-col pb-8">
       <JsonLdScript data={movieJsonLd(movie)} />
       {/* The detail header (figma-redesign-plan.md, PR 4): full width and up behind the
-          floating nav, over a blurred copy of the poster. That copy has the poster's own
-          srcset and sizes, so the browser picks the same file: one image request (plan
-          §11.3.4), and the poster stays the one high-priority image. */}
+          floating nav, over the TMDB backdrop when it is sharp, else a blurred copy of the
+          poster (DetailBackdrop). The backdrop, when shown, is the high-priority image. */}
       <section aria-labelledby="movie-title" className="detail-hero">
-        {ambience ? (
-          // eslint-disable-next-line @next/next/no-img-element -- the poster's file, blurred
-          <img
-            src={ambience.src}
-            srcSet={ambience.srcSet}
-            sizes={HERO_POSTER_SIZES}
-            alt=""
-            aria-hidden="true"
-            decoding="async"
-            className="detail-ambience"
-          />
-        ) : null}
+        <DetailBackdrop
+          backdrop={movie.backdrop}
+          poster={movie.poster ?? undefined}
+          posterSizes={HERO_POSTER_SIZES}
+        />
         <div className="detail-inner">
           <div className="detail-poster">
             <Poster
@@ -94,7 +89,8 @@ export default async function MoviePage({ params }: PageProps<"/movies/[slug]">)
               title={movie.title}
               set="hero"
               sizes={HERO_POSTER_SIZES}
-              priority
+              priority={!sharpBackdrop}
+              eager
             />
           </div>
           <div className="detail-copy">
