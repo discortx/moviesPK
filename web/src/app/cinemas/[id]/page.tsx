@@ -6,22 +6,46 @@ import { JsonLdScript } from "../../../components/JsonLdScript";
 import { ShowtimesSkeleton } from "../../../components/Skeleton";
 import { StaleNote } from "../../../components/StaleNote";
 import { serverGet, serverGetOrNull } from "../../../lib/api";
+import { cityNameOf } from "../../../lib/cities";
 import { directionsUrl } from "../../../lib/maps";
 import { screeningEventsJsonLd, theaterJsonLd } from "../../../lib/seo";
 import { addDays, formatPktTime, nowMs, pktDate } from "../../../lib/time";
 import type { Cinema } from "../../../lib/types";
 
 /**
- * Cinema page (plan §9.3, P3-08; ui.md §4.4): ISR 300 s. Name, full address, Directions
- * (OpenStreetMap at the cinema), "Showtimes updated" from this cinema's `lastScrapedAt`, and
+ * Cinema page (plan §9.3, P3-08; ui.md §4.4; figma-redesign-plan.md, PR 5): ISR 300 s. A
+ * full-width header with the city, name, full address, Directions (OpenStreetMap at the
+ * cinema), the cinema's website and phone, "Showtimes updated" from this cinema's `lastScrapedAt`, and
  * a stale note when that is over 6 hours old (time rule only: ui.md §10, PR 2);
  * then the programme with the day pills (today in the HTML, other days in the browser).
  * Unknown or disabled cinemas are the custom 404.
  */
 export const revalidate = 300;
 
-const ACTION =
-  "inline-flex min-h-11 items-center rounded-full border border-control px-4 font-medium text-foreground no-underline hover:bg-foreground/5 active:scale-[0.98]";
+const PIN =
+  "M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0ZM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z";
+const EXTERNAL = "M14 4h6v6M20 4l-9 9M18 13v6H5V6h6";
+const PHONE =
+  "M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2Z";
+
+function Icon({ d }: { d: string }) {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className="shrink-0"
+    >
+      <path d={d} />
+    </svg>
+  );
+}
 
 /**
  * The cinema, looked up in the list of **enabled** cinemas (`/api/v1/cinemas`), not with
@@ -61,60 +85,74 @@ export default async function CinemaPage({ params }: PageProps<"/cinemas/[id]">)
   const tomorrows = todays?.data.movies.length === 0 ? await load(addDays(pktDate(), 1)) : null;
   const today = tomorrows && tomorrows.data.movies.length > 0 ? tomorrows : todays;
   const asOf = cinema.lastScrapedAt;
+  const city = cityNameOf(cinema.city);
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-col gap-8 px-4 py-8">
+    <main className="flex w-full flex-col pb-8">
       <JsonLdScript
         data={[theaterJsonLd(cinema), ...screeningEventsJsonLd(cinema, today?.data.movies ?? [])]}
       />
-      <header className="flex flex-col gap-3">
-        <h1 className="text-2xl font-semibold [overflow-wrap:break-word] sm:text-4xl">
-          {cinema.name}
-        </h1>
-        <p className="text-muted">{cinema.address}</p>
-        <ul className="flex flex-wrap gap-2 text-sm">
-          <li>
-            <a
-              href={directionsUrl(cinema.location)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={ACTION}
-            >
-              Directions
-            </a>
-          </li>
-          <li>
-            <a
-              href={cinema.websiteUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={ACTION}
-            >
-              Cinema website
-            </a>
-          </li>
-          {cinema.phone ? (
+      {/* The cinema header (figma-redesign-plan.md, PR 5): full width and up behind the
+          floating nav, on a quiet steel band (no picture: we hold none for cinemas). */}
+      <header className="cinema-hero">
+        <div className="cinema-hero-inner">
+          <div className="cinema-hero-copy">
+            {city ? <p className="eyebrow">Cinema in {city}</p> : null}
+            <h1 className="detail-title">{cinema.name}</h1>
+            <p className="cinema-hero-address">
+              <Icon d={PIN} />
+              {cinema.address}
+            </p>
+            <p className="text-sm text-muted">
+              {asOf ? (
+                <>
+                  Showtimes updated <time dateTime={asOf}>{formatPktTime(asOf)}</time> PKT
+                </>
+              ) : (
+                "Showtimes not refreshed yet"
+              )}
+            </p>
+            <StaleNote lastScrapedAt={asOf} renderedAt={nowMs()} />
+          </div>
+          <ul className="cinema-hero-actions">
             <li>
-              <a href={`tel:${cinema.phone.replace(/[^\d+]/g, "")}`} className={ACTION}>
-                {cinema.phone}
+              <a
+                href={directionsUrl(cinema.location)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-primary"
+              >
+                Directions
+                <Icon d={EXTERNAL} />
               </a>
             </li>
-          ) : null}
-        </ul>
-        <p className="text-sm text-muted">
-          {asOf ? (
-            <>
-              Showtimes updated <time dateTime={asOf}>{formatPktTime(asOf)}</time> PKT
-            </>
-          ) : (
-            "Showtimes not refreshed yet"
-          )}
-        </p>
-        <StaleNote lastScrapedAt={asOf} renderedAt={nowMs()} />
+            <li>
+              <a
+                href={cinema.websiteUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-ghost"
+              >
+                Cinema website
+                <Icon d={EXTERNAL} />
+              </a>
+            </li>
+            {cinema.phone ? (
+              <li>
+                <a href={`tel:${cinema.phone.replace(/[^\d+]/g, "")}`} className="btn btn-ghost">
+                  <Icon d={PHONE} />
+                  {cinema.phone}
+                </a>
+              </li>
+            ) : null}
+          </ul>
+        </div>
       </header>
 
-      <Suspense fallback={<ShowtimesSkeleton />}>
-        <CinemaShowtimes cinema={cinema} today={today} />
-      </Suspense>
+      <div className="detail-body mx-auto flex w-full max-w-[96rem] flex-col gap-12 px-4">
+        <Suspense fallback={<ShowtimesSkeleton />}>
+          <CinemaShowtimes cinema={cinema} today={today} />
+        </Suspense>
+      </div>
     </main>
   );
 }

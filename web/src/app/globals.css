@@ -1625,3 +1625,131 @@ body {
     padding: 20px 24px;
   }
 }
+
+/*
+ * Cinema page (figma-redesign-plan.md, PR 5): the header band and the programme's movie cards.
+ * - The header is full width and up behind the floating nav, like the other page heads, on a
+ *   quiet steel band (no monogram, no picture). Directions is the main action; the website
+ *   and the phone are quieter. From 1024px the actions sit on the right.
+ * - A movie card: poster, title and facts, then the time chips (beside them from 1024px).
+ *   Movies past the poster limit keep the poster column empty, so the cards stay aligned.
+ */
+.cinema-hero {
+  margin-top: calc(-1 * (var(--nav-gap) + var(--bar-h)));
+  padding: calc(var(--nav-gap) + var(--bar-h) + 24px) 0 28px;
+  border-bottom: 1px solid var(--border);
+  background:
+    radial-gradient(
+      120% 140% at 0% 0%,
+      color-mix(in srgb, var(--steel-slate) 35%, transparent),
+      transparent 60%
+    ),
+    linear-gradient(180deg, var(--surface), var(--background));
+}
+.cinema-hero-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 96rem;
+  margin-inline: auto;
+  padding-inline: 16px;
+}
+.cinema-hero-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.cinema-hero-address {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  color: var(--steel-silver);
+}
+.cinema-hero-address svg {
+  margin-top: 4px;
+}
+.cinema-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media (min-width: 640px) {
+  .cinema-hero {
+    padding: calc(var(--nav-gap) + var(--bar-h) + 48px) 0 40px;
+  }
+}
+@media (min-width: 1024px) {
+  .cinema-hero-inner {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 40px;
+  }
+  .cinema-hero-actions {
+    flex-shrink: 0;
+    justify-content: flex-end;
+  }
+}
+
+.programme-card {
+  display: grid;
+  grid-template-areas:
+    "poster info"
+    "times times";
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-items: start;
+  gap: 14px 16px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+.programme-card:not([data-poster]) {
+  grid-template-areas:
+    "info"
+    "times";
+  grid-template-columns: minmax(0, 1fr);
+}
+.programme-card-poster {
+  grid-area: poster;
+}
+.programme-card-info {
+  grid-area: info;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.programme-card .showtime-card-times {
+  grid-area: times;
+}
+.programme-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+@media (min-width: 640px) {
+  .programme-card {
+    grid-template-columns: 80px minmax(0, 1fr);
+    padding: 20px;
+  }
+}
+@media (min-width: 1024px) {
+  .programme-card,
+  .programme-card:not([data-poster]) {
+    grid-template-areas: "poster info times";
+    grid-template-columns: 80px minmax(14rem, 20rem) minmax(0, 1fr);
+    gap: 24px;
+    padding: 20px 24px;
+  }
+}

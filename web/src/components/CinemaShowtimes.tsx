@@ -64,9 +64,12 @@ export function CinemaShowtimes({
   const movies = query.data?.data.movies ?? [];
   return (
     <section aria-labelledby="programme" className="flex flex-col gap-5">
-      <h2 id="programme" className="text-2xl font-semibold">
-        Showtimes
-      </h2>
+      <div className="section-head">
+        <div>
+          <h2 id="programme">Showtimes</h2>
+          <p>Every movie here with its times. All times are PKT.</p>
+        </div>
+      </div>
       {/* Sticky under the nav on a phone, so the day stays in reach down a long programme. */}
       <div className="sticky top-(--nav-clear) z-10 -mx-4 bg-background px-4 pt-2 sm:static sm:mx-0 sm:bg-transparent sm:px-0 sm:pt-0">
         <DateTabs value={date} today={todayDate} onChange={setDate} midnightNote />
@@ -90,7 +93,7 @@ export function CinemaShowtimes({
         </p>
       ) : (
         <>
-          <div className="flex flex-col gap-1">
+          <div className="flex flex-col gap-2">
             <SeatLine
               seatsEnabled={cinema.seatsEnabled}
               showtimes={movies.flatMap((m) => m.showtimes)}
@@ -102,6 +105,7 @@ export function CinemaShowtimes({
             posterSet="small"
             posters={CINEMA_POSTERS}
             bookOn={bookingSiteName(cinema)}
+            cards
           />
         </>
       )}
