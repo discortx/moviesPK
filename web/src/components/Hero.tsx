@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore, type PointerEvent } from "react";
-import { label } from "../features/movies/filters";
+import { label, shownGenres } from "../features/movies/filters";
 import { moviePageQuery } from "../lib/cities";
 import { addDays, pktDate } from "../lib/time";
 import { backdropSources, posterUrl } from "../lib/images";
@@ -228,7 +228,7 @@ export function Hero({
           const meta = [
             m.rating.certification,
             runtimeLabel(m.runtimeMin),
-            m.genres
+            shownGenres(m.genres)
               .slice(0, 3)
               .map((g) => label("genre", g))
               .join(", "),

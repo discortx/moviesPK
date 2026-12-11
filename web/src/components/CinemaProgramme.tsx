@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { label } from "../features/movies/filters";
+import { label, shownGenres } from "../features/movies/filters";
 import type { PosterSet } from "../lib/images";
 import type { Movie, Showtime } from "../lib/types";
 import { runtimeLabel } from "./MovieCard";
@@ -20,10 +20,11 @@ export interface MovieShows {
 
 /** "Rated U", "2h 6m", "Comedy": certification, runtime and top genre, when known. */
 function facts(movie: Movie): string[] {
+  const genre = shownGenres(movie.genres)[0];
   return [
     movie.rating.certification ? `Rated ${movie.rating.certification}` : null,
     runtimeLabel(movie.runtimeMin),
-    movie.genres[0] && movie.genres[0] !== "other" ? label("genre", movie.genres[0]) : null,
+    genre ? label("genre", genre) : null,
   ].filter((f): f is string => f !== null && f !== "");
 }
 

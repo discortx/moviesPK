@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { label } from "../features/movies/filters";
+import { label, shownGenres } from "../features/movies/filters";
 import { addDays } from "../lib/time";
 import type { MovieListItem } from "../lib/types";
 import { Poster } from "./Poster";
@@ -42,7 +42,8 @@ export function MovieCard({
   eager?: boolean;
   lcp?: boolean;
 }) {
-  const meta = [runtimeLabel(movie.runtimeMin), movie.genres[0] && label("genre", movie.genres[0])]
+  const genre = shownGenres(movie.genres)[0];
+  const meta = [runtimeLabel(movie.runtimeMin), genre && label("genre", genre)]
     .filter(Boolean)
     .join(", ");
   const cinemas = movie.cinemaIds.length;
