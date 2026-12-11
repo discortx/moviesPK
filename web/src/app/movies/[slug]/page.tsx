@@ -7,7 +7,7 @@ import { MovieShowtimes } from "../../../components/MovieShowtimes";
 import { runtimeLabel } from "../../../components/MovieCard";
 import { Poster } from "../../../components/Poster";
 import { ShowtimesSkeleton } from "../../../components/Skeleton";
-import { LANGUAGE_NAMES } from "../../../features/movies/filters";
+import { LANGUAGE_NAMES, shownGenres } from "../../../features/movies/filters";
 import { hasSharpBackdrop } from "../../../features/movies/hero";
 import { ApiRequestError, serverGet } from "../../../lib/api";
 import { posterUrl } from "../../../lib/images";
@@ -109,9 +109,9 @@ export default async function MoviePage({ params }: PageProps<"/movies/[slug]">)
                 ))}
               </ul>
             ) : null}
-            {movie.genres.length > 0 ? (
+            {shownGenres(movie.genres).length > 0 ? (
               <ul className="detail-tags" aria-label="Genres">
-                {movie.genres.map((g) => (
+                {shownGenres(movie.genres).map((g) => (
                   <li key={g}>{g.replace(/-/g, " ")}</li>
                 ))}
               </ul>

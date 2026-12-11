@@ -25,6 +25,13 @@ export const LANGUAGE_NAMES: Record<string, string> = {
   other: "Other",
 };
 
+/**
+ * The genres worth showing on a movie: "other" is the scraper's catch-all and says nothing
+ * about the film, so it is never shown as a movie's genre (it stays a filter value).
+ */
+export const shownGenres = (genres: readonly string[]): string[] =>
+  genres.filter((g) => g !== "other");
+
 export const label = (key: FilterKey, value: string): string =>
   key === "lang"
     ? (LANGUAGE_NAMES[value] ?? value)

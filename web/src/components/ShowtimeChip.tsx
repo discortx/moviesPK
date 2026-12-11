@@ -48,10 +48,10 @@ export function ShowtimeChip({ show, bookOn }: { show: Showtime; bookOn: string 
         {dot ? <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${dot}`} /> : null}
         {time}
         {status === "available" ? <span className="sr-only">, seats available</span> : null}
-      </span>
+      </span>{" "}
       {details.length > 0 ? (
         <span className="text-xs text-muted">{details.join(" · ")}</span>
-      ) : null}
+      ) : null}{" "}
       {soldOut ? (
         <span className="text-xs font-medium text-status-soldout">Sold out</span>
       ) : status === "filling" ? (

@@ -545,8 +545,13 @@ describe("city programme (ui.md §3)", () => {
         rating: { certification: "PG", tmdbScore: 7.44 },
       }),
       movie(2, { title: "Old", releaseDate: "2020-01-01" }),
+      movie(3, { title: "Misc", runtimeMin: 95, genres: ["other", "drama"] }),
     ]);
     const grid = document.querySelector("[data-grid]") as HTMLElement;
+    // "other" is the scraper's catch-all: never shown as a movie's genre
+    const misc = within(grid).getByRole("link", { name: /^Misc/ }).textContent;
+    expect(misc).toContain("1h 35m, Drama");
+    expect(misc).not.toContain("Other");
     const card = within(grid).getByRole("link", { name: /^Fresh/ });
     for (const text of ["2h 10m, Action", "At 3 cinemas", "New", "IMAX", "PG"])
       expect(card.textContent).toContain(text);
