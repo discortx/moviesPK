@@ -33,8 +33,7 @@ vi.mock("next/navigation", () => ({
 
 const { CITIES } = await import("../src/lib/cities");
 const { CityView } = await import("../src/components/CityView");
-const { ChangeCity, SavedCityNote, CHOOSE_CITY_EVENT } =
-  await import("../src/components/ChangeCity");
+const { LocationBar } = await import("../src/components/LocationBar");
 const { LocationProvider } = await import("../src/features/location/LocationProvider");
 const { STORAGE_KEY } = await import("../src/features/location/storage");
 const filters = await import("../src/features/movies/filters");
@@ -659,16 +658,16 @@ describe("CityView (server), Change city and the saved city", () => {
     expect(renderToString(<DataAgeBar dataAsOf={asOf} />)).toBe(""); // no server clock
   });
 
-  it("Change city asks the nav to open its city list", () => {
-    const heard = vi.fn();
-    window.addEventListener(CHOOSE_CITY_EVENT, heard);
-    render(<ChangeCity place="Lahore" />);
-    fireEvent.click(screen.getByRole("button", { name: "Change city, now Lahore" }));
-    expect(heard).toHaveBeenCalledTimes(1);
-    window.removeEventListener(CHOOSE_CITY_EVENT, heard);
+  it("the bar has no city picker of its own (that is the nav's), and no saved-city link without one", async () => {
+    await act(async () => {
+      render(wrap(<LocationBar heading="Now showing in all cities" pageCity={null} />));
+    });
+    const bar = screen.getByRole("banner");
+    expect(within(bar).queryAllByRole("button")).toEqual([]);
+    expect(within(bar).queryAllByRole("link")).toEqual([]);
   });
 
-  it("a saved city is only offered as a link, never a redirect", async () => {
+  it("a saved city is only offered as a link in the bar, never a redirect", async () => {
     localStorage.setItem(
       STORAGE_KEY,
       JSON.stringify({
@@ -679,12 +678,12 @@ describe("CityView (server), Change city and the saved city", () => {
       }),
     );
     await act(async () => {
-      render(wrap(<SavedCityNote pageCity="lahore" />));
+      render(wrap(<LocationBar heading="Now showing in Lahore" pageCity="lahore" />));
     });
     expect(nav.push).not.toHaveBeenCalled();
-    expect(screen.getByRole("link", { name: "Show Islamabad" }).getAttribute("href")).toBe(
-      "/islamabad",
-    );
+    const link = screen.getByRole("link", { name: "Show Islamabad, your saved city" });
+    expect(link.getAttribute("href")).toBe("/islamabad");
+    expect(link.closest("header")?.className).toBe("locbar");
   });
 });
 

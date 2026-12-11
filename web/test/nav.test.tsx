@@ -195,14 +195,6 @@ describe("city picker", () => {
     expect(screen.getByRole("button", { name: "City: All cities" })).toBeTruthy();
     expect(localStorage.length).toBe(0); // nothing saved
   });
-
-  it("the page's Change city opens the same list", () => {
-    setup();
-    act(() => {
-      window.dispatchEvent(new Event("site:choose-city"));
-    });
-    expect(screen.getByRole("listbox", { name: "Choose a city" }).hidden).toBe(false);
-  });
 });
 
 describe("search", () => {

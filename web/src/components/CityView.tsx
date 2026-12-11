@@ -4,7 +4,7 @@ import { ALL_CITIES, cityAnd, cityParam, type City } from "../lib/cities";
 import { addDays, nowMs, pktDate } from "../lib/time";
 import type { Cinema, MovieListItem } from "../lib/types";
 import { heroPick } from "../features/movies/hero";
-import { LocationBar, SavedCityNote } from "./ChangeCity";
+import { LocationBar } from "./LocationBar";
 import { CityProgramme, Programme } from "./CityMovies";
 import { Hero } from "./Hero";
 import { DataAgeBar } from "./StaleNote";
@@ -74,8 +74,7 @@ export async function CityView({ city, heading }: { city: City | null; heading: 
       {/* Overlaps the hero's faded foot (globals.css, .hero + .city-body). */}
       <div className="city-body mx-auto flex w-full max-w-[96rem] flex-col gap-6 px-4 sm:gap-8">
         <div className="flex flex-col gap-3">
-          <LocationBar heading={heading} place={place} asOf={asOf} />
-          <SavedCityNote pageCity={city?.slug ?? null} />
+          <LocationBar heading={heading} pageCity={city?.slug ?? null} asOf={asOf} />
           <DataAgeBar dataAsOf={asOf} renderedAt={renderedAt} />
         </div>
         <Suspense fallback={<Programme {...props} query="" />}>

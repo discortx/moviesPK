@@ -8,7 +8,7 @@ import { areaLabel } from "../lib/area";
 import { CITIES, cityNameOf } from "../lib/cities";
 import { directionsUrl } from "../lib/maps";
 import type { Cinema, MovieListItem } from "../lib/types";
-import { PIN } from "./ChangeCity";
+import { PIN } from "./LocationBar";
 import { StaleNote } from "./StaleNote";
 
 /**
