@@ -283,6 +283,48 @@ def test_runs_are_recorded_and_alerts_follow_the_status(
     assert health["health"]["lastSuccessAt"] == ok_run["finishedAt"]
 
 
+def test_a_run_that_lists_nothing_proves_nothing(db: DB, run: Callable[..., CinemaResult]) -> None:
+    """Audit F-003: "nothing listed, nothing upcoming" is ok (the night before a new week), but
+    it is not a success: it keeps the last success time (so the canary's stale alert sees the
+    gap), stays out of the median history, closes no alert, and fails after 24 h."""
+    from moviespk_scraper.db import repositories as repo
+    from moviespk_scraper.pipeline.sync_cinemas import sync_cinemas
+
+    sync_cinemas(db, load_config().cinemas, datetime.now(UTC))
+    alerts = RecordingAlerter()
+    for _ in range(3):
+        assert run().status == "ok"
+    listed = repo.last_success_at(db, CINEMA, "full")
+    health = db.cinemas.find_one({"_id": CINEMA})
+    assert health is not None and health["health"]["lastSuccessAt"] == listed
+    db.showtimes.update_many({"cinemaId": CINEMA}, {"$set": {"status": "cancelled"}})
+    alerts.resolved.clear()
+
+    for _ in range(4):  # four empty runs once poisoned the median (4 of 7 → median 0)
+        result = run(lambda data: [], alerter=alerts)
+        assert result.status == "ok" and result.nothing_listed, result.error
+    assert db.scrape_runs.count_documents({"status": "ok", "counts.showtimes": 0}) == 4
+    assert repo.recent_ok_showtime_counts(db, CINEMA, 7) == [19, 19, 19]
+    assert repo.last_success_at(db, CINEMA, "full") == listed
+    health = db.cinemas.find_one({"_id": CINEMA})
+    assert health is not None
+    assert health["health"]["lastSuccessAt"] == listed and health["lastScrapedAt"] == listed
+    assert alerts.resolved == []  # an open alert stays open
+
+    # A day later the site still lists nothing: that is a broken site, not a changeover.
+    # (The runs record wall-clock times; the job's "now" is the fixture's capture time.)
+    captured = captured_at(SOURCE)
+    assert captured is not None
+    day_before = captured - timedelta(hours=25)
+    db.scrape_runs.update_many(
+        {"counts.showtimes": {"$gt": 0}}, {"$set": {"finishedAt": day_before}}
+    )
+    result = run(lambda data: [], alerter=alerts)
+    assert result.status == "failed" and result.error_type == "ZeroResult"
+    assert "last run that listed shows" in (result.error or "")
+    assert len(alerts.raised) == 1
+
+
 def test_median_guard_uses_recorded_runs(db: DB, run: Callable[..., CinemaResult]) -> None:
     for _ in range(3):  # warm-up: three ok runs of 19 shows
         assert run().status == "ok"

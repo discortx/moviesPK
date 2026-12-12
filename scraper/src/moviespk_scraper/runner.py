@@ -89,6 +89,9 @@ class CinemaResult:
     duration_s: float = 0.0
     #: Runs in a row (this one included) with this status; 0 when not known (dry run).
     streak: int = 0
+    #: ok only because nothing is listed and nothing is upcoming (§8.4): it writes nothing,
+    #: and it closes no alert (it does not show that the scraper works).
+    nothing_listed: bool = False
     #: Things worth a person's look that are not failures (e.g. a seat marker on a show link).
     observations: list[str] = field(default_factory=list)
 
@@ -201,7 +204,15 @@ def _run_full(ctx: RunContext, cinema: CinemaConfig, services: Services) -> Cine
         if services.db is not None
         else None
     )
-    reason = guard_reason(len(checked.showtimes), history, upcoming)
+    last_listed = (
+        repo.last_success_at(services.db, cinema.id, "full") if services.db is not None else None
+    )
+    reason = guard_reason(
+        len(checked.showtimes),
+        history,
+        upcoming,
+        ctx.now - last_listed if last_listed is not None else None,
+    )
     if reason is not None:  # zero-result / median guard: nothing is written (§8.4)
         result.status = "failed"
         result.error_type = "ZeroResult" if "zero result" in reason else "MedianGuard"
@@ -209,6 +220,7 @@ def _run_full(ctx: RunContext, cinema: CinemaConfig, services: Services) -> Cine
         return result
     if not checked.showtimes:  # nothing listed and nothing upcoming: ok, nothing to write
         ctx.log.info("guard.nothing_listed", phase="guard")
+        result.nothing_listed = True
         return result
     result.matches = _match_all(services, cinema, checked.movies, checked.showtimes)
     if services.db is not None:
@@ -370,7 +382,8 @@ def _report_health(
             ),
         )
     if result.ok:
-        services.alerter.resolve(cinema.id, now)
+        if not result.nothing_listed:
+            services.alerter.resolve(cinema.id, now)
     else:
         summary = result.error or result.status
         state = f"{result.status}:{result.error_type or 'Error'}"

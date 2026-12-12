@@ -4,7 +4,11 @@ Guards (checked before anything is written for the cinema):
 * **zero result** — 0 valid showtimes → ``failed``, unless the database holds no upcoming
   show for the cinema either and it has had an ``ok`` run before: nothing is listed and
   nothing would be lost (late on the night before a new week, when today's shows are over
-  and the next programme is not out yet). Such a run is ``ok`` and writes nothing;
+  and the next programme is not out yet). Such a run is ``ok`` and writes nothing, but it is
+  not a success that proves the scraper works: it is left out of the median history and of
+  ``lastSuccessAt`` (so the canary's ``stale`` alert still sees the gap), it closes no
+  alert, and once the last run that listed shows is more than 24 h old it is ``failed``
+  again (a site that stopped listing anything is broken, not between weeks);
 * **median** — fewer than 50% of the median showtime count of the cinema's last 7 ``ok``
   ``full`` runs → ``failed``; active only after a warm-up of 3 such runs. Those runs may
   have been hours earlier, with a whole day still to come, so the guard also needs the run
@@ -26,7 +30,7 @@ from __future__ import annotations
 import statistics
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from ..db import repositories as repo
 from ..db.client import DB
@@ -35,6 +39,8 @@ MEDIAN_RUNS = 7
 WARM_UP_RUNS = 3
 MEDIAN_FLOOR = 0.5
 CANCEL_AFTER_MISSES = 2
+#: How long "nothing listed, nothing upcoming" is ``ok`` after the last run that listed shows.
+NOTHING_LISTED_LIMIT = timedelta(hours=24)
 
 
 @dataclass(frozen=True)
@@ -44,14 +50,25 @@ class ReconcileCounts:
 
 
 def guard_reason(
-    valid_showtimes: int, recent_counts: Sequence[int], upcoming: int | None = None
+    valid_showtimes: int,
+    recent_counts: Sequence[int],
+    upcoming: int | None = None,
+    listed_ago: timedelta | None = None,
 ) -> str | None:
     """Why this run must be ``failed`` (zero-result or median guard), or ``None``.
 
-    ``upcoming``: the cinema's active showtimes in the database that have not started yet
-    (``None`` without a database: the guards then judge by the run history alone)."""
+    ``recent_counts``: showtime counts of the cinema's latest ``ok`` ``full`` runs that listed
+    shows, newest first. ``upcoming``: the cinema's active showtimes in the database that have
+    not started yet (``None`` without a database: the guards then judge by the run history
+    alone). ``listed_ago``: time since the last ``ok`` ``full`` run that listed shows."""
     if valid_showtimes == 0:
         if upcoming == 0 and recent_counts:
+            if listed_ago is not None and listed_ago > NOTHING_LISTED_LIMIT:
+                hours = int(listed_ago.total_seconds() // 3600)
+                return (
+                    f"zero result: nothing listed and nothing upcoming, and the last run "
+                    f"that listed shows was {hours} h ago"
+                )
             return None
         return "zero result: no valid showtimes"
     if len(recent_counts) >= WARM_UP_RUNS:

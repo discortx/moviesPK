@@ -120,12 +120,18 @@ def alias_op(
 # --- scrape runs ---------------------------------------------------------------------------
 
 
+#: An ``ok`` ``full`` run with no showtimes found nothing listed and nothing upcoming (§8.4):
+#: it wrote nothing and proves nothing, so it counts neither for the median nor as a success.
+LISTED_SHOWS = {"counts.showtimes": {"$gt": 0}}
+
+
 def recent_ok_showtime_counts(db: DB, cinema_id: str, limit: int) -> list[int]:
-    """Showtime counts of the cinema's latest ``ok`` ``full`` runs, newest first."""
+    """Showtime counts of the cinema's latest ``ok`` ``full`` runs that listed shows, newest
+    first."""
     cursor = (
         db[SCRAPE_RUNS]
         .find(
-            {"cinemaId": cinema_id, "job": "full", "status": "ok"},
+            {"cinemaId": cinema_id, "job": "full", "status": "ok", **LISTED_SHOWS},
             {"counts.showtimes": 1},
         )
         .sort("startedAt", -1)
@@ -171,9 +177,14 @@ def status_streak(db: DB, cinema_id: str, job: str, status: str, limit: int = 20
 
 
 def last_success_at(db: DB, cinema_id: str, job: str) -> datetime | None:
-    """``finishedAt`` of the cinema's latest ``ok``/``partial`` run of ``job`` (30-day TTL)."""
+    """``finishedAt`` of the cinema's latest ``ok``/``partial`` run of ``job`` (30-day TTL).
+
+    For ``full``, only a run that listed shows: one that found nothing is not a success."""
+    query: Document = {"cinemaId": cinema_id, "job": job, "status": {"$in": ["ok", "partial"]}}
+    if job == "full":
+        query.update(LISTED_SHOWS)
     doc = db[SCRAPE_RUNS].find_one(
-        {"cinemaId": cinema_id, "job": job, "status": {"$in": ["ok", "partial"]}},
+        query,
         {"finishedAt": 1},
         sort=[("finishedAt", -1)],
     )
