@@ -12,7 +12,7 @@
 //
 // The GitHub API allows 60 anonymous requests an hour; this script makes 2.
 
-const SITE = "https://moviespk-web.vercel.app";
+const SITE = "https://cinema.wadi.pk";
 const API = "https://moviespk-api.vercel.app/api/v1";
 const REPO = "https://api.github.com/repos/discortx/moviesPK";
 const IMAGES = "https://moviespk-img.moviespk.workers.dev/img";

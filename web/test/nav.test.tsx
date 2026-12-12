@@ -89,7 +89,9 @@ const slash = () =>
 describe("bar", () => {
   it("everything is there at load, with no request and no pull-tab", () => {
     setup();
-    expect(screen.getByRole("link", { name: "MoviesPK, home" }).getAttribute("href")).toBe("/");
+    expect(screen.getByRole("link", { name: "Cinema Ki Wadi, home" }).getAttribute("href")).toBe(
+      "/",
+    );
     expect(screen.getByRole("navigation", { name: "Primary" })).toBeTruthy();
     expect(screen.getByRole("navigation", { name: "Sections" })).toBeTruthy();
     expect(box()).toBeTruthy();

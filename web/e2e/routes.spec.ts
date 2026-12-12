@@ -7,7 +7,7 @@ import { expect, test } from "@playwright/test";
  */
 
 const RESERVED = [
-  ["/about", "About MoviesPK"],
+  ["/about", "About Cinema Ki Wadi"],
   ["/privacy", "Privacy"],
   ["/status", "Scraper status"],
   ["/search", "Search"],
