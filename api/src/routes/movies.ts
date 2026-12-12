@@ -15,6 +15,10 @@ import { capOf, policy, type CityDateQuery } from "../policies.js";
  * site's "All cities"). A show belongs to PKT day D when `D 00:00 PKT <= startsAt < D+1 00:00 PKT`;
  * for today the lower bound is "now", so past shows are hidden. Only `active` showtimes
  * of enabled cinemas are listed. Edge 5 min, SWR 10 min, stale-if-error 1 day.
+ *
+ * A movie's `languages` add the languages of its listed shows to the stored ones: the
+ * scraper sets the stored list only from markers in a title ("(Punjabi)"), so it is nearly
+ * always empty, while every show has its language (audit F-006).
  */
 export const moviesRouter = Router();
 
@@ -34,6 +38,15 @@ export function showtimeWindow(date: string, now = new Date()): { $gte: Date; $l
 /** Enabled cinemas in `city`, or in every city. */
 const cinemaFilter = (city: string | undefined) => ({ enabled: true, ...(city ? { city } : {}) });
 
+/** The stored languages and the shows' languages, once each, sorted. */
+export function mergeLanguages(
+  stored: unknown,
+  fromShows: readonly string[] | undefined,
+): string[] {
+  const own = Array.isArray(stored) ? stored.filter((l): l is string => typeof l === "string") : [];
+  return [...new Set([...own, ...(fromShows ?? [])])].sort();
+}
+
 async function enabledCinemaIds(city: string | undefined): Promise<string[]> {
   const db = await dbAccess.getDb();
   const docs = await db
@@ -50,7 +63,7 @@ moviesRouter.get("/api/v1/movies", ...policy("/api/v1/movies"), async (_req, res
     const cinemaIds = await enabledCinemaIds(city);
     const groups = await db
       .collection("showtimes")
-      .aggregate<{ _id: ObjectId; formats: string[]; cinemaIds: string[] }>([
+      .aggregate<{ _id: ObjectId; formats: string[]; languages: string[]; cinemaIds: string[] }>([
         {
           $match: {
             cinemaId: { $in: cinemaIds },
@@ -62,6 +75,7 @@ moviesRouter.get("/api/v1/movies", ...policy("/api/v1/movies"), async (_req, res
           $group: {
             _id: "$movieId",
             formats: { $addToSet: "$format" },
+            languages: { $addToSet: "$language" },
             cinemaIds: { $addToSet: "$cinemaId" },
           },
         },
@@ -79,6 +93,7 @@ moviesRouter.get("/api/v1/movies", ...policy("/api/v1/movies"), async (_req, res
         const g = byId.get((m._id as ObjectId).toHexString());
         return {
           ...movieItem(m),
+          languages: mergeLanguages(m.languages, g?.languages),
           formats: [...(g?.formats ?? [])].sort(),
           cinemaIds: [...(g?.cinemaIds ?? [])].sort(),
         };
@@ -153,7 +168,17 @@ moviesRouter.get(
       const db = await dbAccess.getDb();
       const movie = await db.collection("movies").findOne({ slug });
       if (movie === null) throw notFoundError("Movie not found");
-      res.json({ data: movieItem(movie), meta: { generatedAt: new Date().toISOString() } });
+      // The languages of every show still to come, at any enabled cinema.
+      const playing = await db.collection("showtimes").distinct("language", {
+        movieId: movie._id,
+        cinemaId: { $in: await enabledCinemaIds(undefined) },
+        status: "active",
+        startsAt: { $gte: new Date() },
+      });
+      res.json({
+        data: { ...movieItem(movie), languages: mergeLanguages(movie.languages, playing) },
+        meta: { generatedAt: new Date().toISOString() },
+      });
     } catch (error) {
       next(error);
     }
