@@ -2,10 +2,10 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import AboutPage from "../src/app/about/page";
+import AboutPage, { metadata as aboutMetadata } from "../src/app/about/page";
 import PrivacyPage from "../src/app/privacy/page";
 import StatusPage from "../src/app/status/page";
-import { CONTACT_EMAIL } from "../src/lib/site";
+import { CONTACT_EMAIL, SITE_NAME } from "../src/lib/site";
 
 /** P3-11: /about, /privacy and /status render the required content (plan §9.3), and the
  * privacy text matches what the code does. */
@@ -60,6 +60,10 @@ describe("/about", () => {
     render(await AboutPage());
     expect(screen.getByRole("heading", { level: 1 }).textContent).toMatch(/^About /);
     expect(screen.queryByRole("heading", { name: "Cities and cinemas covered" })).toBeNull();
+  });
+
+  it("names the site once in its title (the layout template is bypassed)", () => {
+    expect(aboutMetadata.title).toEqual({ absolute: `About ${SITE_NAME}` });
   });
 });
 
