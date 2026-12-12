@@ -91,6 +91,17 @@ def load_aliases(db: DB) -> list[Document]:
     return list(db[ALIASES].find({}))
 
 
+def tmdb_refresh_times(db: DB) -> dict[int, datetime | None]:
+    """``tmdbRefreshedAt`` of every stored movie with a ``tmdbId`` (§10.4 step 8)."""
+    times: dict[int, datetime | None] = {}
+    for doc in db[MOVIES].find({"tmdbId": {"$exists": True}}, {"tmdbId": 1, "tmdbRefreshedAt": 1}):
+        value = doc.get("tmdbRefreshedAt")
+        if isinstance(value, datetime) and value.tzinfo is None:
+            value = value.replace(tzinfo=UTC)  # pymongo returns naive UTC by default
+        times[int(doc["tmdbId"])] = value if isinstance(value, datetime) else None
+    return times
+
+
 def alias_id(alias: str, cinema_id: str | None) -> str:
     """``_id`` is the normalized alias; a cinema-specific alias is ``alias|cinemaId``."""
     return f"{alias}|{cinema_id}" if cinema_id else alias
