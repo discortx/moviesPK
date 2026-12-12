@@ -1,5 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
-import worker, { dispatch, dueWorkflows, tick, TRIGGER, type Env } from "../src/index";
+import worker, {
+  dispatch,
+  dispatchWithRetry,
+  dueWorkflows,
+  RETRY_DELAY_MS,
+  tick,
+  TRIGGER,
+  type Env,
+} from "../src/index";
 
 const ENV: Env = {
   GITHUB_DISPATCH_TOKEN: "test-token",
@@ -16,6 +24,20 @@ function recorder(status = 204) {
   }) as unknown as typeof fetch;
   return { calls, fetcher };
 }
+
+/** Answers in order, one per call: a status, or "network" for a thrown fetch error. */
+function sequence(...answers: (number | "network")[]) {
+  const calls: string[] = [];
+  const fetcher = vi.fn(async (url: string | URL | Request) => {
+    calls.push(String(url).split("/workflows/")[1] ?? "");
+    const next = answers.shift() ?? 204;
+    if (next === "network") throw new TypeError("network");
+    return new Response(null, { status: next });
+  }) as unknown as typeof fetch;
+  return { calls, fetcher };
+}
+
+const noWait = vi.fn(async (_ms: number) => undefined);
 
 describe("dueWorkflows", () => {
   it("runs scrape-full and healthcheck every hour", () => {
@@ -101,7 +123,7 @@ describe("tick", () => {
 
   it("fails the invocation when a dispatch fails, after trying all of them", async () => {
     const { calls, fetcher } = recorder(422);
-    await expect(tick(at("2026-11-30T13:07:00Z"), ENV, fetcher)).rejects.toThrow(
+    await expect(tick(at("2026-11-30T13:07:00Z"), ENV, fetcher, noWait)).rejects.toThrow(
       "dispatch failed: scrape-full.yml 422, healthcheck.yml 422",
     );
     expect(calls).toHaveLength(2);
@@ -118,24 +140,68 @@ describe("tick", () => {
   });
 });
 
+describe("retry (audit F-004)", () => {
+  it("tries a 5xx once more after a pause, and succeeds", async () => {
+    noWait.mockClear();
+    const { calls, fetcher } = sequence(502, 204);
+    const result = await dispatchWithRetry("scrape-full.yml", ENV, fetcher, noWait);
+    expect(result).toEqual({ workflow: "scrape-full.yml", ok: true, status: 204 });
+    expect(calls).toHaveLength(2);
+    expect(noWait).toHaveBeenCalledWith(RETRY_DELAY_MS);
+  });
+
+  it("tries a network error once more", async () => {
+    const { calls, fetcher } = sequence("network", 204);
+    expect((await dispatchWithRetry("healthcheck.yml", ENV, fetcher, noWait)).ok).toBe(true);
+    expect(calls).toHaveLength(2);
+  });
+
+  it("does not retry a 4xx: an expired or revoked token cannot be helped by waiting", async () => {
+    noWait.mockClear();
+    for (const status of [401, 403, 404, 422]) {
+      const { calls, fetcher } = sequence(status, 204);
+      const result = await dispatchWithRetry("scrape-full.yml", ENV, fetcher, noWait);
+      expect(result).toEqual({ workflow: "scrape-full.yml", ok: false, status });
+      expect(calls).toHaveLength(1);
+    }
+    expect(noWait).not.toHaveBeenCalled();
+  });
+
+  it("gives up after the second try and fails the tick", async () => {
+    // The dispatches run concurrently: answer by workflow, scrape-full always 503.
+    const calls: string[] = [];
+    const fetcher = vi.fn(async (url: string | URL | Request) => {
+      const wf = String(url).split("/workflows/")[1] ?? "";
+      calls.push(wf);
+      return new Response(null, { status: wf.startsWith("scrape-full") ? 503 : 204 });
+    }) as unknown as typeof fetch;
+    await expect(tick(at("2026-11-30T13:07:00Z"), ENV, fetcher, noWait)).rejects.toThrow(
+      "dispatch failed: scrape-full.yml 503",
+    );
+    expect(calls.filter((c) => c.startsWith("scrape-full"))).toHaveLength(2);
+    expect(calls.filter((c) => c.startsWith("healthcheck"))).toHaveLength(1);
+  });
+});
+
 describe("scheduled handler", () => {
-  it("runs one tick at the scheduled time", async () => {
-    const pending: Promise<unknown>[] = [];
-    const ctx = {
-      waitUntil: (p: Promise<unknown>) => pending.push(p),
-    } as unknown as ExecutionContext;
+  const controller = {
+    scheduledTime: Date.parse("2026-11-30T13:07:00Z"),
+    cron: "7 * * * *",
+  } as ScheduledController;
+  it("runs one tick at the scheduled time, awaited (no waitUntil)", async () => {
     const { calls, fetcher } = recorder();
     vi.stubGlobal("fetch", fetcher);
-    const controller = {
-      scheduledTime: Date.parse("2026-11-30T13:07:00Z"),
-      cron: "7 * * * *",
-    } as ScheduledController;
-    await worker.scheduled(controller, ENV, ctx);
-    await Promise.all(pending);
+    await worker.scheduled(controller, ENV);
     vi.unstubAllGlobals();
     expect(calls.map((c) => c.url.split("/workflows/")[1])).toEqual([
       "scrape-full.yml/dispatches",
       "healthcheck.yml/dispatches",
     ]);
+  });
+
+  it("fails itself when a dispatch fails", async () => {
+    vi.stubGlobal("fetch", recorder(401).fetcher);
+    await expect(worker.scheduled(controller, ENV)).rejects.toThrow("dispatch failed");
+    vi.unstubAllGlobals();
   });
 });

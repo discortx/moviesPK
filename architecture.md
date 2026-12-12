@@ -274,7 +274,7 @@ Chains with many branches share one adapter, parameterized by branch.
 | `seats` (`scrape-seats.yml`) | `37 */3 * * *` | Seat-enabled cinemas; showtimes starting in the next 48 h; seat status only | `showtimes.seats`, scrape_runs |
 | `canary` (`scrape-canary.yml`) | `23 4 * * *` | Robots/terms re-check, structural probe per adapter, count vs 7-run median, staleness, Atlas and R2 storage, digest, TMDB 6-month purge (daily), orphan-image cleanup (day 1 of each month) | scrape_runs, movies (purge), R2 (deletes), issues |
 | `cleanup` (inside `full`) | With `full` | Mark showtimes not seen for 2 full runs as `cancelled`. The TTL index deletes them 7 days after start. | showtimes |
-| `healthcheck.yml` | `17 * * * *` | Site, API and one poster | issues |
+| `healthcheck.yml` | `17 * * * *` | Site, API, one poster, data freshness | issues |
 | `export.yml` | `41 3 * * 0` | Weekly `mongoexport` artifact (60-day retention) | artifact |
 | `keepalive.yml` | monthly | REST enable for scheduled workflows; maintenance issue | issues |
 
@@ -920,7 +920,7 @@ Atlas Free allows one free cluster per project. Dev uses a separate `moviespk_de
 | `scrape-full`, `scrape-seats`, `scrape-canary` | cron + manual | See section 5.3. Environment `production` secrets (DB, TMDB, R2 token). |
 | `export` | Weekly cron | `mongoexport` of `cinemas`, `movies`, `movie_aliases` → Actions artifact (60-day retention) |
 | `keepalive` | Monthly cron (and `workflow_dispatch`) | Calls `PUT /repos/{owner}/{repo}/actions/workflows/{id}/enable` (documented REST endpoint, needs `actions: write`) for every scheduled workflow, and opens or updates a monthly **maintenance issue** assigned to the owner. **It does not rely on bot commits.** GitHub does not document bot commits or workflow runs as "repository activity", and events from `GITHUB_TOKEN` do not trigger workflows. A monthly **human** maintenance commit (dependency bumps, fixture refresh, closing the maintenance issue) provides the actual activity. |
-| `healthcheck` | Hourly cron | Site, API and one poster from the Worker. The canary job checks data freshness separately (§11.2). |
+| `healthcheck` | Hourly cron | Site, API, one poster from the Worker, and whether any cinema had a successful scrape in the last 6 h (audit F-004: independent of the cron Worker and the canary). The canary checks each cinema's freshness separately (§11.2). |
 
 ### 10.6 Environment Variables and Secrets (names only)
 Stored in GitHub environments and Vercel project settings. Never in git. Commit only `.env.example`. The binding list is `plan.md` §6.3.
@@ -1106,6 +1106,7 @@ Alerts are **GitHub Issues** opened by the workflows with `GITHUB_TOKEN`, dedupl
 | Zero or low results | `showtimes` count below 50% of the 7-run median for that cinema, after a 7-run warm-up | Issue |
 | robots path newly disallowed / terms changed | Canary re-check | Issue |
 | Staleness | Cinema `lastSuccessAt` older than 18 h (full) or 6 h (seats) | Issue (checked by the canary job) |
+| **Scraping stopped** | No cinema has a `lastSuccessAt` in the last 6 h (`/api/v1/status`), 2 consecutive checks. Catches a dead clock: the cron Worker's token expired or revoked, the Worker or its trigger removed, or every run failing (audit F-004) | Issue `[alert] data: stale` (healthcheck) |
 | Workflow failure | Any non-zero exit | GitHub email (to the last editor of the cron) |
 | Site or API down | `/health` or `/` fails 2 consecutive hourly checks | Issue `[alert] site: down` |
 | **Images down** | One poster fails 2 consecutive hourly checks. **Error 1027 means the Workers Free daily limit (100,000 requests/day) was reached; it resets at 00:00 UTC; no billing.** | Issue `[alert] images: down` |

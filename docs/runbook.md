@@ -125,9 +125,12 @@ Sundays (03 UTC), `keepalive` on the 1st (05 UTC). Those runs are named
 4. Within the hour, Actions shows `scrape-full (cron-worker)` and `healthcheck
    (cron-worker)` at about :07. The Worker's Logs/metrics in Cloudflare show each tick.
 
-**Token expiry or revocation:** ticks fail (Cloudflare shows failed invocations) and the
-canary's `stale` alert follows within 18 h if GitHub's backup schedules also miss. Make a
-new token as in step 1 and replace the secret (step 3).
+**Token expiry or revocation:** ticks fail (Cloudflare shows failed invocations; a 401 or
+403 is not retried, a 5xx or network error is tried once more after 2 s). The healthcheck's
+`[alert] data: stale` follows once no cinema has scraped for 6 hours, from the next
+healthcheck run GitHub's own schedule delivers. Make a new token as in step 1 and replace the
+secret (step 3). **The current token expires 2027-12-01: keep a calendar reminder a week
+before.**
 
 **Pause the Worker:** remove its Cron Trigger in Cloudflare (Settings → Triggers) or
 delete the secret; GitHub's schedules carry on.
@@ -140,6 +143,17 @@ delete the secret; GitHub's schedules carry on.
   `<image base>/img/<key>-w342.webp`, expects `200 image/webp`) → `[alert] images: down`.
   No poster in today's list → skipped. Error 1027 is named in the issue: the Workers Free
   daily limit (100,000 requests), which resets 00:00 UTC; nothing is billed.
+- **Data freshness (audit F-004):** `/api/v1/status`; when no cinema has a successful scrape
+  in the last 6 hours → `[alert] data: stale`. Scrapes run hourly, so this means scraping
+  has stopped as a whole. One blocked cinema does not trip it (the canary's per-cinema
+  `stale`, 18 h, covers that). First checks, in order:
+  1. Actions: are `scrape-full (cron-worker)` runs still starting at about :07? If not, the
+     clock is down: see [`moviespk-cron`](#moviespk-cron-the-clock-adr-0010), "Token expiry
+     or revocation".
+  2. If they start but fail: open the latest run and its `[alert]` issues.
+  This check does not depend on the cron Worker: any healthcheck run raises it, including one
+  from GitHub's own `17 * * * *` schedule (which delivers only some slots, so the issue can
+  come some hours late when the Worker itself is down).
 - **Two failures:** a failing check is retried after 2 minutes in the same run; only a
   second failure alerts (and makes the run red). A passing check closes its issue.
 - **Image base** follows `SCRAPE_ENVIRONMENT`: `moviespk-img-dev` while the API reads the

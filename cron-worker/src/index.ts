@@ -10,6 +10,12 @@
  *   Actions read and write. It is never logged.
  * - Every dispatch passes `trigger: cron-worker`, which the workflows put in their run
  *   name, so the P2-09 report can tell these runs from manual ones.
+ * - A dispatch that gets a 5xx or a network error is tried once more after 2 s (audit F-004).
+ *   A 4xx is not: 401 or 403 means the token expired or was revoked, and a retry cannot help.
+ * - A dispatch that still fails fails the invocation (Cloudflare → Workers → `moviespk-cron`
+ *   → Logs and metrics). This Worker cannot raise an alarm when it is itself broken: the
+ *   healthcheck's `[alert] data: stale` does, from any healthcheck run (GitHub's own schedule
+ *   included), when no cinema has had a successful scrape for 6 hours.
  */
 
 export interface Env {
@@ -20,6 +26,10 @@ export interface Env {
 
 export const TRIGGER = "cron-worker";
 const API = "https://api.github.com";
+export const RETRY_DELAY_MS = 2000;
+
+type Sleep = (ms: number) => Promise<void>;
+const wait: Sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** The workflows due at this tick (UTC). Mirrors the workflows' own cron lines. */
 export function dueWorkflows(at: Date): string[] {
@@ -64,15 +74,37 @@ export async function dispatch(
   }
 }
 
-/** Dispatch every due workflow; throw when any failed, so the invocation shows as failed
- * in the Cloudflare dashboard (the canary's `stale` alert remains the safety net). */
+/** GitHub's side or the network failed: worth one more try. A 4xx is a real refusal. */
+function retryable(result: DispatchResult): boolean {
+  return result.status === null || result.status >= 500;
+}
+
+/** `dispatch`, tried once more after `RETRY_DELAY_MS` on a 5xx or a network error. */
+export async function dispatchWithRetry(
+  workflow: string,
+  env: Env,
+  fetcher: typeof fetch = fetch,
+  sleep: Sleep = wait,
+): Promise<DispatchResult> {
+  const first = await dispatch(workflow, env, fetcher);
+  if (first.ok || !retryable(first)) return first;
+  console.log(`dispatch ${workflow}: ${first.status ?? "network error"}, trying once more`);
+  await sleep(RETRY_DELAY_MS);
+  return dispatch(workflow, env, fetcher);
+}
+
+/** Dispatch every due workflow (with one retry each); throw when any still failed, so the
+ * invocation shows as failed in the Cloudflare dashboard. */
 export async function tick(
   at: Date,
   env: Env,
   fetcher: typeof fetch = fetch,
+  sleep: Sleep = wait,
 ): Promise<DispatchResult[]> {
   if (!env.GITHUB_DISPATCH_TOKEN) throw new Error("GITHUB_DISPATCH_TOKEN is not set");
-  const results = await Promise.all(dueWorkflows(at).map((wf) => dispatch(wf, env, fetcher)));
+  const results = await Promise.all(
+    dueWorkflows(at).map((wf) => dispatchWithRetry(wf, env, fetcher, sleep)),
+  );
   for (const r of results)
     console.log(
       `dispatch ${r.workflow}: ${r.ok ? "ok" : "FAILED"} (${r.status ?? "network error"})`,
@@ -87,7 +119,9 @@ export async function tick(
 }
 
 export default {
-  async scheduled(controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
-    ctx.waitUntil(tick(new Date(controller.scheduledTime), env));
+  // Awaited (audit F-004): the handler itself fails when a dispatch does, rather than a
+  // background task the invocation does not wait for.
+  async scheduled(controller: ScheduledController, env: Env): Promise<void> {
+    await tick(new Date(controller.scheduledTime), env);
   },
 } satisfies ExportedHandler<Env>;

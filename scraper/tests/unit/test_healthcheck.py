@@ -47,7 +47,20 @@ def healthy() -> dict[str, Route]:
         f"{IMG}/img/{KEY}-w342.webp": lambda r: httpx.Response(
             200, headers={"content-type": "image/webp"}, content=b"RIFF"
         ),
+        f"{API}/api/v1/status": status(
+            ("cinestar-township-lahore", "2026-11-28T19:08:11.000Z"),  # 1 h 9 min before NOW
+            ("universal-emporium-mall-lahore", "2026-11-27T11:09:03.598Z"),  # blocked for a day
+        ),
     }
+
+
+def status(*cinemas: tuple[str, str | None]) -> Route:
+    """/api/v1/status with these (id, lastSuccessAt) pairs; None = never succeeded."""
+    data = [
+        {"id": cid, "status": "ok", **({"lastSuccessAt": at} if at else {}), "runs": []}
+        for cid, at in cinemas
+    ]
+    return lambda r: httpx.Response(200, json={"data": data, "meta": {}})
 
 
 class Recorder:
@@ -90,11 +103,11 @@ def run(
     return results, alerter, seen
 
 
-def test_healthy_closes_both_issues(hc: ModuleType) -> None:
+def test_healthy_closes_every_issue(hc: ModuleType) -> None:
     results, alerter, seen = run(hc, healthy())
     assert all(r.ok and not r.skipped for r in results)
     assert alerter.raised == []
-    assert alerter.resolved == [("site", ("down",)), ("images", ("down",))]
+    assert alerter.resolved == [("site", ("down",)), ("images", ("down",)), ("data", ("stale",))]
     assert f"{API}/api/v1/movies?city=lahore&date=2026-11-29" in seen  # PKT date
 
 
@@ -149,6 +162,73 @@ def test_no_poster_today_is_skipped_not_failed(hc: ModuleType) -> None:
     images = next(r for r in results if r.name == "images")
     assert images.ok and images.skipped and alerter.raised == []
     assert ("images", ("down",)) not in alerter.resolved  # nothing concluded
+
+
+# --- data freshness (audit F-004) ---------------------------------------------------------
+
+
+def data_result(results: list) -> Any:
+    return next(r for r in results if r.name == "data")
+
+
+def test_one_blocked_cinema_does_not_make_the_data_stale(hc: ModuleType) -> None:
+    # healthy(): one cinema scraped an hour ago, another blocked for a day.
+    data = data_result(run(hc, healthy())[0])
+    assert data.ok and "1.1 h ago" in data.detail
+
+
+def test_no_successful_scrape_for_over_6_hours_opens_data_stale(hc: ModuleType) -> None:
+    routes = healthy()
+    routes[f"{API}/api/v1/status"] = status(
+        ("cinestar-township-lahore", "2026-11-28T14:10:00Z"),  # 6 h 7 min before NOW
+        ("cinepax-packages-mall", "2026-11-28T13:00:00Z"),
+    )
+    _, alerter, seen = run(hc, routes)
+    [alert] = alerter.raised
+    assert alert.title == "[alert] data: stale"
+    assert "6.1 h old (2026-11-28 14:10 UTC)" in alert.summary
+    assert "cron Worker" in alert.summary and "failed twice" in alert.summary
+    assert seen.count(f"{API}/api/v1/status") == 2  # checked again before alerting
+    assert ("site", ("down",)) in alerter.resolved  # the other checks still close theirs
+
+
+def test_just_under_6_hours_is_fresh(hc: ModuleType) -> None:
+    routes = healthy()
+    routes[f"{API}/api/v1/status"] = status(("cinestar-township-lahore", "2026-11-28T14:18:00Z"))
+    results, alerter, _ = run(hc, routes)
+    assert data_result(results).ok and alerter.raised == []
+
+
+def test_days_without_a_scrape_are_reported_in_days(hc: ModuleType) -> None:
+    routes = healthy()
+    routes[f"{API}/api/v1/status"] = status(("cinestar-township-lahore", "2026-11-25T20:17:00Z"))
+    _, alerter, _ = run(hc, routes)
+    assert "3.0 days old" in alerter.raised[0].summary
+
+
+def test_no_cinema_ever_succeeded_is_stale(hc: ModuleType) -> None:
+    routes = healthy()
+    routes[f"{API}/api/v1/status"] = status(("a", None), ("b", None))
+    _, alerter, _ = run(hc, routes)
+    [alert] = alerter.raised
+    assert alert.title == "[alert] data: stale" and "any of 2 cinemas" in alert.summary
+
+
+@pytest.mark.parametrize(
+    "route",
+    [
+        lambda r: httpx.Response(503),
+        lambda r: httpx.Response(200, text="<html>not json</html>"),
+        lambda r: httpx.Response(200, json=["not", "an", "object"]),
+    ],
+)
+def test_unreadable_status_skips_the_freshness_check(hc: ModuleType, route: Route) -> None:
+    routes = healthy()
+    routes[f"{API}/api/v1/status"] = route
+    results, alerter, _ = run(hc, routes)
+    data = data_result(results)
+    assert data.ok and data.skipped
+    assert alerter.raised == [] and ("data", ("stale",)) not in alerter.resolved
 
 
 def test_needs_urls(hc: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:

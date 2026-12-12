@@ -1764,6 +1764,7 @@ Rollback is tested in P4-05.
 | Low results | canary | below 50% of the 7-run median, after 7-run warm-up | Issue |
 | robots path newly disallowed / terms changed | canary | any | Issue |
 | Staleness | canary | full over 18 h; seats over 6 h | Issue |
+| Scraping stopped (any cause, including the cron Worker) | `healthcheck.yml` (`/api/v1/status`) | no cinema with a successful full run in 6 h; 2 consecutive failures (audit F-004) | Issue `[alert] data: stale` |
 | Workflow failure | GitHub | non-zero exit | GitHub email (to the user who last modified the cron syntax [V]) |
 | Site or API down | `healthcheck.yml` | 2 consecutive failures | Issue `[alert] site: down` |
 | **Images down** (including Error 1027 = **Worker Free daily limit of 100,000 requests reached**, resets 00:00 UTC) | `healthcheck.yml` (one poster per hour) | 2 consecutive failures | Issue `[alert] images: down` |
