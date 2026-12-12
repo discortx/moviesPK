@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
+
 import pytest
 
 from moviespk_scraper.pipeline.reconcile import guard_reason
@@ -45,6 +47,24 @@ def test_guard_with_upcoming(
     count: int, history: list[int], upcoming: int | None, fails: bool
 ) -> None:
     assert (guard_reason(count, history, upcoming) is not None) is fails
+
+
+@pytest.mark.parametrize(
+    ("listed_ago", "fails"),
+    [
+        (None, False),  # no database: nothing to compare
+        (timedelta(hours=3), False),  # the night before a new week
+        (timedelta(hours=24), False),
+        # A day without listing anything: the site is broken, not between weeks (audit F-003).
+        (timedelta(hours=24, minutes=1), True),
+        (timedelta(days=5), True),
+    ],
+)
+def test_nothing_listed_is_ok_for_24_hours_only(listed_ago: timedelta | None, fails: bool) -> None:
+    reason = guard_reason(0, [3, 3, 3], 0, listed_ago)
+    assert (reason is not None) is fails
+    if reason:
+        assert reason.startswith("zero result") and "last run that listed shows" in reason
 
 
 def test_messages_explain_the_guard() -> None:

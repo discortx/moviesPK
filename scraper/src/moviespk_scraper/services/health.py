@@ -103,7 +103,9 @@ def record_run(db: DB, record: RunRecord) -> None:
         "health.status": record.status,
         "health.lastRunAt": record.finished_at,
     }
-    if record.status in ("ok", "partial"):
+    # A full run that found nothing listed (§8.4) is ok but no success: the gap must show.
+    listed = record.job != "full" or int(record.counts.get("showtimes", 0)) > 0
+    if record.status in ("ok", "partial") and listed:
         health["health.lastSuccessAt"] = record.finished_at
         if record.job == "full":
             health["lastScrapedAt"] = record.finished_at
