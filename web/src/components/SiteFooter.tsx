@@ -7,10 +7,10 @@ import { TmdbLogo } from "./TmdbLogo";
 /**
  * Site footer (plan P3-04, §11.3.5; ui.md §6): link groups (`<details>` on a phone, shown
  * open as columns on a wide screen; no JS), the booking reminder, and the TMDB logo and notice.
- * The notice wording is TMDB's required one; the logo stays smaller than the site's name.
+ * The notice is the wording TMDB's API terms (§3) require, naming the site; the logo stays
+ * smaller than the site's name.
  */
-export const TMDB_NOTICE =
-  "This product uses the TMDB API but is not endorsed or certified by TMDB.";
+export const TMDB_NOTICE = `${SITE_NAME} uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.`;
 
 interface Item {
   href: string;

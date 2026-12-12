@@ -100,7 +100,7 @@ test("phone: a top capsule and a capsule tab bar at the bottom", async ({ page }
   }
   // The footer's last line is not hidden behind the tab bar.
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-  const notice = page.getByText(/uses the TMDB API but is not endorsed/);
+  const notice = page.getByText(/uses TMDB and the TMDB APIs but is not endorsed/);
   expect(((await notice.boundingBox())?.y ?? 0) + 20).toBeLessThan(tb?.y ?? 0);
 
   await tabbar(page).getByRole("link", { name: "Search" }).click();

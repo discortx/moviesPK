@@ -42,7 +42,9 @@ describe("/about", () => {
     expect(screen.getByRole("link", { name: "Cinepax Ocean Mall" }).getAttribute("href")).toBe(
       "/cinemas/cinepax-ocean-mall",
     );
-    expect(text).toMatch(/uses the TMDB API but is not endorsed or certified by TMDB/);
+    expect(text).toMatch(
+      /Cinema Ki Wadi uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB/,
+    );
     expect(text).toMatch(/non-commercial/);
     expect(screen.getByText("https://img.example.test/img")).toBeTruthy(); // from configuration
     expect(screen.getByRole("link", { name: CONTACT_EMAIL }).getAttribute("href")).toBe(
