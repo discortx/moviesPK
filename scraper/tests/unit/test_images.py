@@ -93,9 +93,11 @@ def test_hash_is_deterministic_and_content_addressed() -> None:
     assert process_poster(jpeg()).hash8 != process_poster(jpeg(1000, 1400)).hash8
 
 
-def test_backdrop_three_webp_widths_named_by_kind() -> None:
+def test_backdrop_four_webp_widths_named_by_kind() -> None:
     p = process_backdrop(wide(3840, 2160))
-    assert set(p.variants) == set(BACKDROP_WIDTHS) == {780, 1280, 1920}
+    assert set(p.variants) == set(BACKDROP_WIDTHS) == {640, 780, 1280, 1920}
+    with Image.open(io.BytesIO(p.variants[640])) as img:
+        assert img.format == "WEBP" and img.size == (640, 360)
     with Image.open(io.BytesIO(p.variants[780])) as img:
         assert img.format == "WEBP" and img.size == (780, 439)
     with Image.open(io.BytesIO(p.variants[1920])) as img:
@@ -103,6 +105,31 @@ def test_backdrop_three_webp_widths_named_by_kind() -> None:
     assert (p.width, p.height) == (1920, 1080)  # stored size: the w1920 variant
     assert p.stem(str(MOVIE)) == f"movies/{MOVIE}/backdrop-{p.hash8}"
     assert all(len(b) < 1024 * 1024 for b in p.variants.values())  # under the R2 object cap
+
+
+def test_backdrop_phone_copy_is_encoded_at_a_lower_quality() -> None:
+    # Audit F-007: the w640 phone copy is quality 65, every other variant stays at 80.
+    from moviespk_scraper.services import images as images_module
+
+    with Image.open(io.BytesIO(wide(3840, 2160))) as raw:
+        src = raw.convert("RGB").resize((640, 360), Image.Resampling.LANCZOS)
+    at = {}
+    for q in (65, 80):
+        out = io.BytesIO()
+        src.save(out, format="WEBP", quality=q)
+        at[q] = out.getvalue()
+    p = process_backdrop(wide(3840, 2160))
+    assert images_module.BACKDROP_PHONE_QUALITY == 65
+    assert p.variants[640] == at[65] != at[80]
+
+
+def test_the_phone_copy_does_not_change_the_backdrop_key() -> None:
+    # The stem is the hash of the w1920 bytes, so a stored backdrop keeps its key when the
+    # phone copy is added: the existing three objects are reused.
+    import hashlib
+
+    p = process_backdrop(wide(3840, 2160))
+    assert p.hash8 == hashlib.sha256(p.variants[1920]).hexdigest()[:8]
 
 
 def test_backdrop_smaller_than_1920_is_never_upscaled() -> None:
@@ -431,7 +458,7 @@ def test_cap_reached_reports_once(s3: tuple[Any, Stubber], db: Any) -> None:
 # --- the backdrop step -------------------------------------------------------------------
 
 
-def test_backdrop_uploads_three_variants_and_leaves_showtimes_alone(
+def test_backdrop_uploads_four_variants_and_leaves_showtimes_alone(
     s3: tuple[Any, Stubber], db: Any
 ) -> None:
     client, stubber = s3
@@ -441,11 +468,12 @@ def test_backdrop_uploads_three_variants_and_leaves_showtimes_alone(
         put(stubber, f"{stem}-w{w}.webp")
     fake = FakeTmdb(jpeg())
     outcome, puts = step(fake, client, db).backdrop_for(str(MOVIE), 7, None, None, NOW)
-    assert (outcome, puts) == ("uploaded", 3)
+    assert (outcome, puts) == ("uploaded", 4)
     assert db.movies.find_one({"_id": MOVIE})["backdrop"] == {
         "key": stem,
         "width": 1920,
         "height": 1080,
+        "phone": True,
     }
     assert db.showtimes.find_one({"_id": "s1"})["movie"] == {"posterKey": None}
     assert fake.details_calls == 1 and fake.downloads == 0  # no poster download
@@ -486,14 +514,34 @@ def test_unchanged_backdrop_makes_zero_r2_calls(s3: tuple[Any, Stubber], db: Any
     client, _ = s3
     stem = process_backdrop(wide()).stem(str(MOVIE))
     images = step(FakeTmdb(jpeg()), client, db)
-    assert images.backdrop_for(str(MOVIE), 7, None, stem, NOW) == ("unchanged", 0)
+    unchanged = images.backdrop_for(str(MOVIE), 7, None, stem, NOW, has_phone=True)
+    assert unchanged == ("unchanged", 0)
     assert images.backdrop_for(str(MOVIE), 7, None, stem, NOW) == ("skipped", 0)  # once a run
+
+
+def test_same_backdrop_without_the_phone_copy_gets_only_the_w640(
+    s3: tuple[Any, Stubber], db: Any
+) -> None:
+    # Audit F-007: a backdrop stored before the phone copy existed. The three objects it has
+    # are found (HEAD) and kept; only the w640 is uploaded, then the flag is set.
+    client, stubber = s3
+    stem = process_backdrop(wide()).stem(str(MOVIE))
+    old = {"key": stem, "width": 1920, "height": 1080}
+    db.movies.update_one({"_id": MOVIE}, {"$set": {"backdrop": old}})
+    missing(stubber, f"{stem}-w640.webp")
+    put(stubber, f"{stem}-w640.webp")
+    for w in (780, 1280, 1920):
+        stubber.add_response("head_object", {}, {"Bucket": BUCKET, "Key": f"{stem}-w{w}.webp"})
+    images = step(FakeTmdb(jpeg()), client, db)
+    assert images.backdrop_for(str(MOVIE), 7, None, stem, NOW) == ("uploaded", 1)
+    assert db.movies.find_one({"_id": MOVIE})["backdrop"] == {**old, "phone": True}
+    stubber.assert_no_pending_responses()
 
 
 def test_failed_backdrop_upload_keeps_the_previous_state(s3: tuple[Any, Stubber], db: Any) -> None:
     client, stubber = s3
     stem = process_backdrop(wide()).stem(str(MOVIE))
-    missing(stubber, f"{stem}-w780.webp")
+    missing(stubber, f"{stem}-w640.webp")
     stubber.add_client_error("put_object", "InternalError", "boom", 500)
     outcome, _ = step(FakeTmdb(jpeg()), client, db).backdrop_for(str(MOVIE), 7, None, None, NOW)
     assert outcome == "failed"
@@ -559,7 +607,7 @@ class RecordingImages:
         self.calls.append("poster")
         return "uploaded", 3
 
-    def backdrop_for(self, *_a: Any) -> tuple[str, int]:
+    def backdrop_for(self, *_a: Any, **_kw: Any) -> tuple[str, int]:
         self.calls.append("backdrop")
         return "failed", 0
 
@@ -574,9 +622,13 @@ def run_images(images: RecordingImages, stored: Any, details: Any = None) -> Any
     return result
 
 
-def stored(poster: str | None, backdrop: str | None, checked: bool) -> Any:
+def stored(poster: str | None, backdrop: str | None, checked: bool, phone: bool = True) -> Any:
     return SimpleNamespace(
-        id=MOVIE, poster_key=poster, backdrop_key=backdrop, backdrop_checked=checked
+        id=MOVIE,
+        poster_key=poster,
+        backdrop_key=backdrop,
+        backdrop_checked=checked,
+        backdrop_phone=phone and backdrop is not None,
     )
 
 
@@ -588,6 +640,8 @@ def stored(poster: str | None, backdrop: str | None, checked: bool) -> Any:
         # Checked, and TMDB had none: not asked again until its TMDB data is refreshed.
         (stored("p", None, True), None, False, []),
         (stored("p", "b", True), None, False, []),
+        # A backdrop from before the phone copy (audit F-007): asked again until it has one.
+        (stored("p", "b", True, phone=False), None, False, ["backdrop"]),
         (stored(None, None, True), None, False, ["poster"]),
         # Refreshed from TMDB this run, or --rebuild-images: both.
         (stored("p", "b", True), object(), False, ["poster", "backdrop"]),

@@ -118,10 +118,61 @@ test("/movies/[slug]: the poster and the sharp backdrop; the backdrop has fetchp
   expect(requests).toContainEqual(
     expect.stringMatching(
       new RegExp(
-        `^${IMAGE_BASE}/${SANJOG_KEY.replace("poster", "backdrop")}-w(780|1280|1920)\\.webp$`,
+        `^${IMAGE_BASE}/${SANJOG_KEY.replace("poster", "backdrop")}-w(640|780|1280|1920)\\.webp$`,
       ),
     ),
   );
+});
+
+// The phone copy (audit F-007): Sanjog and Fixture Film 03 have it in the mock API, Hexed and
+// Fixture Film 04 do not. On a phone the backdrop is the LCP image, so it must be the small file only.
+const PHONE = { viewport: { width: 360, height: 780 }, deviceScaleFactor: 3 };
+const DESKTOP = { viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 };
+const backdrops = (t: Traffic) => t.imageHost.filter((u) => /\/backdrop-\w+-w\d+\.webp$/.test(u));
+const decoded = (img: HTMLImageElement) => img.naturalWidth;
+
+test("/lahore (phone): the hero's first backdrop is the w640 phone copy, and only that file", async ({
+  browser,
+}) => {
+  const context = await browser.newContext(PHONE);
+  const page = await context.newPage();
+  const t = await watch(page);
+  await page.goto("/lahore");
+  const first = page.locator("img.hero-backdrop").first();
+  await expect.poll(() => first.evaluate(decoded)).toBeGreaterThan(0);
+  const src = await first.evaluate((img: HTMLImageElement) => img.currentSrc);
+  expect(src).toMatch(/\/backdrop-00000003-w640\.webp$/);
+  const stem = src.replace(/-w640\.webp$/, "");
+  expect(backdrops(t).filter((u) => u.startsWith(stem))).toEqual([src]);
+  await context.close();
+});
+
+test("/lahore (desktop): the phone copy is never asked for", async ({ browser }) => {
+  const context = await browser.newContext(DESKTOP);
+  const page = await context.newPage();
+  const t = await watch(page);
+  await page.goto("/lahore");
+  await expect
+    .poll(() => page.locator("img.hero-backdrop").first().evaluate(decoded))
+    .toBeGreaterThan(0);
+  await scrollToBottom(page); // the other slides' backdrops load after the page has loaded
+  expect(backdrops(t).length).toBeGreaterThan(1);
+  expect(backdrops(t).filter((u) => u.endsWith("-w640.webp"))).toEqual([]);
+  await context.close();
+});
+
+test("/movies/[slug] (phone): the header's backdrop is the w640 phone copy", async ({
+  browser,
+}) => {
+  const context = await browser.newContext(PHONE);
+  const page = await context.newPage();
+  const t = await watch(page);
+  await page.goto("/movies/sanjog?city=lahore");
+  const header = page.locator("img.detail-backdrop");
+  await expect.poll(() => header.evaluate(decoded)).toBeGreaterThan(0);
+  const stem = `${IMAGE_BASE}/${SANJOG_KEY.replace("poster", "backdrop")}`;
+  expect(backdrops(t)).toEqual([`${stem}-w640.webp`]);
+  await context.close();
 });
 
 test("/movies/[slug] without a backdrop: one request; the poster has fetchpriority=high and its blurred copy reuses it", async ({

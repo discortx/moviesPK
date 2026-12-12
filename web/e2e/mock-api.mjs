@@ -97,13 +97,16 @@ const MOVIES = Array.from({ length: 22 }, (_, i) => {
     rating: { certification: "U" },
     poster: { key: `movies/${hex(n, 24)}/poster-${hex(n, 8)}`, width: 780, height: 1170 },
     // A TMDB backdrop for the first four (the city hero); Fixture Film 05 and later have none,
-    // so the hero's poster fallback shows too.
+    // so the hero's poster fallback shows too. Sanjog and Fixture Film 03 (the first hero slide
+    // on /lahore) have the w640 phone copy (audit F-007); Hexed and Fixture Film 04 are
+    // backdrops from before it existed.
     ...(n <= 4
       ? {
           backdrop: {
             key: `movies/${hex(n, 24)}/backdrop-${hex(n, 8)}`,
             width: 1920,
             height: 1080,
+            ...(n === 1 || n === 3 ? { phone: true } : {}),
           },
         }
       : {}),
@@ -227,7 +230,7 @@ function route(path, q) {
 // `.invalid` base and route interception instead.
 const POSTER = readFileSync(new URL("./fixtures/poster.webp", import.meta.url));
 const POSTER_PATH =
-  /^\/img\/movies\/[0-9a-f]{24}\/(poster-[0-9a-f]{8}-w(185|342|780)|backdrop-[0-9a-f]{8}-w(780|1280|1920))\.webp$/;
+  /^\/img\/movies\/[0-9a-f]{24}\/(poster-[0-9a-f]{8}-w(185|342|780)|backdrop-[0-9a-f]{8}-w(640|780|1280|1920))\.webp$/;
 
 createServer((req, res) => {
   const url = new URL(req.url ?? "/", `http://127.0.0.1:${PORT}`);

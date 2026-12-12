@@ -6,6 +6,7 @@ import { label, shownGenres } from "../features/movies/filters";
 import { moviePageQuery } from "../lib/cities";
 import { addDays, pktDate } from "../lib/time";
 import { backdropSources, posterUrl } from "../lib/images";
+import { BackdropPicture } from "./BackdropPicture";
 import type { MovieListItem } from "../lib/types";
 import { runtimeLabel } from "./MovieCard";
 
@@ -107,13 +108,9 @@ function SlideImage({
   if (!load) return null;
   if (backdrop && !failed)
     return (
-      // eslint-disable-next-line @next/next/no-img-element -- plan §11.3: never next/image
-      <img
+      <BackdropPicture
+        sources={backdrop}
         ref={img}
-        src={backdrop.src}
-        srcSet={backdrop.srcSet}
-        sizes="100vw"
-        alt=""
         loading={first ? "eager" : "lazy"}
         fetchPriority={first ? "high" : undefined}
         decoding="async"
