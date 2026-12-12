@@ -5,7 +5,7 @@
  * - `NEXT_PUBLIC_IMAGE_BASE` = `https://<worker host>/img` (environment configuration).
  * - `posterUrl(key, w)` = `<base>/<key>-w<w>.webp`, w ∈ {185, 342, 780}.
  * - `backdropSources(backdrop)`: the wide TMDB still for the city hero, w780, w1280 and,
- *   for backdrops stored with it, w1920.
+ *   for backdrops stored with it, w1920; plus the w640 phone copy when it exists.
  * - Kill switch `NEXT_PUBLIC_IMAGES_ENABLED=false`: no poster or backdrop URL is ever
  *   produced, so no image request is made; every poster shows the local placeholder.
  *
@@ -46,11 +46,14 @@ const KEY = /^movies\/[0-9a-f]{24}\/poster-[0-9a-f]{8}$/;
 /**
  * A movie's wide still (API `backdrop`): {key, width, height} of its largest variant. That is
  * w1920, at its actual size (under 1920 when TMDB's original is smaller). Backdrops stored
- * before w1920 existed have only w780 and w1280, and a width of 1280 at most.
+ * before w1920 existed have only w780 and w1280, and a width of 1280 at most. `phone`: the
+ * w640 phone copy exists (absent on backdrops the scraper has not given one yet).
  */
-export type BackdropRef = PosterRef;
+export interface BackdropRef extends PosterRef {
+  phone?: true;
+}
 
-export const BACKDROP_WIDTHS = [780, 1280, 1920] as const;
+export const BACKDROP_WIDTHS = [640, 780, 1280, 1920] as const;
 export type BackdropWidth = (typeof BACKDROP_WIDTHS)[number];
 
 const BACKDROP_KEY = /^movies\/[0-9a-f]{24}\/backdrop-[0-9a-f]{8}$/;
@@ -63,20 +66,35 @@ export function backdropUrl(key: string, width: BackdropWidth): string | null {
 }
 
 /**
+ * Screens that get the w640 phone copy (audit F-007). A `<picture>` source, not a srcset
+ * entry: the browser picks from a srcset by width times pixel density, so a 412px phone at
+ * 1.75x still chose w780, and at 3x w1280. The backdrop is the hero's LCP image, and those
+ * bytes made it late on mobile.
+ */
+export const BACKDROP_PHONE_MEDIA = "(max-width: 639px)";
+
+export interface BackdropSources extends PosterSources {
+  /** The w640 phone copy, for `BACKDROP_PHONE_MEDIA`; absent until the scraper made one. */
+  phone?: string;
+}
+
+/**
  * `src` (w1280) and `srcSet` of a backdrop, or null. The srcset has w780 and w1280, plus w1920
  * (described at its stored width) only when the stored width is over 1280: so a backdrop
  * stored before w1920 existed never asks for it, and one from a small original never offers
- * a copy no sharper than w1280.
+ * a copy no sharper than w1280. `phone` only when the backdrop says the w640 copy exists.
  */
-export function backdropSources(backdrop: BackdropRef): PosterSources | null {
+export function backdropSources(backdrop: BackdropRef): BackdropSources | null {
   const small = backdropUrl(backdrop.key, 780);
   const large = backdropUrl(backdrop.key, 1280);
   const largest = backdropUrl(backdrop.key, 1920);
   if (small === null || large === null || largest === null) return null;
   const srcSet = `${small} 780w, ${large} 1280w`;
+  const phone = backdrop.phone === true ? backdropUrl(backdrop.key, 640) : null;
   return {
     src: large,
     srcSet: backdrop.width > 1280 ? `${srcSet}, ${largest} ${backdrop.width}w` : srcSet,
+    ...(phone ? { phone } : {}),
   };
 }
 

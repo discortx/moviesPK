@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import re
 from datetime import UTC, datetime
-from typing import Annotated, Any, ClassVar
+from typing import Annotated, Any, ClassVar, Literal
 
 from pydantic import (
     AfterValidator,
@@ -194,6 +194,8 @@ class Backdrop(ContractModel):
     key: BackdropKey
     width: Annotated[int, Field(ge=1)]
     height: Annotated[int, Field(ge=1)]
+    #: The w640 phone copy exists (audit F-007); absent until it does.
+    phone: Literal[True] | None = None
 
 
 class Rating(ContractModel):

@@ -103,7 +103,8 @@ beforeAll(async () => {
     movie(BELKIS, "belkis", "Belkis", {
       tmdbId: 1196970,
       runtimeMin: 85,
-      backdrop: { key: BELKIS_BACKDROP, width: 1280, height: 720 },
+      // With its w640 phone copy (audit F-007): the flag is part of the contract.
+      backdrop: { key: BELKIS_BACKDROP, width: 1280, height: 720, phone: true },
     }) as never,
     // `backdrop: null` = the scraper checked and TMDB has none: not sent.
     movie(LOCAL, "carry-on-jatta-4", "Carry On Jatta 4", {
@@ -183,7 +184,12 @@ describe("GET /api/v1/movies", () => {
     if (!belkis) throw new Error("no movies");
     expect(belkis.cinemaIds).toEqual(["packages"]); // 18:00 is cancelled; 00:15 is D2
     expect(belkis.formats).toEqual(["2D"]);
-    expect(belkis.backdrop).toEqual({ key: BELKIS_BACKDROP, width: 1280, height: 720 });
+    expect(belkis.backdrop).toEqual({
+      key: BELKIS_BACKDROP,
+      width: 1280,
+      height: 720,
+      phone: true,
+    });
     expect(items[1]).not.toHaveProperty("backdrop");
     expect(res.headers["vercel-cdn-cache-control"]).toBe(
       "max-age=300, stale-while-revalidate=600, stale-if-error=86400",

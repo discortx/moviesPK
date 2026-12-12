@@ -18,14 +18,18 @@ poster, its TMDB data was refreshed this run, or `--rebuild-images` is set:
 Backdrops (the wide TMDB still for the city hero; figma-redesign-plan.md PR 0) take the
 same path with their own step, so a backdrop problem never touches the poster:
 
-* the TMDB `original` backdrop (`w1280` if the original is refused) → WebP at 780, 1280 and
-  1920 px (never upscaled: a smaller source gives same-size copies); `hash8` of the w1920
+* the TMDB `original` backdrop (`w1280` if the original is refused) → WebP at 640, 780, 1280
+  and 1920 px (never upscaled: a smaller source gives same-size copies); `hash8` of the w1920
   bytes; stem `movies/{movieId}/backdrop-{hash8}`. The hero runs edge to edge, so w1280 alone
   looked soft on wide and high-density screens;
-* `movies.backdrop = {key, width, height}` (the w1920 variant's actual size) once all three
-  variants exist. The web asks for w1920 only when `width` is over 1280, so backdrops stored
-  before w1920 existed (two variants, width 1280 at most) keep working until a
-  `--rebuild-images` run replaces them;
+* w640 is the phone copy (audit F-007): the hero's backdrop is the page's LCP image, and on a
+  phone w780 or larger made it late. It is encoded at quality 65, which under the hero's
+  shade looks like the w780 at 80 at about half the bytes;
+* `movies.backdrop = {key, width, height, phone: true}` (the w1920 variant's actual size)
+  once all four variants exist. The web asks for w1920 only when `width` is over 1280, and
+  for w640 only when `phone` is set, so older backdrops keep working. A stored backdrop
+  without `phone` is processed again on the next run that shows the movie: the variants it
+  has are found by HEAD and kept (one PUT, the w640), then `phone` is set;
 * TMDB has no backdrop → `movies.backdrop = null`, which means "checked, none" (a missing
   field means "not checked yet"), so the movie is not asked again until its TMDB data is
   refreshed. A previous backdrop is dropped then too, so a re-matched movie never keeps
@@ -49,12 +53,14 @@ from structlog.typing import FilteringBoundLogger
 from ..core.logging import get_logger
 from ..db import repositories as repo
 from ..db.client import DB
-from ..models.vocab import BACKDROP_WIDTHS
+from ..models.vocab import BACKDROP_PHONE_WIDTH, BACKDROP_WIDTHS
 from .r2 import R2Error, R2Store, UploadCapReached
 from .tmdb import TmdbClient, TmdbError, TmdbMovie
 
 WIDTHS = (185, 342, 780)
 WEBP_QUALITY = 80
+#: The backdrop's phone copy only (see the module docstring).
+BACKDROP_PHONE_QUALITY = 65
 #: Decompression-bomb guard: no TMDB poster is anywhere near this (w780 is about 780 x 1170).
 MAX_PIXELS = 20_000_000
 
@@ -83,12 +89,18 @@ def process_poster(data: bytes) -> Processed:
 
 
 def process_backdrop(data: bytes) -> Processed:
-    """The same for a backdrop: three widths, named and hashed by the w1920 variant."""
-    return _process(data, BACKDROP_WIDTHS, 1920, "backdrop")
+    """The same for a backdrop: four widths, named and hashed by the w1920 variant."""
+    return _process(
+        data, BACKDROP_WIDTHS, 1920, "backdrop", {BACKDROP_PHONE_WIDTH: BACKDROP_PHONE_QUALITY}
+    )
 
 
 def _process(
-    data: bytes, widths: tuple[int, ...], main: int, kind: Literal["poster", "backdrop"]
+    data: bytes,
+    widths: tuple[int, ...],
+    main: int,
+    kind: Literal["poster", "backdrop"],
+    quality: dict[int, int] | None = None,
 ) -> Processed:
     Image.MAX_IMAGE_PIXELS = MAX_PIXELS
     try:
@@ -109,7 +121,8 @@ def _process(
         else:
             img = rgb
         out = io.BytesIO()
-        img.save(out, format="WEBP", quality=WEBP_QUALITY)  # no exif/icc passed → none kept
+        q = (quality or {}).get(width, WEBP_QUALITY)
+        img.save(out, format="WEBP", quality=q)  # no exif/icc passed → none kept
         variants[width] = out.getvalue()
         if width == main:
             main_size = img.size
@@ -197,9 +210,12 @@ class ImageStep:
         details: TmdbMovie | None,
         current_key: str | None,
         now: datetime,
+        *,
+        has_phone: bool = False,
     ) -> tuple[Outcome, int]:
         """The backdrop for one movie, at most once per run. ``details`` is this run's TMDB
         data when it was refreshed, else ``None`` (fetched here, shared with the poster).
+        ``has_phone``: the stored backdrop is marked as having its w640 copy.
         Returns (outcome, PUT count). Never raises."""
         with self._lock:
             if movie_id in self._backdrops_done:
@@ -214,16 +230,15 @@ class ImageStep:
                 return "skipped", 0
             processed = process_backdrop(self.tmdb.download_backdrop(self._base(), path))
             stem = processed.stem(movie_id)
-            if stem == current_key and not self.rebuild:
+            if stem == current_key and has_phone and not self.rebuild:
                 log.info("images.backdrop_unchanged", key=stem)
                 return "unchanged", 0
             puts = 0
             for width in BACKDROP_WIDTHS:
                 if self.store.ensure(f"{stem}-w{width}.webp", processed.variants[width]):
                     puts += 1
-            self._store_backdrop(
-                movie_id, {"key": stem, "width": processed.width, "height": processed.height}, now
-            )
+            stored = {"key": stem, "width": processed.width, "height": processed.height}
+            self._store_backdrop(movie_id, {**stored, "phone": True}, now)
             log.info(
                 "images.backdrop_stored",
                 key=stem,

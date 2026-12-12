@@ -86,6 +86,8 @@ def test_orphan_selection() -> None:
 
 def test_variant_keys_follow_the_kind() -> None:
     assert variant_keys("movies/aaa/backdrop-11111111") == [
+        # Backdrops stored before the phone copy have no w640 either: also a no-op.
+        "movies/aaa/backdrop-11111111-w640.webp",
         "movies/aaa/backdrop-11111111-w780.webp",
         "movies/aaa/backdrop-11111111-w1280.webp",
         # Backdrops stored before w1920 existed have no such object: deleting it is a no-op.

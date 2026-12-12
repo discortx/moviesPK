@@ -3,7 +3,7 @@
  *
  * - Methods: GET and HEAD; anything else → 405 with `Allow: GET, HEAD`, R2 untouched.
  * - Paths: only `/img/movies/<24 hex>/poster-<8 hex>-w(185|342|780).webp` and
- *   `/img/movies/<24 hex>/backdrop-<8 hex>-w(780|1280|1920).webp` (each kind with its own widths),
+ *   `/img/movies/<24 hex>/backdrop-<8 hex>-w(640|780|1280|1920).webp` (each kind with its own widths),
  *   matched on the
  *   raw (still percent-encoded) path, so `..`, encoded slashes and uppercase hex never
  *   match; anything else → 404, R2 untouched. The key is the path without `/img/`.
@@ -22,7 +22,7 @@ export interface Env {
 }
 
 export const IMAGE_PATH =
-  /^\/img\/movies\/[a-f0-9]{24}\/(?:poster-[a-f0-9]{8}-w(?:185|342|780)|backdrop-[a-f0-9]{8}-w(?:780|1280|1920))\.webp$/;
+  /^\/img\/movies\/[a-f0-9]{24}\/(?:poster-[a-f0-9]{8}-w(?:185|342|780)|backdrop-[a-f0-9]{8}-w(?:640|780|1280|1920))\.webp$/;
 const PREFIX = "/img/";
 
 const NOSNIFF = { "X-Content-Type-Options": "nosniff" } as const;

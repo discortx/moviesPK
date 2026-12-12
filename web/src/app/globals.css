@@ -938,6 +938,10 @@ body {
     color-mix(in srgb, var(--steel-obsidian) 25%, transparent) 100%
   );
 }
+/* The phone copy's <picture> (BackdropPicture): no box, so the image lays out as before. */
+.backdrop-picture {
+  display: contents;
+}
 .hero-backdrop,
 .hero-blur {
   position: absolute;

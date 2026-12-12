@@ -84,6 +84,8 @@ class StoredMovie:
     backdrop_key: str | None = None
     #: True once the image step has looked for a backdrop (the field exists, maybe null).
     backdrop_checked: bool = False
+    #: The stored backdrop has its w640 phone copy (audit F-007).
+    backdrop_phone: bool = False
 
 
 @dataclass(frozen=True)
@@ -245,6 +247,7 @@ def _upsert_movie(
         poster_key=poster.get("key") if isinstance(poster, dict) else None,
         backdrop_key=backdrop.get("key") if isinstance(backdrop, dict) else None,
         backdrop_checked="backdrop" in stored,
+        backdrop_phone=isinstance(backdrop, dict) and backdrop.get("phone") is True,
     ), relinked
 
 

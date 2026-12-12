@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { hasSharpBackdrop } from "../features/movies/hero";
 import { backdropSources, posterSources, type BackdropRef, type PosterRef } from "../lib/images";
+import { BackdropPicture } from "./BackdropPicture";
 
 /**
  * The picture behind the movie page's header (figma-redesign-plan.md, PR 4 follow-up):
@@ -37,13 +38,9 @@ export function DetailBackdrop({
   if (wide && failed) return null;
   if (wide)
     return (
-      // eslint-disable-next-line @next/next/no-img-element -- plan §11.3: never next/image
-      <img
+      <BackdropPicture
+        sources={wide}
         ref={img}
-        src={wide.src}
-        srcSet={wide.srcSet}
-        sizes="100vw"
-        alt=""
         loading="eager"
         fetchPriority="high"
         decoding="async"

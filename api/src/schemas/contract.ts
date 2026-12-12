@@ -112,6 +112,8 @@ export const Backdrop = z.strictObject({
   key: BackdropKey,
   width: z.int().min(1),
   height: z.int().min(1),
+  /** The w640 phone copy exists (audit F-007). */
+  phone: z.literal(true).optional(),
 });
 
 const RuntimeMin = z.int().min(30).max(300);

@@ -385,6 +385,75 @@ _Target: LCP under 2.5 s (mobile, simulated 4G); landing JS under 200 KB gzipped
   swap causes no layout shift.
 - **Verdict:** **Pass.**
 
+### 2026-12-12 11:38–11:48 UTC: production, city hero backdrop as LCP (audit F-007)
+
+- **Method:**
+  - `node web/node_modules/lighthouse/cli/index.js https://moviespk-web.vercel.app/<path>
+    --only-categories=performance`: mobile, from the developer machine in Pakistan;
+  - 5 runs per page with simulated throttling (the default), then 3 per page with
+    `--throttling-method=devtools` (applied throttling), to see the real request timeline.
+- **Raw numbers (simulated):**
+
+  | Page | LCP (5 runs) | Median | FCP | Score |
+  |---|---|---|---|---|
+  | `/` | 3,703 / 3,627 / 3,369 / 3,293 / 3,445 ms | **3,445 ms** | 1.6–1.7 s | 0.66–0.84 |
+  | `/lahore` | 3,394 / 3,522 / 3,544 / 3,449 / 3,191 ms | **3,449 ms** | 1.6–1.7 s | 0.82–0.91 |
+
+  Devtools throttling: `/` 3,305 / 3,338 / 3,323 ms, `/lahore` 3,434 / 3,069 / 3,363 ms.
+  Unthrottled (observed) LCP is about 1.2–1.5 s. All 16 runs are over the 2.5 s target.
+- **What changed since 2026-12-07** (median 2,249 ms on `/`, 2,088 ms on `/lahore`): the LCP
+  element is no longer a grid poster but the city hero's first backdrop
+  (`section.hero img.hero-backdrop`, 412×364 CSS px at DPR 1.75).
+  - The browser picked `backdrop-…-w780.webp`, 74 KB. A 3× phone picks w1280 or w1920.
+  - LCP split (devtools): TTFB about 840 ms, resource load about 2,140 ms, render delay
+    about 250 ms.
+  - The backdrop loads at the same time as the CSS (13 KB), the preloaded font (24 KB) and
+    about 170 KB of script, and shares the throttled bandwidth with them. The posters start
+    only after it.
+- **Why CI did not catch it:** the CI Lighthouse runs on the mock API, whose images are flat
+  fixtures (LCP about 770 ms, the `<h1>`).
+- **Why a smaller srcset entry alone does not help:** the browser picks from a srcset by
+  `sizes` × pixel density (412 × 1.75 ≈ 720 px → w780; at 3×, 1,236 px → w1280). Phones must be sent to
+  a small file with a `<picture>` source.
+- **Encoding test** (real production backdrops, KB):
+
+  | Film | w780 q80 (today) | w640 q80 | w480 q80 | w640 q65 | w480 q65 |
+  |---|---|---|---|---|---|
+  | `avengers-endgame-encore` | 74 | 53 | 32 | 38 | 23 |
+  | `curse-of-crom-2` | 9 | 7 | 5 | 5 | 3 |
+  | `godzilla-minus-zero` | 35 | 26 | 16 | 18 | 11 |
+  | `hexed` | 65 | 47 | 29 | 35 | 21 |
+
+  Rendered at phone size under the hero's shade, w640 q65 looked like today's w780 q80;
+  w480 was visibly softer.
+- **Fix (`perf/hero-lcp`):** a w640 phone copy at quality 65 (about half the bytes of w780),
+  served to screens under 640px through a `<picture>` source. The scraper adds it to
+  stored backdrops on their next run (one PUT each; the key is unchanged), and the web asks
+  for it only when the backdrop says `phone: true`.
+- **Local A/B** (`next build` + `next start` on the branch, the real API, `/lahore`; a
+  throwaway build flag pointed the phone source at a local copy of one backdrop, so A and B
+  differ only in its bytes; C is the code before this change):
+
+  | Build | Simulated LCP (5 runs) | Median | Devtools-throttled LCP (3 runs) | Median |
+  |---|---|---|---|---|
+  | C: before (w780 from the Worker, 74 KB) | 3,088 / 2,991 / 3,012 / 3,109 / 2,853 ms | 3,012 ms | – | – |
+  | A: phone source, w780 q80 (76 KB) | 3,237 / 3,159 / 3,249 / 3,213 / 3,199 ms | 3,213 ms | 3,389 / 3,087 / 3,652 ms | 3,389 ms |
+  | B: phone source, w640 q65 (40 KB) | 3,082 / 3,024 / 3,121 / 3,187 / 3,074 ms | 3,082 ms | 2,628 / 2,697 / 2,732 ms | **2,697 ms** |
+
+  - Devtools throttling (applied, so closer to a real phone): the backdrop finishes at
+    about 2.1 s instead of 3.0–3.5 s, and LCP falls by about 700 ms.
+  - Simulated throttling (Lighthouse's default, and the CI budget) moves only about 130 ms.
+    In the unthrottled pass the simulation starts from, the first paint comes after the
+    scripts have run (they arrive in a few ms locally), so the simulation puts all
+    ~170 KB of script on the LCP path and the image's bytes barely matter.
+  - A Playwright probe (slow 4G, 4× CPU, applied) agrees: first paint 1.2–1.4 s and LCP
+    about 1.45 s, right when the image finishes, while the scripts finish at 4.4–4.6 s. The
+    scripts do not hold the paint back on a throttled load.
+- **Verdict:** **Fail** on production (median 3.4 s simulated). The phone copy is worth
+  about 0.7 s on a throttled phone, which leaves LCP just above 2.5 s (2.7 s locally). The
+  simulated score needs the script on the LCP path reduced too. Re-measure production once
+  the fix is live and the scraper has added the phone copies.
+
 ## 6. Load test p95 hit/miss (P4-03)
 
 _Target: as §3.2 (edge-cache hit p95 < 300 ms; miss p95 < 1,500 ms); quota projection inside Hobby and Workers Free limits._

@@ -3,6 +3,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import NotFound, { metadata as notFoundMetadata } from "../src/app/not-found";
+import { BackdropPicture } from "../src/components/BackdropPicture";
 import { Poster } from "../src/components/Poster";
 import { SiteFooter, TMDB_NOTICE } from "../src/components/SiteFooter";
 import { browserGet, serverGet, serverGetOrNull } from "../src/lib/api";
@@ -82,6 +83,35 @@ describe("lib/images: backdrops", () => {
     images("true");
     expect(backdropSources({ key: BACKDROP, width: 1280, height: 720 })?.srcSet).toBe(two);
     expect(backdropSources({ key: BACKDROP, width: 1000, height: 562 })?.srcSet).toBe(two);
+  });
+
+  it("the w640 phone copy only when the backdrop says it exists", () => {
+    images("true");
+    const phone = backdropSources({ key: BACKDROP, width: 1920, height: 1080, phone: true });
+    expect(phone?.phone).toBe(`${BASE}/${BACKDROP}-w640.webp`);
+    expect(phone?.srcSet).not.toContain("w640"); // never in the srcset: a source of its own
+    expect(backdropSources({ key: BACKDROP, width: 1920, height: 1080 })).not.toHaveProperty(
+      "phone",
+    );
+  });
+
+  it("<BackdropPicture>: a <picture> with the phone source only when there is a phone copy", () => {
+    images("true");
+    const sources = backdropSources({ key: BACKDROP, width: 1920, height: 1080, phone: true })!;
+    const { container, rerender } = render(
+      <BackdropPicture sources={sources} className="hero-backdrop" loading="eager" />,
+    );
+    const source = container.querySelector("picture.backdrop-picture > source");
+    expect(source?.getAttribute("media")).toBe("(max-width: 639px)");
+    expect(source?.getAttribute("srcset")).toBe(`${BASE}/${BACKDROP}-w640.webp`);
+    const img = container.querySelector("picture > img.hero-backdrop");
+    expect(img?.getAttribute("srcset")).toBe(sources.srcSet);
+    expect(img?.getAttribute("sizes")).toBe("100vw");
+    expect(img?.getAttribute("alt")).toBe("");
+    const old = { src: sources.src, srcSet: sources.srcSet };
+    rerender(<BackdropPicture sources={old} className="hero-backdrop" loading="eager" />);
+    expect(container.querySelector("picture")).toBeNull();
+    expect(container.querySelector("img.hero-backdrop")?.getAttribute("src")).toBe(sources.src);
   });
 
   it("kill switch or a poster key: no URL at all", () => {
