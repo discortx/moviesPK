@@ -53,6 +53,23 @@ for (const path of ROUTES) {
   });
 }
 
+test.describe("without JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("no CSP violation, and the menus that need scripting are hidden (audit F-017)", async ({
+    page,
+  }) => {
+    const violations: string[] = [];
+    page.on("console", (m) => {
+      if (/Content Security Policy/i.test(m.text())) violations.push(m.text());
+    });
+    await page.goto("/lahore");
+    await expect(page.getByRole("link", { name: "Movies" }).first()).toBeVisible();
+    await expect(page.locator(".nav-popwrap").first()).toBeHidden();
+    expect(violations).toEqual([]);
+  });
+});
+
 test("hydrated and interactive under the CSP: a filter changes the URL", async ({ page }) => {
   const violations = await recordViolations(page);
   await page.goto("/lahore");
