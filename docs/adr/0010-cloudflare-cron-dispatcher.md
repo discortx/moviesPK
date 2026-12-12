@@ -47,6 +47,12 @@ GitHub documents no delivery guarantee for scheduled workflows.
    runs as automatic, separately from manual dispatches.
 6. **Failure handling.** A failed dispatch fails the invocation (visible in the Cloudflare
    dashboard). The canary's `stale` alert (18 h) remains the safety net.
+   *Amended 2026-12-12 (audit F-004):* the canary is started by this same Worker, so it was
+   no safety net for the Worker itself. Now:
+   - a dispatch is retried once after 2 s on a 5xx or a network error (not on a 4xx);
+   - the tick is awaited by the handler;
+   - the healthcheck raises `[alert] data: stale` when no cinema has a successful scrape in
+     6 h. Any healthcheck run raises it, including one from GitHub's own schedule.
 7. **Deploys** go through `deploy-cron-worker.yml` after the owner approves the
    `images-approval` environment, with the existing `CF_WORKERS_DEPLOY_TOKEN`.
 
@@ -72,7 +78,8 @@ GitHub documents no delivery guarantee for scheduled workflows.
   checks run on time.
 - A second token exists. It expires (at most one year); the monthly maintenance issue
   carries a check, and an expired token shows as failed invocations plus, within 18 h, a
-  `stale` alert.
+  `stale` alert. (Since 2026-12-12: the healthcheck's `data: stale` after 6 h without a
+  successful scrape, from the next healthcheck run GitHub's schedule delivers; see item 6.)
 - The P2-09 three-day window restarts once the Worker's first ticks are confirmed.
 - Rollback: delete the Worker's Cron Trigger (or the Worker); GitHub's schedules keep
   working as before.

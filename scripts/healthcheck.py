@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Hourly health check (plan P2-08, §10.5, §18.1). Run by healthcheck.yml.
 
-Two checks, each alerting through the scraper's GitHub-issue alerts:
+Three checks, each alerting through the scraper's GitHub-issue alerts:
 
 * **site** — ``GET <site>/`` (200, HTML) and ``GET <api>/api/v1/health`` (200, database
   ``ok``), with ``Cache-Control: no-store``. Failing → ``[alert] site: down``.
@@ -9,6 +9,14 @@ Two checks, each alerting through the scraper's GitHub-issue alerts:
   as ``<image base>/img/<key>-w342.webp``; expects 200 ``image/webp``. Failing →
   ``[alert] images: down``. Cloudflare error 1027 is reported as "Workers Free daily limit
   reached, resets 00:00 UTC". No poster in today's list → skipped (not a failure).
+* **data** (audit F-004) — ``GET <api>/api/v1/status``; the newest ``lastSuccessAt`` of any
+  cinema must be under ``STALE_AFTER`` (6 h) old. Older, or no cinema with a success →
+  ``[alert] data: stale``. Scrapes run hourly, so this means scraping as a whole has stopped:
+  the cron Worker's GitHub token expired or was revoked, the Worker or its trigger is gone, or
+  every run fails. It does not depend on the scraper or the canary, so any healthcheck run
+  (also one from GitHub's own schedule) raises it. One blocked cinema does not trip it; the
+  canary's per-cinema ``stale`` (18 h) covers that. Status unreachable → skipped (the site
+  check covers the API).
 
 "2 consecutive failures": a failing check is retried once after ``--retry-after`` seconds
 (default 120) in the same run, and only a second failure alerts; a scheduled run keeps no
@@ -27,7 +35,7 @@ import sys
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import httpx
@@ -39,14 +47,18 @@ DEFAULT_CITY = "lahore"
 TIMEOUT = httpx.Timeout(20.0, connect=10.0)
 USER_AGENT = "moviespk-healthcheck"
 WORKERS_LIMIT = "Workers Free daily limit reached (error 1027), resets 00:00 UTC"
+#: The newest successful scrape (any cinema) may be at most this old (audit F-004).
+STALE_AFTER = timedelta(hours=6)
 
 
 @dataclass(frozen=True)
 class CheckResult:
-    name: str  # "site" | "images"
+    name: str  # "site" | "images" | "data"
     ok: bool
     detail: str
     skipped: bool = False
+    #: The alert type: ``[alert] <name>: <alert_type>``.
+    alert_type: str = "down"
 
 
 def _get(client: httpx.Client, url: str) -> httpx.Response:
@@ -98,6 +110,53 @@ def check_images(client: httpx.Client, api: str, image_base: str, today: str) ->
         return CheckResult("images", False, f"request failed ({type(exc).__name__})")
 
 
+def _parse_time(value: Any) -> datetime | None:
+    if not isinstance(value, str):
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return parsed if parsed.tzinfo is not None else None
+
+
+def _age(delta: timedelta) -> str:
+    hours = delta.total_seconds() / 3600
+    return f"{hours:.1f} h" if hours < 48 else f"{hours / 24:.1f} days"
+
+
+def check_freshness(client: httpx.Client, api: str, now: datetime) -> CheckResult:
+    def stale(detail: str) -> CheckResult:
+        return CheckResult("data", False, detail, alert_type="stale")
+
+    try:
+        resp = _get(client, f"{api.rstrip('/')}/api/v1/status")
+        if resp.status_code != 200:
+            # The site check covers the API; freshness cannot be judged this time.
+            return CheckResult("data", True, f"status answered {resp.status_code}", True, "stale")
+        cinemas = resp.json().get("data") or []
+    except (httpx.HTTPError, ValueError, AttributeError) as exc:
+        return CheckResult("data", True, f"status unreadable ({type(exc).__name__})", True, "stale")
+    times = [
+        t
+        for c in cinemas
+        if isinstance(c, dict) and (t := _parse_time(c.get("lastSuccessAt"))) is not None
+    ]
+    if not times:
+        return stale(f"no successful scrape recorded for any of {len(cinemas)} cinemas")
+    newest = max(times)
+    age = now - newest
+    stamp = newest.strftime("%Y-%m-%d %H:%M UTC")
+    if age > STALE_AFTER:
+        return stale(
+            f"newest successful scrape is {_age(age)} old ({stamp}); limit {_age(STALE_AFTER)}. "
+            "Check the cron Worker (moviespk-cron) and its GitHub token, then the scrape-full runs"
+        )
+    return CheckResult(
+        "data", True, f"newest successful scrape {_age(age)} ago", alert_type="stale"
+    )
+
+
 def run_checks(
     client: httpx.Client,
     site: str,
@@ -113,6 +172,7 @@ def run_checks(
     checks: dict[str, Callable[[], CheckResult]] = {
         "site": lambda: check_site(client, site, api),
         "images": lambda: check_images(client, api, image_base, today),
+        "data": lambda: check_freshness(client, api, now()),
     }
     results = {name: check() for name, check in checks.items()}
     failing = [name for name, r in results.items() if not r.ok]
@@ -128,12 +188,12 @@ def run_checks(
         if alerter is None or r.skipped:
             continue
         if r.ok:
-            alerter.resolve(r.name, now(), ("down",))
+            alerter.resolve(r.name, now(), (r.alert_type,))
         else:
             alerter.raise_alert(
                 Alert(
                     cinema_id=r.name,
-                    type="down",
+                    type=r.alert_type,
                     summary=f"{r.detail} (failed twice, {retry_after_s:.0f} s apart).",
                     state=f"down:{r.detail[:40].replace(' ', '_')}",
                     run_url=run_url(),
@@ -144,7 +204,9 @@ def run_checks(
 
 
 def main(argv: list[str] | None = None, transport: httpx.BaseTransport | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Check the site, the API and one poster.")
+    parser = argparse.ArgumentParser(
+        description="Check the site, the API, one poster and how fresh the data is."
+    )
     parser.add_argument("--retry-after", type=float, default=120.0, help="seconds")
     parser.add_argument("--dry-run", action="store_true", help="print alerts, post nothing")
     args = parser.parse_args(argv)
