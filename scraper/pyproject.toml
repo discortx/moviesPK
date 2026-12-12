@@ -8,11 +8,13 @@ version = "0.1.0"
 description = "MoviesPK cinema showtime scraper (non-commercial)"
 requires-python = ">=3.12"
 license = "MIT"
+# Production jobs install the exact, hashed versions in requirements.lock, never these
+# ranges: after changing this list, regenerate the lock (docs/runbook.md, "Python
+# dependencies"). tests/unit/test_lock.py fails while the two disagree.
 dependencies = [
-  "httpx[http2]>=0.28",
+  "httpx>=0.28",
   "tenacity>=9.0",
   "selectolax>=1.0",
-  "beautifulsoup4>=4.12",
   "pydantic>=2.9",
   "rapidfuzz>=3.10",
   "pymongo>=4.10",

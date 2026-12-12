@@ -25,6 +25,7 @@ recovered check closes its own issue.
 | A credential is due (planned rotation, expiry) | [Routine credential rotation](#routine-credential-rotation-plan-183-6) |
 | Adding a cinema | [`docs/adding-a-cinema.md`](adding-a-cinema.md) |
 | A failure drill on a test branch | [Forcing a failure safely](#forcing-a-failure-safely) |
+| Adding, removing or updating a scraper Python package (or a Dependabot pip PR) | [Python dependencies](#python-dependencies-audit-f-005) |
 
 **Where things are:** the scraper runs in GitHub Actions (`scrape-full` hourly at about :07
 UTC, `scrape-canary` every 4 h, `healthcheck` hourly, `export` Sundays, `keepalive` monthly),
@@ -172,6 +173,33 @@ delete the secret; GitHub's schedules carry on.
    P4-01 (the code now falls back to Vercel's production domain).
 6. Check `/api/v1/cinemas` and `/api/v1/movies?city=lahore` on the site, and that a
    poster loads.
+
+## Python dependencies (audit F-005)
+
+The jobs that hold production credentials (`scrape-full`, `scrape-canary`, `export`,
+`healthcheck`, `keepalive`) install only `scraper/requirements.lock`: exact versions with
+hashes, `pip install --require-hashes --no-deps`. They run the scraper from `scraper/src`
+(`PYTHONPATH`), so nothing is built or downloaded outside the lock. CI tests with the same
+versions, plus the dev tools from `pyproject.toml`.
+
+To add, remove or update a package:
+
+1. Change `dependencies` in `scraper/pyproject.toml` (ranges, as now).
+2. Regenerate the lock, from the repository root, with [uv](https://docs.astral.sh/uv/)
+   (`pip install uv` in any environment, not the scraper's):
+
+   ```
+   uv pip compile scraper/pyproject.toml --python-version 3.12 --python-platform x86_64-manylinux_2_28 --generate-hashes --no-header --annotation-style line -o scraper/requirements.lock
+   ```
+
+   Then put back the five-line comment at the top of the file (it is in git history).
+   To update everything, add `--upgrade`; one package, `--upgrade-package <name>`.
+3. Commit both files. `scraper/tests/unit/test_lock.py` fails while they disagree: a
+   package in `pyproject.toml` that the lock lacks, a pin outside its range, or a pin
+   without a hash.
+
+Dependabot (pip, `/scraper`) may open PRs that change either file. If `test_lock.py`
+fails on one, regenerate the lock on that branch (step 2) before merging.
 
 ## Credential leak (plan §12.1)
 
