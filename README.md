@@ -1,14 +1,17 @@
-# MoviesPK
+# Cinema Ki Wadi
+
+Live at https://cinema.wadi.pk. Formerly MoviesPK: infrastructure IDs keep their
+`moviespk` names (ADR-0011).
 
 A **personal, non-commercial** website that shows which movies are playing at cinemas
 near you in Pakistan: showtimes (PKT) and, where a cinema publishes it cheaply and
 allows it, a seat-status category. Data is collected automatically from cinema
-websites every 3 hours.
+websites every hour.
 
 - No ads, affiliate links, paid features or revenue of any kind (plan OD5).
 - The scraper respects each site's `robots.txt` (ADR-0001).
-- Movie metadata and posters come from TMDB. *This product uses the TMDB API but is
-  not endorsed or certified by TMDB.*
+- Movie metadata and posters come from TMDB. *Cinema Ki Wadi uses TMDB and the TMDB APIs
+  but is not endorsed, certified, or otherwise approved by TMDB.*
 
 ## Repository layout
 

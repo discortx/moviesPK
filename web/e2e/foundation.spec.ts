@@ -30,7 +30,7 @@ for (const scheme of SCHEMES) {
       await expect(
         page.getByRole("heading", { level: 1, name: /Now showing in all cities/ }),
       ).toBeVisible();
-      await expect(page.getByText(/uses the TMDB API but is not endorsed/)).toBeVisible();
+      await expect(page.getByText(/uses TMDB and the TMDB APIs but is not endorsed/)).toBeVisible();
       // On a phone the footer's link groups are folded <details>; from 768px they are open.
       const footer = page.getByRole("contentinfo");
       if (width < 768) await footer.locator("summary", { hasText: "Cinema Ki Wadi" }).click();
