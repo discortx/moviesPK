@@ -13,6 +13,7 @@ check, plan §18.2; P4-01 audit).
 | Vercel Hobby | `moviespk-web` (root `web/`), `moviespk-api` (root `api/`, Express) | API functions: `bom1` (Mumbai), same region as Atlas (`x-vercel-id` checked 2026-11-25). Web functions and ISR cache: `bom1` since 2026-12-07 (was the `iad1` default; `X-Vercel-Id: bom1::<id>` checked 2026-12-07) | none | 2026-11-25 |
 | TMDB | API key (non-commercial) | — | none | 2026-11-25 |
 | Cloudflare | account (no zone, no domain) | — | **yes, R2 only** (OD9) | 2026-11-25 |
+| Cloudflare (owner's personal account) | zone `wadi.pk`: the project uses only `CNAME cinema` → Vercel, **DNS-only** (OD12). Separate from the project's account. | — | outside the project | 2026-12-13 |
 
 Project contact email (Q6): `kalime5891@gmail.com` (owner-approved for publication 2026-11-25).
 

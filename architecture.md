@@ -5,16 +5,17 @@
 > - v1.0 was based on decisions confirmed on 2026-11-22.
 > - v1.1 added the corrections from the infrastructure, cinema-viability and legal audit of 2026-11-23 (`docs/infrastructure-and-legal-audit.md`, `docs/cinema-viability-audit.md`).
 > - **v1.2** adds owner decisions OD9 and OD10 and rewrites every section that still described the v1.0 design, so that this document matches `plan.md` v2.1.
+> - 2026-12-13: OD12 and OD13 text, hourly scrapes, the single dark theme and the TMDB notice brought in line with `plan.md` v2.2.
 >
 > Product name: **Cinema Ki Wadi** (owner decision OD13, 2026-12-12; was "MoviesPK", OD1). Infrastructure IDs keep their `moviespk` names.
 >
-> **OD12 (2026-12-12):** the website runs on **`https://cinema.wadi.pk`**, a custom domain on the Vercel project `moviespk-web` (`wadi.pk` is the owner's, personal and non-commercial). The API stays on `moviespk-api.vercel.app` and images on `*.workers.dev`; no Cloudflare zone. OD2 is superseded for the website only. Record: `docs/adr/0011-website-on-cinema-wadi-pk.md`.
+> **OD12 (2026-12-12):** the website runs on **`https://cinema.wadi.pk`**, a custom domain on the Vercel project `moviespk-web` (`wadi.pk` is the owner's, personal and non-commercial). The API stays on `moviespk-api.vercel.app` and images on `*.workers.dev`. `wadi.pk`'s DNS is on the owner's personal Cloudflare account, separate from the project's, with one DNS-only record; the project's Cloudflare account has no zone. OD2 is superseded for the website only. Record: `docs/adr/0011-website-on-cinema-wadi-pk.md`.
 >
 > **Audit amendments and owner decisions (2026-11-23).** Every other accepted decision is unchanged.
 > - **Scraping policy:** robots.txt is **respected**. ADR-11 is corrected, and ADR-0001 is the governing record. See §5.4 and §12.3.
 > - **Commercial status: PERSONAL / NON-COMMERCIAL** (owner confirmation, 2026-11-23). There is no revenue, no paid feature and no commercial use. The project runs on Vercel Hobby and TMDB's free non-commercial API with the required attribution.
 > - **Legal risk R1:** an acknowledged operational/policy risk for a non-commercial project (§16). **A formal legal assessment is not a prerequisite for implementation or launch**, and is not a project task. None has been carried out, and the project claims no legal clearance.
-> - **Infrastructure (2026-11-22):** owner decisions OD2 (no custom domain), OD4 ($0 budget), OD6 and OD7 (Express API on Vercel) are in §10. Verified third-party limits are in §10.7.
+> - **Infrastructure (2026-11-22):** owner decisions OD2 (no custom domain; revised for the website by OD12), OD4 ($0 budget), OD6 and OD7 (Express API on Vercel) are in §10. Verified third-party limits are in §10.7.
 > - **OD9 and OD10 (2026-11-23):**
 >   - **Cloudflare R2 is reinstated** for poster storage. A payment method is allowed on the Cloudflare account **for R2 only**.
 >   - Posters are served by a **Cloudflare Worker on its free `*.workers.dev` URL**. It reads a **private** bucket through an R2 binding and is fronted by **Workers Caching**.
@@ -56,7 +57,7 @@
 ## 1. Overview
 
 ### 1.1 Summary
-MoviesPK aggregates movies, showtimes and seat availability from Pakistani cinemas into one location-aware website.
+Cinema Ki Wadi aggregates movies, showtimes and seat availability from Pakistani cinemas into one location-aware website.
 - **Collection:** a Python scraper on GitHub Actions collects data from each cinema's site on a schedule, respecting robots.txt, and normalizes it.
 - **Storage:** the data is stored in MongoDB Atlas (free cluster). Poster images are stored in a **private Cloudflare R2 bucket** and served by a **Cloudflare Worker on `*.workers.dev`** with Workers Caching.
 - **Serving:** an Express REST API runs as a Vercel Function. It serves a Next.js (React) frontend on Vercel Hobby through a same-origin rewrite.
@@ -64,7 +65,7 @@ MoviesPK aggregates movies, showtimes and seat availability from Pakistani cinem
 
 ### 1.2 Goals
 - One place to see what is playing near the user, with showtimes and seat status.
-- Fully autonomous data refresh: showtimes about 2x/day, seat status about every 3 hours.
+- Fully autonomous data refresh: showtimes hourly, seat status about every 3 hours.
 - Fast, SEO-friendly, mobile-first experience.
 - **$0 expected running cost.** R2 is the only service with a payment method, and its use stays inside the free allowance (`plan.md` §7.4).
 - Easy to add a cinema: one adapter plus one config entry.
@@ -103,7 +104,7 @@ MoviesPK aggregates movies, showtimes and seat availability from Pakistani cinem
 | Availability | 99% for the site (best effort on free tiers). Stale data is acceptable; downtime is not. Images degrade to placeholders. |
 | Data freshness | Showtimes under 12 h old. Seat status under 3–4 h old for shows in the next 24–48 h. |
 | Scalability | v1: 10–25 cinemas, up to 15 cities, about 50k page views/month. Design supports 100+ cinemas without re-architecture. |
-| Cost | **$0 expected; R2 is the only service with a payment method; target spend $0** (OD4 as revised by OD9). $0 is not guaranteed; the owner accepts the residual R2 risk (OD11). No domain (OD2). |
+| Cost | **$0 expected; R2 is the only service with a payment method; target spend $0** (OD4 as revised by OD9). $0 is not guaranteed; the owner accepts the residual R2 risk (OD11). No domain bought for the project (OD2); the website uses the owner's `cinema.wadi.pk` (OD12). |
 | Commercial status | **Personal / non-commercial** (confirmed by the owner on 2026-11-23): no ads, affiliate or referral fees, sponsorship, paid features, or client work. This is the basis for using Vercel Hobby ("personal or non-commercial use") and the TMDB free API. If the purpose or usage ever changes, hosting, TMDB licensing and R1 must be reassessed before the change. |
 | Maintainability | New cinema in about 1 day. Adapter breakage isolated and alerted within 1 scrape cycle. |
 | Privacy | The website never sends the user's coordinates to any server. The API's `/cinemas/nearby` accepts only snapped coordinates and logs no query strings. |
@@ -132,7 +133,7 @@ ADR style. The original status for ADR-01 to ADR-17 is **Accepted** (2026-11-22)
 |---|---|---|---|---|---|---|
 | ADR-01 | Scope | 1–2 cities / Pakistan-wide 10+ / multi-country | Pakistan-wide, 10+ cinemas | User wants broad coverage. | More adapters; the adapter framework and health tooling matter early. Roll out cinema by cinema. Minimum launch: 5 verified venues. | Accepted |
 | ADR-02 | Scraping strategy | Playwright for all / static HTML only / hybrid / defer | Hybrid per-cinema adapters. Preference order: JSON/XHR, then static HTML, then Playwright. | Lightest and most robust per site. Playwright only when unavoidable. | Needs per-site investigation. Playwright is installed only if some adapter needs it. | Accepted |
-| ADR-03 | Seat freshness | 2x/day only / 3-hourly seats job / on-demand / drop | Full schedule 2x/day plus seats-only job every 3 h for the next 48 h | Credible seat data at $0. Fits Actions minutes. | Three scheduled scrape workflows. Seat status shows "as of HH:MM". | Accepted; seats are optional per cinema (ADR-0001) |
+| ADR-03 | Seat freshness | 2x/day only / 3-hourly seats job / on-demand / drop | Full schedule 2x/day plus seats-only job every 3 h for the next 48 h | Credible seat data at $0. Fits Actions minutes. | Three scheduled scrape workflows. Seat status shows "as of HH:MM". | Accepted; seats are optional per cinema (ADR-0001). The full schedule is hourly since 2026-11-28 (plan §10.5). |
 | ADR-04 | Future scope | Accounts, notifications, booking, i18n | Design seams for accounts/favorites and notifications | User choice. | Reserve `users` and `favorites` collection names and an inert `req.user?` slot. Not built in v1. | Accepted |
 | ADR-05 | Scraper runtime | VPS+cron / GitHub Actions / cloud containers / hybrid | GitHub Actions, public repo | Free, with run history and failure emails. Public repo means free standard-runner minutes. | Cron jitter (minutes), datacenter IPs may be blocked, 6 h job limit, state must live in MongoDB (runners are ephemeral). A blocked cinema is dropped; no proxy or VPS (OD4). | Accepted (fallback amended 2026-11-22) |
 | ADR-06 | Movie matching | TMDB+fuzzy+override / fuzzy only / TMDB+OMDb | TMDB + fuzzy match + `movie_aliases` override (manual entries in `aliases.yml`) | Canonical metadata and clean dedupe. | Needs a TMDB API key (free). A low-confidence queue needs occasional human review. | Accepted |
@@ -165,7 +166,7 @@ flowchart LR
     end
 
     subgraph GH["GitHub (public repo)"]
-        W1[scrape-full 2x/day]
+        W1[scrape-full hourly]
         W2[scrape-seats every 3h]
         W3[scrape-canary daily: checks, TMDB purge, image GC]
         W4[healthcheck hourly]
@@ -272,9 +273,9 @@ Chains with many branches share one adapter, parameterized by branch.
 ### 5.3 Jobs and Scheduling
 | Job / workflow | Schedule (UTC; PKT = UTC+5) | Scope | Writes |
 |---|---|---|---|
-| `full` (`scrape-full.yml`) | `7 2,14 * * *` (07:07 and 19:07 PKT) | All enabled cinemas: movies, showtimes for the next 7 days, poster processing and upload | movies, showtimes, cinemas, scrape_runs, R2 |
+| `full` (`scrape-full.yml`) | `7 * * * *` (hourly at :07; was `7 2,14 * * *` until 2026-11-26, plan §10.5) | All enabled cinemas: movies, showtimes for the next 7 days, poster processing and upload | movies, showtimes, cinemas, scrape_runs, R2 |
 | `seats` (`scrape-seats.yml`) | `37 */3 * * *` | Seat-enabled cinemas; showtimes starting in the next 48 h; seat status only | `showtimes.seats`, scrape_runs |
-| `canary` (`scrape-canary.yml`) | `23 4 * * *` | Robots/terms re-check, structural probe per adapter, count vs 7-run median, staleness, Atlas and R2 storage, digest, TMDB 6-month purge (daily), orphan-image cleanup (day 1 of each month) | scrape_runs, movies (purge), R2 (deletes), issues |
+| `canary` (`scrape-canary.yml`) | `23 */4 * * *` (every 4 h since 2026-11-29) | Robots/terms re-check, structural probe per adapter, count vs 7-run median, staleness, Atlas and R2 storage, digest, TMDB 6-month purge (daily), orphan-image cleanup (day 1 of each month) | scrape_runs, movies (purge), R2 (deletes), issues |
 | `cleanup` (inside `full`) | With `full` | Mark showtimes not seen for 2 full runs as `cancelled`. The TTL index deletes them 7 days after start. | showtimes |
 | `healthcheck.yml` | `17 * * * *` | Site, API, one poster, data freshness | issues |
 | `export.yml` | `41 3 * * 0` | Weekly `mongoexport` artifact (60-day retention) | artifact |
@@ -770,7 +771,7 @@ flowchart TD
 - **Server components** fetch static-ish data (movie, cinema, city lists) with ISR, server-side through `API_ORIGIN` (the API's production domain).
 - **Client side:** TanStack Query for city/date data (`/movies?city&date`, `/movies/:slug/showtimes?city&date`) via the same-origin `/api/v1` rewrite. Stale time is about 2 min.
 - **Location state:** a `LocationProvider` stores `{lat, lng, city, source}` in memory plus `localStorage` (the user's own browser only). Coordinates are **never sent in any request**. Filters live in the URL query string, so pages are shareable.
-- **Styling:** Tailwind with a small design-token layer. Mobile-first. Dark mode via `prefers-color-scheme`.
+- **Styling:** Tailwind with a small design-token layer. Mobile-first. One dark theme; no light mode and no system switching.
 
 ### 8.5 Location Flow
 ```mermaid
@@ -990,7 +991,7 @@ All figures below come from official provider documentation fetched on 2026-11-2
 | Commercial use | "personal or non-commercial use" only. **The current official pages give no definition of "commercial".** | vercel.com/legal/terms |
 | Fair use | "Scrapers" and "Proxies and VPNs" are listed as **never fair use** | vercel.com/docs/limits/fair-use-guidelines |
 
-MoviesPK configuration:
+Project configuration:
 - **Cache headers:** the API sends `Vercel-CDN-Cache-Control` (per-route TTL; for lists `max-age=300, stale-while-revalidate=600, stale-if-error=86400`) plus `Cache-Control: public, max-age=60` on GET responses, and `no-store` on `/health`. It also sends `x-vercel-enable-rewrite-caching: 1` as a safeguard; whether Vercel reads it from the upstream response is tested in P1-16 [U].
 - **Rewrite:** `moviespk-web` rewrites `/api/:path*` to `https://moviespk-api.vercel.app/api/:path*` (the production domain, in every web environment).
 - **Rate limiting:** one WAF rate-limit rule on `/api/*` per IP, about 300 requests per 60 s; the value is tuned in P3-03.
@@ -1018,7 +1019,7 @@ MoviesPK configuration:
 | Item | Verified value | Source |
 |---|---|---|
 | Minutes | Free for standard GitHub-hosted runners in public repos | docs.github.com/en/actions/administering-github-actions/usage-limits-billing-and-administration |
-| Artifact and log retention | Default 90 days; settable from 1 to 90 days for public repos. Per-artifact `retention-days` cannot exceed the repo setting. MoviesPK uses 60 days for exports and 7 days for debug artifacts. | docs.github.com (managing GitHub Actions settings for a repository; store-and-share-data) |
+| Artifact and log retention | Default 90 days; settable from 1 to 90 days for public repos. Per-artifact `retention-days` cannot exceed the repo setting. The project uses 60 days for exports and 7 days for debug artifacts. | docs.github.com (managing GitHub Actions settings for a repository; store-and-share-data) |
 | Job and run limits | 6 h per job; 35 days per workflow run; 20 concurrent jobs on Free | docs.github.com/en/actions/reference/limits |
 | Schedules | Default branch only. Minimum interval 5 min. Can be delayed under high load (the start of every hour is busy) and **may be dropped**. | docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows |
 | 60-day rule | "In a public repository, scheduled workflows are automatically disabled when no repository activity has occurred in 60 days." | same |
@@ -1032,15 +1033,15 @@ MoviesPK configuration:
 |---|---|---|
 | Rate limit | The old 40 requests / 10 s limit was removed on 2019-12-16. An upper limit "somewhere in the 40 requests per second range" applies and can change. Respect a `429`. | developer.themoviedb.org/docs/rate-limiting |
 | Images | URL = `base_url` + `file_size` + `file_path`, with the first two taken from `/configuration`. Example URLs on `image.tmdb.org` are documented. | developer.themoviedb.org/docs/image-basics |
-| Hotlinking | Not specifically addressed in the official terms. Using TMDB "as an image hosting service for banner advertisements, graphics, etc." is prohibited. *(MoviesPK no longer hotlinks; posters are downloaded and served from R2.)* | themoviedb.org/api-terms-of-use |
-| Attribution | Use the TMDB logo, less prominent than the MoviesPK logo, plus the notice "MoviesPK uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB." | api-terms-of-use §3 |
+| Hotlinking | Not specifically addressed in the official terms. Using TMDB "as an image hosting service for banner advertisements, graphics, etc." is prohibited. *(The site no longer hotlinks; posters are downloaded and served from R2.)* | themoviedb.org/api-terms-of-use |
+| Attribution | Use the TMDB logo, less prominent than the Cinema Ki Wadi logo, plus the notice "Cinema Ki Wadi uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB." | api-terms-of-use §3 |
 | Commercial | Not permitted without a separate written agreement. Revenue "including from advertising" counts as commercial. TMDB decides in its sole discretion. | api-terms-of-use §2.A |
 | Caching | Do not cache "any information obtained through or from TMDB" for **longer than 6 months**. Purge everything if the licence ends. | api-terms-of-use §1.C–D |
 
-MoviesPK TMDB rules:
+Project TMDB rules:
 - **Throttle:** at most 5 requests per second from the scraper (API calls and poster downloads), with backoff on 429.
 - **Image base URL:** read `/configuration` weekly, falling back to `https://image.tmdb.org/t/p/`.
-- **Image size:** download only the listed `w780` size; MoviesPK produces its own w185/w342/w780 WebP variants.
+- **Image size:** download only the listed `w780` size; the scraper produces its own w185/w342/w780 WebP variants.
 - **Metadata and poster refresh:** at least every 7 days while a movie is now showing. Purge TMDB-derived fields and R2 posters 90 days after the last showtime (worst case 98 days). Export artifacts are kept for 60 days (worst case 158 days). Both stay inside the 6-month limit.
 - **Attribution:** in the footer and on `/about`.
 
@@ -1079,9 +1080,9 @@ MoviesPK TMDB rules:
 | Cache API | Functional `cache` operations are documented for custom domains; independent of Workers Caching. **Not used.** | …/workers/runtime-apis/cache/ |
 | Payment method / plan change | Whether Workers Free needs a card, and confirmation that a card added for R2 does not switch the account to Workers Paid: not stated [U, P0-12] | …/workers/platform/pricing/ |
 | `workers.dev` | URL `<worker>.<subdomain>.workers.dev`; `workers_dev = false` disables the route; Cloudflare recommends a route or custom domain for production | …/workers/configuration/routing/workers-dev/ |
-| Deploy token | "Edit Cloudflare Workers" template, scoped down; MoviesPK uses Workers Scripts Write only [U, P1-20] | …/workers/ci-cd/external-cicd/github-actions/ |
+| Deploy token | "Edit Cloudflare Workers" template, scoped down; the project uses Workers Scripts Write only [U, P1-20] | …/workers/ci-cd/external-cicd/github-actions/ |
 
-MoviesPK Cloudflare rules:
+Project Cloudflare rules:
 - Payment method on the Cloudflare account for **R2 only**.
 - Workers on the **Free** plan.
 - Forbidden: any zone, DNS, CDN, WAF, cache rule, Workers Paid, Images, Stream, Argo or Cache Reserve.
@@ -1167,7 +1168,7 @@ Shows per cinema: status (ok / degraded / failed), last successful update, and t
 
 ### 12.3 Scraping Legality and Terms of Service
 > **This section is not legal advice and is not a legal clearance.**
-> - MoviesPK is a personal, non-commercial project (owner confirmation, 2026-11-23). The owner has decided to proceed on that basis.
+> - Cinema Ki Wadi is a personal, non-commercial project (owner confirmation, 2026-11-23). The owner has decided to proceed on that basis.
 > - A formal legal assessment is **not** a prerequisite for implementation or launch, and none has been carried out.
 > - The background references in `docs/infrastructure-and-legal-audit.md` §7 are kept for information only.
 > - The safeguards below are **operational** requirements, and they are mandatory.
@@ -1188,9 +1189,9 @@ Shows per cinema: status (ok / degraded / failed), last successful update, and t
   - *Website terms of service:* some cinema terms may restrict copying or automated access. No Pakistani authority on browsewrap enforceability was found. Terms are recorded per cinema, and a prohibitive clause is treated as **Unclear**, so the cinema is excluded until reviewed.
   - *Copyright (Copyright Ordinance 1962):*
     - Compilations of data are protected as literary works, but s.3(3) says the copyright "shall not extend to data or other material itself".
-    - Showtime facts are re-presented in MoviesPK's own arrangement. Cinema text and artwork are not copied.
+    - Showtime facts are re-presented in the site's own arrangement. Cinema text and artwork are not copied.
     - Posters are artistic works owned by studios or distributors. They are obtained through the TMDB API under TMDB's terms, re-encoded, stored in R2 for at most about 6 months, and served by the image Worker. TMDB does not claim ownership of them, which is a residual risk.
-  - *Personal data:* Pakistan has no enacted data-protection law; the bill is still in draft. Regardless, MoviesPK collects no personal data from cinema sites and stores no user data. User coordinates stay in the browser.
+  - *Personal data:* Pakistan has no enacted data-protection law; the bill is still in draft. Regardless, the project collects no personal data from cinema sites and stores no user data. User coordinates stay in the browser.
   - *Unauthorized access:* no login, no CAPTCHA, paywall or cookie-wall bypass, and no evasion of IP blocks. Only publicly reachable, robots-allowed URLs are requested.
   - *Contact and removal requests:* the "Contact and data removal" section on `/about` (linked from the footer) gives the project email. The removal procedure: kill switch → purge → confirm within 20 min of cache expiry → reply → record. Target: action within 1 working day.
   - *Public repository exposure:*
@@ -1212,7 +1213,7 @@ Shows per cinema: status (ok / degraded / failed), last successful update, and t
   - a contact and data-removal section on `/about`;
   - prompt response to complaints.
   The implementation details are in §5.4.
-- **Attribution:** the TMDB logo, less prominent than the MoviesPK mark, and the notice from TMDB API Terms §3: "MoviesPK uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB." Shown in the footer and on `/about`.
+- **Attribution:** the TMDB logo, less prominent than the Cinema Ki Wadi mark, and the notice from TMDB API Terms §3: "Cinema Ki Wadi uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB." Shown in the footer and on `/about`.
 
 ---
 
@@ -1378,7 +1379,7 @@ The full register, with triggers and contingencies, is `plan.md` §20. Plan IDs 
 | R15 | **R2 unexpected charges** (no hard spend cap) [plan R20] | Low | Medium | **Accepted by the owner (OD11).** Same controls as R7; kill procedure; delete objects (free). No paid plan or other provider unless measured usage justifies it. |
 | R16 | **Worker Free daily request limit exhausted**: images fail with Error 1027 until 00:00 UTC and placeholders are shown; no billing [plan R21] | Low | Medium | Per-page image budget (≤ 18 per view, w780 only on the hero); immutable browser caching; rejected query strings and unknown paths; forecast 9.2% (peak 27.5%); health-check alert. |
 | R17 | **Workers Caching feature maturity or policy change** (no GA label found) [plan R22] | Medium | Medium | Immutable keys; the Worker works without the cache (reads stay bounded by the daily limit); kill switch; escape hatch via ADR. |
-| R18 | **`workers.dev` policy change** (Cloudflare recommends a route or custom domain for production) [plan R23] | Low | Medium | Keys only in the DB; one variable holds the host; kill switch; escape hatch via ADR. A custom domain stays out of scope unless OD2 changes. |
+| R18 | **`workers.dev` policy change** (Cloudflare recommends a route or custom domain for production) [plan R23] | Low | Medium | Keys only in the DB; one variable holds the host; kill switch; escape hatch via ADR. A custom domain for images stays out of scope unless OD2/OD10 change (OD12 covers the website only). |
 | R19 | **R2 token or Cloudflare deploy token leak** [plan R24] | Low | High | Bucket-scoped R2 token; Workers-Scripts-only deploy token in the `production` environment; never in PR workflows; SHA-pinned actions; revoke first, then rotate. |
 | R20 | **Hotlinking raises Worker requests** [plan R25] | Medium | Low | No Referer check (cache hits bypass the Worker); weekly request graph; requests cannot bill; R16 handling if needed. |
 
@@ -1445,7 +1446,7 @@ Deliverables:
 - incident and rollback drill, **including the image kill procedure**;
 - soft launch and watch week (real phone over mobile data).
 
-Launch material describes MoviesPK as a personal, non-commercial project and does not claim legal clearance.
+Launch material describes Cinema Ki Wadi as a personal, non-commercial project and does not claim legal clearance.
 
 ### Phase 5 — Post-launch (ongoing)
 Adapter maintenance, alert digests, the weekly and monthly routines (including the R2 usage and Worker request checks), the quarterly free-tier re-verification, and deciding whether to start the accounts/notifications seams.
@@ -1472,7 +1473,7 @@ Adapter maintenance, alert digests, the weekly and monthly routines (including t
 ### 18.2 Unresolved items
 Resolved items are listed once with their resolution; open items say which task closes them.
 
-1. **Product name:** MoviesPK (OD1). Resolved.
+1. **Product name:** Cinema Ki Wadi (OD13, 2026-12-12; was MoviesPK, OD1). Resolved.
 2. **Target cinema list: GO.** `docs/cinema-viability-audit.md` (2026-11-23) records:
    - **21 VERIFIED VIABLE venues** on 3 independent adapters: Cinepax JSON, Vista HTML (Universal, CineStar), and the Arena/CineGold platform;
    - 5 conditionally viable, 3 excluded, 6 needing manual review.
@@ -1482,12 +1483,12 @@ Resolved items are listed once with their resolution; open items say which task 
 3. **Legal review:** **not required** for implementation or launch. The owner has confirmed the project is personal and non-commercial and proceeds on that basis (2026-11-23; `plan.md` OD8). No legal clearance is claimed. Optional at any time: approach cinemas for permission or official feeds. This is needed only for conditionally viable venues such as Cue.
 4. **IP-block fallback budget:** none. A blocked cinema is dropped (OD4). Resolved.
 5. **Alias review owner:** who reviews low-confidence movie matches, and how often (default: owner, weekly; `plan.md` Q4).
-6. **Custom domain:** none in v1 (OD2). Resolved.
+6. **Custom domain:** the website only, `cinema.wadi.pk` (OD12); none for the API or images (OD2, OD10). Resolved.
 7. **Adapter maintenance capacity:** how much ongoing time is available for scraper repairs (risk R2; `plan.md` Q5)?
 8. **Atlas dev environment:** a separate `moviespk_dev` database on the same free cluster, or local Mongo. Resolved.
 9. **Map tiles:** no map in v1 (`plan.md` D6). Resolved.
 10. **UNRESOLVED: GitHub "repository activity".** GitHub does not define it, and it is not documented whether a workflow run or a bot commit resets the 60-day timer. Mitigated by the layered approach in §10.5 and §11.4.
-11. **Commercial status: PERSONAL / NON-COMMERCIAL**, confirmed by the owner on 2026-11-23. Vercel's official pages do not define "commercial", but MoviesPK fits the plain wording "personal or non-commercial use": no ads, affiliate or referral fees, sponsorship, paid features, or client work. The project is not assumed to become commercial. Any future change of purpose triggers a reassessment of hosting, TMDB licensing and R1. Resolved.
+11. **Commercial status: PERSONAL / NON-COMMERCIAL**, confirmed by the owner on 2026-11-23. Vercel's official pages do not define "commercial", but the project fits the plain wording "personal or non-commercial use": no ads, affiliate or referral fees, sponsorship, paid features, or client work. The project is not assumed to become commercial. Any future change of purpose triggers a reassessment of hosting, TMDB licensing and R1. Resolved.
 12. **UNRESOLVED (medium confidence): firewall configuration rollback on Hobby** and **the Atlas card requirement at registration.** Neither is stated explicitly by the provider. Confirm when the accounts are created (P0-04, P0-05).
 13. **TMDB hotlinking:** no longer relevant. Posters are downloaded and served from R2 (OD9/OD10); the TMDB 6-month rule applies instead (§6.4). Resolved.
 14. **To test empirically (P0-05, P1-16):** that the cross-project rewrite returns `x-vercel-cache: HIT`, and that GitHub runners can reach each viable cinema.
