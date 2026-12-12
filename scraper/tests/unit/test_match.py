@@ -21,6 +21,7 @@ from moviespk_scraper.pipeline.match import (
     Matcher,
     fold_accents,
     needs_refresh,
+    refresh_schedule,
     score_candidate,
 )
 from moviespk_scraper.pipeline.normalize import NormalizedMovie, title_key
@@ -337,6 +338,64 @@ def test_needs_refresh_every_7_days() -> None:
     assert needs_refresh(None, now)
     assert not needs_refresh(now - timedelta(days=6), now)
     assert needs_refresh(now - timedelta(days=7), now)
+
+
+# --- the 7-day refresh through aliases (§10.4 step 8, audit F-002) ------------------------
+
+
+def _aliased(refreshed: dict[int, datetime | None], tmdb: TmdbClient) -> Matcher:
+    aliases = AliasTable(stored=[Alias(key="belkis", source="auto", tmdb_id=123)])
+    now = datetime(2026, 12, 12, tzinfo=UTC)
+    return Matcher(tmdb, aliases, refresh_due=refresh_schedule(refreshed, now))
+
+
+@pytest.mark.parametrize(
+    ("refreshed", "fetches"),
+    [
+        ({123: datetime(2026, 12, 10, tzinfo=UTC)}, False),  # 2 days old: the alias is enough
+        ({123: datetime(2026, 12, 5, tzinfo=UTC)}, True),  # 7 days old: due
+        ({123: None}, True),  # never refreshed (or purged, which unsets it)
+        ({}, True),  # no stored movie has this tmdbId: a corrected alias, or a new film
+    ],
+)
+def test_an_alias_hit_refreshes_stale_tmdb_data(
+    tmdb: TmdbClient,
+    router: respx.MockRouter,
+    refreshed: dict[int, datetime | None],
+    fetches: bool,
+) -> None:
+    route = router.get("/movie/123").mock(return_value=details(123, "Belkis"))
+    search_route = router.get("/search/movie").mock(return_value=search())
+    result = _aliased(refreshed, tmdb).match(movie("Belkis"))
+    assert result.status == "matched" and result.tmdb_id == 123
+    assert (result.details is not None) is fetches
+    assert route.call_count == int(fetches) and search_route.call_count == 0
+
+
+def test_a_refresh_is_one_call_per_film_per_run(tmdb: TmdbClient, router: respx.MockRouter) -> None:
+    route = router.get("/movie/123").mock(return_value=details(123, "Belkis"))
+    matcher = _aliased({}, tmdb)
+    for cinema in ("a", "b", "c"):
+        assert matcher.match(movie("Belkis"), cinema).details is not None
+    assert route.call_count == 1
+
+
+def test_a_failed_refresh_keeps_the_match_and_is_not_retried_in_the_run(
+    tmdb: TmdbClient, router: respx.MockRouter
+) -> None:
+    route = router.get("/movie/123").mock(return_value=httpx.Response(503))
+    matcher = _aliased({}, tmdb)
+    for cinema in ("a", "b"):
+        result = matcher.match(movie("Belkis"), cinema)
+        assert result.status == "matched" and result.tmdb_id == 123 and result.details is None
+    assert route.call_count == 3  # one call's retries, then not again this run
+
+
+def test_no_database_never_refreshes(tmdb: TmdbClient, router: respx.MockRouter) -> None:
+    route = router.get("/movie/123").mock(return_value=details(123, "Belkis"))
+    aliases = AliasTable(stored=[Alias(key="belkis", source="auto", tmdb_id=123)])
+    assert Matcher(tmdb, aliases).match(movie("Belkis")).details is None
+    assert route.call_count == 0
 
 
 def test_empty_key_is_rejected() -> None:

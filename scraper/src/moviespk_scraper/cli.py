@@ -28,7 +28,7 @@ from .db import repositories as repo
 from .db.client import DB, DatabaseUnavailableError, DbSettings, connect
 from .models.contract import ScrapeRun
 from .pipeline.canary import CanaryReport, run_canary
-from .pipeline.match import Alias, AliasTable, Matcher
+from .pipeline.match import Alias, AliasTable, Matcher, refresh_schedule
 from .pipeline.normalize import NormalizedShowtime
 from .pipeline.sync_cinemas import sync_cinemas
 from .runner import CinemaResult, RunReport, Services, run_job, upload_cap_alert
@@ -340,6 +340,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     db_client = None
     db = None
     stored_aliases: list[Alias] = []
+    refresh_due = None
     if not args.dry_run:
         if args.offline is not None:
             return _error("--offline runs are always --dry-run (fixtures are never written)")
@@ -348,6 +349,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         except DatabaseUnavailableError as exc:
             return _error(str(exc))
         stored_aliases = [Alias.from_document(d) for d in repo.load_aliases(db)]
+        refresh_due = refresh_schedule(repo.tmdb_refresh_times(db), datetime.now(UTC))
         sync = sync_cinemas(db, config.cinemas, datetime.now(UTC))
         print(f"cinemas synced: {sync.upserted} from cinemas.yml, {sync.disabled_missing} disabled")
     aliases = AliasTable(
@@ -361,7 +363,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         if alerter is None:
             print("note: alerts not posted (GITHUB_TOKEN or GITHUB_REPOSITORY not set)")
     images = _image_step(args, db, tmdb, alerter)
-    services = Services(matcher=Matcher(tmdb, aliases), db=db, alerter=alerter, images=images)
+    services = Services(
+        matcher=Matcher(tmdb, aliases, refresh_due=refresh_due),
+        db=db,
+        alerter=alerter,
+        images=images,
+    )
     try:
         with ScraperHttpClient(user_agent, transport=transport, sleep=sleep) as http:
             report = run_job(

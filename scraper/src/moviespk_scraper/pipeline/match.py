@@ -11,14 +11,19 @@
 5. 70-89 → ``provisional`` (alias ``pending``; listed in the digest).
 6. < 70 or no result → ``unmatched`` (local movie; listed in the digest).
 7. TMDB failure → ``provisional``, nothing cached, retried next run; never a crash.
+8. Refresh (§10.4 step 8): a title matched through an alias makes no search, but when its
+   film's stored TMDB data is 7 days old or more, or no stored movie has that ``tmdbId`` yet
+   (a corrected alias, a film showing again after the purge), its details are fetched, at
+   most once per film per run. A failure is not retried in the run, and the movie keeps
+   what it has (it is never downgraded).
 """
 
 from __future__ import annotations
 
 import threading
 import unicodedata
-from collections.abc import Iterable
-from dataclasses import dataclass, field
+from collections.abc import Callable, Iterable, Mapping
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -137,6 +142,18 @@ def needs_refresh(refreshed_at: datetime | None, now: datetime) -> bool:
     return refreshed_at is None or now - refreshed_at >= REFRESH_EVERY
 
 
+def refresh_schedule(
+    refreshed: Mapping[int, datetime | None], now: datetime
+) -> Callable[[int], bool]:
+    """``tmdbId → due``, from the stored movies' ``tmdbRefreshedAt`` by ``tmdbId``. A film no
+    stored movie has is due: its TMDB data was never fetched for this ``tmdbId``."""
+
+    def due(tmdb_id: int) -> bool:
+        return needs_refresh(refreshed.get(tmdb_id), now)
+
+    return due
+
+
 @dataclass
 class Matcher:
     """One per run. Thread-safe; at most one TMDB search per unique title key per run."""
@@ -144,7 +161,12 @@ class Matcher:
     tmdb: TmdbClient | None
     aliases: AliasTable = field(default_factory=AliasTable)
     log: FilteringBoundLogger = field(default_factory=get_logger)
+    #: Whether a film's stored TMDB data is due a refresh (``refresh_schedule``); ``None``
+    #: (no database) never refreshes.
+    refresh_due: Callable[[int], bool] | None = None
     _cache: dict[str, MatchResult] = field(default_factory=dict)
+    #: Details fetched for a refresh this run, by ``tmdbId`` (``None``: TMDB failed).
+    _refreshed: dict[int, TmdbMovie | None] = field(default_factory=dict)
     _locks: dict[str, threading.Lock] = field(default_factory=dict)
     _guard: threading.Lock = field(default_factory=threading.Lock)
 
@@ -152,7 +174,12 @@ class Matcher:
         key = movie.title_key
         alias = self.aliases.find(key, cinema_id)
         if alias is not None:
-            return self._from_alias(key, alias, movie)
+            result = self._from_alias(key, alias, movie)
+            if result.status == "matched" and result.tmdb_id is not None:
+                details = self._refresh(result.tmdb_id)
+                if details is not None:
+                    result = replace(result, details=details)
+            return result
         with self._guard:
             lock = self._locks.setdefault(key, threading.Lock())
         with lock:
@@ -163,6 +190,22 @@ class Matcher:
             if not result.tmdb_failed:  # failures are retried next run, not cached
                 self._cache[key] = result
             return result
+
+    def _refresh(self, tmdb_id: int) -> TmdbMovie | None:
+        """The film's details when its stored TMDB data is due, else ``None``."""
+        if self.tmdb is None or self.refresh_due is None or not self.refresh_due(tmdb_id):
+            return None
+        with self._guard:
+            lock = self._locks.setdefault(f"tmdb:{tmdb_id}", threading.Lock())
+        with lock:
+            if tmdb_id not in self._refreshed:
+                try:
+                    self._refreshed[tmdb_id] = self.tmdb.movie_details(tmdb_id)
+                    self.log.info("match.refreshed", tmdbId=tmdb_id)
+                except TmdbError as exc:
+                    self.log.warning("match.refresh_failed", tmdbId=tmdb_id, error=str(exc))
+                    self._refreshed[tmdb_id] = None
+            return self._refreshed[tmdb_id]
 
     def _from_alias(self, key: str, alias: Alias, movie: NormalizedMovie) -> MatchResult:
         if alias.tmdb_id is not None:

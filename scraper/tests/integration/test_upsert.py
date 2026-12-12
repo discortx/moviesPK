@@ -9,7 +9,7 @@ from __future__ import annotations
 import dataclasses
 import hashlib
 import json
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -22,9 +22,16 @@ from moviespk_scraper.core.config import CinemaConfig, load_config
 from moviespk_scraper.core.http import ScraperHttpClient
 from moviespk_scraper.core.logging import get_logger
 from moviespk_scraper.core.offline import FixtureTransport, captured_at
+from moviespk_scraper.db import repositories as repo
 from moviespk_scraper.db.client import DB
 from moviespk_scraper.pipeline.ids import showtime_id
-from moviespk_scraper.pipeline.match import Alias, AliasTable, Matcher, MatchResult
+from moviespk_scraper.pipeline.match import (
+    Alias,
+    AliasTable,
+    Matcher,
+    MatchResult,
+    refresh_schedule,
+)
 from moviespk_scraper.pipeline.normalize import (
     NormalizedMovie,
     NormalizedShowtime,
@@ -34,6 +41,7 @@ from moviespk_scraper.pipeline.normalize import (
 from moviespk_scraper.pipeline.sync_cinemas import sync_cinemas
 from moviespk_scraper.pipeline.upsert import upsert_cinema
 from moviespk_scraper.pipeline.validate import validate
+from moviespk_scraper.services.tmdb import TmdbMovie
 
 pytestmark = pytest.mark.integration
 
@@ -220,6 +228,87 @@ def test_matched_movie_is_never_downgraded(db: DB) -> None:
     upsert_cinema(db, cinema, movies, shows, matches, now)
     movie = db.movies.find_one({"tmdbId": 1196970})
     assert movie is not None and movie["matchStatus"] == "matched"
+
+
+# --- the 7-day TMDB refresh (§10.4 step 8, audit F-002) ------------------------------------
+
+
+class FakeTmdb:
+    """The refresh calls ``movie_details`` only; other titles search and find nothing."""
+
+    def __init__(self, title: str = "Resident Evil: Requiem") -> None:
+        self.title = title
+        self.calls = 0
+
+    def search_movie(self, title: str, year: int | None = None) -> list[Any]:
+        return []  # the fixture's other titles: not found, as offline
+
+    def movie_details(self, tmdb_id: int) -> TmdbMovie:
+        self.calls += 1
+        return TmdbMovie(
+            tmdb_id=tmdb_id,
+            title=self.title,
+            original_title=self.title,
+            overview="A synopsis from TMDB.",
+            runtime_min=110,
+            genres=("Horror",),
+            release_date=None,
+            poster_path=None,
+            backdrop_path=None,
+        )
+
+
+def rerun(db: DB, tmdb: FakeTmdb, now: datetime, aliases: AliasTable = ALIASES) -> None:
+    """One cinema's upsert with a matcher that can refresh, as a real run builds it."""
+    (cinema, movies, shows, _), _ = rows("cinepax-ocean-mall")
+    due = refresh_schedule(repo.tmdb_refresh_times(db), now)
+    matcher = Matcher(tmdb, aliases, refresh_due=due)  # type: ignore[arg-type]
+    matches = {m.title_key: matcher.match(m, cinema.id) for m in movies}
+    upsert_cinema(db, cinema, movies, shows, matches, now)
+
+
+def test_alias_matched_movies_are_refreshed_every_7_days(db: DB) -> None:
+    run_pipeline(db, ["cinepax-ocean-mall"])  # no TMDB: matched by alias, cinema fields only
+    stored = db.movies.find_one({"tmdbId": 1196970})
+    assert stored is not None and "tmdbRefreshedAt" not in stored
+    (_, _, _, _), now = rows("cinepax-ocean-mall")
+
+    tmdb = FakeTmdb()
+    rerun(db, tmdb, now)  # never refreshed: due
+    stored = db.movies.find_one({"tmdbId": 1196970})
+    assert stored is not None and tmdb.calls == 1
+    assert stored["title"] == "Resident Evil: Requiem"
+    assert stored["synopsis"] == "A synopsis from TMDB."
+    refreshed_at = repo.tmdb_refresh_times(db)[1196970]
+    assert refreshed_at is not None and abs(refreshed_at - now) < timedelta(seconds=1)
+
+    rerun(db, tmdb, now + timedelta(days=6))  # fresh: the alias is enough
+    assert tmdb.calls == 1
+    rerun(db, tmdb, now + timedelta(days=7))  # due again
+    assert tmdb.calls == 2
+
+    # The purge (§11.3.5) removes the TMDB fields; the film shows again: they come back.
+    db.movies.update_one(
+        {"tmdbId": 1196970},
+        {"$set": {"genres": []}, "$unset": {"synopsis": "", "tmdbRefreshedAt": ""}},
+    )
+    rerun(db, tmdb, now + timedelta(days=8))
+    stored = db.movies.find_one({"tmdbId": 1196970})
+    assert stored is not None and tmdb.calls == 3
+    assert stored["synopsis"] == "A synopsis from TMDB." and stored["genres"] == ["horror"]
+
+
+def test_a_corrected_alias_replaces_the_old_films_data(db: DB) -> None:
+    run_pipeline(db, ["cinepax-ocean-mall"])
+    (_, _, _, _), now = rows("cinepax-ocean-mall")
+    rerun(db, FakeTmdb(), now)
+    # The owner corrects the alias to another film: no stored movie has that tmdbId yet.
+    corrected = AliasTable(manual=[Alias("resident evil", "manual", tmdb_id=42)])
+    tmdb = FakeTmdb("The Right Film")
+    rerun(db, tmdb, now + timedelta(hours=1), corrected)
+    assert tmdb.calls == 1
+    stored = db.movies.find_one({"tmdbId": 42})
+    assert stored is not None and stored["title"] == "The Right Film"
 
 
 # --- P2-02: seats from the listing ---------------------------------------------------------
