@@ -179,6 +179,12 @@ test("kill-switch build: zero requests to the image host, placeholders everywher
   await page.goto(`${KILL_SWITCH}/lahore`);
   // The 12 grid cards; the hero has no image at all without the image host.
   await expect(page.getByRole("img", { name: /\(no poster\)$/ })).toHaveCount(12);
+  // Server-rendered placeholders keep a poster's 2:3 shape under the CSP (audit F-017).
+  const box = await page
+    .getByRole("img", { name: /\(no poster\)$/ })
+    .first()
+    .boundingBox();
+  expect(box && box.height / box.width).toBeCloseTo(1.5, 1);
   await expect(page.locator('img[alt^="Poster:"]')).toHaveCount(0);
   await expect(page.locator(`link[rel="preconnect"][href="${IMAGE_ORIGIN}"]`)).toHaveCount(0);
   await page.goto(`${KILL_SWITCH}/near-me`);
@@ -187,6 +193,7 @@ test("kill-switch build: zero requests to the image host, placeholders everywher
   await scrollToBottom(page);
   expect(t.imageHost).toEqual([]);
   for (const url of t.images) expect(url.startsWith(KILL_SWITCH), url).toBe(true);
+  expect(t.cspViolations).toEqual([]);
 });
 
 test("every image request starts with NEXT_PUBLIC_IMAGE_BASE or is the site's own", async ({

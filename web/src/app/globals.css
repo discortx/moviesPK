@@ -584,6 +584,13 @@ html {
 .nav-end {
   gap: 2px;
 }
+/* The city and More menus need JavaScript; without it they are hidden (the footer has the
+   same links). In the stylesheet, not an inline <style>: the CSP has no 'unsafe-inline'. */
+@media (scripting: none) {
+  .nav-popwrap {
+    display: none;
+  }
+}
 
 /*
  * The search field. Closed, it is clipped down to the Search pill's place and hidden; open, the

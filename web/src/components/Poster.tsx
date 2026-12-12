@@ -54,8 +54,9 @@ export function Poster({
         role="img"
         aria-label={`${title} (no poster)`}
         data-placeholder=""
-        style={{ aspectRatio: `${width} / ${height}` }}
-        className={`flex w-full flex-col items-center justify-center gap-2 rounded-md bg-foreground/8 text-muted ${className ?? ""}`.trim()}
+        // A class, not `style`: the CSP (style-src 'self') blocks a server-rendered style
+        // attribute, and the placeholder then lost its poster shape (audit F-017).
+        className={`flex aspect-[2/3] w-full flex-col items-center justify-center gap-2 rounded-md bg-foreground/8 text-muted ${className ?? ""}`.trim()}
       >
         <svg
           aria-hidden="true"
