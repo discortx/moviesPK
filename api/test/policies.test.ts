@@ -218,6 +218,51 @@ describe("ETag", () => {
   });
 });
 
+// --- errors are never cached (audit F-001) ---------------------------------------------------
+
+describe("errors are never cached at the edge", () => {
+  /** A cached error would be served to everyone for the route's TTL. */
+  function expectUncached(res: request.Response) {
+    expect(res.headers["cache-control"]).toBe("no-store");
+    expect(res.headers["vercel-cdn-cache-control"]).toBeUndefined();
+    expect(res.headers["x-vercel-enable-rewrite-caching"]).toBeUndefined();
+    expect(res.headers.etag).toBeUndefined();
+  }
+
+  it.each(["/api/v1/movies/nope", "/api/v1/cinemas/nowhere", "/api/v1/movies/nope/showtimes"])(
+    "a 404 from a cached route: %s",
+    async (url) => {
+      const res = await request(app).get(url);
+      expect(res.status).toBe(404);
+      expectUncached(res);
+    },
+  );
+
+  it("a 400 from a cached route", async () => {
+    const res = await request(app).get("/api/v1/movies?city=lahore&date=nope");
+    expect(res.status).toBe(400);
+    expectUncached(res);
+  });
+
+  it.each(["/api/v1/movies?city=lahore", "/api/v1/movies/belkis", "/api/v1/search?q=belkis"])(
+    "a 500 when the database fails: %s",
+    async (url) => {
+      vi.spyOn(dbAccess, "getDb").mockRejectedValue(new Error("Atlas is down"));
+      const res = await request(app).get(url);
+      expect(res.status).toBe(500);
+      expect(res.body).toEqual({ error: { code: "internal", message: "Internal server error" } });
+      expectUncached(res);
+    },
+  );
+
+  it("a good answer still carries the edge headers", async () => {
+    const res = await request(app).get("/api/v1/movies/belkis");
+    expect(res.status).toBe(200);
+    expect(res.headers["vercel-cdn-cache-control"]).toBeDefined();
+    expect(res.headers["cache-control"]).toBe("public, max-age=60");
+  });
+});
+
 // --- 100 randomized invalid requests, zero DB calls ----------------------------------------------
 
 /** Deterministic PRNG (mulberry32), so a failure reproduces. */
