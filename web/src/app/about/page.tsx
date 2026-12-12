@@ -17,7 +17,8 @@ import type { Cinema } from "../../lib/types";
 export const revalidate = 3600;
 
 export const metadata: Metadata = {
-  title: `About ${SITE_NAME}`,
+  // absolute: the layout template would add " · ${SITE_NAME}" again after the name.
+  title: { absolute: `About ${SITE_NAME}` },
   description: `Where ${SITE_NAME}'s showtimes come from, how to use its data, and how to contact us.`,
   alternates: { canonical: "/about" },
 };
