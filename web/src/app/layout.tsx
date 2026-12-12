@@ -8,6 +8,7 @@ import { LocationProvider } from "../features/location/LocationProvider";
 import { CITIES } from "../lib/cities";
 import { imageBase, imagesEnabled } from "../lib/images";
 import { siteUrl } from "../lib/seo";
+import { SITE_NAME } from "../lib/site";
 import "./globals.css";
 
 /*
@@ -19,10 +20,10 @@ import "./globals.css";
 const manrope = Manrope({ subsets: ["latin"], display: "swap", variable: "--font-manrope" });
 
 export const metadata: Metadata = {
-  title: { default: "MoviesPK", template: "%s · MoviesPK" },
+  title: { default: SITE_NAME, template: `%s · ${SITE_NAME}` },
   description: "Movies playing at cinemas near you in Pakistan.",
   metadataBase: new URL(siteUrl()),
-  openGraph: { siteName: "MoviesPK", locale: "en_PK", type: "website" },
+  openGraph: { siteName: SITE_NAME, locale: "en_PK", type: "website" },
   twitter: { card: "summary" },
 };
 

@@ -1,6 +1,6 @@
 # Soft launch and watch week (P4-06)
 
-Production runs on `https://moviespk-web.vercel.app` with production data
+Production runs on `https://cinema.wadi.pk` (OD12; before 2026-12-12 `https://moviespk-web.vercel.app`) with production data
 (`moviespk`, posters from `moviespk-img`). The soft launch shares it with a few testers; it
 is **not announced**. For 7 days the site is checked once a day; at the end the owner goes
 through the plan §21 checklist below and records **GO** (or NO-GO) in

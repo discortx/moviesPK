@@ -1,4 +1,4 @@
-# MoviesPK — Architecture Document
+# Cinema Ki Wadi (formerly MoviesPK) — Architecture Document
 
 > Location-based cinema showtimes and movie information platform for Pakistan.
 > Status: **Draft v1.2** (2026-11-23).
@@ -6,7 +6,9 @@
 > - v1.1 added the corrections from the infrastructure, cinema-viability and legal audit of 2026-11-23 (`docs/infrastructure-and-legal-audit.md`, `docs/cinema-viability-audit.md`).
 > - **v1.2** adds owner decisions OD9 and OD10 and rewrites every section that still described the v1.0 design, so that this document matches `plan.md` v2.1.
 >
-> Product name: **MoviesPK** (owner decision OD1, 2026-11-22; "CineNear" is dropped).
+> Product name: **Cinema Ki Wadi** (owner decision OD13, 2026-12-12; was "MoviesPK", OD1). Infrastructure IDs keep their `moviespk` names.
+>
+> **OD12 (2026-12-12):** the website runs on **`https://cinema.wadi.pk`**, a custom domain on the Vercel project `moviespk-web` (`wadi.pk` is the owner's, personal and non-commercial). The API stays on `moviespk-api.vercel.app` and images on `*.workers.dev`; no Cloudflare zone. OD2 is superseded for the website only. Record: `docs/adr/0011-website-on-cinema-wadi-pk.md`.
 >
 > **Audit amendments and owner decisions (2026-11-23).** Every other accepted decision is unchanged.
 > - **Scraping policy:** robots.txt is **respected**. ADR-11 is corrected, and ADR-0001 is the governing record. See §5.4 and §12.3.
@@ -849,7 +851,7 @@ Revised 2026-11-23. This covers owner decisions OD2, OD4, OD6 and OD7 (2026-11-2
 | API CDN / WAF | Vercel CDN and Vercel Firewall (Hobby) | Edge caching of rewrite responses. **1 rate-limit rule** within **3 custom rules** per project. DDoS mitigation on all plans. No Cloudflare CDN, DNS or WAF. |
 | Scraper | GitHub Actions (public repo) | Standard-runner minutes free for public repos. 6 h per job. Cron can be delayed or dropped under load. 60-day inactivity disable. |
 | Alerts / monitoring | GitHub Issues opened by workflows; hourly health-check workflow; Vercel usage emails; Cloudflare budget alert if available | $0 (`plan.md` §18). Sentry optional, off by default. |
-| Domain | None in v1 (OD2) | The site runs on `*.vercel.app` and images on `*.workers.dev`. |
+| Domain | `cinema.wadi.pk` for the website (OD12) | A `CNAME` at `wadi.pk`'s DNS host points at Vercel; Vercel issues the certificate. The API stays on `moviespk-api.vercel.app` (rewrite target) and images on `*.workers.dev` (OD10). No Cloudflare zone. |
 
 ### 10.2 Deployment Diagram
 ```mermaid
@@ -938,7 +940,7 @@ Stored in GitHub environments and Vercel project settings. Never in git. Commit 
 | `R2_BUCKET` | GitHub env variable (`moviespk-prod` / `moviespk-dev`) | scraper |
 | `CF_WORKERS_DEPLOY_TOKEN` | GitHub env `production` only | `deploy-images-worker` (as `CLOUDFLARE_API_TOKEN`, step-local) |
 | `API_ORIGIN` | Vercel `moviespk-web` (all environments) | rewrite target, server fetches (API production domain) |
-| `NEXT_PUBLIC_SITE_URL` | Vercel `moviespk-web` | canonical URLs, sitemap |
+| `NEXT_PUBLIC_SITE_URL` | Vercel `moviespk-web` (Production: `https://cinema.wadi.pk`) | canonical URLs, sitemap |
 | `NEXT_PUBLIC_IMAGE_BASE` | Vercel `moviespk-web` | image URL builder, CSP `img-src` |
 | `NEXT_PUBLIC_IMAGES_ENABLED` | Vercel `moviespk-web` | image kill switch |
 | `CORS_ALLOWED_ORIGINS` | Vercel `moviespk-api` | api |

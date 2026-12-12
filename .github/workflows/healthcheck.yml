@@ -59,7 +59,7 @@ jobs:
 
       - name: Check site, API, one poster and data freshness
         env:
-          SITE_URL: ${{ inputs.site_url || 'https://moviespk-web.vercel.app' }}
+          SITE_URL: ${{ inputs.site_url || 'https://cinema.wadi.pk' }}
           API_URL: https://moviespk-api.vercel.app
           IMAGE_BASE: ${{ inputs.image_base || (vars.SCRAPE_ENVIRONMENT == 'production' && 'https://moviespk-img.moviespk.workers.dev' || 'https://moviespk-img-dev.moviespk.workers.dev') }}
           GITHUB_TOKEN: ${{ github.token }}

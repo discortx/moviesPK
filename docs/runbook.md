@@ -182,8 +182,8 @@ delete the secret; GitHub's schedules carry on.
    `https://moviespk-img-dev.moviespk.workers.dev/img`, while the data is dev: posters live
    in the same environment's bucket), then **Redeploy** (`NEXT_PUBLIC_*` values are fixed
    at build time). The `healthcheck` image base follows `SCRAPE_ENVIRONMENT` by itself.
-   Also set `NEXT_PUBLIC_SITE_URL` = `https://moviespk-web.vercel.app` (or the final
-   domain) for Production; without it the sitemap and robots fell back to localhost until
+   Also set `NEXT_PUBLIC_SITE_URL` = `https://cinema.wadi.pk` (OD12; `wadi.pk` DNS
+   lapsed → temporarily `https://moviespk-web.vercel.app`) for Production; without it the sitemap and robots fell back to localhost until
    P4-01 (the code now falls back to Vercel's production domain).
 6. Check `/api/v1/cinemas` and `/api/v1/movies?city=lahore` on the site, and that a
    poster loads.
@@ -344,7 +344,12 @@ the new one → store it where the old one lives → test → revoke the old one
 `[alert] site: down`: the health check could not load the site or the API twice, 120 s
 apart. The summary names which and the status.
 
-1. Open `https://moviespk-web.vercel.app/` and `https://moviespk-api.vercel.app/api/v1/health`.
+1. Open `https://cinema.wadi.pk/` and `https://moviespk-api.vercel.app/api/v1/health`.
+   - If only `cinema.wadi.pk` fails (a DNS or certificate error) and the `*.vercel.app`
+     deployment URL in Vercel → `moviespk-web` → Deployments works, the domain is at fault.
+     Check Vercel → `moviespk-web` → Settings → Domains (the domain must show as valid),
+     the `cinema` CNAME at `wadi.pk`'s DNS host, and that `wadi.pk` has not expired.
+     ADR-0011 has the setup.
 2. API `db: down` → [Atlas](#atlas-paused-or-unavailable-plan-183-5). A Vercel error page →
    Vercel → the project → Deployments: is the newest Production deployment **Ready**? A
    failed build → open its log; roll back: Deployments → the previous deployment marked

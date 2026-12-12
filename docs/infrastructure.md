@@ -59,7 +59,7 @@ Verify with `python scripts/check_db_access.py` (prints OK/FAIL only).
 | Project | Env vars (names) | Production URL |
 |---|---|---|
 | `moviespk-api` | `MONGODB_URI_API`, `MONGODB_DB`, `CORS_ALLOWED_ORIGINS`, `LOG_LEVEL` | `https://moviespk-api.vercel.app` (checked 2026-11-25) |
-| `moviespk-web` | `API_ORIGIN`, `NEXT_PUBLIC_IMAGE_BASE` (set, 2026-12-01); `NEXT_PUBLIC_SITE_URL` (to set for Production, P4-01); `NEXT_PUBLIC_IMAGES_ENABLED` only when the kill switch is needed (unset = images on) | `https://moviespk-web.vercel.app` (checked 2026-11-25); `API_ORIGIN=https://moviespk-api.vercel.app` |
+| `moviespk-web` | `API_ORIGIN`, `NEXT_PUBLIC_IMAGE_BASE` (set, 2026-12-01); `NEXT_PUBLIC_SITE_URL` (Production: `https://cinema.wadi.pk`, OD12); `NEXT_PUBLIC_IMAGES_ENABLED` only when the kill switch is needed (unset = images on) | `https://cinema.wadi.pk` (OD12, ADR-0011; custom domain); `https://moviespk-web.vercel.app` (checked 2026-11-25, may be redirected or removed); `API_ORIGIN=https://moviespk-api.vercel.app` |
 
 ### Vercel Firewall: rate limiting (P3-03, plan §11.2, A4, R7)
 
