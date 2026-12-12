@@ -107,6 +107,7 @@ beforeAll(async () => {
     }) as never,
     // `backdrop: null` = the scraper checked and TMDB has none: not sent.
     movie(LOCAL, "carry-on-jatta-4", "Carry On Jatta 4", {
+      languages: [], // the scraper's usual: no language marker in the title
       matchStatus: "unmatched",
       backdrop: null,
     }) as never,
@@ -117,7 +118,13 @@ beforeAll(async () => {
     show(BELKIS, "emporium", pkt(D2, "00:15"), { format: "3D" }) as never, // after midnight
     show(BELKIS, "ocean", pkt(D1, "20:00")) as never, // other city
     show(BELKIS, "packages", pkt(D1, "18:00"), { status: "cancelled" }) as never,
-    show(LOCAL, "packages", pkt(D1, "15:00"), { bookingUrl: "https://web.cinepax.com/b" }) as never,
+    show(LOCAL, "packages", pkt(D1, "15:00"), {
+      bookingUrl: "https://web.cinepax.com/b",
+      language: "pa",
+    }) as never,
+    show(LOCAL, "packages", pkt(D1, "17:00"), { language: "en", status: "cancelled" }) as never,
+    show(LOCAL, "closed", pkt(D1, "19:00"), { language: "hi" }) as never, // disabled cinema
+    show(LOCAL, "packages", pkt(TODAY, "00:00"), { language: "sd" }) as never, // already over
     show(ROBOTS_ONLY, "closed", pkt(D1, "16:00")) as never, // disabled cinema
   ]);
 }, 120_000);
@@ -234,6 +241,29 @@ describe("GET /api/v1/movies", () => {
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe("bad_request");
     expect(spy).not.toHaveBeenCalled();
+  });
+});
+
+describe("a movie's languages (audit F-006)", () => {
+  it("the list adds the day's shows' languages to the stored ones", async () => {
+    const res = await request(app).get(`/api/v1/movies?city=lahore&date=${D1}`);
+    const items = res.body.data as z.infer<typeof MovieItem>[];
+    expect(items.map((m) => [m.slug, m.languages])).toEqual([
+      ["belkis", ["ur"]], // stored and shown: once
+      ["carry-on-jatta-4", ["pa"]], // not the cancelled, disabled-cinema or past shows
+    ]);
+  });
+
+  it("the detail adds the languages of every show still to come", async () => {
+    const res = await request(app).get("/api/v1/movies/carry-on-jatta-4");
+    expect(res.status).toBe(200);
+    expect(res.body.data.languages).toEqual(["pa"]);
+  });
+
+  it("mergeLanguages keeps each language once, sorted", async () => {
+    const { mergeLanguages } = await import("../src/routes/movies.js");
+    expect(mergeLanguages(["ur"], ["pa", "ur"])).toEqual(["pa", "ur"]);
+    expect(mergeLanguages(undefined, undefined)).toEqual([]);
   });
 });
 
