@@ -27,10 +27,11 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: scraper/pyproject.toml
+          cache-dependency-path: scraper/requirements.lock
       - name: Install
         run: |
           python -m pip install --upgrade pip
+          pip install --require-hashes --no-deps -r scraper/requirements.lock
           pip install -e "./scraper[dev]"
       - name: Image step and maintenance (P2-10) against moviespk-dev
         working-directory: scraper

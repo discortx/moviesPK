@@ -53,12 +53,14 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: scraper/pyproject.toml
+          cache-dependency-path: scraper/requirements.lock
 
       - name: Install
         run: |
-          python -m pip install --upgrade pip
-          pip install ./scraper
+          # Exact, hashed versions only (audit F-005). The scraper runs from its source, so
+          # nothing outside the lock is downloaded or built in a job that holds secrets.
+          pip install --require-hashes --no-deps -r scraper/requirements.lock
+          echo "PYTHONPATH=$GITHUB_WORKSPACE/scraper/src" >> "$GITHUB_ENV"
 
       - name: Canary
         env:
