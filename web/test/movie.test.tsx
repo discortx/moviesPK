@@ -453,6 +453,40 @@ describe("MovieShowtimes (client)", () => {
     expect(nav.replace).toHaveBeenLastCalledWith(`/movies/sanjog-2026?date=${today}`);
   });
 
+  it("server data (SEO-05): All cities renders at once from it, with no request", () => {
+    localStorage.clear();
+    const { fetchMock, ui } = setup(payload);
+    const today = pktDate();
+    const initial = {
+      days: [{ data: { ...payload.data, city: undefined, date: today }, meta: payload.meta }],
+      others: { date: today, list: { data: OTHERS, meta: payload.meta } },
+    };
+    render(ui(<MovieShowtimes slug="sanjog-2026" title="Sanjog" initial={initial as never} />));
+    // Synchronous: in the first render, as in the server's HTML.
+    expect(screen.getByRole("heading", { level: 2, name: "Showtimes in all cities" })).toBeTruthy();
+    expect(screen.getAllByRole("heading", { level: 4 }).map((h) => h.textContent)).toEqual([
+      "cinestar township lahore",
+      "cinepax packages mall",
+    ]);
+    expect(screen.getByRole("heading", { name: "Also showing today" })).toBeTruthy();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("server data is for All cities only: a saved city loads its own showtimes", async () => {
+    const { fetchMock, ui } = setup(payload);
+    const today = pktDate();
+    const initial = {
+      days: [{ data: { ...payload.data, city: undefined, date: today }, meta: payload.meta }],
+      others: null,
+    };
+    render(ui(<MovieShowtimes slug="sanjog-2026" title="Sanjog" initial={initial as never} />));
+    expect(
+      await screen.findByRole("heading", { level: 2, name: "Showtimes in Lahore" }),
+    ).toBeTruthy();
+    const url = String(fetchMock.mock.calls.find((c) => c[0].includes("/showtimes?"))?.[0]);
+    expect(url).toBe(`/api/v1/movies/sanjog-2026/showtimes?city=lahore&date=${today}`);
+  });
+
   it("'Also showing': the city's other movies that day, as text links", async () => {
     const { ui } = setup(payload);
     render(ui(<MovieShowtimes slug="sanjog-2026" title="Sanjog" />));
@@ -466,6 +500,16 @@ describe("MovieShowtimes (client)", () => {
     expect(list.querySelector("img")).toBeNull();
   });
 });
+
+/** The fields the movie page reads. */
+const MOVIE = {
+  slug: "sanjog-2026",
+  title: "Sanjog",
+  languages: ["ur"],
+  genres: [],
+  rating: {},
+  poster: null,
+};
 
 describe("movie page (server)", () => {
   it("an unknown slug is the custom 404; a malformed one never calls the API", async () => {
@@ -493,7 +537,62 @@ describe("movie page (server)", () => {
     ).rejects.toThrow("API 503");
   });
 
-  it("ISR 3600 s", () => {
-    expect(moviePage.revalidate).toBe(3600);
+  it("a showtimes failure still renders the page (the browser loads them instead)", async () => {
+    vi.stubEnv("API_ORIGIN", "https://api.example.test");
+    const fetchMock = vi.fn((url: string) =>
+      Promise.resolve(
+        url.includes("/showtimes?")
+          ? new Response("", { status: 503 })
+          : Response.json({ data: MOVIE, meta: {} }),
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(
+      moviePage.default({ params: Promise.resolve({ slug: "sanjog-2026" }) } as never),
+    ).resolves.toBeTruthy();
+    expect(fetchMock.mock.calls.map((c) => String(c[0]))).toContain(
+      `https://api.example.test/api/v1/movies/sanjog-2026/showtimes?date=${pktDate()}`,
+    );
+  });
+
+  it("nothing left today: the server loads tomorrow's showtimes and that day's movies", async () => {
+    vi.stubEnv("API_ORIGIN", "https://api.example.test");
+    const today = pktDate();
+    const tomorrow = addDays(today, 1);
+    const fetchMock = vi.fn((url: string) => {
+      const date = /date=([\d-]+)/.exec(url)?.[1];
+      if (url.includes("/showtimes?"))
+        return Promise.resolve(
+          Response.json({
+            data: {
+              movie: {},
+              date,
+              cinemas:
+                date === tomorrow
+                  ? [{ cinema: PACKAGES, showtimes: [show(`${tomorrow}T15:30:00Z`)] }]
+                  : [],
+            },
+            meta: {},
+          }),
+        );
+      if (url.includes("/movies?")) return Promise.resolve(Response.json({ data: [], meta: {} }));
+      return Promise.resolve(Response.json({ data: MOVIE, meta: {} }));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    await moviePage.default({ params: Promise.resolve({ slug: "sanjog-2026" }) } as never);
+    const urls = fetchMock.mock.calls.map((c) =>
+      String(c[0]).replace("https://api.example.test", ""),
+    );
+    expect(urls).toEqual(
+      expect.arrayContaining([
+        `/api/v1/movies/sanjog-2026/showtimes?date=${today}`,
+        `/api/v1/movies/sanjog-2026/showtimes?date=${tomorrow}`,
+        `/api/v1/movies?date=${tomorrow}`,
+      ]),
+    );
+  });
+
+  it("ISR 300 s, like the city and cinema pages (the HTML carries showtimes)", () => {
+    expect(moviePage.revalidate).toBe(300);
   });
 });

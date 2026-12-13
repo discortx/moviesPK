@@ -19,7 +19,7 @@ import {
 import { browserGet } from "../lib/api";
 import { CITIES, cityAnd, moviePageQuery, type City } from "../lib/cities";
 import { addDays, pktDate } from "../lib/time";
-import type { Cinema, Movie, MovieListItem, Showtime } from "../lib/types";
+import type { Cinema, Envelope, Movie, MovieListItem, Showtime } from "../lib/types";
 import { BookingNote } from "./BookingNote";
 import { CinemaShowtimeList, type CinemaShows } from "./CinemaShowtimeList";
 import { DateTabs, dayPhrase, validDate } from "./DateTabs";
@@ -27,9 +27,14 @@ import { PillSelect } from "./PillSelect";
 import { ShowtimesSkeleton } from "./Skeleton";
 
 /**
- * A movie's showtimes for one city and date (plan P3-07, §9.3; ui.md §4.1), loaded in the
- * browser from the same-origin API. The city is `?city=` (shareable) or else the user's city;
- * with neither, it is "All cities": every city's cinemas, under one heading per city.
+ * A movie's showtimes for one city and date (plan P3-07, §9.3; ui.md §4.1). The city is
+ * `?city=` (shareable) or else the user's city; with neither, it is "All cities": every city's
+ * cinemas, under one heading per city. The server renders the "All cities" view of today (or
+ * tomorrow, late at night) into the HTML (`initial`, plan_seo.md SEO-05), so search engines
+ * see the showtimes and cinema links; other cities and days load in the browser from the
+ * same-origin API, as before. `useSearchParams` makes Next skip a static page's Suspense
+ * children on the server, so the page uses `MovieShowtimesStatic` (no URL query) as the
+ * fallback: that is what the HTML carries, and the browser swaps in `MovieShowtimes`.
  * Day pills with the midnight line; a filter appears only when its values vary that day; one
  * group per cinema, nearest first when the user's point is known, else earliest show first.
  * Date, format, language and time window live in the URL. "Also showing" closes the section.
@@ -64,7 +69,7 @@ export function byEarliestShow<T extends { cinema: { name: string }; showtimes: 
     (a, b) => first(a).localeCompare(first(b)) || a.cinema.name.localeCompare(b.cinema.name),
   );
 }
-interface Payload {
+export interface MovieShowtimesPayload {
   movie: Movie;
   /** Absent for all cities. */
   city?: string;
@@ -72,8 +77,32 @@ interface Payload {
   cinemas: { cinema: Cinema; showtimes: Showtime[] }[];
 }
 
-export function MovieShowtimes({ slug, title }: { slug: string; title: string }) {
-  const params = useSearchParams();
+type Payload = MovieShowtimesPayload;
+
+/** The server's "All cities" data: one envelope per day it loaded, and that day's movie list. */
+export interface MovieShowtimesInitial {
+  days: Envelope<Payload>[];
+  others: { date: string; list: Envelope<MovieListItem[]> } | null;
+}
+
+/** Fresh for the API's 5-minute edge cache, so the server-rendered day is not refetched on mount. */
+const FRESH_MS = 5 * 60 * 1000;
+
+type Props = { slug: string; title: string; initial?: MovieShowtimesInitial };
+type Query = Pick<URLSearchParams, "get" | "toString">;
+const NO_QUERY: Query = new URLSearchParams();
+
+/** The showtimes for the URL's city, date and filters (needs a Suspense boundary). */
+export function MovieShowtimes(props: Props) {
+  return <ShowtimesView {...props} params={useSearchParams()} />;
+}
+
+/** The same view with no URL query: the server-rendered "All cities" fallback. */
+export function MovieShowtimesStatic(props: Props) {
+  return <ShowtimesView {...props} params={NO_QUERY} />;
+}
+
+function ShowtimesView({ slug, title, initial, params }: Props & { params: Query }) {
   const router = useRouter();
   const pathname = usePathname();
   const id = useId();
@@ -106,9 +135,14 @@ export function MovieShowtimes({ slug, title }: { slug: string; title: string })
   const inPlace = city ? `in ${city.name}` : "in any city";
   const load = (d: string) => () =>
     browserGet<Payload>(`movies/${slug}/showtimes?${cityAnd(citySlug)}date=${d}`);
+  // The server rendered "All cities" only: its data seeds that view, for the days it loaded.
+  const seed = (d: string) =>
+    citySlug === null ? initial?.days.find((e) => e.data.date === d) : undefined;
   const askedQuery = useQuery({
     queryKey: ["movie-showtimes", slug, citySlug, asked],
     queryFn: load(asked),
+    initialData: seed(asked),
+    staleTime: FRESH_MS,
   });
   // No day in the URL and none left today (late evening): show tomorrow instead.
   const tomorrow = addDays(today, 1);
@@ -118,6 +152,8 @@ export function MovieShowtimes({ slug, title }: { slug: string; title: string })
     queryKey: ["movie-showtimes", slug, citySlug, tomorrow],
     queryFn: load(tomorrow),
     enabled: tryTomorrow,
+    initialData: seed(tomorrow),
+    staleTime: FRESH_MS,
   });
   const rolled = tryTomorrow && (tomorrowQuery.data?.data.cinemas.length ?? 0) > 0;
   const date = rolled ? tomorrow : asked;
@@ -130,7 +166,9 @@ export function MovieShowtimes({ slug, title }: { slug: string; title: string })
   const others = useQuery({
     queryKey: ["city-movies", citySlug, date],
     queryFn: () => browserGet<MovieListItem[]>(`movies?${cityAnd(citySlug)}date=${date}`),
-    staleTime: 5 * 60 * 1000,
+    initialData:
+      citySlug === null && initial?.others?.date === date ? initial.others.list : undefined,
+    staleTime: FRESH_MS,
   });
 
   const allShows = useMemo(

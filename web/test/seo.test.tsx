@@ -123,9 +123,20 @@ describe("JSON-LD", () => {
 
   it("the movie page carries the Movie JSON-LD", async () => {
     vi.stubEnv("API_ORIGIN", "https://api.example.test");
+    // The movie, and (SEO-05) its showtimes and the day's movies, which the page also loads.
     vi.stubGlobal(
       "fetch",
-      vi.fn(() => Promise.resolve(Response.json({ data: SANJOG, meta: {} }))),
+      vi.fn((url: string) =>
+        Promise.resolve(
+          Response.json(
+            url.includes("/showtimes?")
+              ? { data: { movie: SANJOG, date: "2026-12-14", cinemas: [] }, meta: {} }
+              : url.includes("/movies?")
+                ? { data: [], meta: {} }
+                : { data: SANJOG, meta: {} },
+          ),
+        ),
+      ),
     );
     const page = await import("../src/app/movies/[slug]/page");
     const { QueryClient, QueryClientProvider } = await import("@tanstack/react-query");

@@ -740,7 +740,7 @@ Next.js (App Router) with TypeScript, Tailwind CSS and TanStack Query (client da
 |---|---|---|
 | `/` | ISR (300 s) plus client enhancement | Landing: "All cities": the now-showing grid for every city, cinemas grouped by city |
 | `/{city}` (e.g. `/lahore`) | ISR (300 s) | City page: now showing, cinemas, SEO landing |
-| `/movies/[slug]` | ISR (3600 s) | Movie details; showtimes loaded client-side for the chosen city and date, sorted by distance |
+| `/movies/[slug]` | ISR (300 s) | Movie details; today's all-city showtimes in the HTML (SEO-05), the chosen city and other dates loaded client-side, sorted by distance |
 | `/cinemas/[id]` | ISR (300 s) | Cinema page: info, "Directions" link, today's showtimes with a date switcher |
 | `/near-me` | Client-rendered, `noindex` | Nearest cinemas and their showtimes (computed in the browser) |
 | `/search` | Client-rendered, `noindex` | Search and filters |
