@@ -6,3 +6,6 @@ test-results/
 playwright-report/
 .lighthouseci/
 next-env.d.ts
+
+# Search engine verification files: served byte for byte as issued (plan_seo.md SEO-01)
+public/google*.html
