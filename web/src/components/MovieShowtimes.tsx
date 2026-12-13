@@ -32,7 +32,9 @@ import { ShowtimesSkeleton } from "./Skeleton";
  * cinemas, under one heading per city. The server renders the "All cities" view of today (or
  * tomorrow, late at night) into the HTML (`initial`, plan_seo.md SEO-05), so search engines
  * see the showtimes and cinema links; other cities and days load in the browser from the
- * same-origin API, as before.
+ * same-origin API, as before. `useSearchParams` makes Next skip a static page's Suspense
+ * children on the server, so the page uses `MovieShowtimesStatic` (no URL query) as the
+ * fallback: that is what the HTML carries, and the browser swaps in `MovieShowtimes`.
  * Day pills with the midnight line; a filter appears only when its values vary that day; one
  * group per cinema, nearest first when the user's point is known, else earliest show first.
  * Date, format, language and time window live in the URL. "Also showing" closes the section.
@@ -86,16 +88,21 @@ export interface MovieShowtimesInitial {
 /** Fresh for the API's 5-minute edge cache, so the server-rendered day is not refetched on mount. */
 const FRESH_MS = 5 * 60 * 1000;
 
-export function MovieShowtimes({
-  slug,
-  title,
-  initial,
-}: {
-  slug: string;
-  title: string;
-  initial?: MovieShowtimesInitial;
-}) {
-  const params = useSearchParams();
+type Props = { slug: string; title: string; initial?: MovieShowtimesInitial };
+type Query = Pick<URLSearchParams, "get" | "toString">;
+const NO_QUERY: Query = new URLSearchParams();
+
+/** The showtimes for the URL's city, date and filters (needs a Suspense boundary). */
+export function MovieShowtimes(props: Props) {
+  return <ShowtimesView {...props} params={useSearchParams()} />;
+}
+
+/** The same view with no URL query: the server-rendered "All cities" fallback. */
+export function MovieShowtimesStatic(props: Props) {
+  return <ShowtimesView {...props} params={NO_QUERY} />;
+}
+
+function ShowtimesView({ slug, title, initial, params }: Props & { params: Query }) {
   const router = useRouter();
   const pathname = usePathname();
   const id = useId();

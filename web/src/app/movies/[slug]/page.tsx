@@ -6,12 +6,12 @@ import { DetailBackdrop } from "../../../components/DetailBackdrop";
 import { JsonLdScript } from "../../../components/JsonLdScript";
 import {
   MovieShowtimes,
+  MovieShowtimesStatic,
   type MovieShowtimesInitial,
   type MovieShowtimesPayload,
 } from "../../../components/MovieShowtimes";
 import { runtimeLabel } from "../../../components/MovieCard";
 import { Poster } from "../../../components/Poster";
-import { ShowtimesSkeleton } from "../../../components/Skeleton";
 import { LANGUAGE_NAMES, shownGenres } from "../../../features/movies/filters";
 import { hasSharpBackdrop } from "../../../features/movies/hero";
 import { ApiRequestError, serverGet, serverGetOrNull } from "../../../lib/api";
@@ -205,7 +205,11 @@ export default async function MoviePage({ params }: PageProps<"/movies/[slug]">)
       </section>
 
       <div className="detail-body mx-auto flex w-full max-w-[96rem] flex-col gap-12 px-4">
-        <Suspense fallback={<ShowtimesSkeleton />}>
+        <Suspense
+          fallback={
+            <MovieShowtimesStatic slug={movie.slug} title={movie.title} initial={initial} />
+          }
+        >
           <MovieShowtimes slug={movie.slug} title={movie.title} initial={initial} />
         </Suspense>
       </div>
