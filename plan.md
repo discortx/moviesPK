@@ -657,7 +657,7 @@ Common rules:
   |---|---|---|
   | `/` | ISR 300 s | Location prompt, now showing in the default city (Lahore) |
   | `/[city]` | ISR 300 s, `generateStaticParams` from cities, `dynamicParams = false` | City landing (only slugs in `cities.yml`) |
-  | `/movies/[slug]` | ISR 3600 s | Details. Showtimes load client-side for the chosen city and date, sorted by the user's distance. |
+  | `/movies/[slug]` | ISR 300 s (3600 s until 2026-12-13) | Details. Today's showtimes in all cities (tomorrow's late at night) are in the HTML, with a "Showing today at N cinemas in …" line linking each city (`plan_seo.md` SEO-05: crawlers cannot load `/api/`). The user's city and other dates load client-side, sorted by the user's distance. |
   | `/cinemas/[id]` | ISR 300 s | Info, "Directions" link, today's showtimes with a date switcher |
   | `/near-me` | Client-rendered, `noindex` | Nearest cinemas and their showtimes |
   | `/search` | Client-rendered | Title search plus filters in the URL |

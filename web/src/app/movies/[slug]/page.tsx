@@ -1,28 +1,39 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import { DetailBackdrop } from "../../../components/DetailBackdrop";
 import { JsonLdScript } from "../../../components/JsonLdScript";
-import { MovieShowtimes } from "../../../components/MovieShowtimes";
+import {
+  MovieShowtimes,
+  type MovieShowtimesInitial,
+  type MovieShowtimesPayload,
+} from "../../../components/MovieShowtimes";
 import { runtimeLabel } from "../../../components/MovieCard";
 import { Poster } from "../../../components/Poster";
 import { ShowtimesSkeleton } from "../../../components/Skeleton";
 import { LANGUAGE_NAMES, shownGenres } from "../../../features/movies/filters";
 import { hasSharpBackdrop } from "../../../features/movies/hero";
-import { ApiRequestError, serverGet } from "../../../lib/api";
+import { ApiRequestError, serverGet, serverGetOrNull } from "../../../lib/api";
+import { CITIES } from "../../../lib/cities";
 import { posterUrl } from "../../../lib/images";
 import { movieJsonLd } from "../../../lib/seo";
-import type { Movie } from "../../../lib/types";
+import { addDays, pktDate } from "../../../lib/time";
+import type { Envelope, Movie, MovieListItem } from "../../../lib/types";
 
 /**
- * Movie details (plan §9.3, P3-07; figma-redesign-plan.md, PR 4): ISR 3600 s. A full-width
+ * Movie details (plan §9.3, P3-07; figma-redesign-plan.md, PR 4): ISR 300 s. A full-width
  * header over the movie's TMDB backdrop (or a blurred copy of its poster), with the hero
- * poster (w342/w780), the title, facts, genres, synopsis and a Showtimes button. One image has
- * `fetchpriority="high"`: the backdrop when it is shown, else the poster; showtimes load in the
- * browser for the user's city and date. An unknown slug is the custom 404; an API failure is an error (ISR
- * then keeps serving the last good page).
+ * poster (w342/w780), the title, facts, genres, synopsis, where it is showing, and a Showtimes
+ * button. One image has `fetchpriority="high"`: the backdrop when it is shown, else the poster.
+ * Today's showtimes in all cities (tomorrow's when none are left today) are in the HTML, so
+ * search engines see them and the cinema links (plan_seo.md SEO-05: they cannot load them
+ * from `/api/`, which robots.txt disallows); the user's city and other days load in the
+ * browser. ISR 300 s like the city and cinema pages, so the HTML's times stay fresh. An
+ * unknown slug is the custom 404; an API failure is an error (ISR then keeps serving the last
+ * good page); a showtimes failure only leaves them to the browser.
  */
-export const revalidate = 3600;
+export const revalidate = 300;
 
 /** The header poster's width on screen (and so the file the browser picks for it). */
 const HERO_POSTER_SIZES = "(min-width: 1024px) 220px, (min-width: 640px) 200px, 112px";
@@ -55,8 +66,56 @@ export async function generateMetadata({ params }: PageProps<"/movies/[slug]">):
   };
 }
 
+/** Today's showtimes in all cities, or tomorrow's when none are left today (late evening). */
+async function loadShowtimes(slug: string): Promise<MovieShowtimesInitial> {
+  const load = (date: string) =>
+    serverGetOrNull<MovieShowtimesPayload>(`movies/${slug}/showtimes?date=${date}`, revalidate);
+  const todays = await load(pktDate());
+  const tomorrows = todays?.data.cinemas.length === 0 ? await load(addDays(pktDate(), 1)) : null;
+  const days = [todays, tomorrows].filter((d): d is Envelope<MovieShowtimesPayload> => d !== null);
+  const shown = days.find((d) => d.data.cinemas.length > 0);
+  const list = shown
+    ? await serverGetOrNull<MovieListItem[]>(`movies?date=${shown.data.date}`, revalidate)
+    : null;
+  return { days, others: shown && list ? { date: shown.data.date, list } : null };
+}
+
+/** "and"-joined: A; A and B; A, B and C. */
+function joined(items: ReactNode[]): ReactNode[] {
+  return items.flatMap((item, i) =>
+    i === 0 ? [item] : [i === items.length - 1 ? " and " : ", ", item],
+  );
+}
+
+/**
+ * "Showing today at 5 cinemas in Lahore, Karachi and Islamabad.", with each city linked to its
+ * page: where the movie plays, from the server's data (nothing when it has no shows).
+ */
+function ShowingSummary({ initial }: { initial: MovieShowtimesInitial }) {
+  const shown = initial.days.find((d) => d.data.cinemas.length > 0);
+  if (!shown) return null;
+  const cinemas = shown.data.cinemas;
+  const cities = CITIES.filter((c) => cinemas.some((g) => g.cinema.city === c.slug));
+  const day = shown.data.date === pktDate() ? "today" : "tomorrow";
+  const count = `${cinemas.length} ${cinemas.length === 1 ? "cinema" : "cinemas"}`;
+  return (
+    <p className="detail-showing text-sm">
+      Showing {day} at {count} in{" "}
+      {joined(
+        cities.map((c) => (
+          <Link key={c.slug} href={`/${c.slug}`} className="underline underline-offset-2">
+            {c.name}
+          </Link>
+        )),
+      )}
+      .
+    </p>
+  );
+}
+
 export default async function MoviePage({ params }: PageProps<"/movies/[slug]">) {
   const movie = await loadMovie((await params).slug);
+  const initial = await loadShowtimes(movie.slug);
   const languages = movie.languages
     .filter((l) => l !== "other")
     .map((l) => LANGUAGE_NAMES[l] ?? l)
@@ -116,6 +175,7 @@ export default async function MoviePage({ params }: PageProps<"/movies/[slug]">)
                 ))}
               </ul>
             ) : null}
+            <ShowingSummary initial={initial} />
           </div>
           {movie.synopsis ? (
             <details className="synopsis detail-synopsis">
@@ -146,7 +206,7 @@ export default async function MoviePage({ params }: PageProps<"/movies/[slug]">)
 
       <div className="detail-body mx-auto flex w-full max-w-[96rem] flex-col gap-12 px-4">
         <Suspense fallback={<ShowtimesSkeleton />}>
-          <MovieShowtimes slug={movie.slug} title={movie.title} />
+          <MovieShowtimes slug={movie.slug} title={movie.title} initial={initial} />
         </Suspense>
       </div>
     </main>

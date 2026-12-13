@@ -181,7 +181,7 @@ Effort uses the plan's conventions: working days (d), "Must / Should / Could", a
 
 ### 5.2 Technical SEO
 
-**SEO-05: Server-render the movie page's showtimes**
+**SEO-05: Server-render the movie page's showtimes** (done 2026-12-13; ISR now 300 s)
 - **What and why:** `MovieShowtimes` fetches with `useQuery` from `/api/v1/...` in the browser (`components/MovieShowtimes.tsx:109-130`). `robots.txt` disallows `/api/`, so Googlebot's renderer can't load those requests. The served HTML has no showtimes and no cinema links. The city and cinema pages already avoid this: the server fetches the data and the client takes over (`CityView.tsx:80`).
 - **How:**
   1. In `app/movies/[slug]/page.tsx`, fetch today's showtimes for the movie on the server, falling back to tomorrow as the cinema page does.

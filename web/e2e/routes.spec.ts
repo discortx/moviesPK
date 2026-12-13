@@ -204,6 +204,26 @@ test.describe("real data: search", () => {
   });
 });
 
+// SEO-05 (plan_seo.md): crawlers cannot load showtimes from /api/ (robots.txt disallows it),
+// so a movie page's HTML itself must carry them. With JavaScript off, only the HTML is seen.
+test("a movie page without JavaScript: today's showtimes, cinema links and where it is showing", async ({
+  browser,
+}) => {
+  test.skip(!!process.env.E2E_API_ORIGIN, "mock data: Hexed is always showing there");
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  await page.goto("/movies/hexed");
+  await expect(
+    page.getByRole("heading", { level: 2, name: "Showtimes in all cities" }),
+  ).toBeVisible();
+  const showtimes = page.locator("#showtimes");
+  expect(await showtimes.locator('a[href^="/cinemas/"]').count()).toBeGreaterThan(0);
+  await expect(showtimes.getByRole("heading", { level: 3, name: "Lahore" })).toBeVisible();
+  await expect(page.getByText(/^Showing (today|tomorrow) at \d+ cinemas? in /)).toBeVisible();
+  await expect(page.locator(".detail-showing a[href='/lahore']")).toHaveText("Lahore");
+  await context.close();
+});
+
 test("robots.txt and sitemap.xml are served", async ({ request }) => {
   const robots = await request.get("/robots.txt");
   expect(robots.status()).toBe(200);
