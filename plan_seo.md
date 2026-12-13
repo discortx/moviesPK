@@ -142,17 +142,17 @@ Effort uses the plan's conventions: working days (d), "Must / Should / Could", a
 
 ### 5.1 Domain, accounts and hosts
 
-**SEO-01: Search Console**
+**SEO-01: Search Console** (done 2026-12-14)
 - **What and why:** the only free source of query, indexing and Core Web Vitals data. Needed to measure everything else.
 - **How:**
-  1. Add a Domain property `wadi.pk` and put the TXT record in the Cloudflare zone.
-  2. Add a URL-prefix property `https://cinema.wadi.pk/`.
+  1. Add a URL-prefix property `https://cinema.wadi.pk/`.
+  2. Verify it. *(Done with the HTML file `web/public/google9e115c007e38cb42.html` (#359), not a `wadi.pk` Domain property: the owner chose to leave `wadi.pk`'s DNS alone. Keep the file: Google re-checks it.)*
   3. Submit `https://cinema.wadi.pk/sitemap.xml`.
-  4. Inspect `/`, `/lahore` and one cinema page, and request indexing.
+  4. Inspect `/`, `/lahore` and one cinema page, and request indexing. *(Done for `/`, `/lahore`, `/karachi`, `/islamabad`.)*
 - **Priority:** Must · **Effort:** 0.25 d (owner) · **Depends on:** nothing
 - **Verify:** sitemap status "Success"; URL Inspection shows "URL is on Google" for `/` within about 2 weeks.
 
-**SEO-02: Bing Webmaster Tools**
+**SEO-02: Bing Webmaster Tools** (done 2026-12-14, imported from Search Console)
 - **What and why:** Bing also feeds DuckDuckGo and others. Free.
 - **How:** Bing Webmaster → Import from Google Search Console ([guide](https://www.bing.com/webmasters/help/add-and-verify-site-12184f8b)). Confirm the sitemap is listed.
 - **Priority:** Must · **Effort:** 0.1 d (owner) · **Depends on:** SEO-01
@@ -575,7 +575,7 @@ Only P4-06 (soft launch and watch week) is open, and the GO decision is pending 
 | R5 | Google treats showtime pages as low value; no rich results in Pakistan | Checked: Event rich results exclude PK. Movie carousel region unverified. | Win on titles, freshness and links, not markup |
 | R6 | Scraper downtime makes pages stale | Checked: stale note after 6 h, F-004 alarm after 6 h | Honest stale note; fix fast; never fake freshness |
 | R7 | Slug quirks (`movie-<hash>` for non-Latin titles; Cinepax IDs without city) | Checked in code | Leave; titles carry the city |
-| R8 | Subdomain authority starts at zero; `wadi.pk` serves nothing | Checked (apex and www did not answer) | Links (§5.9); own `WebSite` markup |
+| R8 | Subdomain authority starts at zero | Checked: `wadi.pk` and `www` did not answer on 2026-12-13. A sibling site, `mobile.wadi.pk` ("Mobile ki Wadi"), is live: real content, so no risk, and a link between the two is legitimate. | Links (§5.9); own `WebSite` markup |
 | R9 | Removing the old domain might let someone else claim `moviespk-web.vercel.app` | **Assumption:** not verified whether Vercel frees the name | Canonicals point to us; a squatter can't affect our pages. Watch for misuse. |
 | R10 | **Competitors.** Search results seen for our queries: news (Dawn, Tribune, Daily Times, Daily Ausaf), property-portal blogs (Graana, Zameen), the directory locatecinemas.com, Wikipedia, and foreign listing sites. No live Pakistani showtime aggregator showed up. Ticketing sites (BookMe, EasyTickets) and chain apps exist. The chains' own sites (Cinepax, Universal, CineStar, Nueplex) weren't opened, by rule. | **Partly checked.** The search tool was US-based and not Google, so positions on google.com.pk are **unverified**. No volumes known. | Re-check real positions in Search Console after 2 months |
 | R11 | Name clash with "Wadi Cinema" (Riyadh) and others | Checked (search results) | `WebSite.alternateName`, consistent naming, links |
