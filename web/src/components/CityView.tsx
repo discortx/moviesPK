@@ -8,6 +8,7 @@ import { LocationBar } from "./LocationBar";
 import { CityProgramme, Programme } from "./CityMovies";
 import { Hero } from "./Hero";
 import { DataAgeBar } from "./StaleNote";
+import { MAIN_ID } from "../lib/site";
 
 /**
  * One city's page (plan §9.3, ui.md §3), or every city's (`city` null, "All cities"): used by
@@ -18,7 +19,7 @@ import { DataAgeBar } from "./StaleNote";
  * data cache) and a new day never gets the previous day's cached answer; the browser covers
  * the rest (`CityProgramme`).
  *
- * Freshness (ui.md §3.11): "Showtimes updated … PKT" (in the location bar) is `meta.dataAsOf` from
+ * Freshness (design.md Δ8): "Latest update … PKT" (in the location bar) is `meta.dataAsOf` from
  * /cinemas (the newest successful scrape among the listed cinemas), an absolute PKT time that
  * stays true on a cached page. The warning bar and the per-cinema notes are judged in the
  * browser. The page's heading is in the location bar, under the hero.
@@ -56,25 +57,34 @@ export async function CityView({ city, heading }: { city: City | null; heading: 
     renderedAt,
   };
   const hero = heroPick(movies?.data ?? []);
+  // The location bar's counts (design.md Δ17): the listed cinemas that show something on the
+  // page's day, and on "All cities" how many cities they are in.
+  const showing = new Set((movies?.data ?? []).flatMap((m) => m.cinemaIds));
+  const open = (cinemas?.data ?? []).filter((c) => showing.has(c.id));
+  const cityCount = city ? null : new Set(open.map((c) => c.city)).size;
 
   // The hero and the location bar are outside the Suspense boundary: the boundary's HTML is
   // its fallback, replaced at hydration, and the page's largest element must not be in it
   // (it would paint again then, and LCP would move to hydration time).
   return (
-    <main className="flex w-full flex-col pb-8">
+    <main id={MAIN_ID} tabIndex={-1} className="flex w-full flex-col pb-8">
       {hero.length > 0 ? (
         <Hero
           movies={hero}
-          place={city ? city.name : "all cities"}
           citySlug={city?.slug ?? null}
           day={rolled ? tomorrow : null}
           serverToday={today}
         />
       ) : null}
-      {/* Overlaps the hero's faded foot (globals.css, .hero + .city-body). */}
-      <div className="city-body mx-auto flex w-full max-w-[96rem] flex-col gap-6 px-4 sm:gap-8">
+      <div className="city-body mx-auto flex w-full max-w-(--container-max) flex-col gap-6 px-(--page-x) sm:gap-8">
         <div className="flex flex-col gap-3">
-          <LocationBar heading={heading} pageCity={city?.slug ?? null} asOf={asOf} />
+          <LocationBar
+            heading={heading}
+            pageCity={city?.slug ?? null}
+            asOf={asOf}
+            cinemaCount={open.length}
+            cityCount={cityCount}
+          />
           <DataAgeBar dataAsOf={asOf} renderedAt={renderedAt} />
         </div>
         <Suspense fallback={<Programme {...props} query="" />}>

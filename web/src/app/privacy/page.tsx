@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "../../components/PageHeader";
-import { SITE_NAME } from "../../lib/site";
+import { MAIN_ID, SITE_NAME } from "../../lib/site";
 
 /**
  * `/privacy` (plan §9.3, P3-11). Static. Every statement here matches what the code does:
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <main className="page-shell">
+    <main id={MAIN_ID} tabIndex={-1} className="page-shell">
       <PageHeader
         label="Your data"
         title="Privacy"

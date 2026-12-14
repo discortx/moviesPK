@@ -18,6 +18,9 @@ vi.mock("next/navigation", () => ({
 const { CITIES } = await import("../src/lib/cities");
 const { LocationProvider } = await import("../src/features/location/LocationProvider");
 const { SiteNav } = await import("../src/components/SiteNav");
+const { PageScopeProvider, useOpenCityMenu, useRegisterPageScope } =
+  await import("../src/features/location/PageScope");
+const { useLocation } = await import("../src/features/location/useLocation");
 const { addDays, pktDate } = await import("../src/lib/time");
 
 const movie = (id: string, title: string, year?: number) => ({
@@ -170,6 +173,47 @@ describe("city picker", () => {
     expect(document.activeElement).toBe(screen.getByRole("option", { name: "Karachi" }));
     fireEvent.click(screen.getByRole("option", { name: "Karachi" }));
     expect(nav.push).toHaveBeenCalledWith("/karachi");
+    expect(list.hidden).toBe(true);
+  });
+
+  it("on a page with a scope, the menu names the page's city and a choice stays on the page", () => {
+    nav.path = "/movies/sanjog-2026";
+    const onChoose = vi.fn();
+    function ScopedPage() {
+      // A movie page showing Karachi (`?city=karachi`) while nothing is saved.
+      useRegisterPageScope("karachi", onChoose);
+      const openCityMenu = useOpenCityMenu();
+      const loc = useLocation();
+      return (
+        <>
+          <button type="button" onClick={openCityMenu}>
+            Page: choose a city
+          </button>
+          <output data-testid="saved">{loc.city?.slug ?? "none"}</output>
+        </>
+      );
+    }
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <LocationProvider cities={CITIES}>
+          <PageScopeProvider>
+            <SiteNav />
+            <ScopedPage />
+          </PageScopeProvider>
+        </LocationProvider>
+      </QueryClientProvider>,
+    );
+    expect(screen.getByRole("button", { name: "City: Karachi" })).toBeTruthy();
+    // The page opens the nav's menu instead of drawing its own list.
+    fireEvent.click(screen.getByRole("button", { name: "Page: choose a city" }));
+    const list = screen.getByRole("listbox", { name: "Choose a city" });
+    expect(list.hidden).toBe(false);
+    expect(document.activeElement).toBe(screen.getByRole("option", { name: "Karachi" }));
+    fireEvent.click(screen.getByRole("option", { name: "Islamabad" }));
+    expect(onChoose).toHaveBeenCalledWith("islamabad");
+    expect(nav.push).not.toHaveBeenCalled(); // stays on the page
+    expect(screen.getByTestId("saved").textContent).toBe("islamabad"); // and saves the choice
     expect(list.hidden).toBe(true);
   });
 

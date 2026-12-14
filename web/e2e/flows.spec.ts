@@ -68,15 +68,18 @@ test("flow 1: grant geolocation → nearest cinemas and showtimes", async ({ pag
   const township = page
     .getByRole("listitem")
     .filter({ has: page.getByRole("heading", { name: "CineStar Township" }) });
-  await expect(township.getByText(/^[\d.]+ (km|m) away$/)).toBeVisible();
+  // The distance carries its qualifier in the text (design.md §F.12).
+  await expect(
+    township.getByText(/^[\d.]+ (km|m) · approx\. straight-line distance$/),
+  ).toBeVisible();
   await expect(township.getByRole("link", { name: "Directions" })).toBeVisible();
   // Showtimes load only when a cinema's "Today's showtimes" is opened (ui.md §4.5).
   const showtimeRequests = () => traffic.all.filter((u) => /\/cinemas\/[^/]+\/showtimes/.test(u));
   expect(showtimeRequests()).toEqual([]);
   await township.getByText("Today's showtimes").click();
   await expect(township.getByText("8:30 PM").first()).toBeVisible(); // 15:30Z in PKT
-  await expect(township.getByText("Seats available").first()).toBeVisible(); // the seat line
-  await expect(township.getByText("Seat info as of 1:00 PM PKT").first()).toBeVisible(); // 08:00Z
+  // Seats are off for the site (SEATS_ENABLED): no seat line, though the mock has seat data.
+  await expect(township.getByText(/seat/i)).toHaveCount(0);
   expect(showtimeRequests()).toHaveLength(1);
 
   await page.waitForTimeout(500);
@@ -91,7 +94,9 @@ test("flow 2: deny → pick a city → open a movie → its showtimes", async ({
   await page.getByRole("button", { name: /^City:/ }).click();
   const list = page.getByRole("listbox", { name: "Choose a city" });
   await list.getByRole("option", { name: "Use my location" }).click();
-  await expect(list.getByText("Location is blocked. Pick a city.")).toBeVisible();
+  await expect(
+    list.getByText("Location permission was denied. Choose a city from the list."),
+  ).toBeVisible();
 
   await list.getByRole("option", { name: "Karachi" }).click();
   await expect(page).toHaveURL(/\/karachi$/);
@@ -109,7 +114,9 @@ test("flow 2: deny → pick a city → open a movie → its showtimes", async ({
   await expect(page.getByRole("heading", { level: 2, name: "Showtimes in Karachi" })).toBeVisible();
   await expect(page.getByRole("heading", { level: 3, name: "Cinepax Ocean Mall" })).toBeVisible();
   await expect(page.getByText("8:30 PM").first()).toBeVisible();
-  await expect(page.getByText("Seat status not available")).toBeVisible();
+  await expect(page.getByText(/seat/i)).toHaveCount(0); // seats are off for the site
+  // The ↗ is always shown on a bookable chip, not only on hover (design.md Δ11).
+  await expect(page.locator("a.time-chip .time-chip-arrow").first()).toHaveCSS("opacity", "1");
 
   await expect(page.getByText(/Confirm when you book/)).toBeVisible();
   const book = page
@@ -120,6 +127,20 @@ test("flow 2: deny → pick a city → open a movie → its showtimes", async ({
 
   // The movie page's single hero may use w780 and high priority; nothing else does.
   expect(await page.locator('img[fetchpriority="high"]').count()).toBe(1);
+
+  // The nav's city menu is the page's only city control, and changes it in place (design.md
+  // §G.2): the URL's city follows, the page stays, focus goes to the showtimes heading.
+  await expect(page.getByRole("button", { name: "City: Karachi" })).toBeVisible();
+  await expect(page.getByRole("main").getByLabel("City")).toHaveCount(0);
+  await page.getByRole("button", { name: "City: Karachi" }).click();
+  await page
+    .getByRole("listbox", { name: "Choose a city" })
+    .getByRole("option", { name: "Lahore" })
+    .click();
+  await expect(page).toHaveURL(/\/movies\/sanjog\?city=lahore$/);
+  const lahore = page.getByRole("heading", { level: 2, name: "Showtimes in Lahore" });
+  await expect(lahore).toBeFocused();
+  await expect(page.getByRole("button", { name: "City: Lahore" })).toBeVisible();
   expectNoCoordinates(traffic.all);
 });
 

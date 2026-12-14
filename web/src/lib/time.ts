@@ -56,6 +56,20 @@ export function addDays(date: string, days: number): string {
   return new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 }
 
+const weekdayFmt = new Intl.DateTimeFormat("en-PK", { timeZone: PKT_ZONE, weekday: "short" });
+
+/**
+ * For a show from 00:00 to 04:59 PKT, the short name of the evening it belongs to ("Fri" for
+ * 1:30 AM on Saturday); null for any other time. Such shows are listed under the next
+ * calendar day, so the chip names the night (design.md Δ10).
+ */
+export function lateNightOf(iso: string): string | null {
+  const at = Date.parse(iso);
+  const hour = new Date(at + PKT_OFFSET_MS).getUTCHours();
+  if (hour >= 5) return null;
+  return weekdayFmt.format(new Date(at - 24 * 60 * 60 * 1000));
+}
+
 /** "as of 7:30 PM PKT", for data freshness labels. */
 export function asOfLabel(iso: string): string {
   return `as of ${formatPktTime(iso)} PKT`;

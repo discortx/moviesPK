@@ -20,6 +20,7 @@ import { posterUrl } from "../../../lib/images";
 import { movieJsonLd } from "../../../lib/seo";
 import { addDays, pktDate } from "../../../lib/time";
 import type { Envelope, Movie, MovieListItem } from "../../../lib/types";
+import { MAIN_ID } from "../../../lib/site";
 
 /**
  * Movie details (plan §9.3, P3-07; figma-redesign-plan.md, PR 4): ISR 300 s. A full-width
@@ -130,7 +131,7 @@ export default async function MoviePage({ params }: PageProps<"/movies/[slug]">)
   const sharpBackdrop = hasSharpBackdrop(movie.backdrop);
 
   return (
-    <main className="flex w-full flex-col pb-8">
+    <main id={MAIN_ID} tabIndex={-1} className="flex w-full flex-col pb-8">
       <JsonLdScript data={movieJsonLd(movie)} />
       {/* The detail header (figma-redesign-plan.md, PR 4): full width and up behind the
           floating nav, over the TMDB backdrop when it is sharp, else a blurred copy of the
@@ -204,7 +205,7 @@ export default async function MoviePage({ params }: PageProps<"/movies/[slug]">)
         </div>
       </section>
 
-      <div className="detail-body mx-auto flex w-full max-w-[96rem] flex-col gap-12 px-4">
+      <div className="detail-body mx-auto flex w-full max-w-(--container-max) flex-col gap-12 px-(--page-x)">
         <Suspense
           fallback={
             <MovieShowtimesStatic slug={movie.slug} title={movie.title} initial={initial} />

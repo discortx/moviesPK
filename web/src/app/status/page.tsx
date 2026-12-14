@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { serverGetOrNull } from "../../lib/api";
 import { CITIES } from "../../lib/cities";
-import { SITE_NAME } from "../../lib/site";
+import { MAIN_ID, SITE_NAME } from "../../lib/site";
 import { formatPktDay, formatPktTime, pktDate } from "../../lib/time";
 import type { HealthStatus } from "../../lib/types";
 import { PageHeader } from "../../components/PageHeader";
@@ -49,7 +49,7 @@ export default async function StatusPage() {
   const body = await serverGetOrNull<StatusCinema[]>("status", revalidate);
   const cityName = (slug: string) => CITIES.find((c) => c.slug === slug)?.name ?? slug;
   return (
-    <main className="page-shell">
+    <main id={MAIN_ID} tabIndex={-1} className="page-shell">
       <PageHeader
         label="Data status"
         title="Scraper status"
@@ -73,7 +73,7 @@ export default async function StatusPage() {
                   Last successful update
                 </th>
                 <th scope="col" className="px-4 py-3 font-medium">
-                  Showtimes updated
+                  Showtimes as of
                 </th>
               </tr>
             </thead>

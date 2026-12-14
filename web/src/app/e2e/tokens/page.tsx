@@ -74,11 +74,12 @@ export default function Tokens() {
         <p>Body text on a surface.</p>
         <p className="text-muted">Muted text on a surface.</p>
         <Link href="/">A link on a surface</Link>
-        <SeatLine seatsEnabled showtimes={SHOWS} />
-        <SeatLine seatsEnabled={false} showtimes={SHOWS} />
+        {/* Seat states are drawn here whatever SEATS_ENABLED says, so their contrast stays checked. */}
+        <SeatLine seatsEnabled showtimes={SHOWS} shown />
+        <SeatLine seatsEnabled={false} showtimes={SHOWS} shown />
         <ul className="flex flex-wrap gap-2">
           {SHOWS.map((s) => (
-            <ShowtimeChip key={s.id} show={s} bookOn="Cinepax" />
+            <ShowtimeChip key={s.id} show={s} bookOn="Cinepax" seatsShown />
           ))}
         </ul>
       </section>

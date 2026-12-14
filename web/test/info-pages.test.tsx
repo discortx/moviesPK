@@ -35,8 +35,8 @@ describe("/about", () => {
     expect(text).not.toMatch(/once an hour/);
     expect(text).toMatch(/robots\.txt allows it/);
     expect(text).toMatch(/check the cinema's booking page/);
-    expect(text).toMatch(/Seat availability is shown only where a cinema publishes it/);
-    expect(text).toMatch(/often see “Seat status not available”/);
+    // Seats are off for the site (SEATS_ENABLED), so the page says nothing about them.
+    expect(text).not.toMatch(/seat/i);
     // The cities and cinemas covered, from the API.
     expect(screen.getByRole("link", { name: "Lahore" }).getAttribute("href")).toBe("/lahore");
     expect(screen.getByRole("link", { name: "Cinepax Ocean Mall" }).getAttribute("href")).toBe(
@@ -138,7 +138,7 @@ describe("/status", () => {
     },
   ];
 
-  it("a table, one row per cinema: state in words, last success, showtimes updated, runs", async () => {
+  it("a table, one row per cinema: state in words, last success, showtimes as of, runs", async () => {
     vi.stubEnv("API_ORIGIN", "https://api.example.test");
     const fetchMock = vi.fn(() => Promise.resolve(Response.json({ data: STATUS, meta: {} })));
     vi.stubGlobal("fetch", fetchMock);
@@ -147,7 +147,7 @@ describe("/status", () => {
       "/cinemas/cinestar-township-lahore",
     );
     const heads = screen.getAllByRole("columnheader").map((th) => th.textContent);
-    expect(heads).toEqual(["Cinema", "State", "Last successful update", "Showtimes updated"]);
+    expect(heads).toEqual(["Cinema", "State", "Last successful update", "Showtimes as of"]);
     const rows = screen.getAllByRole("row").slice(1);
     expect(rows).toHaveLength(2);
     const [lahore, karachi] = rows.map((r) => r.textContent ?? "");

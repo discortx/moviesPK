@@ -2,7 +2,6 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { CityPicker } from "../src/features/location/CityPicker";
 import {
   formatDistance,
   haversineKm,
@@ -114,10 +113,39 @@ function Probe() {
 
 const state = () => JSON.parse(screen.getByTestId("state").textContent ?? "{}");
 
+/** The provider's actions, as the nav's city menu and Near me call them. */
+function Controls() {
+  const loc = useLocation();
+  return (
+    <>
+      <button type="button" onClick={() => loc.requestLocation()}>
+        Use my location
+      </button>
+      <button type="button" onClick={loc.forget}>
+        Forget my location
+      </button>
+      <label>
+        City
+        <select
+          value={loc.city?.slug ?? ""}
+          onChange={(e) => (e.target.value ? loc.pickCity(e.target.value) : loc.forget())}
+        >
+          <option value="">All cities</option>
+          {loc.cities.map((c) => (
+            <option key={c.slug} value={c.slug}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+      </label>
+    </>
+  );
+}
+
 function renderLocation() {
   return render(
     <LocationProvider cities={CITIES}>
-      <CityPicker />
+      <Controls />
       <Probe />
     </LocationProvider>,
   );
@@ -169,19 +197,17 @@ describe("LocationProvider", () => {
       citySlug: "karachi",
       source: "gps",
     });
-    expect(screen.getByText("Showing Karachi, the city nearest to you.")).toBeTruthy();
   });
 
   it.each([
-    [1, "denied", "Location permission was denied. Choose your city instead."],
-    [3, "timeout", "Finding your location took too long. Choose your city instead."],
-    [2, "unavailable", "Your location is not available. Choose your city instead."],
-  ] as const)("error code %i → %s, the picker stays, nothing saved", (code, status, text) => {
+    [1, "denied"],
+    [3, "timeout"],
+    [2, "unavailable"],
+  ] as const)("error code %i → %s, a city can still be chosen, nothing saved", (code, status) => {
     geolocation((_ok, fail) => fail?.(geoError(code) as GeolocationPositionError));
     renderLocation();
     fireEvent.click(screen.getByRole("button", { name: "Use my location" }));
     expect(state()).toMatchObject({ status, city: null, point: null });
-    expect(screen.getByText(text)).toBeTruthy();
     expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
     fireEvent.change(screen.getByLabelText("City"), { target: { value: "islamabad" } });
     expect(state()).toMatchObject({ status: "ready", city: "islamabad", source: "city" });

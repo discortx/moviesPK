@@ -172,13 +172,7 @@ describe("city programme (ui.md §3)", () => {
       wrap(
         <>
           {picks.length > 0 ? (
-            <Hero
-              movies={picks}
-              place="Lahore"
-              citySlug="lahore"
-              day={null}
-              serverToday={pktDate()}
-            />
+            <Hero movies={picks} citySlug="lahore" day={null} serverToday={pktDate()} />
           ) : null}
           <CityProgramme
             renderedAt={Date.now()}
@@ -280,17 +274,25 @@ describe("city programme (ui.md §3)", () => {
     );
     expect(first?.getAttribute("fetchpriority")).toBe("high");
     expect(first?.getAttribute("loading")).toBe("eager");
+    expect(first?.getAttribute("sizes")).toMatch(/^\(min-width: 1536px\) 1472px, /); // the card
+    // After the page's load, only the next slide's image is fetched; slide 3's waits for slide 2.
+    expect(slides[1]?.querySelector("img")).not.toBeNull();
+    expect(slides[2]?.querySelector("img")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Next movie" }));
     // No backdrop: the w342 poster over a blurred copy of the same file.
     const fallback = slides[2]?.querySelectorAll("img") ?? [];
     expect([...fallback].map((i) => i.getAttribute("src"))).toEqual([
       `https://img.example.test/img/${key(1, "poster")}-w342.webp`,
       `https://img.example.test/img/${key(1, "poster")}-w342.webp`,
     ]);
+    expect(slides[1]?.querySelector("img")).not.toBeNull(); // kept once fetched
+    expect(slides[3]?.querySelector("img")).toBeNull();
     expect(container.querySelectorAll('img[fetchpriority="high"]')).toHaveLength(1);
     // The grid lists every movie, hero ones included, and loads lazily.
     expect(gridTitles(container)).toHaveLength(8);
     for (const img of container.querySelectorAll("[data-grid] img"))
       expect(img.getAttribute("loading")).toBe("lazy");
+    fireEvent.click(screen.getByRole("button", { name: "Previous movie" }));
     expect(
       within(slides[0] as HTMLElement)
         .getByRole("link", { name: "Showtimes: Film 02" })
@@ -331,7 +333,6 @@ describe("city programme (ui.md §3)", () => {
     const html = renderToString(
       <Hero
         movies={heroPick(withPosters(8, [1, 2, 3, 4, 5]))}
-        place="Lahore"
         citySlug="lahore"
         day={null}
         serverToday={pktDate()}
@@ -345,7 +346,6 @@ describe("city programme (ui.md §3)", () => {
       wrap(
         <Hero
           movies={heroPick(withPosters(8))}
-          place="Lahore"
           citySlug="lahore"
           day={null}
           serverToday={addDays(pktDate(), -1)}
@@ -485,7 +485,7 @@ describe("city programme (ui.md §3)", () => {
       movie(2, { cinemaIds: ["cinepax-packages-mall"] }),
     ];
     show(list);
-    const section = screen.getByRole("region", { name: "Cinemas in Lahore" });
+    const section = screen.getByRole("region", { name: "Cinemas" });
     expect(section.id).toBe("cinemas");
     const cards = within(section).getAllByRole("listitem");
     expect(cards.map((c) => c.querySelector("h3")?.textContent)).toEqual([
@@ -573,7 +573,7 @@ describe("CityView (server), Change city and the saved city", () => {
     return fetchMock;
   }
 
-  it("renders real-shaped data with the 'Showtimes updated' time; hero and h1 outside Suspense", async () => {
+  it("renders real-shaped data with the 'Latest update' time; hero and h1 outside Suspense", async () => {
     const fetchMock = api((url) =>
       url.includes("/movies")
         ? Response.json({ data: SAMPLE, meta: { generatedAt: "2026-11-30T14:00:00Z" } })
@@ -584,9 +584,7 @@ describe("CityView (server), Change city and the saved city", () => {
     );
     render(wrap(await CityView({ city: lahore, heading: "Now showing in Lahore" })));
     expect(screen.getByRole("heading", { level: 1, name: "Now showing in Lahore" })).toBeTruthy();
-    expect(screen.getByText(/^Showtimes updated/).textContent).toBe(
-      "Showtimes updated 7:08 PM PKT",
-    );
+    expect(screen.getByText(/^Latest update/).textContent).toBe("Latest update 7:08 PM PKT");
     for (const title of ["Sanjog", "Hexed", "Resident Evil"])
       expect(screen.getAllByText(title).length).toBeGreaterThan(0);
     // The PKT date is in the URL: each day has its own cache entry (the midnight fix).
@@ -665,6 +663,33 @@ describe("CityView (server), Change city and the saved city", () => {
     const bar = screen.getByRole("banner");
     expect(within(bar).queryAllByRole("button")).toEqual([]);
     expect(within(bar).queryAllByRole("link")).toEqual([]);
+  });
+
+  it("the bar's line: cinemas (and cities on All cities), then the latest update (Δ8, Δ17)", async () => {
+    const asOf = "2026-11-30T14:08:00Z";
+    await act(async () => {
+      render(
+        wrap(
+          <LocationBar
+            heading="Now showing"
+            pageCity={null}
+            asOf={asOf}
+            cinemaCount={24}
+            cityCount={9}
+          />,
+        ),
+      );
+    });
+    expect(screen.getByText(/^At 24 cinemas/).textContent).toBe(
+      "At 24 cinemas in 9 cities · Latest update 7:08 PM PKT",
+    );
+    cleanup();
+    await act(async () => {
+      render(
+        wrap(<LocationBar heading="Now showing in Lahore" pageCity="lahore" cinemaCount={1} />),
+      );
+    });
+    expect(screen.getByText(/^At 1 cinema/).textContent).toBe("At 1 cinema");
   });
 
   it("a saved city is only offered as a link in the bar, never a redirect", async () => {

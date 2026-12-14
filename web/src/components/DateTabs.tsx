@@ -48,7 +48,7 @@ export function DateTabs({
     >
       <nav
         aria-label="Date"
-        className="-mx-4 scroll-px-4 overflow-x-auto px-4 pb-1 [scrollbar-width:none]"
+        className="-mx-(--page-x) scroll-px-(--page-x) overflow-x-auto px-(--page-x) pb-1 [scrollbar-width:none]"
       >
         <ul className="flex snap-x gap-2">
           {Array.from({ length: DAYS_AHEAD + 1 }, (_, i) => addDays(today, i)).map((d, i) => (

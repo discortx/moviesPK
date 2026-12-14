@@ -3,9 +3,9 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useId, useMemo } from "react";
+import { useId, useMemo, useRef } from "react";
 import { sortByDistance } from "../features/location/distance";
-import { CityPicker } from "../features/location/CityPicker";
+import { useRegisterPageScope } from "../features/location/PageScope";
 import { useLocation } from "../features/location/useLocation";
 import { LANGUAGE_NAMES } from "../features/movies/filters";
 import {
@@ -132,6 +132,13 @@ function ShowtimesView({ slug, title, initial, params }: Props & { params: Query
   };
 
   const citySlug = city?.slug ?? null;
+  // The nav's city menu changes this section's city in place (design.md §G.2): the nav saves
+  // the choice, this sets `?city=` and moves focus to the section's heading.
+  const heading = useRef<HTMLHeadingElement>(null);
+  useRegisterPageScope(citySlug, (slug) => {
+    setParam("city", slug);
+    heading.current?.focus();
+  });
   const inPlace = city ? `in ${city.name}` : "in any city";
   const load = (d: string) => () =>
     browserGet<Payload>(`movies/${slug}/showtimes?${cityAnd(citySlug)}date=${d}`);
@@ -226,13 +233,14 @@ function ShowtimesView({ slug, title, initial, params }: Props & { params: Query
       >
         <div className="section-head">
           <div>
-            <h2 id={`${id}-h`}>{city ? `Showtimes in ${city.name}` : "Showtimes in all cities"}</h2>
+            <h2 id={`${id}-h`} ref={heading} tabIndex={-1}>
+              {city ? `Showtimes in ${city.name}` : "Showtimes in all cities"}
+            </h2>
             <p>
               By cinema, {location.source === "gps" ? "nearest first" : "earliest show first"}. All
               times are PKT.
             </p>
           </div>
-          <CityPicker value={citySlug} onCityChosen={(s) => setParam("city", s)} />
         </div>
 
         <DateTabs
@@ -250,7 +258,7 @@ function ShowtimesView({ slug, title, initial, params }: Props & { params: Query
         {pills.some((p) => p.choices.length > 1) ? (
           <form
             aria-label="Filter showtimes"
-            className="-mx-4 flex snap-x scroll-px-4 gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]"
+            className="-mx-(--page-x) flex snap-x scroll-px-(--page-x) gap-2 overflow-x-auto px-(--page-x) pb-1 [scrollbar-width:none]"
             onSubmit={(e) => e.preventDefault()}
           >
             {pills
@@ -281,8 +289,8 @@ function ShowtimesView({ slug, title, initial, params }: Props & { params: Query
         ) : groups.length === 0 ? (
           allShows.length === 0 ? (
             <p role="status">
-              {title} has no shows {inPlace} {when} yet. Times are usually published a few days
-              ahead. Try another day.
+              {title} has no showtimes listed {inPlace} {when}. Cinemas publish their schedules at
+              different times, so try another day.
             </p>
           ) : (
             <p role="status" className="flex flex-wrap items-center gap-3">
@@ -320,9 +328,7 @@ function ShowtimesView({ slug, title, initial, params }: Props & { params: Query
       {alsoShowing.length > 0 ? (
         <section aria-labelledby={`${id}-also`} className="flex flex-col gap-4">
           <div className="section-head">
-            <h2 id={`${id}-also`}>
-              Also showing {city ? `in ${city.name}` : ""} {when}
-            </h2>
+            <h2 id={`${id}-also`}>Also showing {when}</h2>
             {alsoShowing.length > ALSO_SHOWING ? (
               <Link
                 href={`/${citySlug ?? ""}${date === today ? "" : `?date=${date}`}`}

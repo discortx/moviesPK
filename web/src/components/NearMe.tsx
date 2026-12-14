@@ -3,17 +3,19 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { DISTANCE_LABEL, formatDistance, sortByDistance } from "../features/location/distance";
+import { useOpenCityMenu, useRegisterPageScope } from "../features/location/PageScope";
+import { sortByDistance } from "../features/location/distance";
 import { useLocation } from "../features/location/useLocation";
 import { browserGet } from "../lib/api";
 import { areaLabel } from "../lib/area";
 import { bookingSiteName } from "../lib/booking";
 import { directionsUrl } from "../lib/maps";
 import { pktDate } from "../lib/time";
-import type { Cinema, City } from "../lib/types";
+import type { Cinema } from "../lib/types";
 import { BookingNote } from "./BookingNote";
 import { CinemaProgramme } from "./CinemaProgramme";
 import type { CinemaShowtimesPayload } from "./CinemaShowtimes";
+import { DistanceLabel } from "./DistanceLabel";
 import { SeatLine } from "./SeatLine";
 import { ListSkeleton, ShowtimesSkeleton } from "./Skeleton";
 import { StaleNote } from "./StaleNote";
@@ -40,9 +42,11 @@ const PRIMARY = "btn btn-primary";
 const SECONDARY = "btn btn-secondary";
 
 export function NearMe() {
-  const { point, source, city, cities, status, restored, requestLocation, pickCity, forget } =
-    useLocation();
-  const [choosing, setChoosing] = useState(false);
+  const { point, source, city, cities, status, restored, requestLocation, forget } = useLocation();
+  // A city chosen in the nav measures from its centre, here (design.md §G.2): the nav saves
+  // it and this page re-sorts. "Choose a city" opens that same menu; there is no second list.
+  useRegisterPageScope(city?.slug ?? null, () => undefined);
+  const openCityMenu = useOpenCityMenu();
 
   const cinemasQuery = useQuery({
     queryKey: ["cinemas"],
@@ -71,7 +75,7 @@ export function NearMe() {
         </p>
         {failed ? (
           <p role="status" className="font-medium">
-            {failed} Choose your city instead.
+            {failed} Choose a city instead.
           </p>
         ) : null}
         <div className="flex flex-wrap gap-3">
@@ -83,13 +87,10 @@ export function NearMe() {
           >
             {status === "locating" ? "Finding your location…" : "Use my location"}
           </button>
-          {failed || choosing ? null : (
-            <button type="button" className={SECONDARY} onClick={() => setChoosing(true)}>
-              Choose a city instead
-            </button>
-          )}
+          <button type="button" className={SECONDARY} onClick={openCityMenu}>
+            Choose a city
+          </button>
         </div>
-        {failed || choosing ? <CityList cities={cities} onPick={pickCity} /> : null}
       </div>
     );
   }
@@ -99,8 +100,8 @@ export function NearMe() {
       <div className="panel">
         <p className="m-0 text-muted">
           {source === "gps"
-            ? `Distances from your location (${DISTANCE_LABEL}).`
-            : `Distances from the centre of ${city?.name ?? "your city"} (${DISTANCE_LABEL}).`}
+            ? "Nearest first, from your location."
+            : `Nearest first, from the centre of ${city?.name ?? "your city"}.`}
         </p>
         <div className="flex flex-wrap gap-3">
           {source === "gps" ? null : (
@@ -113,12 +114,7 @@ export function NearMe() {
               {status === "locating" ? "Finding your location…" : "Use my location"}
             </button>
           )}
-          <button
-            type="button"
-            className={SECONDARY}
-            aria-expanded={choosing}
-            onClick={() => setChoosing(!choosing)}
-          >
+          <button type="button" className={SECONDARY} onClick={openCityMenu}>
             Choose a city
           </button>
           {source === "gps" ? (
@@ -127,15 +123,6 @@ export function NearMe() {
             </button>
           ) : null}
         </div>
-        {choosing ? (
-          <CityList
-            cities={cities}
-            onPick={(slug) => {
-              pickCity(slug);
-              setChoosing(false);
-            }}
-          />
-        ) : null}
         {failed ? (
           <p role="status" className="text-sm">
             {failed} Showing distances from the centre of {city?.name ?? "your city"}.
@@ -170,25 +157,6 @@ export function NearMe() {
   );
 }
 
-function CityList({ cities, onPick }: { cities: readonly City[]; onPick: (slug: string) => void }) {
-  return (
-    <section aria-labelledby="near-cities" className="flex flex-col gap-3">
-      <h2 id="near-cities" className="text-base font-semibold">
-        Choose a city
-      </h2>
-      <ul className="flex flex-wrap gap-2">
-        {cities.map((c) => (
-          <li key={c.slug}>
-            <button type="button" className="chip" onClick={() => onPick(c.slug)}>
-              {c.name}
-            </button>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
 function NearCinema({
   cinema,
   cityName,
@@ -212,10 +180,8 @@ function NearCinema({
         <h2 className="showtime-card-name">
           <Link href={`/cinemas/${cinema.id}`}>{cinema.name}</Link>
         </h2>
-        <span className="cinema-distance" title={DISTANCE_LABEL}>
-          {formatDistance(cinema.distanceKm)} away
-        </span>
       </div>
+      <DistanceLabel km={cinema.distanceKm} />
       <p className="m-0 text-sm text-muted">{areaLabel(cinema.address, cityName)}</p>
       <StaleNote lastScrapedAt={cinema.lastScrapedAt} />
       <a

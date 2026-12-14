@@ -71,7 +71,7 @@ export function MovieCard({
               {badges.map((b) => (
                 <span
                   key={b}
-                  className="rounded bg-[var(--steel-obsidian)]/85 px-1.5 py-0.5 text-xs font-semibold text-[var(--steel-white)]"
+                  className="rounded bg-[var(--night-900)]/85 px-1.5 py-0.5 text-xs font-semibold text-[var(--night-50)]"
                 >
                   {b}
                 </span>

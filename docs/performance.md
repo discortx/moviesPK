@@ -454,6 +454,38 @@ _Target: LCP under 2.5 s (mobile, simulated 4G); landing JS under 200 KB gzipped
   simulated score needs the script on the LCP path reduced too. Re-measure production once
   the fix is live and the scraper has added the phone copies.
 
+### 2026-12-14 ~18:00–18:40 UTC: `fetchpriority` placement (design.md Δ7, U3), local build, real API and images
+
+- **Question:** design.md Δ7 (after plan §11.3.4) puts `fetchpriority="high"` only on the
+  movie page's poster. Live code puts it on each page's real LCP image (the city hero's first
+  backdrop; the movie page's backdrop when it has one, else its poster; the first grid poster
+  when there is no hero). Which is faster?
+- **Method:** `next build` + `next start` on this machine against the production API
+  (`E2E_API_ORIGIN=https://moviespk-api.vercel.app`) and the production image Worker.
+  Lighthouse 13.6, mobile, 5 runs per cell, in simulated and devtools throttling. Pages:
+  `/` and `/movies/spider-man-brand-new-day-2026` (has a sharp backdrop). Both builds also
+  had the hero changes below. Variant A = live placement; variant B = Δ7.
+- **Raw numbers (LCP, ms):**
+
+  | Page, throttling | A: on the LCP image | B: Δ7, movie poster only |
+  |---|---|---|
+  | `/`, simulated | 2,844 / 2,976 / 3,002 / 2,899 / 3,299 (median **2,976**) | 3,511 / 3,298 / 3,333 / 3,459 / 3,207 (median **3,333**) |
+  | `/`, devtools | 2,596 / 2,572 / 2,553 / 2,537 / 3,187 (median **2,572**) | 3,601 / 3,639 / 3,478 / 3,334 / 3,528 (median **3,528**) |
+  | movie, simulated | 3,153 / 3,105 / 3,228 / 2,982 / 3,004 (median **3,105**) | 3,364 / 3,490 / 3,408 / 3,183 / 3,258 (median **3,364**) |
+  | movie, devtools | 2,416 / 2,541 / 2,342 / 2,455 / 3,084 (median **2,455**) | 3,448 / 2,817 / 2,412 / 2,478 / 3,435 (median **2,817**) |
+
+- **Reading:** the LCP element is the backdrop on both pages in both variants. Without high
+  priority it competes with the stylesheet, scripts and font for the throttled link: in the
+  devtools runs its load took about 1.25 s even with priority.
+- **Verdict:** keep A (high priority on each page's actual LCP image). Δ7 is withdrawn; plan
+  §11.3.4's "only the movie hero poster" wording needs the owner's amendment.
+- **Same build, also changed (2026-12-14):** the city hero now fetches only the next slide's
+  image after page load (each later one when the slide before it comes up), instead of all
+  four at once; and its `sizes` is the hero card's width, not `100vw`. At the production
+  sizes measured the same day (backdrop w640 25 KB, w1280 100 KB, w1920 178 KB) that removes
+  up to about 75 KB on a phone and up to about 530 KB on a desktop from the moments after
+  load, when the posters below the hero are loading. It does not change LCP.
+
 ## 6. Load test p95 hit/miss (P4-03)
 
 _Target: as §3.2 (edge-cache hit p95 < 300 ms; miss p95 < 1,500 ms); quota projection inside Hobby and Workers Free limits._

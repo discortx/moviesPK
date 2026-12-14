@@ -13,6 +13,7 @@ import {
   type MouseEvent,
   type ReactNode,
 } from "react";
+import { useCityMenuOpener, usePageScope } from "../features/location/PageScope";
 import { useLocation } from "../features/location/useLocation";
 import { normalizeQuery, searchable, wordPrefixMatch } from "../features/search/match";
 import { useSearchableMovies } from "../features/movies/useSearchableMovies";
@@ -22,15 +23,15 @@ import { CONTACT_EMAIL, SITE_NAME } from "../lib/site";
 import type { Cinema, Movie } from "../lib/types";
 
 /**
- * The site nav (figma-redesign-plan.md, PR 2 and 2b): a floating capsule that stays on screen.
- * It never collapses; only search opens and closes inside it.
+ * The site nav: a full-width bar at the top of the screen that stays there (design.md §D,
+ * restyled 2026-12-14). It never collapses; only search opens and closes inside it.
  *
- * - From 900px: the name (`SITE_NAME`, a logo can go beside it later), the tabs (Movies,
- *   Cinemas, Near me), a "Search" pill, the city picker and More. Opening search widens the
- *   pill into the field and the capsule grows from both sides, pushing the items beside it
- *   outwards (`slide`, below); closing runs the same in reverse.
- * - Under 900px: the capsule holds the name, city and More, and a capsule tab bar at the
- *   bottom holds Movies, Cinemas, Near me and Search. Search grows over the whole top capsule,
+ * - From 900px: the name (`SITE_NAME`, a logo can go beside it later) and the tabs (Movies,
+ *   Cinemas, Near me; the current one is a filled pill) on the left; a "Search" pill, the city
+ *   picker and More on the right. Opening search grows the field leftwards out of the pill
+ *   (`slide`, below); closing runs the same in reverse.
+ * - Under 900px: the bar holds the name, city and More, and a tab bar along the bottom of the
+ *   screen holds Movies, Cinemas, Near me and Search. Search opens over the whole top bar,
  *   with a Back button.
  *
  * Search is text-only and makes no request per keystroke (plan P3-09): it filters the
@@ -56,7 +57,7 @@ interface Option {
 // Skips items hidden by the breakpoint rules.
 const visible = (el: Element) => el.checkVisibility?.() ?? true;
 const media = (q: string) => typeof matchMedia === "function" && matchMedia(q).matches;
-/** The width from which search opens inside a wider capsule (globals.css, "Site nav"). */
+/** The width from which search opens in place of the pill (globals.css, "Site nav"). */
 const WIDE = "(min-width: 900px)";
 const EASE = "cubic-bezier(0.22, 1, 0.36, 1)"; // --motion-ease
 const EASE_IN_OUT = "cubic-bezier(0.65, 0, 0.35, 1)"; // --motion-ease-in-out
@@ -113,10 +114,15 @@ export function SiteNav() {
   const loc = useLocation();
   const id = useId();
 
-  // The home page is "All cities"; a city page is its city; elsewhere, the chosen city (or
-  // none: all cities).
+  // The home page is "All cities"; a city page is its city; a page with a scope (a movie's
+  // showtimes, Search, Near me) names the city its content shows; elsewhere, the chosen city
+  // (or none: all cities). design.md §G.2.
+  const scope = usePageScope();
   const pageCity = CITIES.find((c) => pathname === `/${c.slug}`);
-  const city = pathname === "/" ? null : (pageCity ?? loc.city);
+  const city =
+    pathname === "/"
+      ? null
+      : (pageCity ?? (scope ? (CITIES.find((c) => c.slug === scope.city) ?? null) : loc.city));
   const slug = city?.slug ?? null;
   const place = city?.name ?? ALL_CITIES;
   const base = city ? `/${city.slug}` : "/";
@@ -136,7 +142,7 @@ export function SiteNav() {
     { key: "near", label: "Near me", href: "/near-me" },
   ];
 
-  /** The search field is open in the capsule. */
+  /** The search field is open in the bar. */
   const [searching, setSearching] = useState(false);
   const [pop, setPop] = useState<Pop>(null);
   const [q, setQ] = useState("");
@@ -158,7 +164,7 @@ export function SiteNav() {
   const searchPill = useRef<HTMLAnchorElement>(null);
   const cityBtn = useRef<HTMLButtonElement>(null);
   const moreBtn = useRef<HTMLButtonElement>(null);
-  const capsule = useRef<HTMLDivElement>(null);
+  const bar = useRef<HTMLDivElement>(null);
   /** The running open or close animation, kept until the new layout is drawn. */
   const motion = useRef<Animation[]>([]);
   const closing = useRef(false);
@@ -185,7 +191,7 @@ export function SiteNav() {
 
   /**
    * Closes search; `focus` returns focus to the Search link that opened it (or the one on
-   * screen). On a wide screen the capsule first narrows back around the pill.
+   * screen). On a wide screen the field first shrinks back into the pill.
    */
   const closeSearch = (focus = true) => {
     if (closing.current) return;
@@ -199,7 +205,7 @@ export function SiteNav() {
       setSearching(false);
       setQ("");
     };
-    const anims = capsule.current ? slide(capsule.current, false) : [];
+    const anims = bar.current ? slide(bar.current, false) : [];
     if (anims.length === 0) return finish();
     closing.current = true;
     motion.current = anims;
@@ -221,7 +227,7 @@ export function SiteNav() {
       )?.focus();
       return;
     }
-    if (capsule.current) motion.current = slide(capsule.current, true);
+    if (bar.current) motion.current = slide(bar.current, true);
     const keys = typeAhead.current;
     typeAhead.current = null;
     if (keys) setQ((v) => v + keys);
@@ -315,13 +321,27 @@ export function SiteNav() {
     }
   };
 
-  /** Goes to a city's page, or (`null`) the all-cities home. */
+  /**
+   * After a city is chosen (`null`: all cities): a page with a scope changes in place; any
+   * other page goes to that city's page, or the all-cities home.
+   */
   const go = (to: string | null) => {
     setPop(null);
+    // Focus leaves the closing menu first; a scope's handler may move it on (to its heading).
     cityBtn.current?.focus();
+    if (scope) {
+      scope.onChoose(to);
+      return;
+    }
     const href = to ? `/${to}` : "/";
     if (pathname !== href) router.push(href);
   };
+
+  // Other parts of the page open this menu instead of drawing a city list of their own.
+  useCityMenuOpener(() => {
+    if (searching) closeSearch(false);
+    setPop("city");
+  });
 
   // Search results: the city's lists, loaded once search opens.
   const moviesQ = useSearchableMovies(slug, engaged);
@@ -428,15 +448,17 @@ export function SiteNav() {
     loc.status === "locating"
       ? "Finding your location…"
       : loc.status === "denied"
-        ? "Location is blocked. Pick a city."
-        : loc.status === "timeout" || loc.status === "unavailable"
-          ? "Location not available. Pick a city."
-          : "";
+        ? "Location permission was denied. Choose a city from the list."
+        : loc.status === "timeout"
+          ? "Finding your location took too long. Choose a city from the list."
+          : loc.status === "unavailable"
+            ? "Your location isn't available on this device. Choose a city from the list."
+            : "";
 
   return (
     <>
       <header className="site-header" data-search={searching ? "" : undefined}>
-        <div ref={capsule} className="site-bar">
+        <div ref={bar} className="site-bar">
           <Link href="/" className="site-brand" translate="no" aria-label={`${SITE_NAME}, home`}>
             {/* The logo goes here once there is one (brand is temporary). */}
             <span className="nav-wordmark">{SITE_NAME}</span>
@@ -722,12 +744,10 @@ export function SiteNav() {
 }
 
 /**
- * Search opening (or closing) on a wide screen: the pill (`--nav-search-w`) becomes the field,
- * which is 2 × `d` wider, and the centred capsule grows by the same 2 × `d`. The capsule's
- * clip starts `d` in from each side while the items before the field start `d` to the right
- * and those after it `d` to the left, so each side grows outwards and nothing jumps. Closing
- * plays the same frames backwards on the open layout. Transform, opacity and clip-path only; nothing under 900px or with
- * reduced motion.
+ * Search opening (or closing) on a wide screen: the field sits where the "Search" pill was, at
+ * the right of the bar, and is wider, so it grows leftwards out of the pill. Nothing else in
+ * the bar moves. Closing plays the same frames backwards. Clip-path and opacity only; nothing
+ * under 900px or with reduced motion.
  */
 function slide(h: HTMLElement, opening: boolean): Animation[] {
   const search = h.querySelector<HTMLElement>(".nav-search");
@@ -735,22 +755,17 @@ function slide(h: HTMLElement, opening: boolean): Animation[] {
   if (!search || !field || typeof h.animate !== "function") return [];
   if (!media(WIDE) || media("(prefers-reduced-motion: reduce)")) return [];
   const pill = parseFloat(getComputedStyle(h).getPropertyValue("--nav-search-w")) || 132;
-  const d = Math.max(0, (search.offsetWidth - pill) / 2);
+  const d = Math.max(0, search.offsetWidth - pill);
   if (d === 0) return [];
   const timing: KeyframeAnimationOptions = {
     duration: opening ? 280 : 220,
     easing: opening ? EASE : EASE_IN_OUT,
-    // Open: nothing is held afterwards, so no clip stays on the capsule (it would cut off
-    // the results and menus). Close: the end is held until the closed layout is drawn.
+    // Close: the end is held until the closed layout is drawn.
     fill: opening ? "backwards" : "forwards",
   };
   const pair = <T,>(closed: T, open: T) => (opening ? [closed, open] : [open, closed]);
-  const clip = (x: number) => ({ clipPath: `inset(0 ${x}px round 999px)` });
-  const shift = (x: number) => ({ transform: x ? `translateX(${x}px)` : "none" });
-  const before = Array.from(h.querySelectorAll<HTMLElement>(".site-brand, .nav-tabs"));
-  const after = Array.from(h.querySelectorAll<HTMLElement>(".nav-end"));
+  const clip = (x: number) => ({ clipPath: `inset(0 0 0 ${x}px round 999px)` });
   return [
-    h.animate(pair(clip(d), clip(0)), timing),
     field.animate(pair(clip(d), clip(0)), timing),
     ...Array.from(field.children).map((el) =>
       el.animate(pair({ opacity: 0 }, { opacity: 1 }), {
@@ -759,8 +774,6 @@ function slide(h: HTMLElement, opening: boolean): Animation[] {
         delay: opening ? 80 : 0,
       }),
     ),
-    ...before.map((el) => el.animate(pair(shift(d), shift(0)), timing)),
-    ...after.map((el) => el.animate(pair(shift(-d), shift(0)), timing)),
   ];
 }
 

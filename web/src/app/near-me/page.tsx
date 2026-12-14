@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { NearMe } from "../../components/NearMe";
 import { PageHeader } from "../../components/PageHeader";
+import { MAIN_ID } from "../../lib/site";
 
 /** `/near-me` (plan §9.3, P3-08): client-rendered, `noindex`. */
 export const metadata: Metadata = {
@@ -11,7 +12,7 @@ export const metadata: Metadata = {
 
 export default function NearMePage() {
   return (
-    <main className="page-shell">
+    <main id={MAIN_ID} tabIndex={-1} className="page-shell">
       <PageHeader
         label="Near me"
         title="Cinemas near me"
