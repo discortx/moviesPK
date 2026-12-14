@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Fragment, useId, useMemo, useState, type FormEvent } from "react";
+import { useRegisterPageScope } from "../features/location/PageScope";
 import { useLocation } from "../features/location/useLocation";
 import {
   Q_MAX,
@@ -44,6 +45,9 @@ export function SearchPage() {
   const id = useId();
   const { city } = useLocation();
   const slug = city?.slug ?? null;
+  // A city chosen in the nav re-scopes the search here instead of leaving the page (design.md
+  // §G.2): the nav saves the choice, and the lists and query below follow `city`.
+  useRegisterPageScope(slug, () => undefined);
 
   const submitted = normalizeQuery(params.get("q") ?? "");
   const [text, setText] = useState(params.get("q") ?? "");

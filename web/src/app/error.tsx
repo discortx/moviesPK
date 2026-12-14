@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { PageHeader } from "../components/PageHeader";
-import { SITE_NAME } from "../lib/site";
+import { MAIN_ID, SITE_NAME } from "../lib/site";
 
 /**
  * Route error boundary (plan §9.3, P3-04): the page-shell styling, "Try again" and a link home.
@@ -16,7 +16,7 @@ export default function RouteError({
   reset: () => void;
 }) {
   return (
-    <main className="page-shell page-shell-center">
+    <main id={MAIN_ID} tabIndex={-1} className="page-shell page-shell-center">
       <meta name="robots" content="noindex, nofollow" />
       <title>{`Something went wrong · ${SITE_NAME}`}</title>
       <PageHeader

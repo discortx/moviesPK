@@ -6,7 +6,7 @@ import { TmdbLogo } from "../../components/TmdbLogo";
 import { serverGetOrNull } from "../../lib/api";
 import { CITIES } from "../../lib/cities";
 import { imageBase } from "../../lib/images";
-import { CONTACT_EMAIL, SITE_NAME } from "../../lib/site";
+import { CONTACT_EMAIL, MAIN_ID, SEATS_ENABLED, SITE_NAME } from "../../lib/site";
 import type { Cinema } from "../../lib/types";
 
 /**
@@ -31,7 +31,7 @@ export default async function AboutPage() {
     cinemas: (cinemas ?? []).filter((c) => c.city === city.slug),
   })).filter((g) => g.cinemas.length > 0);
   return (
-    <main className="page-shell">
+    <main id={MAIN_ID} tabIndex={-1} className="page-shell">
       <PageHeader
         label="About"
         title={`About ${SITE_NAME}`}
@@ -75,12 +75,14 @@ export default async function AboutPage() {
               Times can change at short notice. Always check the cinema&apos;s booking page before
               you go; each showtime links to it.
             </li>
-            <li>
-              Seat availability is shown only where a cinema publishes it on a public page we can
-              read. Many cinemas show seats only once you start booking, so you will often see
-              &ldquo;Seat status not available&rdquo;. The cinema&apos;s own site is always the
-              source of truth.
-            </li>
+            {SEATS_ENABLED ? (
+              <li>
+                Seat availability is shown only where a cinema publishes it on a public page we can
+                read. Many cinemas show seats only once you start booking, so you will often see
+                &ldquo;Seat status not available&rdquo;. The cinema&apos;s own site is always the
+                source of truth.
+              </li>
+            ) : null}
             <li>
               How fresh each cinema&apos;s data is: <Link href="/status">status page</Link>.
             </li>

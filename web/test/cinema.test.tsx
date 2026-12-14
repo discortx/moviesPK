@@ -34,6 +34,31 @@ const { CinemaProgramme } = await import("../src/components/CinemaProgramme");
 const { CinemaShowtimes } = await import("../src/components/CinemaShowtimes");
 const { MIDNIGHT_NOTE } = await import("../src/components/DateTabs");
 const { NearMe } = await import("../src/components/NearMe");
+const { PageScopeProvider, useCityMenuOpener } = await import("../src/features/location/PageScope");
+const { useLocation } = await import("../src/features/location/useLocation");
+
+/**
+ * The nav's part in Near me (design.md §G.2): "Choose a city" opens the nav's city menu, and a
+ * city picked there is saved by the nav. This stands in for that menu.
+ */
+function FakeNavMenu({ onOpen }: { onOpen: () => void }) {
+  const loc = useLocation();
+  useCityMenuOpener(onOpen);
+  return (
+    <button type="button" onClick={() => loc.pickCity("karachi")}>
+      Nav: Karachi
+    </button>
+  );
+}
+
+function nearMe(onOpen = () => undefined) {
+  return providers()(
+    <PageScopeProvider>
+      <FakeNavMenu onOpen={onOpen} />
+      <NearMe />
+    </PageScopeProvider>,
+  );
+}
 const cinemaPage = await import("../src/app/cinemas/[id]/page");
 type Cinema = import("../src/lib/types").Cinema;
 type Movie = import("../src/lib/types").Movie;
@@ -202,11 +227,9 @@ describe("cinema page", () => {
     expect(screen.getByRole("link", { name: "Cinema website" }).getAttribute("target")).toBe(
       "_blank",
     );
-    expect(screen.getByText(/^Showtimes updated/).textContent).toBe(
-      "Showtimes updated 7:08 PM PKT",
-    );
+    expect(screen.getByText(/^Showtimes as of/).textContent).toBe("Showtimes as of 7:08 PM PKT");
     expect(screen.getByText(MIDNIGHT_NOTE)).toBeTruthy();
-    expect(screen.getByText("Seat status not available")).toBeTruthy(); // the programme's seat line
+    expect(screen.queryByText(/seat/i)).toBeNull(); // seats are off for the site
     expect(screen.getByText(/Confirm when you book/)).toBeTruthy();
     expect(screen.getByRole("link", { name: "Film 1" })).toBeTruthy();
     expect(fetchMock.mock.calls.map((c) => c[0])).toEqual([
@@ -328,17 +351,20 @@ describe("cinema page", () => {
 });
 
 describe("/near-me", () => {
-  it("before permission: an explanation, Use my location and Choose a city instead; no request", () => {
+  it("before permission: an explanation, Use my location, and Choose a city opens the nav's menu; no request", () => {
     const fetchMock = stubApi(() => ({}));
-    render(providers()(<NearMe />));
+    const onOpen = vi.fn();
+    render(nearMe(onOpen));
     expect(screen.getByText(/stays on this device/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Use my location" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Choose a city instead" }));
-    expect(screen.getByRole("button", { name: "Karachi" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Choose a city" }));
+    expect(onOpen).toHaveBeenCalledTimes(1);
+    // No second city list on the page (design.md §0.3).
+    expect(screen.queryByRole("button", { name: "Karachi" })).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("denied: a message and the city list; choosing a city lists its cinemas by distance", async () => {
+  it("denied: a message; a city chosen in the nav lists its cinemas by distance from its centre", async () => {
     Object.defineProperty(navigator, "geolocation", {
       configurable: true,
       value: {
@@ -347,16 +373,20 @@ describe("/near-me", () => {
       },
     });
     stubApi(() => ({ data: [PACKAGES, OCEAN, TOWNSHIP, EMPORIUM], meta: {} }));
-    render(providers()(<NearMe />));
+    render(nearMe());
     fireEvent.click(screen.getByRole("button", { name: "Use my location" }));
-    await waitFor(() => expect(screen.getByText(/Location permission was denied/)).toBeTruthy());
-    fireEvent.click(screen.getByRole("button", { name: "Karachi" }));
+    await waitFor(() =>
+      expect(
+        screen.getByText("Location permission was denied. Choose a city instead."),
+      ).toBeTruthy(),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Nav: Karachi" }));
     await waitFor(() =>
       expect(screen.getAllByRole("heading", { level: 2 })[0]?.textContent).toBe(
         "cinepax ocean mall",
       ),
     );
-    expect(screen.getByText(/Distances from the centre of Karachi/)).toBeTruthy();
+    expect(screen.getByText("Nearest first, from the centre of Karachi.")).toBeTruthy();
   });
 
   it("with a location: nearest first, showtimes load only when opened, text only, coordinates never sent", async () => {
@@ -392,7 +422,11 @@ describe("/near-me", () => {
       "cinepax packages mall",
       "cinepax ocean mall",
     ]);
-    expect(screen.getByText("1.0 km away")).toBeTruthy();
+    // The distance always carries its qualifier in the text (design.md §F.12).
+    expect(screen.getAllByText("· approx. straight-line distance", { exact: false })).toHaveLength(
+      4,
+    );
+    expect(screen.getByText("1.0 km")).toBeTruthy();
     expect(screen.getAllByRole("link", { name: "Directions" })).toHaveLength(4);
     expect(fetchMock.mock.calls.map((c) => String(c[0]))).toEqual(["/api/v1/cinemas"]);
 

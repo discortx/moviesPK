@@ -11,11 +11,12 @@ import { directionsUrl } from "../../../lib/maps";
 import { screeningEventsJsonLd, theaterJsonLd } from "../../../lib/seo";
 import { addDays, formatPktTime, nowMs, pktDate } from "../../../lib/time";
 import type { Cinema } from "../../../lib/types";
+import { MAIN_ID } from "../../../lib/site";
 
 /**
  * Cinema page (plan §9.3, P3-08; ui.md §4.4; figma-redesign-plan.md, PR 5): ISR 300 s. A
  * full-width header with the city, name, full address, Directions (OpenStreetMap at the
- * cinema), the cinema's website and phone, "Showtimes updated" from this cinema's `lastScrapedAt`, and
+ * cinema), the cinema's website and phone, "Showtimes as of" from this cinema's `lastScrapedAt`, and
  * a stale note when that is over 6 hours old (time rule only: ui.md §10, PR 2);
  * then the programme with the day pills (today in the HTML, other days in the browser).
  * Unknown or disabled cinemas are the custom 404.
@@ -87,7 +88,7 @@ export default async function CinemaPage({ params }: PageProps<"/cinemas/[id]">)
   const asOf = cinema.lastScrapedAt;
   const city = cityNameOf(cinema.city);
   return (
-    <main className="flex w-full flex-col pb-8">
+    <main id={MAIN_ID} tabIndex={-1} className="flex w-full flex-col pb-8">
       <JsonLdScript
         data={[theaterJsonLd(cinema), ...screeningEventsJsonLd(cinema, today?.data.movies ?? [])]}
       />
@@ -105,7 +106,7 @@ export default async function CinemaPage({ params }: PageProps<"/cinemas/[id]">)
             <p className="text-sm text-muted">
               {asOf ? (
                 <>
-                  Showtimes updated <time dateTime={asOf}>{formatPktTime(asOf)}</time> PKT
+                  Showtimes as of <time dateTime={asOf}>{formatPktTime(asOf)}</time> PKT
                 </>
               ) : (
                 "Showtimes not refreshed yet"
@@ -148,7 +149,7 @@ export default async function CinemaPage({ params }: PageProps<"/cinemas/[id]">)
         </div>
       </header>
 
-      <div className="detail-body mx-auto flex w-full max-w-[96rem] flex-col gap-12 px-4">
+      <div className="detail-body mx-auto flex w-full max-w-(--container-max) flex-col gap-12 px-(--page-x)">
         <Suspense fallback={<ShowtimesSkeleton />}>
           <CinemaShowtimes cinema={cinema} today={today} />
         </Suspense>

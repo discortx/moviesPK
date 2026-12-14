@@ -1,44 +1,50 @@
 @import "tailwindcss";
 
 /*
- * Design tokens (plan P3-04, §9.3 "Theme"; ui.md §1). The steel palette is the only source of
- * neutrals. The site has one theme, dark, on every device (owner decision, 2026-12-07): no
- * light mode, no colour-scheme media queries, no toggle.
+ * Design tokens (plan P3-04, §9.3 "Theme"; design.md §C). The night (deep navy) palette is the
+ * only source of neutrals; it replaced the steel greys at the owner's request (2026-12-14). The
+ * site has one theme, dark, on every device (owner decision, 2026-12-07): no light mode, no
+ * colour-scheme media queries, no toggle.
  *
- * Contrast (WCAG, measured; ui.md §1.1): every text token is at least 4.5:1 on both the page
- * background and the surface, and `--control` (the border of anything you can operate) is at
- * least 3:1. `--border` is decorative only (dividers, card edges) and is never the only thing
- * that identifies a control. The Playwright axe check in e2e/ verifies the text pairs.
+ * Contrast (WCAG, measured): every text token is at least 4.5:1 on both the page background
+ * and the surface, and `--control` (the border of anything you can operate) is at least 3:1.
+ * `--border` is decorative only (dividers, card edges) and is never the only thing that
+ * identifies a control. The Playwright axe check in e2e/ verifies the text pairs.
  *
  *                       on background / on surface
- *   foreground          17.17 / 13.81
- *   muted               7.44 / 5.99
- *   link                12.82 / 10.32
- *   control (3:1)       7.44 / 5.99
- *   status text         >= 5.49 on surface
- *   seat badge text     >= 4.74 on its tint
+ *   foreground          17.15 / 14.53
+ *   muted               8.46 / 7.16
+ *   link                13.58 / 11.50
+ *   control (3:1)       8.46 / 7.16
+ *   status text         >= 5.73 on surface
+ *   seat badge text     >= 5.01 on its tint
  */
 :root {
   color-scheme: dark;
 
-  /* The steel palette (ui.md §1.1). Raw values; components use the roles below. */
-  --steel-obsidian: #0f1115;
-  --steel-graphite: #2a2f36;
-  --steel-slate: #4b5563;
-  --steel-muted: #9ca3af;
-  --steel-silver: #d1d5db;
-  --steel-white: #f3f4f6;
+  /* The night palette. Raw values; components use the roles below. */
+  --night-900: #0b1220;
+  --night-800: #14223b;
+  --night-700: #1e2c48;
+  --night-650: #263552;
+  --night-600: #2e3d5c;
+  --night-300: #a3afc4;
+  --night-200: #d5dce8;
+  --night-50: #f3f5f9;
 
-  /* Roles. The surface is 70% graphite over obsidian, derived from the palette. */
-  --background: var(--steel-obsidian);
-  --surface: #22262c;
-  --foreground: var(--steel-white);
-  --muted: var(--steel-muted);
-  --border: var(--steel-slate);
-  --control: var(--steel-muted);
-  --link: var(--steel-silver);
-  --focus: var(--steel-white);
-  --accent: var(--steel-muted);
+  /* Roles. */
+  --background: var(--night-900);
+  /* The glow at the top of every page: the page colour, lifted towards blue. */
+  --background-top: var(--night-800);
+  --surface: #16223a;
+  --foreground: var(--night-50);
+  --muted: var(--night-300);
+  --border: var(--night-600);
+  --control: var(--night-300);
+  --link: var(--night-200);
+  --focus: var(--night-50);
+  /* The raised fill of a time chip, one step above the surface (design.md §C.1). */
+  --raised: var(--night-700);
 
   /* Status colours (the only saturated colours on the site). */
   --status-available: #4ade80;
@@ -46,11 +52,11 @@
   --status-soldout: #f87171;
 
   /* Seat badges: the status colour as text on a 10% tint of it over the surface. */
-  --seat-available-bg: #263834;
+  --seat-available-bg: #1b3541;
   --seat-available-fg: var(--status-available);
-  --seat-filling-bg: #38352b;
+  --seat-filling-bg: #2d3238;
   --seat-filling-fg: var(--status-filling);
-  --seat-soldout-bg: #372e33;
+  --seat-soldout-bg: #2d2a40;
   --seat-soldout-fg: var(--status-soldout);
 
   /*
@@ -62,6 +68,26 @@
   --motion-fast: 160ms;
   --motion-base: 240ms;
   --motion-slow: 380ms;
+
+  /*
+   * Layout (design.md §C.2, §D.1). Every page column is at most `--container-max` wide with
+   * `--page-x` at each side: 16px on a phone, 24px from 640px, 32px from 1024px. Rows that
+   * scroll to the screen edge use the same value as negative margin. Every control is at least
+   * `--touch-min` tall.
+   */
+  --container-max: 96rem;
+  --page-x: 16px;
+  --touch-min: 44px;
+}
+@media (min-width: 640px) {
+  :root {
+    --page-x: 24px;
+  }
+}
+@media (min-width: 1024px) {
+  :root {
+    --page-x: 32px;
+  }
 }
 
 /* Reduced motion: every token-driven transition becomes effectively instant. */
@@ -82,7 +108,7 @@
   --color-control: var(--control);
   --color-link: var(--link);
   --color-focus: var(--focus);
-  --color-accent: var(--accent);
+  --color-raised: var(--raised);
   --color-status-available: var(--status-available);
   --color-status-filling: var(--status-filling);
   --color-status-soldout: var(--status-soldout);
@@ -108,7 +134,7 @@
    * Type scale (figma-redesign-plan.md). Nothing on the site is smaller than 12px (`text-xs`);
    * running text is 16px (`text-base`). Three display sizes for headings, tight like the
    * design, fluid between phone and desktop:
-   *   display  the hero title (uppercase, set by the hero)
+   *   display  the hero title
    *   title    a page's h1
    *   section  a section's h2
    */
@@ -118,20 +144,20 @@
   --text-display--font-weight: 700;
   --text-title: clamp(2.25rem, 1.6rem + 2.6vw, 3.75rem);
   --text-title--line-height: 1;
-  --text-title--letter-spacing: -0.05em;
+  --text-title--letter-spacing: -0.035em;
   --text-title--font-weight: 700;
   --text-section: clamp(1.75rem, 1.4rem + 1.4vw, 2.5rem);
   --text-section--line-height: 1.1;
-  --text-section--letter-spacing: -0.045em;
+  --text-section--letter-spacing: -0.03em;
   --text-section--font-weight: 700;
 
   /*
    * Radii: one per nesting level. Controls (buttons, chips, fields) sit inside cards, so
    * they are the smaller of the two; posters are the smallest.
    */
-  --radius-poster: 6px;
+  --radius-poster: 8px;
   --radius-control: 8px;
-  --radius-card: 14px;
+  --radius-card: 16px;
 
   /* Tailwind's `transition-*` utilities use the site's curve and the fast duration. */
   --ease-smooth: var(--motion-ease);
@@ -152,8 +178,10 @@
     }
   }
 
+  /* The page: deep navy with a blue glow at the top that fades out over the first screen. */
   body {
-    background: var(--background);
+    background: linear-gradient(180deg, var(--background-top) 0, var(--background) 640px) no-repeat
+      var(--background);
     color: var(--foreground);
     font-family: var(--font-manrope, system-ui), var(--font-sans);
     font-optical-sizing: auto;
@@ -198,6 +226,11 @@
     outline-offset: 2px;
   }
 
+  /* The skip target: focusable by script, but no ring around the whole page. */
+  main:focus {
+    outline: none;
+  }
+
   /* Times and counts line up in columns. */
   time {
     font-variant-numeric: tabular-nums;
@@ -214,7 +247,7 @@
  *   .btn + .btn-ghost      quiet actions (no fill, control border)
  *   .chip                  a filter you switch on and off; on is aria-pressed="true" on a
  *                          button, or aria-current on a link. `.chip-count` holds a number.
- *   .eyebrow               the small uppercase label over a heading. Use it sparingly: once
+ *   .eyebrow               the small label over a heading. Use it sparingly: once
  *                          or twice a page, not over every section.
  *
  * Contrast: primary is background on foreground (17.17:1); secondary and chip text is
@@ -230,9 +263,9 @@
     min-height: 44px;
     padding: 0 16px;
     border: 1px solid transparent;
-    border-radius: var(--radius-control);
-    font-size: 0.875rem;
-    font-weight: 600;
+    border-radius: 999px;
+    font-size: 0.9375rem;
+    font-weight: 700;
     line-height: 1.2;
     text-decoration: none;
     white-space: nowrap;
@@ -256,7 +289,7 @@
     color: var(--background);
   }
   .btn-primary:hover {
-    background: var(--steel-silver);
+    background: var(--night-200);
     color: var(--background);
   }
 
@@ -285,10 +318,10 @@
     flex-shrink: 0;
     align-items: center;
     gap: 6px;
-    min-height: 40px;
+    min-height: var(--touch-min);
     padding: 0 14px;
     border: 1px solid var(--control);
-    border-radius: var(--radius-control);
+    border-radius: 999px;
     background: transparent;
     color: var(--muted);
     font-size: 0.875rem;
@@ -318,10 +351,8 @@
   .eyebrow {
     margin: 0;
     color: var(--muted);
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
+    font-size: 0.875rem;
+    font-weight: 600;
   }
 
   /* A day tab (DateTabs): the day's name over its date; pressed is the chosen day. */
@@ -375,9 +406,13 @@
     padding: 8px 14px;
     border: 1px solid var(--border);
     border-radius: var(--radius-control);
-    background: var(--steel-graphite);
+    background: var(--raised);
     color: var(--foreground);
     text-decoration: none;
+  }
+  /* Room for the ↗, which is always shown on a bookable chip (touch has no hover). */
+  a.time-chip {
+    padding-right: 22px;
   }
   a.time-chip:hover {
     border-color: var(--foreground);
@@ -396,12 +431,11 @@
     color: var(--muted);
     font-size: 0.75rem;
     line-height: 1;
-    opacity: 0;
-    transition: opacity var(--motion-fast) var(--motion-ease);
+    transition: color var(--motion-fast) var(--motion-ease);
   }
   .time-chip:hover .time-chip-arrow,
   .time-chip:focus-visible .time-chip-arrow {
-    opacity: 1;
+    color: var(--foreground);
   }
 
   /* A quiet notice above a list (the booking reminder). */
@@ -417,66 +451,71 @@
 }
 
 /*
- * Site nav (figma-redesign-plan.md, PR 2 and 2b). A floating capsule that stays on screen and
- * never collapses:
- * - from 900px: the name, the tabs (Movies, Cinemas, Near me), a Search pill, the city picker
- *   and More, in one capsule centred at the top;
- * - under 900px: a capsule with the name, city and More, and a capsule tab bar at the bottom
- *   of the screen (Movies, Cinemas, Near me, Search).
- * Opening search: from 900px the pill widens into the field and the capsule grows from both
- * sides, pushing its items outwards (Web Animations in SiteNav.tsx, `slide`); under 900px the
- * field grows over the whole capsule (the transitions below). Both reveal with clip-path, as
- * the old capsule did; everything else is colour, opacity and transform.
+ * Site nav (design.md §D; restyled 2026-12-14 to the owner's reference). A full-width bar at
+ * the top of the screen that stays there and never collapses:
+ * - from 900px: the name and the tabs (Movies, Cinemas, Near me; the current one is a filled
+ *   pill) on the left, a Search pill, the city picker and More on the right;
+ * - under 900px: the name, city and More on top, and a tab bar along the bottom of the screen
+ *   (Movies, Cinemas, Near me, Search).
+ * Opening search: from 900px the field grows leftwards out of the pill (Web Animations in
+ * SiteNav.tsx, `slide`); under 900px it grows over the whole bar (the transitions below). Both
+ * reveal with clip-path; everything else is colour, opacity and transform.
  */
 :root {
-  --bar-h: 56px;
+  --bar-h: 64px;
   --tabbar-h: 64px;
-  /* The gap between the capsules and the screen edge. */
-  --nav-gap: 8px;
-  /* How far below the top of the screen content is clear of the capsule. */
-  --nav-clear: calc(var(--nav-gap) * 2 + var(--bar-h));
+  /* No gap: the bars meet the screen's edges. Kept as a token because the page heroes that
+     sit up behind the bar measure from it. */
+  --nav-gap: 0px;
+  /* How far below the top of the screen content is clear of the bar. */
+  --nav-clear: var(--bar-h);
   --nav-search-w: 132px;
-  /* The open field from 900px: the capsule grows by the difference. */
-  --nav-field-w: min(300px, 100vw - 640px);
-  --header-bg: color-mix(in srgb, var(--surface) 82%, transparent);
-  --header-highlight: inset 0 1px 0 color-mix(in srgb, white 6%, transparent);
+  /* The open field from 900px. */
+  --nav-field-w: min(320px, 100vw - 720px);
+  --nav-x: max(4px, calc(var(--page-x) - 12px));
+  --header-bg: color-mix(in srgb, var(--night-900) 86%, transparent);
   --header-shadow:
-    0 14px 34px -8px color-mix(in srgb, var(--steel-obsidian) 62%, transparent),
-    0 4px 10px -2px color-mix(in srgb, var(--steel-obsidian) 40%, transparent);
+    0 14px 34px -8px color-mix(in srgb, black 55%, transparent),
+    0 4px 10px -2px color-mix(in srgb, black 35%, transparent);
+  --header-highlight: inset 0 1px 0 color-mix(in srgb, white 6%, transparent);
   --hover-fill: color-mix(in srgb, var(--foreground) 8%, transparent);
-  --current-fill: color-mix(in srgb, var(--foreground) 10%, transparent);
-}
-@media (min-width: 900px) {
-  :root {
-    --nav-gap: 12px;
-  }
+  --current-fill: var(--night-650);
 }
 
 html {
   scroll-padding-top: calc(var(--nav-clear) + 8px);
 }
 
-/* The header only places the capsule: it is clear, and clicks pass through its gaps. */
+/*
+ * "Skip to main content" (design.md §D.2): the first thing in the page. Off screen until it has
+ * keyboard focus, then a primary button at the top left, above the nav and its menus.
+ */
+.skip-link {
+  position: fixed;
+  top: 10px;
+  left: 10px;
+  z-index: 80;
+  transform: translateY(calc(-100% - 20px));
+}
+.skip-link:focus {
+  transform: none;
+}
+
 .site-header {
   position: sticky;
   top: 0;
   z-index: 60;
-  padding: var(--nav-gap) var(--nav-gap) 0;
-  pointer-events: none;
+  background: var(--background);
 }
-.site-bar,
 .tabbar {
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--surface);
-  box-shadow: var(--header-highlight), var(--header-shadow);
-  pointer-events: auto;
+  background: var(--background);
 }
 @supports (backdrop-filter: blur(1px)) {
-  .site-bar,
+  .site-header,
   .tabbar {
     background: var(--header-bg);
-    backdrop-filter: blur(16px) saturate(120%);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    backdrop-filter: blur(18px) saturate(140%);
   }
 }
 .site-bar {
@@ -484,8 +523,11 @@ html {
   display: flex;
   align-items: center;
   gap: 2px;
+  width: 100%;
+  max-width: var(--container-max);
   height: var(--bar-h);
-  padding: 0 5px;
+  margin: 0 auto;
+  padding: 0 var(--nav-x);
 }
 
 .site-brand {
@@ -496,14 +538,14 @@ html {
   padding: 0 12px;
   border-radius: 999px;
   color: var(--foreground);
-  font-size: 1.125rem;
+  font-size: 1.25rem;
   font-weight: 800;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.035em;
   text-decoration: none;
   white-space: nowrap;
 }
 
-/* The tabs, the capsule's buttons and the bottom tab bar share one shape. */
+/* The tabs, the bar's buttons and the bottom tab bar share one shape. */
 .nav-pill,
 .nav-btn {
   display: inline-flex;
@@ -511,10 +553,10 @@ html {
   justify-content: center;
   gap: 6px;
   height: 44px;
-  padding: 0 14px;
+  padding: 0 16px;
   border-radius: 999px;
-  color: var(--muted);
-  font-size: 0.875rem;
+  color: var(--night-200);
+  font-size: 0.9375rem;
   font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
@@ -536,7 +578,8 @@ html {
 .nav-pill:active {
   transform: scale(0.98);
 }
-.nav-pill[aria-current="page"] {
+.nav-pill[aria-current="page"],
+.nav-pill[aria-current="page"]:hover {
   background: var(--current-fill);
   color: var(--foreground);
 }
@@ -558,18 +601,21 @@ html {
 }
 .nav-tabs {
   align-items: center;
-  gap: 2px;
+  gap: 4px;
 }
 .nav-search-pill {
   width: var(--nav-search-w);
-  margin-left: 6px;
-  border: 0.5px solid var(--control);
+  margin-left: auto;
+  background: var(--night-700);
   color: var(--muted);
+}
+.nav-search-pill:hover {
+  background: var(--night-650);
 }
 .nav-kbd {
   margin-left: auto;
   padding: 0 6px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--night-600);
   border-radius: 4px;
   color: var(--muted);
   font-size: 0.75rem;
@@ -583,6 +629,7 @@ html {
 }
 .nav-end {
   gap: 2px;
+  margin-left: auto;
 }
 /* The city and More menus need JavaScript; without it they are hidden (the footer has the
    same links). In the stylesheet, not an inline <style>: the CSP has no 'unsafe-inline'. */
@@ -593,14 +640,14 @@ html {
 }
 
 /*
- * The search field. Closed, it is clipped down to the Search pill's place and hidden; open, the
- * clip widens to the whole zone (under 900px, the whole capsule). Opening shows it at once and
- * then widens; closing narrows and then hides it.
+ * The search field. Closed, it is clipped down to its right end and hidden; open, the clip
+ * widens to the whole bar. Opening shows it at once and then widens; closing narrows and then
+ * hides it.
  */
 .nav-search {
   --field-closed: inset(0 0 0 calc(100% - 44px) round 999px);
   position: absolute;
-  inset: 5px;
+  inset: 10px var(--nav-x);
   z-index: 1;
   display: flex;
   visibility: hidden;
@@ -615,9 +662,9 @@ html {
   gap: 4px;
   height: 100%;
   padding: 0 4px;
-  border: 0.5px solid var(--control);
+  border: 1px solid var(--control);
   border-radius: 999px;
-  background: var(--surface);
+  background: var(--night-700);
 }
 .nav-field > * {
   opacity: 0;
@@ -635,7 +682,7 @@ html {
   padding: 0 4px;
   background: transparent;
   color: var(--foreground);
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   outline: none;
 }
 .nav-field input::placeholder {
@@ -694,47 +741,44 @@ html {
   }
 }
 
-/* The bottom tab bar (phones and small tablets). */
+/* The bottom tab bar (phones and small tablets): along the screen's bottom edge. */
 .tabbar {
   position: fixed;
-  inset: auto var(--nav-gap) calc(var(--nav-gap) + env(safe-area-inset-bottom));
+  inset: auto 0 0;
   z-index: 60;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  height: var(--tabbar-h);
-  padding: 5px;
+  height: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
+  padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+  border-top: 1px solid color-mix(in srgb, var(--night-600) 60%, transparent);
 }
 .tabbar > * {
   flex-direction: column;
   gap: 2px;
   height: 100%;
   padding: 0 4px;
+  border-radius: 14px;
   font-size: 0.75rem;
 }
 .tabbar > [aria-current="page"] {
   color: var(--foreground);
 }
 body {
-  padding-bottom: calc(var(--tabbar-h) + var(--nav-gap) * 2 + env(safe-area-inset-bottom));
+  padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
 }
 
 @media (min-width: 900px) {
-  .site-bar {
-    width: max-content;
-    max-width: 100%;
-    margin: 0 auto;
-  }
   .nav-tabs,
   .nav-search-pill {
     display: flex;
   }
   .nav-zone {
     position: relative;
-    margin: 0 4px;
+    margin: 0 4px 0 16px;
   }
   /*
-   * The field takes the pill's place in the row, wider, so the centred capsule grows; the
-   * motion is SiteNav.tsx's `slide`. The tabs, name, city and More stay.
+   * The field takes the pill's place at the right of the zone, wider; the motion is
+   * SiteNav.tsx's `slide`. The tabs, name, city and More stay.
    */
   .nav-search {
     position: relative;
@@ -742,7 +786,7 @@ body {
     display: none;
     width: var(--nav-field-w);
     height: 44px;
-    margin-left: 6px;
+    margin-left: auto;
     visibility: visible;
     transition: none;
   }
@@ -887,24 +931,28 @@ body {
 }
 
 /*
- * City page (figma-redesign-plan.md, PR 3): the hero slideshow, the location bar that heads
- * the page, the genre chips row and the cinema cards. The hero's text sits on a photo, so it
- * uses the fixed steel values, with a shade that keeps it at AA over any backdrop. Motion is
- * opacity (the cross-fade) and transform (the progress line); the timer is that line's
- * animation (Hero.tsx), so its 7s matches SLIDE_MS.
+ * City page: the hero slideshow, the location bar under it, the genre chips row and the cinema
+ * cards. The hero is a rounded card in the page column (restyled 2026-12-14 to the owner's
+ * reference): the backdrop fills it, the text sits at its bottom left on a shade that keeps it
+ * at AA over any picture, and the slide controls sit at its bottom right. Its text uses the
+ * fixed night values. Motion is opacity (the cross-fade) and transform (the progress line);
+ * the timer is that line's animation (Hero.tsx), so its 7s matches SLIDE_MS.
  */
 .hero {
-  /* The text's left edge: the content column's from 1024px, so it lines up with the page. */
-  --hero-x: 16px;
-  /* Room under the slide for the location bar, which overlaps the hero's faded bottom. */
-  --hero-overlap: 40px;
+  /* The text's inset from the card's left edge. */
+  --hero-x: 20px;
+  /* Room under the text for the slide controls (under 1024px they get their own row). */
+  --hero-foot: 76px;
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  /* Edge to edge and up behind the floating nav (the header is in the page flow). */
-  margin-top: calc(-1 * (var(--nav-gap) + var(--bar-h)));
+  width: calc(100% - 2 * var(--page-x));
+  max-width: calc(var(--container-max) - 2 * var(--page-x));
+  margin: 8px auto 0;
+  border-radius: 20px;
   background: var(--surface);
-  color: var(--steel-white);
+  color: var(--night-50);
+  box-shadow: 0 32px 64px -32px color-mix(in srgb, black 70%, transparent);
   touch-action: pan-y;
 }
 .hero-slides {
@@ -916,7 +964,8 @@ body {
   isolation: isolate;
   display: flex;
   align-items: flex-end;
-  padding: calc(var(--nav-gap) + var(--bar-h) + 32px) var(--hero-x) calc(var(--hero-overlap) + 72px);
+  min-height: 440px;
+  padding: 72px var(--hero-x) var(--hero-foot);
   opacity: 0;
   transition: opacity var(--motion-slow) var(--motion-ease);
 }
@@ -924,8 +973,7 @@ body {
   z-index: 1;
   opacity: 1;
 }
-/* The shade: from the bottom on a phone, from the left and the bottom on wider screens. The
-   bottom always ends in the page background, so the hero melts into the page. */
+/* The shade: from the bottom on a phone, from the left and the bottom on wider screens. */
 .hero-slide::before {
   content: "";
   position: absolute;
@@ -933,9 +981,9 @@ body {
   z-index: -1;
   background: linear-gradient(
     0deg,
-    var(--background) 0%,
-    color-mix(in srgb, var(--steel-obsidian) 80%, transparent) 50%,
-    color-mix(in srgb, var(--steel-obsidian) 25%, transparent) 100%
+    color-mix(in srgb, var(--night-900) 96%, transparent) 0%,
+    color-mix(in srgb, var(--night-900) 78%, transparent) 50%,
+    color-mix(in srgb, var(--night-900) 15%, transparent) 100%
   );
 }
 /* The phone copy's <picture> (BackdropPicture): no box, so the image lays out as before. */
@@ -964,34 +1012,55 @@ body {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
   min-width: 0;
   max-width: 40rem;
 }
-/* "Featured in …" from 640px: on a phone the first poster row needs the room. */
+/* "Featured today" from 640px: on a phone the first poster row needs the room. */
 .hero-kicker {
   display: none;
-  color: var(--steel-silver);
+  color: var(--night-200);
 }
 .hero-title {
   display: -webkit-box;
   margin: 0;
-  padding-block: 0.06em;
+  padding-block: 0.04em;
   overflow: hidden;
-  font-size: clamp(2rem, 1.05rem + 3.6vw, 4.25rem);
+  font-size: clamp(2.125rem, 1.2rem + 3.4vw, 4.25rem);
   font-weight: 800;
-  line-height: 0.95;
-  letter-spacing: -0.05em;
-  text-transform: uppercase;
+  line-height: 1;
+  letter-spacing: -0.04em;
   text-wrap: balance;
   overflow-wrap: anywhere;
+  text-shadow: 0 2px 24px color-mix(in srgb, black 40%, transparent);
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
+/* "PG-13  2h 10m • Drama • Thriller": the certificate as a tag, the rest split by dots. */
 .hero-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 0;
   margin: 0;
-  color: var(--steel-silver);
-  font-size: 0.875rem;
+  color: var(--night-200);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.hero-cert {
+  margin-right: 12px;
+  padding: 1px 7px;
+  border: 1px solid color-mix(in srgb, var(--night-200) 60%, transparent);
+  border-radius: 6px;
+  color: var(--night-50);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+.hero-meta-item + .hero-meta-item::before {
+  content: "•";
+  content: "•" / "";
+  margin: 0 10px;
+  color: var(--night-300);
 }
 .hero-synopsis {
   display: none;
@@ -999,24 +1068,40 @@ body {
 .hero-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 10px;
   margin: 0;
-  padding-top: 6px;
+  padding-top: 8px;
+}
+.hero-cta {
+  min-height: 48px;
+  padding: 0 22px 0 18px;
+  font-size: 1rem;
+}
+.hero-cta svg {
+  width: 20px;
+  height: 20px;
+}
+.hero .btn-primary {
+  background: var(--night-50);
+  color: var(--night-900);
+}
+.hero .btn-primary:hover {
+  background: var(--night-200);
 }
 .btn-glass {
-  border-color: color-mix(in srgb, var(--steel-white) 40%, transparent);
-  background: color-mix(in srgb, var(--steel-obsidian) 45%, transparent);
-  color: var(--steel-white);
+  border-color: transparent;
+  background: color-mix(in srgb, var(--night-300) 38%, transparent);
+  color: var(--night-50);
 }
 .btn-glass:hover {
-  border-color: var(--steel-white);
-  color: var(--steel-white);
+  background: color-mix(in srgb, var(--night-300) 50%, transparent);
+  color: var(--night-50);
 }
 /* Under 1024px: one row under the text (counter, Previous, Next). */
 .hero-controls {
   position: absolute;
   right: var(--hero-x);
-  bottom: calc(var(--hero-overlap) + 16px);
+  bottom: 16px;
   left: var(--hero-x);
   z-index: 2;
   display: flex;
@@ -1033,7 +1118,7 @@ body {
   font-variant-numeric: tabular-nums;
 }
 .hero-count > span:last-child {
-  color: var(--steel-muted);
+  color: var(--night-300);
 }
 .hero-line {
   position: relative;
@@ -1041,12 +1126,12 @@ body {
   height: 2px;
   overflow: hidden;
   border-radius: 1px;
-  background: color-mix(in srgb, var(--steel-white) 25%, transparent);
+  background: color-mix(in srgb, var(--night-50) 25%, transparent);
 }
 .hero-progress {
   position: absolute;
   inset: 0;
-  background: var(--steel-white);
+  background: var(--night-50);
   transform-origin: left;
   animation: hero-progress 7000ms linear forwards;
 }
@@ -1067,15 +1152,15 @@ body {
   justify-content: center;
   width: 44px;
   height: 44px;
-  border: 1px solid color-mix(in srgb, var(--steel-white) 35%, transparent);
+  border: 1px solid color-mix(in srgb, var(--night-50) 35%, transparent);
   border-radius: 999px;
-  background: color-mix(in srgb, var(--steel-obsidian) 50%, transparent);
-  color: var(--steel-white);
+  background: color-mix(in srgb, var(--night-900) 55%, transparent);
+  color: var(--night-50);
   cursor: pointer;
 }
 .hero-btn:hover {
-  border-color: var(--steel-white);
-  background: color-mix(in srgb, var(--steel-obsidian) 75%, transparent);
+  border-color: var(--night-50);
+  background: color-mix(in srgb, var(--night-900) 80%, transparent);
 }
 .hero-btn:active {
   transform: scale(0.96);
@@ -1083,89 +1168,71 @@ body {
 @media (min-width: 640px) {
   .hero {
     --hero-x: 40px;
+    border-radius: 24px;
   }
   .hero-slide::before {
     background:
       linear-gradient(
         90deg,
-        color-mix(in srgb, var(--steel-obsidian) 94%, transparent) 0%,
-        color-mix(in srgb, var(--steel-obsidian) 78%, transparent) 40%,
-        color-mix(in srgb, var(--steel-obsidian) 10%, transparent) 75%
+        color-mix(in srgb, var(--night-900) 92%, transparent) 0%,
+        color-mix(in srgb, var(--night-900) 72%, transparent) 38%,
+        color-mix(in srgb, var(--night-900) 0%, transparent) 72%
       ),
-      linear-gradient(0deg, var(--background) 0%, transparent 45%);
+      linear-gradient(
+        0deg,
+        color-mix(in srgb, var(--night-900) 80%, transparent) 0%,
+        transparent 50%
+      );
   }
   .hero-kicker {
     display: block;
   }
   .hero-synopsis {
     display: -webkit-box;
-    max-width: 34rem;
+    max-width: 36rem;
     margin: 0;
     overflow: hidden;
-    color: var(--steel-silver);
-    line-height: 1.6;
+    color: var(--night-200);
+    font-size: 1.0625rem;
+    line-height: 1.55;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
   }
 }
 @media (min-width: 1024px) {
   .hero {
-    /* The content column's edge (96rem, 16px gutters), and never closer than the arrows. */
-    --hero-x: max(96px, calc((100% - 96rem) / 2 + 16px));
+    --hero-x: 56px;
+    --hero-foot: 48px;
   }
-  /* Taller on tall screens, so more of the 16:9 backdrop shows; 420px until the screen is
-     over 808px tall, so the first poster row still shows at 1280×800. */
+  /* Taller on tall screens, so more of the 16:9 backdrop shows; 440px until the screen is
+     over 800px tall, so the first poster row still shows at 1280×800. */
   .hero-slide {
-    min-height: clamp(420px, 52vh, 640px);
-    padding-top: calc(var(--nav-gap) + var(--bar-h) + 40px);
-    padding-bottom: calc(var(--hero-overlap) + 36px);
+    min-height: clamp(440px, 55vh, 620px);
+    padding-top: 56px;
   }
-  /* One line of synopsis until there is room for two (the first poster row at 1280×800). */
   .hero-synopsis {
-    -webkit-line-clamp: 1;
+    font-size: 1.125rem;
   }
-  /* The arrows at the screen's edges, the counter at the content column's right edge. */
+  /* The counter and arrows together at the card's bottom right. */
   .hero-controls {
-    display: contents;
+    left: auto;
+    bottom: var(--hero-foot);
   }
   .hero-count {
-    position: absolute;
-    right: var(--hero-x);
-    bottom: calc(var(--hero-overlap) + 48px);
-    z-index: 2;
-    margin: 0;
+    margin-right: 8px;
   }
-  .hero-prev,
-  .hero-next {
-    position: absolute;
-    top: calc(50% + (var(--nav-gap) + var(--bar-h) - var(--hero-overlap)) / 2);
-    z-index: 2;
-    width: 52px;
-    height: 52px;
-    translate: 0 -50%;
-  }
-  .hero-prev {
-    left: 24px;
-  }
-  .hero-next {
-    right: 24px;
-  }
-  /* A movie without a backdrop: its poster on the right, over the blurred copy. */
+  /* A movie without a backdrop: its poster on the right, over the blurred copy, clear of
+     the controls under it. */
   .hero-poster {
     display: block;
     position: absolute;
-    top: calc(var(--nav-gap) + var(--bar-h) + 24px);
+    top: 40px;
     right: var(--hero-x);
-    height: calc(100% - var(--nav-gap) - var(--bar-h) - var(--hero-overlap) - 112px);
+    height: calc(100% - 40px - var(--hero-foot) - 64px);
     aspect-ratio: 2 / 3;
     border-radius: var(--radius-poster);
     object-fit: cover;
     box-shadow: 0 24px 48px color-mix(in srgb, black 45%, transparent);
-  }
-}
-@media (min-width: 1440px) {
-  .hero-synopsis {
-    -webkit-line-clamp: 2;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1174,15 +1241,12 @@ body {
   }
 }
 
-/* The rest of the page; with a hero above, it overlaps the hero's faded foot. */
+/* The rest of the page, under the hero card when there is one. */
 .city-body {
-  padding-top: 8px;
+  padding-top: 24px;
 }
 .hero + .city-body {
-  position: relative;
-  z-index: 1;
-  margin-top: -40px; /* .hero --hero-overlap */
-  padding-top: 0;
+  padding-top: 24px;
 }
 
 /* The location bar: the page's heading and, when there is one, a link to the saved city. */
@@ -1191,26 +1255,16 @@ body {
   grid-template-columns: minmax(0, 1fr);
   align-items: center;
   gap: 10px 16px;
-  padding: 14px 16px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-card);
-  background: var(--surface);
-}
-.locbar-icon {
-  display: none;
 }
 .locbar-title {
   margin: 0;
-  font-size: 1.375rem;
-  font-weight: 700;
+  font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2rem);
+  font-weight: 800;
   line-height: 1.15;
   letter-spacing: -0.03em;
   overflow-wrap: break-word;
 }
 .locbar-line {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 12px;
   margin: 4px 0 0;
   color: var(--muted);
   font-size: 0.875rem;
@@ -1221,20 +1275,7 @@ body {
 }
 @media (min-width: 768px) {
   .locbar {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    padding: 12px 20px;
-  }
-  .locbar-icon {
-    display: grid;
-    place-items: center;
-    width: 48px;
-    height: 48px;
-    border-radius: 999px;
-    background: var(--foreground);
-    color: var(--background);
-  }
-  .locbar-title {
-    font-size: 1.625rem;
+    grid-template-columns: minmax(0, 1fr) auto;
   }
 }
 
@@ -1266,10 +1307,10 @@ body {
   position: relative;
   display: flex;
   gap: 8px;
-  margin-inline: -16px;
-  padding: 0 16px 4px;
+  margin-inline: calc(-1 * var(--page-x));
+  padding: 0 var(--page-x) 4px;
   overflow-x: auto;
-  scroll-padding-inline: 16px;
+  scroll-padding-inline: var(--page-x);
   scrollbar-width: none;
 }
 .city-genres,
@@ -1346,15 +1387,6 @@ body {
 .cinema-card:hover {
   border-color: var(--control);
 }
-.cinema-distance {
-  flex-shrink: 0;
-  padding: 2px 8px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  color: var(--steel-silver);
-  font-size: 0.75rem;
-  white-space: nowrap;
-}
 .cinema-actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1378,7 +1410,7 @@ body {
   margin-top: calc(-1 * (var(--nav-gap) + var(--bar-h)));
   padding: calc(var(--nav-gap) + var(--bar-h) + 24px) 0 32px;
   background: var(--surface);
-  color: var(--steel-white);
+  color: var(--night-50);
 }
 .detail-hero::before {
   content: "";
@@ -1388,8 +1420,8 @@ body {
   background: linear-gradient(
     0deg,
     var(--background) 0%,
-    color-mix(in srgb, var(--steel-obsidian) 82%, transparent) 45%,
-    color-mix(in srgb, var(--steel-obsidian) 55%, transparent) 100%
+    color-mix(in srgb, var(--night-900) 82%, transparent) 45%,
+    color-mix(in srgb, var(--night-900) 55%, transparent) 100%
   );
 }
 .detail-backdrop,
@@ -1420,7 +1452,7 @@ body {
   gap: 16px;
   max-width: 96rem;
   margin-inline: auto;
-  padding-inline: 16px;
+  padding-inline: var(--page-x);
 }
 .detail-poster {
   grid-area: poster;
@@ -1441,13 +1473,13 @@ body {
   font-size: clamp(1.75rem, 1.15rem + 2.6vw, 3.75rem);
   font-weight: 800;
   line-height: 1;
-  letter-spacing: -0.05em;
+  letter-spacing: -0.04em;
   text-wrap: balance;
   overflow-wrap: break-word;
 }
 .detail-original {
   margin: 0;
-  color: var(--steel-silver);
+  color: var(--night-200);
 }
 .detail-facts {
   display: flex;
@@ -1456,7 +1488,7 @@ body {
   margin: 0;
   padding: 0;
   list-style: none;
-  color: var(--steel-silver);
+  color: var(--night-200);
   font-size: 0.875rem;
 }
 .detail-tags {
@@ -1470,8 +1502,8 @@ body {
 .detail-tags > li {
   padding: 3px 8px;
   border-radius: 6px;
-  background: color-mix(in srgb, var(--steel-white) 12%, transparent);
-  color: var(--steel-silver);
+  background: color-mix(in srgb, var(--night-50) 12%, transparent);
+  color: var(--night-200);
   font-size: 0.75rem;
   font-weight: 600;
   text-transform: capitalize;
@@ -1479,13 +1511,13 @@ body {
 .detail-synopsis {
   grid-area: synopsis;
   max-width: 40rem;
-  color: var(--steel-silver);
+  color: var(--night-200);
 }
 .detail-synopsis > summary {
   display: flex;
   align-items: center;
   min-height: 44px;
-  color: var(--steel-white);
+  color: var(--night-50);
   font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
@@ -1512,9 +1544,9 @@ body {
     background:
       linear-gradient(
         90deg,
-        color-mix(in srgb, var(--steel-obsidian) 92%, transparent) 0%,
-        color-mix(in srgb, var(--steel-obsidian) 70%, transparent) 55%,
-        color-mix(in srgb, var(--steel-obsidian) 40%, transparent) 100%
+        color-mix(in srgb, var(--night-900) 92%, transparent) 0%,
+        color-mix(in srgb, var(--night-900) 70%, transparent) 55%,
+        color-mix(in srgb, var(--night-900) 40%, transparent) 100%
       ),
       linear-gradient(0deg, var(--background) 0%, transparent 50%);
   }
@@ -1633,7 +1665,7 @@ body {
   background:
     radial-gradient(
       120% 140% at 0% 0%,
-      color-mix(in srgb, var(--steel-slate) 35%, transparent),
+      color-mix(in srgb, var(--night-600) 35%, transparent),
       transparent 60%
     ),
     linear-gradient(180deg, var(--surface), var(--background));
@@ -1644,7 +1676,7 @@ body {
   gap: 20px;
   max-width: 96rem;
   margin-inline: auto;
-  padding-inline: 16px;
+  padding-inline: var(--page-x);
 }
 .cinema-hero-copy {
   display: flex;
@@ -1657,7 +1689,7 @@ body {
   align-items: flex-start;
   gap: 6px;
   margin: 0;
-  color: var(--steel-silver);
+  color: var(--night-200);
 }
 .cinema-hero-address svg {
   margin-top: 4px;
@@ -1748,7 +1780,7 @@ body {
 
 /*
  * Inner pages (figma-redesign-plan.md, PR 6): Near me, Search, Status, About, Privacy and the
- * 404 and error pages share the "page shell": a small label, a large uppercase title and one
+ * 404 and error pages share the "page shell": a small label, a large title and one
  * line of text (PageHeader), then the page's content in the same 1536px column as the rest of
  * the site. Prose pages put their sections in two columns from 1024px.
  */
@@ -1759,7 +1791,7 @@ body {
   width: 100%;
   max-width: 96rem;
   margin-inline: auto;
-  padding: 32px 16px 64px;
+  padding: 32px var(--page-x) 64px;
 }
 .page-head {
   display: flex;
@@ -1773,9 +1805,8 @@ body {
   margin: 0;
   font-size: clamp(2.25rem, 1.4rem + 3.4vw, 4.5rem);
   font-weight: 800;
-  line-height: 0.95;
-  letter-spacing: -0.05em;
-  text-transform: uppercase;
+  line-height: 1;
+  letter-spacing: -0.04em;
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
@@ -1819,7 +1850,7 @@ body {
   min-width: 0;
   padding-top: 20px;
   border-top: 1px solid var(--border);
-  color: var(--steel-silver);
+  color: var(--night-200);
   line-height: 1.7;
   overflow-wrap: break-word;
 }
@@ -1888,7 +1919,7 @@ body {
 @media (min-width: 640px) {
   .page-shell {
     gap: 40px;
-    padding: 56px 16px 96px;
+    padding: 56px var(--page-x) 96px;
   }
   .panel {
     padding: 20px;

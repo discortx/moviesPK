@@ -4,10 +4,10 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 /**
- * Figma redesign PR 2 and 2b: the nav in a real browser. A floating capsule that stays on
- * screen: from 900px it holds the tabs, a Search pill, city and More; under 900px the name,
- * city and More, with a capsule tab bar at the bottom of the screen. Search opens inside the
- * capsule, over the tabs (or, on a phone, over the whole capsule).
+ * The nav in a real browser (design.md §D, restyled 2026-12-14). A full-width bar that stays at
+ * the top of the screen: from 900px it holds the tabs, a Search pill, city and More; under
+ * 900px the name, city and More, with a tab bar along the bottom of the screen. Search opens
+ * inside the bar, in the pill's place (or, on a phone, over the whole bar).
  */
 
 const header = (page: Page) => page.locator(".site-header");
@@ -16,7 +16,7 @@ const tabbar = (page: Page) => page.getByRole("navigation", { name: "Sections" }
 const box = (page: Page) => page.getByRole("combobox", { name: "Search movies or cinemas" });
 const pill = (page: Page) => header(page).getByRole("link", { name: "Search" });
 
-test("wide: a centred capsule with tabs, Search and city, that stays on scroll", async ({
+test("wide: a full-width bar with tabs, Search and city, that stays on scroll", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -31,24 +31,28 @@ test("wide: a centred capsule with tabs, Search and city, that stays on scroll",
   await expect(box(page)).toBeHidden();
   await expect(page.getByRole("button", { name: "City: Lahore" })).toBeVisible();
   await expect(tabbar(page)).toBeHidden();
-  const capsule = await page.locator(".site-bar").boundingBox();
-  expect(capsule?.y).toBe(12);
-  expect(capsule?.height).toBe(56);
-  expect(capsule?.width ?? 0).toBeLessThan(900); // floats, not edge to edge
-  expect(Math.abs((capsule?.x ?? 0) * 2 + (capsule?.width ?? 0) - 1280)).toBeLessThanOrEqual(2);
+  const head = await header(page).boundingBox();
+  expect(head?.y).toBe(0);
+  expect(head?.x).toBe(0);
+  expect(head?.width).toBe(1280); // edge to edge
+  expect(head?.height).toBe(64);
+  // The current tab is a filled pill.
+  const current = bar(page).getByRole("link", { name: "Movies" });
+  expect(await current.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe(
+    "rgba(0, 0, 0, 0)",
+  );
 
   await page.mouse.wheel(0, 1500);
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(500);
-  expect((await page.locator(".site-bar").boundingBox())?.y).toBe(12); // stays on screen
+  expect((await header(page).boundingBox())?.y).toBe(0); // stays on screen
 });
 
-test("wide: Search widens the capsule from both sides, pushing the tabs out; Escape undoes it", async ({
+test("wide: Search opens in the pill's place, wider, and nothing else moves; Escape undoes it", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/lahore");
   await page.waitForLoadState("networkidle");
-  const capsule = page.locator(".site-bar");
   // The nav's own animations (the city hero's progress line always runs one of its own).
   const settled = () =>
     page.waitForFunction(
@@ -58,20 +62,22 @@ test("wide: Search widens the capsule from both sides, pushing the tabs out; Esc
           return el?.closest(".site-header");
         }).length === 0,
     );
-  const before = (await capsule.boundingBox())!;
+  const city = page.getByRole("button", { name: "City: Lahore" });
+  const pillBefore = (await pill(page).boundingBox())!;
   const tabBefore = (await bar(page).boundingBox())!;
+  const cityBefore = (await city.boundingBox())!;
   await pill(page).click();
   await expect(box(page)).toBeFocused();
   await settled();
-  const after = (await capsule.boundingBox())!;
-  const grew = after.width - before.width;
-  expect(grew).toBeGreaterThan(150); // the field is wider than the pill
-  // Centred before and after: each side moved out by half.
-  expect(Math.abs(before.x - after.x - grew / 2)).toBeLessThanOrEqual(1);
-  await expect(bar(page)).toBeVisible(); // the tabs stay, pushed left
-  expect(tabBefore.x - (await bar(page).boundingBox())!.x).toBeCloseTo(grew / 2, 0);
-  await expect(page.getByRole("button", { name: "City: Lahore" })).toBeVisible();
-  expect((await page.locator(".nav-field").boundingBox())?.width ?? 0).toBeGreaterThan(280);
+  const field = (await page.locator(".nav-field").boundingBox())!;
+  expect(field.width).toBeGreaterThan(280); // wider than the pill
+  // It ends where the pill ended, and grew leftwards.
+  expect(Math.abs(field.x + field.width - (pillBefore.x + pillBefore.width))).toBeLessThanOrEqual(
+    1,
+  );
+  await expect(bar(page)).toBeVisible(); // the tabs stay, where they were
+  expect(await bar(page).boundingBox()).toEqual(tabBefore);
+  expect(await city.boundingBox()).toEqual(cityBefore);
   await box(page).fill("sa");
   await expect(page.getByRole("option", { name: /Sanjog/ })).toBeVisible(); // not clipped
   await page.screenshot({ path: "test-results/screenshots/nav-search-1280.png" });
@@ -79,11 +85,11 @@ test("wide: Search widens the capsule from both sides, pushing the tabs out; Esc
   await box(page).press("Escape"); // closes search
   await expect(box(page)).toBeHidden();
   await settled();
-  expect(await capsule.boundingBox()).toEqual(before);
+  expect(await pill(page).boundingBox()).toEqual(pillBefore);
   await expect(pill(page)).toBeFocused();
 });
 
-test("phone: a top capsule and a capsule tab bar at the bottom", async ({ page }) => {
+test("phone: a top bar and a tab bar along the bottom edge", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
   await page.goto("/lahore");
   await expect(bar(page)).toBeHidden();
@@ -91,8 +97,9 @@ test("phone: a top capsule and a capsule tab bar at the bottom", async ({ page }
   await expect(page.getByRole("button", { name: "City: Lahore" })).toBeVisible();
   await expect(tabbar(page)).toBeVisible();
   const tb = await tabbar(page).boundingBox();
-  expect(Math.round((tb?.y ?? 0) + (tb?.height ?? 0))).toBe(792);
-  expect(Math.round(tb?.x ?? 0)).toBe(8);
+  expect(Math.round((tb?.y ?? 0) + (tb?.height ?? 0))).toBe(800);
+  expect(Math.round(tb?.x ?? 0)).toBe(0);
+  expect(Math.round(tb?.width ?? 0)).toBe(375);
   for (const name of ["Movies", "Cinemas", "Near me", "Search"]) {
     const link = tabbar(page).getByRole("link", { name });
     await expect(link).toBeVisible();
@@ -162,13 +169,13 @@ test("home is All cities: every city's movies and cinemas; a city and back again
   });
   await page.goto("/");
   await expect(
-    page.getByRole("heading", { level: 1, name: "Now showing in all cities" }),
+    page.getByRole("heading", { level: 1, name: "Now showing", exact: true }),
   ).toBeVisible();
   const cityButton = header(page).getByRole("button", { name: "City: All cities" });
   await expect(cityButton).toBeVisible();
   await expect(cityButton).toContainText("All cities");
   // The cinemas, grouped by city in the bundled order.
-  const cinemas = page.getByRole("region", { name: "All cinemas" });
+  const cinemas = page.getByRole("region", { name: "Cinemas" });
   await expect(cinemas.getByRole("heading", { level: 3 })).toHaveText([
     "Lahore",
     "Karachi",
@@ -220,7 +227,7 @@ test("without JavaScript the links work and Search goes to the search page", asy
   await context.close();
 });
 
-test("city hero: 5 slides, the edge arrows and the counter; one high-priority image", async ({
+test("city hero: 5 slides, the arrows and the counter; one high-priority image", async ({
   page,
 }) => {
   const image = readFileSync(join(__dirname, "fixtures", "poster.webp"));

@@ -17,5 +17,5 @@ export const metadata: Metadata = {
 };
 
 export default async function Home() {
-  return <CityView city={null} heading="Now showing in all cities" />;
+  return <CityView city={null} heading="Now showing" />;
 }

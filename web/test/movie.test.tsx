@@ -31,6 +31,7 @@ const { SeatLine } = await import("../src/components/SeatLine");
 const { StaleNote } = await import("../src/components/StaleNote");
 const { CinemaShowtimeList } = await import("../src/components/CinemaShowtimeList");
 const { MovieShowtimes } = await import("../src/components/MovieShowtimes");
+const { PageScopeProvider, usePageScope } = await import("../src/features/location/PageScope");
 const { MIDNIGHT_NOTE } = await import("../src/components/DateTabs");
 const { addDays, pktDate } = await import("../src/lib/time");
 const { TIME_WINDOWS } = await import("../src/features/showtimes/filters");
@@ -151,6 +152,7 @@ describe("ShowtimeChip and seat rules (§9.3, §10.6)", () => {
             bookingUrl: "https://cinema.example/book/2",
           })}
           bookOn="CineStar"
+          seatsShown
         />
       </ul>,
     );
@@ -171,6 +173,7 @@ describe("ShowtimeChip and seat rules (§9.3, §10.6)", () => {
             bookingUrl: "https://cinema.example/book/3",
           })}
           bookOn="Cinepax"
+          seatsShown
         />
       </ul>,
     );
@@ -182,6 +185,81 @@ describe("ShowtimeChip and seat rules (§9.3, §10.6)", () => {
     expect(screen.queryByText("Seats available")).toBeNull(); // the words live in the seat line
   });
 
+  it("filling: 'Few seats left' on the chip and in its name (Δ9)", () => {
+    render(
+      <ul>
+        <ShowtimeChip
+          show={show("2026-11-30T14:30:00Z", {
+            seats: { status: "filling", asOf: "2026-11-30T13:05:00Z" },
+            bookingUrl: "https://cinema.example/book/4",
+          })}
+          bookOn="Cinepax"
+          seatsShown
+        />
+      </ul>,
+    );
+    expect(screen.getByText("Few seats left")).toBeTruthy();
+    expect(
+      screen.getByRole("link", {
+        name: "7:30 PM, Urdu, few seats left, book on Cinepax, opens in new tab",
+      }),
+    ).toBeTruthy();
+  });
+
+  it("seats switched off for the site (the default): no seat words, dots or names at all", () => {
+    const { container } = render(
+      <ul>
+        {(["sold_out", "filling", "available"] as const).map((status, i) => (
+          <ShowtimeChip
+            key={status}
+            show={show(`2026-11-30T1${4 + i}:30:00Z`, {
+              id: status,
+              seats: { status, asOf: "2026-11-30T13:05:00Z" },
+              bookingUrl: `https://cinema.example/book/${status}`,
+            })}
+            bookOn="Cinepax"
+          />
+        ))}
+      </ul>,
+    );
+    expect(container.textContent).not.toMatch(/sold out|seats|available/i);
+    expect(container.querySelector(".rounded-full")).toBeNull(); // no seat dot
+    expect(container.querySelector(".time-chip-soldout")).toBeNull();
+    for (const link of screen.getAllByRole("link"))
+      expect(link.getAttribute("aria-label")).not.toMatch(/sold out|seats/i);
+    const shows = [show("2026-11-30T14:30:00Z", { seats: { status: "available" } })];
+    const line = render(<SeatLine seatsEnabled showtimes={shows} />);
+    expect(line.container.textContent).toBe("");
+  });
+
+  it("a show from 00:00 to 04:59 PKT names its night: 'Fri night' (Δ10)", () => {
+    render(
+      <ul>
+        {/* Sat 5 Dec 2026, 1:30 AM PKT; and 5:00 AM, which is morning. */}
+        <ShowtimeChip
+          show={show("2026-12-04T20:30:00Z", { bookingUrl: "https://cinema.example/book/5" })}
+          bookOn="Cinepax"
+        />
+        <ShowtimeChip
+          show={show("2026-12-05T00:00:00Z", {
+            id: "morning",
+            bookingUrl: "https://cinema.example/book/6",
+          })}
+          bookOn="Cinepax"
+        />
+      </ul>,
+    );
+    expect(
+      screen.getByRole("link", {
+        name: "1:30 AM, Fri night, Urdu, book on Cinepax, opens in new tab",
+      }),
+    ).toBeTruthy();
+    expect(screen.getByText("Fri night · Urdu")).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: "5:00 AM, Urdu, book on Cinepax, opens in new tab" }),
+    ).toBeTruthy();
+  });
+
   it("the seat line: legend and the newest 'as of'; unknown-only means not available", () => {
     const shows = [
       show("2026-11-30T14:30:00Z", {
@@ -190,16 +268,16 @@ describe("ShowtimeChip and seat rules (§9.3, §10.6)", () => {
       show("2026-11-30T16:30:00Z", { seats: { status: "sold_out", asOf: "2026-11-30T13:05:00Z" } }),
       show("2026-11-30T18:30:00Z", { seats: { status: "unknown" } }),
     ];
-    const { container, rerender } = render(<SeatLine seatsEnabled showtimes={shows} />);
+    const { container, rerender } = render(<SeatLine seatsEnabled showtimes={shows} shown />);
     expect(screen.getByText("Seats available")).toBeTruthy();
     expect(screen.getByText("Seat info as of 6:05 PM PKT")).toBeTruthy();
-    rerender(<SeatLine seatsEnabled showtimes={[show("2026-11-30T18:30:00Z")]} />);
+    rerender(<SeatLine seatsEnabled showtimes={[show("2026-11-30T18:30:00Z")]} shown />);
     expect(container.textContent).toBe("Seat status not available");
-    rerender(<SeatLine seatsEnabled={false} showtimes={shows} />);
+    rerender(<SeatLine seatsEnabled={false} showtimes={shows} shown />);
     expect(container.textContent).toBe("Seat status not available");
   });
 
-  it("seat-less cinemas say 'Seat status not available'; seat-enabled ones do not", () => {
+  it("cinema rows: no seat line while seats are off; area, distance and links", () => {
     render(
       <CinemaShowtimeList
         groups={[
@@ -218,11 +296,13 @@ describe("ShowtimeChip and seat rules (§9.3, §10.6)", () => {
       />,
     );
     const [first, second] = screen.getAllByRole("listitem").filter((li) => li.querySelector("h3"));
-    expect(within(first as HTMLElement).getByText("Seat status not available")).toBeTruthy();
-    expect(within(second as HTMLElement).queryByText("Seat status not available")).toBeNull();
+    // Seats are off for the site (SEATS_ENABLED): neither cinema has a seat line.
+    for (const row of [first, second])
+      expect((row as HTMLElement).textContent).not.toMatch(/seat/i);
     // Area label (the address's first part, else the city), distance, Directions (ui.md §4.1).
-    expect(within(second as HTMLElement).getByText(", 1.0 km away").title).toBe(
-      "approx. straight-line distance",
+    // The qualifier is in the text, not a tooltip (design.md §F.12).
+    expect(within(second as HTMLElement).getByText("1.0 km").parentElement?.textContent).toBe(
+      "1.0 km · approx. straight-line distance",
     );
     expect(within(first as HTMLElement).getByRole("link", { name: "Directions" })).toBeTruthy();
   });
@@ -352,7 +432,34 @@ describe("MovieShowtimes (client)", () => {
     ]);
     const url = String(fetchMock.mock.calls.find((c) => c[0].includes("/showtimes?"))?.[0]);
     expect(url).toMatch(/^\/api\/v1\/movies\/sanjog-2026\/showtimes\?date=\d{4}-\d{2}-\d{2}$/);
-    expect((screen.getByLabelText("City") as HTMLSelectElement).value).toBe("");
+    // The nav's city menu is the only city selector (design.md §0.3, Δ2).
+    expect(screen.queryByLabelText("City")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Use my location" })).toBeNull();
+  });
+
+  it("the nav's city menu changes the section's city in place, and focus goes to its heading", async () => {
+    const { ui } = setup(payload);
+    function NavChoice() {
+      const scope = usePageScope();
+      return (
+        <button type="button" onClick={() => scope?.onChoose("karachi")}>
+          Nav: {scope ? `scope ${scope.city ?? "all"}` : "no scope"}
+        </button>
+      );
+    }
+    render(
+      ui(
+        <PageScopeProvider>
+          <NavChoice />
+          <MovieShowtimes slug="sanjog-2026" title="Sanjog" />
+        </PageScopeProvider>,
+      ),
+    );
+    // The section tells the nav which city it shows (here the saved one, Lahore).
+    const navButton = await screen.findByRole("button", { name: "Nav: scope lahore" });
+    fireEvent.click(navButton);
+    expect(nav.replace).toHaveBeenLastCalledWith("/movies/sanjog-2026?city=karachi");
+    expect(document.activeElement?.textContent).toBe("Showtimes in Lahore");
   });
 
   it("without a location: earliest show first; a time window filters; a date tab updates the URL", async () => {
@@ -383,7 +490,7 @@ describe("MovieShowtimes (client)", () => {
     render(ui(<MovieShowtimes slug="sanjog-2026" title="Sanjog" />));
     expect(
       await screen.findByText(
-        "Sanjog has no shows in Lahore today yet. Times are usually published a few days ahead. Try another day.",
+        "Sanjog has no showtimes listed in Lahore today. Cinemas publish their schedules at different times, so try another day.",
       ),
     ).toBeTruthy();
     expect(screen.queryByRole("form", { name: "Filter showtimes" })).toBeNull();
@@ -490,7 +597,7 @@ describe("MovieShowtimes (client)", () => {
   it("'Also showing': the city's other movies that day, as text links", async () => {
     const { ui } = setup(payload);
     render(ui(<MovieShowtimes slug="sanjog-2026" title="Sanjog" />));
-    const heading = await screen.findByRole("heading", { name: "Also showing in Lahore today" });
+    const heading = await screen.findByRole("heading", { name: "Also showing today" });
     const list = heading.closest("section") as HTMLElement;
     expect(
       within(list)

@@ -1,3 +1,4 @@
+import { SEATS_ENABLED } from "../lib/site";
 import { asOfLabel } from "../lib/time";
 import type { Showtime } from "../lib/types";
 
@@ -7,14 +8,20 @@ import type { Showtime } from "../lib/types";
  * - otherwise the legend for the chips' dot ("Seats available", only when a show has seats)
  *   and when the seat data was read: "Seat info as of 1:00 PM PKT" (the newest `asOf`).
  * `unknown` is never counted or shown as sold out (plan §10.6).
+ *
+ * While the site shows no seat status (`SEATS_ENABLED` off), there is no line at all.
  */
 export function SeatLine({
   seatsEnabled,
   showtimes,
+  shown = SEATS_ENABLED,
 }: {
   seatsEnabled: boolean;
   showtimes: readonly Showtime[];
+  /** Whether the site shows seat status; tests and the tokens page set it. */
+  shown?: boolean;
 }) {
+  if (!shown) return null;
   const known = seatsEnabled ? showtimes.filter((s) => s.seats.status !== "unknown") : [];
   if (known.length === 0) {
     return <p className="text-sm text-muted">Seat status not available</p>;

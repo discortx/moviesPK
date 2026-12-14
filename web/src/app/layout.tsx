@@ -5,10 +5,11 @@ import { Providers } from "../components/Providers";
 import { SiteFooter } from "../components/SiteFooter";
 import { SiteHeader } from "../components/SiteHeader";
 import { LocationProvider } from "../features/location/LocationProvider";
+import { PageScopeProvider } from "../features/location/PageScope";
 import { CITIES } from "../lib/cities";
 import { imageBase, imagesEnabled } from "../lib/images";
 import { siteUrl } from "../lib/seo";
-import { SITE_NAME } from "../lib/site";
+import { MAIN_ID, SITE_NAME } from "../lib/site";
 import "./globals.css";
 
 /*
@@ -29,7 +30,7 @@ export const metadata: Metadata = {
 
 // One theme, dark, on every device (owner decision, 2026-12-07): no light mode, no toggle.
 export const viewport: Viewport = {
-  themeColor: "#0f1115",
+  themeColor: "#0b1220",
   colorScheme: "dark",
 };
 
@@ -42,11 +43,17 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${manrope.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
+        {/* The first stop for the keyboard (design.md §D.2); every page's <main> is the target. */}
+        <a href={`#${MAIN_ID}`} className="skip-link btn btn-primary">
+          Skip to main content
+        </a>
         <Providers>
           <LocationProvider cities={CITIES}>
-            <SiteHeader />
-            <div className="flex flex-1 flex-col">{children}</div>
-            <SiteFooter />
+            <PageScopeProvider>
+              <SiteHeader />
+              <div className="flex flex-1 flex-col">{children}</div>
+              <SiteFooter />
+            </PageScopeProvider>
           </LocationProvider>
         </Providers>
       </body>

@@ -2,7 +2,7 @@
 
 import "./globals.css";
 import { PageHeader } from "../components/PageHeader";
-import { SITE_NAME } from "../lib/site";
+import { MAIN_ID, SITE_NAME } from "../lib/site";
 
 /**
  * Root-layout failure (plan §9.3, P3-04). The layout is not rendered here, so this page has
@@ -22,7 +22,7 @@ export default function GlobalError({
         <title>{`Something went wrong · ${SITE_NAME}`}</title>
       </head>
       <body className="flex min-h-screen flex-col">
-        <main className="page-shell page-shell-center">
+        <main id={MAIN_ID} tabIndex={-1} className="page-shell page-shell-center">
           <p className="text-lg font-bold tracking-tight">{SITE_NAME}</p>
           <PageHeader
             label="Error"

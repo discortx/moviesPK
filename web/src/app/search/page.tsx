@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageHeader } from "../../components/PageHeader";
 import { SearchPage } from "../../components/SearchPage";
+import { MAIN_ID } from "../../lib/site";
 
 /** `/search` (plan §9.3, P3-09): client-rendered, `noindex`. */
 export const metadata: Metadata = {
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
 
 export default function Search() {
   return (
-    <main className="page-shell">
+    <main id={MAIN_ID} tabIndex={-1} className="page-shell">
       <PageHeader
         label="Movies and cinemas"
         title="Search"

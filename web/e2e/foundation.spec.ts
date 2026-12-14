@@ -11,7 +11,7 @@ import { expect, test, type Page } from "@playwright/test";
 const SCHEMES = ["light", "dark"] as const;
 const WIDTHS = [360, 1280] as const;
 /** One theme, dark (owner decision, 2026-12-07): the same background whatever the device asks. */
-const BACKGROUND = "rgb(15, 17, 21)";
+const BACKGROUND = "rgb(11, 18, 32)";
 
 function imageRequests(page: Page): string[] {
   const urls: string[] = [];
@@ -27,9 +27,7 @@ for (const scheme of SCHEMES) {
       await page.emulateMedia({ colorScheme: scheme });
       await page.setViewportSize({ width, height: 900 });
       await page.goto("/");
-      await expect(
-        page.getByRole("heading", { level: 1, name: /Now showing in all cities/ }),
-      ).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1, name: /^Now showing$/ })).toBeVisible();
       await expect(page.getByText(/uses TMDB and the TMDB APIs but is not endorsed/)).toBeVisible();
       // On a phone the footer's link groups are folded <details>; from 768px they are open.
       const footer = page.getByRole("contentinfo");
@@ -112,7 +110,7 @@ test("one theme: dark whatever the system setting, with no theme state", async (
     await page
       .locator('meta[name="theme-color"]')
       .evaluateAll((m) => m.map((e) => e.getAttribute("content"))),
-  ).toEqual(["#0f1115"]);
+  ).toEqual(["#0b1220"]);
   expect(await page.evaluate(() => Object.keys(localStorage))).toEqual([]);
   expect(await page.evaluate(() => document.cookie)).toBe("");
   const html = await page.evaluate(() => document.documentElement.outerHTML.slice(0, 200));
@@ -149,7 +147,21 @@ test("a forced render error shows the error page; Try again and Home work; no im
   expect(images).toEqual([]); // on the error page itself; home (with posters) comes next
   await page.getByRole("link", { name: "Go to the home page" }).click();
   await expect(page).toHaveURL(/\/$/);
-  await expect(
-    page.getByRole("heading", { level: 1, name: /Now showing in all cities/ }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /^Now showing$/ })).toBeVisible();
+});
+
+test("the first Tab stop is the skip link, and it moves focus to the page's main", async ({
+  page,
+}) => {
+  for (const path of ["/", "/lahore", "/about", "/no-such-page"]) {
+    await page.goto(path);
+    await page.keyboard.press("Tab");
+    const skip = page.getByRole("link", { name: "Skip to main content" });
+    await expect(skip).toBeFocused();
+    // Shown while focused: inside the viewport, not parked above it.
+    const box = await skip.boundingBox();
+    expect(box && box.y >= 0, `${path}: skip link on screen when focused`).toBe(true);
+    await page.keyboard.press("Enter");
+    await expect(page.locator("main#main-content")).toBeFocused();
+  }
 });

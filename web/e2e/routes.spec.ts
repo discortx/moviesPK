@@ -158,7 +158,7 @@ test.describe("real data: cinema page and near me", () => {
       "https://www.openstreetmap.org/?mlat=31.450403&mlon=74.310802#map=17/31.450403/74.310802",
     );
     await expect(
-      page.getByText(/Showtimes updated .* PKT|Showtimes not refreshed yet/).first(),
+      page.getByText(/Showtimes as of .* PKT|Showtimes not refreshed yet/).first(),
     ).toBeVisible();
     await expect(page.getByRole("button", { name: "Tomorrow" })).toBeVisible();
     await page.screenshot({
@@ -174,7 +174,9 @@ test.describe("real data: cinema page and near me", () => {
     await page.getByRole("button", { name: "Use my location" }).click();
     const first = page.getByRole("heading", { level: 2 }).first();
     await expect(first).toHaveText("CineStar Township");
-    await expect(page.getByText(/^\d+(\.\d+)? (m|km) away$/).first()).toBeVisible();
+    await expect(
+      page.getByText(/^\d+(\.\d+)? (m|km) · approx\. straight-line distance$/).first(),
+    ).toBeVisible();
     await page.screenshot({ path: "test-results/screenshots/near-me-dark-390.png" });
   });
 });

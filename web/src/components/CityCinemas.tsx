@@ -1,23 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { formatDistance, sortByDistance } from "../features/location/distance";
+import { sortByDistance } from "../features/location/distance";
 import { useLocation } from "../features/location/useLocation";
 import { areaLabel } from "../lib/area";
 import { CITIES, cityNameOf } from "../lib/cities";
 import { directionsUrl } from "../lib/maps";
 import type { Cinema, MovieListItem } from "../lib/types";
+import { DistanceLabel } from "./DistanceLabel";
 import { PIN } from "./LocationBar";
 import { StaleNote } from "./StaleNote";
 
 /**
- * The city's cinemas (ui.md §3.8, figma-redesign-plan.md PR 3), where the nav's Cinemas tab
- * points (`#cinemas`). Each card: name, distance when sorted by it, area, how many movies it
- * shows on the chosen day (from the list's `cinemaIds`), a stale note when needed, and two
- * actions: View cinema and Directions. "Sort by distance" asks for the location only when
- * tapped. On "All cities" (`cityName` null) the cinemas are grouped by city, A–Z within each,
- * until they are sorted by distance.
+ * The page's cinemas (design.md §E.1, §E.2, §F.14), where the nav's Cinemas tab points
+ * (`#cinemas`). Each card: name, distance when known, area, how many movies it shows on the
+ * chosen day (from the list's `cinemaIds`), a stale note when needed, and two actions: View
+ * cinema and Directions. A–Z, or nearest first once the visitor has shared their location
+ * (from the nav or Near me; this section never asks). On "All cities" (`cityName` null) the
+ * cinemas are grouped by city, in that order within each group.
  */
 
 export function CityCinemas({
@@ -41,26 +41,24 @@ export function CityCinemas({
   renderedAt?: number;
 }) {
   const loc = useLocation();
-  const [byDistance, setByDistance] = useState(false);
+  // Nearest first only when the visitor has already shared their location (design.md §E.2);
+  // this section never asks for it. A picked city's centre says nothing about who is nearer.
+  const point = loc.source === "gps" ? loc.point : null;
   const counts = new Map<string, number>();
   for (const m of movies ?? [])
     for (const id of m.cinemaIds) counts.set(id, (counts.get(id) ?? 0) + 1);
 
-  const sorted =
-    byDistance && loc.point
-      ? sortByDistance(cinemas, loc.point)
-      : [...cinemas].sort((a, b) => a.name.localeCompare(b.name));
-  const locating = byDistance && loc.status === "locating";
-  const failed =
-    byDistance &&
-    (loc.status === "denied" || loc.status === "timeout" || loc.status === "unavailable");
+  const sorted = point
+    ? sortByDistance(cinemas, point)
+    : [...cinemas].sort((a, b) => a.name.localeCompare(b.name));
 
   const playing = movies ? cinemas.filter((c) => (counts.get(c.id) ?? 0) > 0).length : null;
   const summary =
     cinemas.length === 0
       ? null
       : `${cinemas.length} ${cinemas.length === 1 ? "cinema" : "cinemas"}` +
-        (playing === null ? "" : `, ${playing} with shows ${when}`);
+        (playing === null ? "" : `, ${playing} with shows ${when}`) +
+        (point ? ". Nearest first" : "");
 
   return (
     <section
@@ -70,34 +68,15 @@ export function CityCinemas({
     >
       <div className="section-head">
         <div>
-          <h2 id="cinemas-heading">{cityName ? `Cinemas in ${cityName}` : "All cinemas"}</h2>
+          {/* The page already names its city (design.md §0.3): "Cinemas", not "Cinemas in …". */}
+          <h2 id="cinemas-heading">Cinemas</h2>
           {summary ? <p>{summary}</p> : null}
         </div>
-        {cinemas.length > 1 ? (
-          <button
-            type="button"
-            aria-pressed={byDistance && loc.point !== null}
-            onClick={() => {
-              setByDistance(true);
-              if (!loc.point) loc.requestLocation();
-            }}
-            className="btn btn-ghost"
-          >
-            Sort by distance
-          </button>
-        ) : null}
       </div>
-      <p role="status" aria-live="polite" className="text-sm text-muted empty:hidden">
-        {locating
-          ? "Finding your location…"
-          : failed
-            ? "Your location is not available, so cinemas stay in A–Z order."
-            : ""}
-      </p>
       {cinemas.length === 0 ? (
-        <p>No cinemas are listed{cityName ? ` in ${cityName}` : ""} yet.</p>
+        <p>No cinemas are listed here yet.</p>
       ) : (
-        groupsOf(sorted, cityName === null && !(byDistance && loc.point)).map((g) => (
+        groupsOf(sorted, cityName === null).map((g) => (
           <div key={g.slug} className="flex flex-col gap-3">
             {g.name ? <h3 className="text-lg font-semibold">{g.name}</h3> : null}
             <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -112,10 +91,8 @@ export function CityCinemas({
                       <Name className="text-lg leading-snug font-bold tracking-tight">
                         {c.name}
                       </Name>
-                      {km !== null ? (
-                        <span className="cinema-distance">{formatDistance(km)} away</span>
-                      ) : null}
                     </div>
+                    {km !== null ? <DistanceLabel km={km} /> : null}
                     <p className="flex gap-1.5 text-sm text-muted">
                       <svg
                         width="16"

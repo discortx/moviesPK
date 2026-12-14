@@ -83,6 +83,16 @@ function Icon({ d }: { d: string }) {
 }
 const PREV = "M15 18l-6-6 6-6";
 const NEXT = "M9 18l6-6-6-6";
+const CLOCK = "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2";
+const INFO = "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16v-4M12 8h.01";
+
+/**
+ * How wide the hero card is drawn (globals.css, `.hero`): the page column less its gutters
+ * (`--page-x` 16 / 24 / 32px), at most 96rem less 64px. Under 640px the w640 phone copy
+ * is used when it exists, whatever this says.
+ */
+export const HERO_SIZES =
+  "(min-width: 1536px) 1472px, (min-width: 1024px) calc(100vw - 64px), (min-width: 640px) calc(100vw - 48px), calc(100vw - 32px)";
 
 /** The backdrop, or the poster fallback. `load` false: nothing is requested yet. */
 function SlideImage({
@@ -110,6 +120,7 @@ function SlideImage({
     return (
       <BackdropPicture
         sources={backdrop}
+        sizes={HERO_SIZES}
         ref={img}
         loading={first ? "eager" : "lazy"}
         fetchPriority={first ? "high" : undefined}
@@ -148,14 +159,11 @@ function SlideImage({
 
 export function Hero({
   movies,
-  place,
   citySlug,
   day,
   serverToday,
 }: {
   movies: readonly MovieListItem[];
-  /** "Lahore" or "all cities", for "Featured in …". */
-  place: string;
   /** The city, or null for all cities (the Showtimes link's `?city=`). */
   citySlug: string | null;
   /** The day shown when it is not today (after the late-evening rollover), else null. */
@@ -171,7 +179,10 @@ export function Hero({
   const [focused, setFocused] = useState(false);
   const reduced = useSyncExternalStore(onMotionChange, reducedMotion, () => false);
   const hidden = useSyncExternalStore(onVisibilityChange, tabHidden, () => false);
-  // Slide 1's image is in the page HTML; the others wait for the page's `load`.
+  // Slide 1's image is in the page HTML. After the page's `load`, only the next slide's image
+  // is fetched, and each later one when the slide before it comes up, so the slideshow never
+  // spends a visitor's data on slides they may not reach, and the posters below the hero do
+  // not wait behind four backdrops. A slide's image stays once fetched (`fetched`).
   const later = useSyncExternalStore(onLoad, pageLoaded, () => false);
   const today = useSyncExternalStore(
     onMinute,
@@ -179,6 +190,12 @@ export function Hero({
     () => serverToday,
   );
   const swipe = useRef<{ x: number; y: number; moved: boolean } | null>(null);
+
+  const [fetched, setFetched] = useState<ReadonlySet<number>>(() => new Set([0]));
+  const next = (at + 1) % n;
+  const wanted = (i: number) => i === 0 || (later && (fetched.has(i) || i === at || i === next));
+  if (later && (!fetched.has(at) || !fetched.has(next)))
+    setFetched(new Set([...fetched, at, next]));
 
   const go = (step: number) => setAt((i) => (i + step + n) % n);
   const running = !reduced && n > 1;
@@ -222,14 +239,14 @@ export function Hero({
       <div className="hero-slides" aria-live={running ? "off" : "polite"}>
         {movies.map((m, i) => {
           const current = i === at;
+          // The certificate as a small tag, then runtime and genres split by dots.
+          const cert = m.rating.certification;
           const meta = [
-            m.rating.certification,
             runtimeLabel(m.runtimeMin),
-            shownGenres(m.genres)
-              .slice(0, 3)
-              .map((g) => label("genre", g))
-              .join(", "),
-          ].filter(Boolean);
+            ...shownGenres(m.genres)
+              .slice(0, 2)
+              .map((g) => label("genre", g)),
+          ].filter((t): t is string => Boolean(t));
           return (
             <div
               key={m.id}
@@ -241,20 +258,38 @@ export function Hero({
               data-current={current ? "" : undefined}
               className="hero-slide"
             >
-              <SlideImage movie={m} first={i === 0} load={i === 0 || later} />
+              <SlideImage movie={m} first={i === 0} load={wanted(i)} />
               <div className="hero-copy">
-                <p className="eyebrow hero-kicker">Featured in {place}</p>
+                {/* The day, not the city: the page and the nav already name it (design.md §0.3). */}
+                <p className="eyebrow hero-kicker">Featured {day ? "tomorrow" : "today"}</p>
                 <h2 className="hero-title">{m.title}</h2>
-                {meta.length > 0 ? <p className="hero-meta">{meta.join(", ")}</p> : null}
+                {cert || meta.length > 0 ? (
+                  <p className="hero-meta">
+                    {cert ? (
+                      <span className="hero-cert">
+                        <span className="sr-only">Rated </span>
+                        {cert}
+                      </span>
+                    ) : null}
+                    {meta.map((t, k) => (
+                      <span key={t} className="hero-meta-item">
+                        {cert || k > 0 ? <span className="sr-only">, </span> : null}
+                        {t}
+                      </span>
+                    ))}
+                  </p>
+                ) : null}
                 {m.synopsis ? <p className="hero-synopsis">{m.synopsis}</p> : null}
                 <p className="hero-actions">
                   <Link
                     href={`/movies/${m.slug}${moviePageQuery(citySlug, day)}#showtimes`}
-                    className="btn btn-primary"
+                    className="btn btn-primary hero-cta"
                   >
+                    <Icon d={CLOCK} />
                     Showtimes<span className="sr-only">: {m.title}</span>
                   </Link>
-                  <Link href={`/movies/${m.slug}`} className="btn btn-glass">
+                  <Link href={`/movies/${m.slug}`} className="btn btn-glass hero-cta">
+                    <Icon d={INFO} />
                     Details<span className="sr-only">: {m.title}</span>
                   </Link>
                 </p>

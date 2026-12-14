@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { DISTANCE_LABEL, formatDistance } from "../features/location/distance";
 import { areaLabel } from "../lib/area";
 import { cityNameOf } from "../lib/cities";
 import { bookingSiteName } from "../lib/booking";
 import { directionsUrl } from "../lib/maps";
 import type { Cinema, Showtime } from "../lib/types";
+import { DistanceLabel } from "./DistanceLabel";
 import { SeatLine } from "./SeatLine";
 import { ShowtimeChip } from "./ShowtimeChip";
 import { StaleNote } from "./StaleNote";
@@ -44,10 +44,8 @@ export function CinemaShowtimeList({
             </Name>
             <p className="text-sm text-muted">
               {areaLabel(cinema.address, cityNameOf(cinema.city) ?? cityName)}
-              {distanceKm !== undefined ? (
-                <span title={DISTANCE_LABEL}>, {formatDistance(distanceKm)} away</span>
-              ) : null}
             </p>
+            {distanceKm !== undefined ? <DistanceLabel km={distanceKm} /> : null}
             <SeatLine seatsEnabled={cinema.seatsEnabled} showtimes={showtimes} />
             <StaleNote lastScrapedAt={cinema.lastScrapedAt} />
             <a
