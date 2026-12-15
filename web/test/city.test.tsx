@@ -233,7 +233,7 @@ describe("city programme (design.md §0.6)", () => {
     expect(nav.replace).toHaveBeenLastCalledWith("/lahore");
   });
 
-  it("genre row: All, the day's 3 biggest genres (never 'other'), More genres", () => {
+  it("genre row: All and the day's 3 biggest genres (never 'other'); the rest in Filters", () => {
     const g = (genres: string[]) => ({ genres });
     const list = [
       movie(1, g(["horror"])),
@@ -250,7 +250,7 @@ describe("city programme (design.md §0.6)", () => {
       within(group)
         .getAllByRole("button")
         .map((b) => b.textContent),
-    ).toEqual(["All", "Horror", "Action", "Comedy", "More genres"]);
+    ).toEqual(["All", "Horror", "Action", "Comedy"]);
     expect(within(group).getByRole("button", { name: "All" }).getAttribute("aria-pressed")).toBe(
       "true",
     );
@@ -265,10 +265,12 @@ describe("city programme (design.md §0.6)", () => {
     );
     // A genre on the toolbar is not repeated as an active chip.
     expect(screen.queryByRole("group", { name: "Active filters" })).toBeNull();
-    // More genres opens the sheet on its Genre group, at the chosen one.
-    fireEvent.click(screen.getByRole("button", { name: "More genres" }));
+    // Every genre is in the Filters sheet, the chosen one checked.
+    fireEvent.click(screen.getByRole("button", { name: /^Filters/ }));
     expect(sheet().hasAttribute("open")).toBe(true);
-    expect((document.activeElement as HTMLInputElement).value).toBe("horror");
+    expect(
+      (within(sheet()).getByRole("radio", { name: "Horror" }) as HTMLInputElement).checked,
+    ).toBe(true);
     const genres = within(sheet()).getByRole("group", { name: "Genre" });
     fireEvent.click(within(genres).getByRole("radio", { name: "Drama" }));
     expect(nav.replace).toHaveBeenLastCalledWith("/lahore?genre=drama");

@@ -59,7 +59,7 @@ interface Props {
 
 /**
  * The home and city pages' programme (design.md §0.6, M5–M9): the featured movie, the page's
- * heading (passed in), the toolbar (day strip; All, the day's top genres, More genres and a
+ * heading (passed in), the toolbar (day strip; All, the day's top genres and a
  * Filters button; the active filters as removable chips), the poster grid, and one link to the
  * scope's cinemas. The day, sort and filters live in the URL
  * (`?date=&sort=&genre=&lang=&format=`), so a reload or a shared link keeps them; the featured
@@ -140,7 +140,6 @@ function Programme({
     .filter(([g]) => g !== "other")
     .slice(0, TOP_GENRES)
     .map(([g]) => g);
-  const moreGenres = options.genre.length > topGenres.length;
   // The active filters shown as removable chips: a genre already on the toolbar is not repeated.
   const active: { key: string; text: string }[] = [
     ...(filters.genre && !topGenres.includes(filters.genre)
@@ -214,16 +213,6 @@ function Programme({
                   <div role="group" aria-label="Genre" className="city-genres">
                     {genreChip(null, "All")}
                     {topGenres.map((g) => genreChip(g, label("genre", g)))}
-                    {moreGenres ? (
-                      <button
-                        type="button"
-                        className="chip"
-                        aria-haspopup="dialog"
-                        onClick={() => sheet.current?.open("genre")}
-                      >
-                        More genres
-                      </button>
-                    ) : null}
                   </div>
                 ) : null}
                 <button

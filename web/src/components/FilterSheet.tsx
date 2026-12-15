@@ -19,8 +19,8 @@ export interface SheetGroup {
 }
 
 export interface FilterSheetHandle {
-  /** Opens the sheet; with `focus`, on that group's chosen option. */
-  open: (focus?: string) => void;
+  /** Opens the sheet. */
+  open: () => void;
 }
 
 export const FilterSheet = forwardRef<
@@ -36,13 +36,11 @@ export const FilterSheet = forwardRef<
   const dialog = useRef<HTMLDialogElement>(null);
 
   useImperativeHandle(ref, () => ({
-    open(focus) {
+    open() {
       const el = dialog.current;
       if (!el) return;
       if (typeof el.showModal === "function") el.showModal();
       else el.setAttribute("open", ""); // no <dialog> support (old browsers, jsdom)
-      const group = focus ? el.querySelector<HTMLElement>(`[data-group="${focus}"]`) : null;
-      (group?.querySelector<HTMLInputElement>("input:checked") ?? null)?.focus();
     },
   }));
 

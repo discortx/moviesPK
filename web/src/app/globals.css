@@ -1206,7 +1206,7 @@ body {
 
 /*
  * The programme's toolbar (design.md §0.6, M6): the day strip; then "All", the day's top 3
- * genres, "More genres" and one Filters button; then, only when set, the active filters as
+ * genres and one Filters button (every genre is in its sheet); then, only when set, the active filters as
  * removable chips. Every other choice is in the filter sheet.
  */
 .city-toolbar {
