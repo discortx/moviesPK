@@ -1930,13 +1930,51 @@ body {
   color: var(--muted);
   font-size: 0.875rem;
 }
-/* The dialog: the same head, then every pill. */
+/*
+ * The dialog: the same head, then every pill. The <dialog> itself is a transparent box that
+ * carries the motion and the shadow (cardMorph.ts moves it from the card's place, top-left
+ * origin); its panel draws the surface and is clipped to the card's shape on the way. A
+ * bottom sheet on a phone, a centred panel from 640px. While it is open the card's slot stays
+ * in the grid, empty (`data-lifted`), so nothing around it moves.
+ */
+.cine-card[data-lifted] {
+  visibility: hidden;
+}
 .cine-dialog {
+  width: 100%;
+  max-width: 100%;
+  margin: auto 0 0;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  background: transparent;
+  color: var(--foreground);
+  transform-origin: top left;
+  filter: drop-shadow(0 25px 25px rgb(0 0 0 / 0.85));
+}
+.cine-dialog[open] {
+  display: flex;
+}
+.cine-dialog::backdrop {
+  background: rgb(0 0 0 / 0.75);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+.cine-dialog-panel {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
   max-height: min(90dvh, 48rem);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-bottom: 0;
+  border-radius: 20px 20px 0 0;
+  background: var(--surface);
 }
 .cine-dialog-body {
   display: flex;
   flex-direction: column;
+  min-height: 0;
   gap: 20px;
   padding: 20px;
   overflow-y: auto;
@@ -1987,6 +2025,11 @@ body {
   }
   .cine-dialog {
     width: min(40rem, calc(100% - 48px));
+    margin: auto;
+  }
+  .cine-dialog-panel {
+    border-bottom: 1px solid var(--border);
+    border-radius: 20px;
   }
   .cine-dialog-head {
     grid-template-columns: 120px minmax(0, 1fr);

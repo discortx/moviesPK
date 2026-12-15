@@ -7,6 +7,7 @@ import type { PosterSet } from "../lib/images";
 import type { Movie, Showtime } from "../lib/types";
 import { runtimeLabel } from "./MovieCard";
 import { Poster } from "./Poster";
+import { canMorph, morphFrames, playMorph, stopMorph } from "./cardMorph";
 import { byVariant, ShowtimeGroups } from "./ShowtimeGroups";
 
 /**
@@ -132,26 +133,56 @@ function CinemaMovieCard({
 }) {
   const id = useId();
   const dialog = useRef<HTMLDialogElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const card = useRef<HTMLLIElement>(null);
+  const closing = useRef(false);
   const sorted = [...showtimes].sort((a, b) => a.startsAt.localeCompare(b.startsAt));
   const labels = byVariant(sorted).length > 1;
   const more = sorted.length > CARD_TIMES;
   const listLabel = `Showtimes of ${movie.title}`;
 
+  // Opening and closing carry the card to the dialog and back (cardMorph.ts).
   const open = () => {
     const el = dialog.current;
-    if (!el) return;
+    const li = card.current;
+    const box = panel.current;
+    if (!el || el.open) return;
     if (typeof el.showModal === "function") el.showModal();
     else el.setAttribute("open", ""); // no <dialog> support (old browsers, jsdom)
+    if (!li || !box || !canMorph(el)) return;
+    // The card's slot stays in the grid, empty, while it is "in" the dialog.
+    li.dataset.lifted = "";
+    void playMorph(
+      el,
+      box,
+      morphFrames(li.getBoundingClientRect(), box.getBoundingClientRect()),
+      "normal",
+    );
   };
   const close = () => {
     const el = dialog.current;
-    if (!el) return;
-    if (typeof el.close === "function") el.close();
-    else el.removeAttribute("open");
+    const li = card.current;
+    const box = panel.current;
+    if (!el || closing.current) return;
+    const finish = () => {
+      closing.current = false;
+      if (li) delete li.dataset.lifted;
+      if (typeof el.close === "function") el.close();
+      else el.removeAttribute("open");
+    };
+    if (!li || !box || !canMorph(el) || li.dataset.lifted === undefined) return finish();
+    closing.current = true;
+    stopMorph(el);
+    void playMorph(
+      el,
+      box,
+      morphFrames(li.getBoundingClientRect(), box.getBoundingClientRect()),
+      "reverse",
+    ).then(finish);
   };
 
   return (
-    <li className="cine-card" data-poster={poster || undefined}>
+    <li ref={card} className="cine-card" data-poster={poster || undefined}>
       <CardHead
         movie={movie}
         shows={sorted}
@@ -181,38 +212,45 @@ function CinemaMovieCard({
           <dialog
             ref={dialog}
             aria-labelledby={`${id}-title`}
-            className="sheet cine-dialog"
+            className="cine-dialog"
             onClick={(e) => {
-              // A click on the backdrop (the dialog itself, outside its content) closes it.
+              // A click on the backdrop (the dialog itself, outside its panel) closes it.
               if (e.target === e.currentTarget) close();
             }}
+            onCancel={(e) => {
+              // Escape: close with the same motion instead of at once.
+              e.preventDefault();
+              close();
+            }}
           >
-            <div className="cine-dialog-body">
-              <div className="cine-dialog-head" data-poster={poster || undefined}>
-                <CardHead
-                  movie={movie}
-                  shows={sorted}
-                  poster={poster}
-                  posterSet={posterSet}
-                  Heading="h2"
-                  headingId={`${id}-title`}
-                />
+            <div ref={panel} className="cine-dialog-panel">
+              <div className="cine-dialog-body">
+                <div className="cine-dialog-head" data-poster={poster || undefined}>
+                  <CardHead
+                    movie={movie}
+                    shows={sorted}
+                    poster={poster}
+                    posterSet={posterSet}
+                    Heading="h2"
+                    headingId={`${id}-title`}
+                  />
+                </div>
+                <div className="cine-card-times">
+                  <ShowtimeGroups
+                    shows={sorted}
+                    cinemaName={cinemaName}
+                    listLabel={listLabel}
+                    labels={labels}
+                  />
+                </div>
               </div>
-              <div className="cine-card-times">
-                <ShowtimeGroups
-                  shows={sorted}
-                  cinemaName={cinemaName}
-                  listLabel={listLabel}
-                  labels={labels}
-                />
+              <div className="sheet-foot">
+                <span />
+                {/* Focus starts on Close, not on the title's link. */}
+                <button type="button" className="btn btn-primary" onClick={close} autoFocus>
+                  Close
+                </button>
               </div>
-            </div>
-            <div className="sheet-foot">
-              <span />
-              {/* Focus starts on Close, not on the title's link. */}
-              <button type="button" className="btn btn-primary" onClick={close} autoFocus>
-                Close
-              </button>
             </div>
           </dialog>
         </>
