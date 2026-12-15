@@ -334,18 +334,17 @@ for (const [width, height] of [
   [390, 844],
   [360, 740],
 ] as const) {
-  test(`${width}×${height}: the featured movie, heading, day strip and genres fill the first screen`, async ({
-    page,
-  }) => {
+  test(`${width}×${height}: the featured movie's card fills the first screen`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await page.goto("/lahore");
-    const first = (await page.locator(".city-first").boundingBox())!;
+    const card = (await page.getByRole("region", { name: "Featured movie" }).boundingBox())!;
     const tabbar = page.getByRole("navigation", { name: "Sections" });
     const bottom = (await tabbar.isVisible()) ? (await tabbar.boundingBox())!.y : height;
-    // It ends at the fold (the top of the tab bar on a phone), and the grid starts there.
-    expect(Math.abs(first.y + first.height - bottom)).toBeLessThanOrEqual(1);
-    const genres = (await page.getByRole("group", { name: "Genre" }).boundingBox())!;
-    expect(genres.y + genres.height).toBeLessThanOrEqual(bottom);
+    // The card ends 16px above the fold (the top of the tab bar on a phone), so its corners
+    // and shadow show; the heading starts below the fold.
+    expect(Math.abs(card.y + card.height - (bottom - 16))).toBeLessThanOrEqual(1);
+    const heading = (await page.getByRole("heading", { level: 1 }).boundingBox())!;
+    expect(heading.y).toBeGreaterThanOrEqual(bottom);
     await page.screenshot({ path: `test-results/screenshots/first-screen-${width}x${height}.png` });
   });
 }
