@@ -1771,37 +1771,154 @@ body {
   }
 }
 
-.programme-card {
+/*
+ * The cinema page's movie cards (CinemaProgramme; owner, 2026-12-16): one column, two from
+ * 1024px. A card: a large poster that rises above the card's top edge from 640px, the title,
+ * round format badges, "Language: …" and the facts line beside it; under them at most three
+ * time pills on the light fill (the "Showtimes" button's), then "All N showtimes" as the card's
+ * footer bar when there are more. The dialog repeats the head with every pill.
+ */
+.cine-cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cine-card {
   display: grid;
   grid-template-areas:
     "poster info"
-    "times times";
-  grid-template-columns: 64px minmax(0, 1fr);
-  align-items: start;
-  gap: 14px 16px;
+    "times times"
+    "more more";
+  grid-template-columns: 104px minmax(0, 1fr);
+  align-content: start;
+  gap: 16px;
   padding: 16px;
+  overflow: hidden;
   border: 1px solid var(--border);
-  border-radius: var(--radius-card);
+  border-radius: 24px;
   background: var(--surface);
 }
-.programme-card:not([data-poster]) {
+.cine-card:not([data-poster]) {
   grid-template-areas:
     "info"
-    "times";
+    "times"
+    "more";
   grid-template-columns: minmax(0, 1fr);
 }
-.programme-card-poster {
+.cine-card-poster {
   grid-area: poster;
+  display: block;
+  align-self: start;
 }
-.programme-card-info {
+.cine-card-poster img,
+.cine-card-poster [data-placeholder] {
+  border-radius: 14px;
+  box-shadow: 0 16px 32px -12px color-mix(in srgb, black 60%, transparent);
+}
+.cine-card-info {
   grid-area: info;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  align-items: flex-start;
+  gap: 10px;
   min-width: 0;
 }
-.programme-card .showtime-groups {
+.cine-card-title {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.cine-card-title a {
+  text-decoration: none;
+}
+.cine-card-title a:hover {
+  text-decoration: underline;
+}
+.cine-card-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.format-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  height: 40px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--foreground);
+  color: var(--background);
+  font-size: 0.875rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.cine-card-language {
+  margin: 0;
+  font-size: 0.9375rem;
+}
+.cine-card-times {
   grid-area: times;
+  min-width: 0;
+}
+/* The time pills: the light fill of the primary button, the hall and ↗ in its dark text. */
+.cine-card-times a.time-chip {
+  min-height: 52px;
+  padding: 8px 26px 8px 20px;
+  border-color: var(--foreground);
+  border-radius: 999px;
+  background: var(--foreground);
+  color: var(--background);
+}
+.cine-card-times a.time-chip:hover {
+  border-color: var(--night-200);
+  background: var(--night-200);
+}
+.cine-card-times a.time-chip .text-muted,
+.cine-card-times a.time-chip .time-chip-arrow,
+.cine-card-times a.time-chip:hover .time-chip-arrow {
+  color: color-mix(in srgb, var(--background) 72%, transparent);
+}
+/* The ↗ inside the pill's curve, not on its corner. */
+.cine-card-times a.time-chip .time-chip-arrow {
+  top: 9px;
+  right: 12px;
+}
+.cine-card-times .time-chip-static {
+  border-radius: 999px;
+  padding-inline: 20px;
+}
+/* "All N showtimes": the card's footer bar. */
+.cine-card-more {
+  grid-area: more;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  margin: 0 -16px -16px;
+  border-top: 1px solid var(--border);
+  background: color-mix(in srgb, black 18%, var(--surface));
+  font-size: 0.9375rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background var(--motion-fast) var(--motion-ease);
+}
+.cine-card-more:hover {
+  background: var(--raised);
+}
+.cine-card-more:focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: -4px;
 }
 .programme-card-meta {
   display: flex;
@@ -1813,19 +1930,72 @@ body {
   color: var(--muted);
   font-size: 0.875rem;
 }
+/* The dialog: the same head, then every pill. */
+.cine-dialog {
+  max-height: min(90dvh, 48rem);
+}
+.cine-dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 20px;
+  overflow-y: auto;
+}
+.cine-dialog-head {
+  display: grid;
+  grid-template-areas: "poster info";
+  grid-template-columns: 104px minmax(0, 1fr);
+  gap: 16px;
+}
+.cine-dialog-head:not([data-poster]) {
+  grid-template-areas: "info";
+  grid-template-columns: minmax(0, 1fr);
+}
+.cine-dialog .cine-card-title {
+  font-size: 1.25rem;
+}
 @media (min-width: 640px) {
-  .programme-card {
-    grid-template-columns: 80px minmax(0, 1fr);
-    padding: 20px;
+  .cine-cards {
+    row-gap: 48px;
+    padding-top: 32px;
+  }
+  .cine-card {
+    grid-template-columns: 150px minmax(0, 1fr);
+    gap: 20px 24px;
+    padding: 0 24px 24px;
+    overflow: visible;
+  }
+  .cine-card:not([data-poster]) {
+    padding-top: 24px;
+  }
+  /* The poster rises above the card's top edge (not in the dialog). */
+  .cine-card > .cine-card-poster {
+    margin-top: -32px;
+  }
+  .cine-card > .cine-card-info {
+    padding-top: 24px;
+  }
+  .cine-card:not([data-poster]) .cine-card-info {
+    padding-top: 0;
+  }
+  .cine-card-title {
+    font-size: 1.3125rem;
+  }
+  .cine-card-more {
+    margin: 0 -24px -24px;
+    border-radius: 0 0 24px 24px;
+  }
+  .cine-dialog {
+    width: min(40rem, calc(100% - 48px));
+  }
+  .cine-dialog-head {
+    grid-template-columns: 120px minmax(0, 1fr);
   }
 }
 @media (min-width: 1024px) {
-  .programme-card,
-  .programme-card:not([data-poster]) {
-    grid-template-areas: "poster info times";
-    grid-template-columns: 80px minmax(14rem, 20rem) minmax(0, 1fr);
-    gap: 24px;
-    padding: 20px 24px;
+  .cine-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 24px;
   }
 }
 

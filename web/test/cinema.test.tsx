@@ -176,53 +176,97 @@ describe("directions link", () => {
 });
 
 describe("poster budget", () => {
-  it("CinemaProgramme shows at most `posters` images", () => {
+  it("CinemaProgramme shows at most `posters` images, w185 and w342", () => {
     const groups = Array.from({ length: 14 }, (_, i) => ({
       movie: movie(i + 1),
       showtimes: [show()],
     }));
     const { container } = render(
+      <CinemaProgramme groups={groups} posterSet="list" posters={12} cinemaName="CineStar" />,
+    );
+    expect(container.querySelectorAll("img")).toHaveLength(12);
+    for (const img of container.querySelectorAll("img"))
+      expect(img.getAttribute("srcset")).toMatch(/-w185\.webp 185w, .*-w342\.webp 342w$/);
+    expect(screen.getByRole("link", { name: "Film 14" })).toBeTruthy(); // still listed
+    const cards = container.querySelectorAll(".cine-card");
+    expect([...cards].map((c) => c.hasAttribute("data-poster"))).toEqual([
+      ...Array(12).fill(true),
+      false,
+      false,
+    ]);
+  });
+});
+
+describe("cinema movie cards (owner, 2026-12-16)", () => {
+  const at = (h: number, m = 0) =>
+    `2026-11-30T${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:00Z`;
+  const card = (showtimes: Showtime[]) =>
+    render(
       <CinemaProgramme
-        groups={groups}
-        posterSet="small"
+        groups={[
+          {
+            movie: {
+              ...movie(1),
+              runtimeMin: 126,
+              genres: ["comedy"],
+              rating: { certification: "U" },
+            },
+            showtimes,
+          },
+        ]}
+        posterSet="list"
         posters={12}
         cinemaName="CineStar Township"
       />,
     );
-    expect(container.querySelectorAll("img")).toHaveLength(12);
-    for (const img of container.querySelectorAll("img"))
-      expect(img.getAttribute("srcset")).toMatch(/-w185\.webp 185w$/); // w185 only (§4.4)
-    expect(screen.getByRole("link", { name: "Film 14" })).toBeTruthy(); // still listed
+
+  it("the head: title, the format badge, the language, the facts; no variant label over the pills", () => {
+    const { container } = card([show(at(9)), show(at(12))]);
+    expect(screen.getByRole("heading", { level: 3, name: "Film 1" })).toBeTruthy();
+    expect(screen.getByRole("list", { name: "Formats" }).textContent).toBe("2D");
+    expect(screen.getByText("Language:").parentElement?.textContent).toBe("Language: Urdu");
+    expect(screen.getByRole("list", { name: "Details" }).textContent).toBe("Rated U2h 6mComedy");
+    // One variant: the head names it, so no "2D · Urdu" over the pills.
+    expect(container.querySelector(".showtime-group-label")).toBeNull();
+    // The poster is the same link for a pointer only: one link per movie for the keyboard.
+    expect(screen.getAllByRole("link", { name: "Film 1" })).toHaveLength(1);
+    // Three times or fewer: every one shows, and there is no button.
+    expect(container.querySelectorAll("[data-showtime-id]")).toHaveLength(2);
+    expect(screen.queryByRole("button")).toBeNull();
   });
 
-  it("as cards (the cinema page): the same limit, the facts, and no poster column past it", () => {
-    const groups = Array.from({ length: 3 }, (_, i) => ({
-      movie: {
-        ...movie(i + 1),
-        runtimeMin: 126,
-        genres: ["comedy"],
-        rating: { certification: "U" },
-      },
-      showtimes: [show()],
-    }));
-    const { container } = render(
-      <CinemaProgramme
-        groups={groups}
-        posterSet="small"
-        posters={2}
-        cinemaName="CineStar Township"
-        cards
-      />,
+  it("more than 3 times: the first 3, and All N showtimes opens a dialog with every time", () => {
+    const shows = [at(16), at(9), at(12), at(19), at(21)].map((t) => show(t));
+    const { container } = card(shows);
+    const cardEl = container.querySelector(".cine-card") as HTMLElement;
+    const onCard = () =>
+      [...cardEl.querySelectorAll(":scope > .cine-card-times [data-showtime-id]")].map((e) =>
+        e.getAttribute("data-showtime-id"),
+      );
+    // The earliest three, in time order.
+    expect(onCard()).toEqual([shows[1], shows[2], shows[0]].map((s) => s?.id));
+    const more = screen.getByRole("button", { name: "All 5 showtimes of Film 1" });
+    expect(more.textContent).toBe("All 5 showtimes");
+    expect(more.getAttribute("aria-haspopup")).toBe("dialog");
+    fireEvent.click(more);
+    const dialog = screen.getByRole("dialog", { name: "Film 1" });
+    expect(within(dialog).getByRole("list", { name: "Formats" }).textContent).toBe("2D");
+    expect(within(dialog).getByText("Language:").parentElement?.textContent).toBe("Language: Urdu");
+    expect(dialog.querySelectorAll("[data-showtime-id]")).toHaveLength(5);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+    expect(dialog.hasAttribute("open")).toBe(false);
+  });
+
+  it("several variants: every badge and language in the head, a label over each group", () => {
+    const threeD = { ...show(at(18)), format: "3D", language: "en" };
+    const { container } = card([show(at(9)), threeD]);
+    expect(screen.getByRole("list", { name: "Formats" }).textContent).toBe("2D3D");
+    expect(screen.getByText("Language:").parentElement?.textContent).toBe(
+      "Language: Urdu, English",
     );
-    const cards = container.querySelectorAll(".programme-card");
-    expect(cards).toHaveLength(3);
-    expect(container.querySelectorAll("img")).toHaveLength(2);
-    expect([...cards].map((c) => c.hasAttribute("data-poster"))).toEqual([true, true, false]);
-    const details = within(cards[0] as HTMLElement).getByRole("list", { name: "Details" });
-    expect(details.textContent).toBe("Rated U2h 6mComedy");
     expect(
-      within(cards[2] as HTMLElement).getByRole("list", { name: /^Showtimes of Film 3/ }),
-    ).toBeTruthy();
+      [...container.querySelectorAll(".showtime-group-label")].map((l) => l.textContent),
+    ).toEqual(["2D · Urdu", "3D · English"]);
   });
 });
 
@@ -254,7 +298,8 @@ describe("cinema page", () => {
       "_blank",
     );
     expect(screen.getByText(/^Showtimes as of/).textContent).toBe("Showtimes as of 7:08 PM PKT");
-    expect(screen.getByText(MIDNIGHT_NOTE)).toBeTruthy();
+    expect(screen.queryByText(MIDNIGHT_NOTE)).toBeNull(); // the programme keeps no fixed notes
+    expect(screen.queryByText(/^Cinema in/)).toBeNull();
     expect(screen.queryByText(/seat/i)).toBeNull(); // seats are off for the site
     expect(screen.getByText(/Confirm when you book/)).toBeTruthy();
     expect(screen.getByRole("link", { name: "Film 1" })).toBeTruthy();
