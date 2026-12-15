@@ -357,7 +357,14 @@ describe("city programme (design.md §0.6)", () => {
     );
     expect(img?.getAttribute("fetchpriority")).toBe("high");
     expect(img?.getAttribute("loading")).toBe("eager");
-    expect(img?.getAttribute("sizes")).toMatch(/^\(min-width: 1536px\) 1472px, /);
+    expect(img?.getAttribute("sizes")).toMatch(/^\(min-width: 1024px\) calc\(100vw - 64px\), /);
+    // A phone's portrait card shows the movie's poster instead: one <picture> source.
+    const phone = hero().querySelector("picture > source");
+    expect(phone?.getAttribute("media")).toBe("(max-width: 639px)");
+    expect(phone?.getAttribute("srcset")).toBe(
+      `https://img.example.test/img/${key(1, "poster")}-w342.webp 342w, ` +
+        `https://img.example.test/img/${key(1, "poster")}-w780.webp 780w`,
+    );
     expect(hero().querySelectorAll("img")).toHaveLength(1);
     expect(container.querySelectorAll('img[fetchpriority="high"]')).toHaveLength(1);
     // The grid lists every movie, the featured one included, and loads lazily.

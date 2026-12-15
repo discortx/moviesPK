@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { label, shownGenres } from "../features/movies/filters";
 import { moviePageQuery } from "../lib/cities";
-import { backdropSources, posterUrl } from "../lib/images";
+import { BACKDROP_PHONE_MEDIA, backdropSources, posterSources, posterUrl } from "../lib/images";
 import type { MovieListItem } from "../lib/types";
 import { BackdropPicture } from "./BackdropPicture";
 import { runtimeLabel } from "./MovieCard";
@@ -17,23 +17,32 @@ import { runtimeLabel } from "./MovieCard";
  * pill's link is stretched over the whole card, so the card is one link (not two nested).
  *
  * Images: the backdrop is the page's LCP element (eager, high priority) on the server's day.
+ * Under 640px the card is taller than it is wide (it fills the phone's screen), so a wide
+ * backdrop would be cropped to a blurry middle: there the card shows the movie's portrait
+ * poster instead (w342 or w780 by screen density), through a `<picture>` source, so a phone
+ * asks for the poster only and a wider screen the backdrop only.
  * A movie without a backdrop, or whose backdrop fails, shows its w342 poster over a blurred
- * copy of the same file (one request); if that fails too, the card keeps its plain surface.
+ * copy of the same file (one request; on a phone the copy is the sharp poster, unblurred); if
+ * that fails too, the card keeps its plain surface.
  */
 
 /**
- * How wide the hero card is drawn (globals.css, `.hero`): the page column less its gutters
- * (`--page-x` 16 / 24 / 32px), at most 96rem less 64px. Under 640px the w640 phone copy
- * is used when it exists, whatever this says.
+ * How wide the hero card is drawn (globals.css, `.hero`): the screen less its gutters
+ * (`--page-x` 16 / 24 / 32px), with no maximum. Under 640px the poster (or the w640 phone
+ * copy) is used, whatever this says.
  */
 export const HERO_SIZES =
-  "(min-width: 1536px) 1472px, (min-width: 1024px) calc(100vw - 64px), (min-width: 640px) calc(100vw - 48px), calc(100vw - 32px)";
+  "(min-width: 1024px) calc(100vw - 64px), (min-width: 640px) calc(100vw - 48px), calc(100vw - 32px)";
+
+/** How wide the card is on a phone, for the poster's source. */
+const PHONE_SIZES = "calc(100vw - 32px)";
 
 const CLOCK = "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2";
 
 /** The backdrop, or the poster fallback. */
 function HeroImage({ movie, priority }: { movie: MovieListItem; priority: boolean }) {
   const backdrop = movie.backdrop ? backdropSources(movie.backdrop) : null;
+  const phonePoster = movie.poster ? posterSources(movie.poster.key, "hero") : null;
   const [failed, setFailed] = useState(false);
   const [posterFailed, setPosterFailed] = useState(false);
   const img = useRef<HTMLImageElement>(null);
@@ -44,6 +53,24 @@ function HeroImage({ movie, priority }: { movie: MovieListItem; priority: boolea
       (el.classList.contains("hero-backdrop") ? setFailed : setPosterFailed)(true);
   }, []);
 
+  if (backdrop && !failed && phonePoster)
+    return (
+      <picture className="backdrop-picture">
+        <source media={BACKDROP_PHONE_MEDIA} srcSet={phonePoster.srcSet} sizes={PHONE_SIZES} />
+        <img
+          src={backdrop.src}
+          srcSet={backdrop.srcSet}
+          sizes={HERO_SIZES}
+          alt=""
+          ref={img}
+          loading="eager"
+          fetchPriority={priority ? "high" : undefined}
+          decoding="async"
+          onError={() => setFailed(true)}
+          className="hero-backdrop"
+        />
+      </picture>
+    );
   if (backdrop && !failed)
     return (
       <BackdropPicture
@@ -61,8 +88,12 @@ function HeroImage({ movie, priority }: { movie: MovieListItem; priority: boolea
   if (!poster || posterFailed) return null;
   return (
     <>
-      {/* eslint-disable-next-line @next/next/no-img-element -- the same w342 file, blurred */}
-      <img src={poster} alt="" loading="eager" decoding="async" className="hero-blur" />
+      <picture className="backdrop-picture">
+        {phonePoster ? (
+          <source media={BACKDROP_PHONE_MEDIA} srcSet={phonePoster.srcSet} sizes={PHONE_SIZES} />
+        ) : null}
+        <img src={poster} alt="" loading="eager" decoding="async" className="hero-blur" />
+      </picture>
       {/* eslint-disable-next-line @next/next/no-img-element -- plan §11.3: never next/image */}
       <img
         src={poster}

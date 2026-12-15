@@ -73,7 +73,7 @@ for (const viewport of [
   { name: "phone", width: 360, height: 780, deviceScaleFactor: 3 },
 ]) {
   for (const path of ["/", "/lahore"]) {
-    test(`${path} (${viewport.name}): ≤ 18 image requests before Show more, no w780 poster`, async ({
+    test(`${path} (${viewport.name}): ≤ 18 image requests before Show more, no w780 poster but the phone hero's`, async ({
       browser,
     }) => {
       const context = await browser.newContext({
@@ -87,7 +87,9 @@ for (const viewport of [
       await scrollToBottom(page);
       expect(posters(t).length).toBeGreaterThan(0);
       expect(posters(t).length).toBeLessThanOrEqual(18);
-      expect(posters(t).filter((u) => /\/poster-\w+-w780\.webp$/.test(u))).toEqual([]);
+      // A w780 poster only for the featured movie on a phone (its portrait card, Hero.tsx).
+      const w780 = posters(t).filter((u) => /\/poster-\w+-w780\.webp$/.test(u));
+      expect(w780.length).toBeLessThanOrEqual(viewport.name === "phone" ? 1 : 0);
       // The featured movie's backdrop is the likely LCP element: its origin is preconnected, and
       // at most one image on the page asks for high priority.
       await expect(page.locator(`link[rel="preconnect"][href="${IMAGE_ORIGIN}"]`)).toHaveCount(1);
@@ -125,13 +127,14 @@ test("/movies/[slug]: the poster and the sharp backdrop; the backdrop has fetchp
 });
 
 // The phone copy (audit F-007): Sanjog and Fixture Film 03 have it in the mock API, Hexed and
-// Fixture Film 04 do not. On a phone the backdrop is the LCP image, so it must be the small file only.
+// Fixture Film 04 do not. On a phone the movie page's backdrop is the LCP image, so it must be the
+// small file only. The city page's featured card shows the poster on a phone instead.
 const PHONE = { viewport: { width: 360, height: 780 }, deviceScaleFactor: 3 };
 const DESKTOP = { viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 };
 const backdrops = (t: Traffic) => t.imageHost.filter((u) => /\/backdrop-\w+-w\d+\.webp$/.test(u));
 const decoded = (img: HTMLImageElement) => img.naturalWidth;
 
-test("/lahore (phone): the featured movie's backdrop is the w640 phone copy, and only that file", async ({
+test("/lahore (phone): the featured movie's card shows its poster, and no backdrop file is asked for", async ({
   browser,
 }) => {
   const context = await browser.newContext(PHONE);
@@ -141,9 +144,9 @@ test("/lahore (phone): the featured movie's backdrop is the w640 phone copy, and
   const first = page.locator("img.hero-backdrop").first();
   await expect.poll(() => first.evaluate(decoded)).toBeGreaterThan(0);
   const src = await first.evaluate((img: HTMLImageElement) => img.currentSrc);
-  expect(src).toMatch(/\/backdrop-00000003-w640\.webp$/);
-  const stem = src.replace(/-w640\.webp$/, "");
-  expect(backdrops(t).filter((u) => u.startsWith(stem))).toEqual([src]);
+  // 360px at 3x: the w780 poster.
+  expect(src).toMatch(/\/poster-00000003-w780\.webp$/);
+  expect(backdrops(t)).toEqual([]);
   await context.close();
 });
 
