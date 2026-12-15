@@ -979,8 +979,9 @@ body {
 }
 
 /*
- * Home and city pages: the featured movie (design.md §0.6, M5). One rounded card in the page
- * column: the backdrop fills it, the text sits at its bottom left on a shade that keeps it at
+ * Home and city pages: the featured movie (design.md §0.6, M5). One rounded card across the
+ * screen less the page gutters (no maximum width, owner 2026-12-16): the backdrop (on a phone,
+ * the poster) fills it, the text sits at its bottom left on a shade that keeps it at
  * AA over any picture. The text uses the fixed night values. The "Showtimes" pill's link is
  * stretched over the card (`.hero-cta::after`), so the whole card opens the movie.
  */
@@ -992,7 +993,6 @@ body {
   align-items: flex-end;
   overflow: hidden;
   width: calc(100% - 2 * var(--page-x));
-  max-width: calc(var(--container-max) - 2 * var(--page-x));
   min-height: 300px;
   margin: 8px auto 0;
   padding: 72px var(--hero-x) 28px;
@@ -1036,6 +1036,18 @@ body {
   opacity: 0.7;
   filter: blur(40px);
   transform: scale(1.25);
+}
+/* A phone's card is portrait and shows the movie's poster (Hero.tsx): sharp, its top kept. */
+@media (max-width: 639px) {
+  .hero-backdrop,
+  .hero-blur {
+    object-position: center 15%;
+  }
+  .hero-blur {
+    opacity: 1;
+    filter: none;
+    transform: none;
+  }
 }
 .hero-poster {
   display: none;
