@@ -270,6 +270,92 @@ describe("cinema movie cards (owner, 2026-12-16)", () => {
   });
 });
 
+describe("card to dialog motion (cardMorph)", () => {
+  it("starts on the card: one scale for both axes, the panel clipped to the card's height", async () => {
+    const { morphFrames } = await import("../src/components/cardMorph");
+    // A 720×300 card at (100, 500); the dialog panel 640×400 at (640, 340).
+    const f = morphFrames(
+      { left: 100, top: 500, width: 720, height: 300 },
+      { left: 640, top: 340, width: 640, height: 400 },
+    );
+    expect(f.dialog[0]?.transform).toBe("translate(-540px, 160px) scale(1.125)");
+    expect(f.dialog.at(-1)?.transform).toBe("none");
+    // 400 - 300 / 1.125 = 133.33px hidden; the corners are the card's 24px after scaling.
+    expect(f.panel[0]?.clipPath).toMatch(/^inset\(0px 0px 133\.33\d*px 0px round 21\.33\d*px\)$/);
+    expect(f.panel.at(-1)?.clipPath).toMatch(/^inset\(0px 0px 0px 0px round /);
+    expect(f.dialog[0]?.filter).toContain("rgb(0 0 0 / 0)");
+    expect(f.dialog.at(-1)?.filter).toBe("drop-shadow(0 25px 25px rgb(0 0 0 / 0.85))");
+  });
+
+  it("open lifts the card (its slot kept); close plays back, then shows the card and closes", async () => {
+    const played: string[] = [];
+    let finishAll = () => {};
+    const done = new Promise<void>((r) => (finishAll = r));
+    const animate = vi.fn(function (this: Element, _k: Keyframe[], o: KeyframeAnimationOptions) {
+      played.push(`${this.className || this.tagName}:${String(o.direction)}`);
+      return { finished: done.then(() => undefined), cancel: () => {} } as unknown as Animation;
+    });
+    vi.stubGlobal("matchMedia", () => ({ matches: false }));
+    Element.prototype.animate = animate as never;
+    Element.prototype.getAnimations = () => [];
+    try {
+      const shows = [10, 11, 12, 13].map((h) => show(`2026-11-30T${h}:00:00Z`));
+      const { container } = render(
+        <CinemaProgramme
+          groups={[{ movie: movie(1), showtimes: shows }]}
+          posterSet="list"
+          posters={12}
+          cinemaName="CineStar"
+        />,
+      );
+      const card = container.querySelector(".cine-card") as HTMLElement;
+      fireEvent.click(screen.getByRole("button", { name: /^All 4 showtimes/ }));
+      const dialog = container.querySelector("dialog") as HTMLDialogElement;
+      expect(dialog.hasAttribute("open")).toBe(true);
+      expect(card.hasAttribute("data-lifted")).toBe(true);
+      expect(played).toContain("cine-dialog:normal");
+      expect(played).toContain("cine-dialog-panel:normal");
+      fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+      expect(played).toContain("cine-dialog:reverse");
+      // Still open and lifted until the reverse motion ends.
+      expect(dialog.hasAttribute("open")).toBe(true);
+      finishAll();
+      await waitFor(() => expect(dialog.hasAttribute("open")).toBe(false));
+      expect(card.hasAttribute("data-lifted")).toBe(false);
+    } finally {
+      delete (Element.prototype as { animate?: unknown }).animate;
+      delete (Element.prototype as { getAnimations?: unknown }).getAnimations;
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("reduced motion: no animation, the dialog opens and closes at once", () => {
+    const animate = vi.fn();
+    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    Element.prototype.animate = animate as never;
+    try {
+      const shows = [10, 11, 12, 13].map((h) => show(`2026-11-30T${h}:00:00Z`));
+      const { container } = render(
+        <CinemaProgramme
+          groups={[{ movie: movie(1), showtimes: shows }]}
+          posterSet="list"
+          posters={12}
+          cinemaName="CineStar"
+        />,
+      );
+      fireEvent.click(screen.getByRole("button", { name: /^All 4 showtimes/ }));
+      const dialog = container.querySelector("dialog") as HTMLDialogElement;
+      expect(container.querySelector(".cine-card")?.hasAttribute("data-lifted")).toBe(false);
+      fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+      expect(dialog.hasAttribute("open")).toBe(false);
+      expect(animate).not.toHaveBeenCalled();
+    } finally {
+      delete (Element.prototype as { animate?: unknown }).animate;
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
 describe("cinema page", () => {
   it("info, directions, website, updated time; today's programme from the server", async () => {
     const today = pktDate();
