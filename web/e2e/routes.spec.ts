@@ -97,7 +97,7 @@ test.describe("real data", () => {
     const total = await cards.count();
     expect(total).toBeGreaterThan(0);
     expect(total).toBeLessThanOrEqual(18);
-    // The grid can start below the fold (the hero is above it): bring it in so its lazy
+    // The grid can start below the fold (the featured movie is above it): bring it in so its lazy
     // posters are requested.
     await cards.first().scrollIntoViewIfNeeded();
 
@@ -109,7 +109,7 @@ test.describe("real data", () => {
           imgs
             .map((i) => i as HTMLImageElement)
             // Decorative images (alt="", aria-hidden) draw nothing when they fail; the
-            // city hero removes a failed backdrop or poster.
+            // featured movie removes a failed backdrop or poster.
             .filter((i) => i.getAttribute("aria-hidden") !== "true")
             .filter((i) => i.complete && i.naturalWidth === 0)
             .map((i) => i.alt),
@@ -118,19 +118,24 @@ test.describe("real data", () => {
       .toEqual([]);
     expect(await page.locator("main [data-placeholder]").count()).toBeGreaterThan(0);
 
-    const lang = page.getByLabel("Language");
-    const options = await lang
-      .locator("option")
-      .evaluateAll((os) => os.map((o) => (o as HTMLOptionElement).value).filter(Boolean));
-    test.skip(options.length < 2, "only one language today");
-    const choice = options[0] ?? "";
-    await lang.selectOption(choice);
+    // The language filter is in the sheet (design.md M6).
+    await page.waitForLoadState("networkidle");
+    await page.getByRole("button", { name: /^Filters/ }).click();
+    const sheet = page.getByRole("dialog", { name: "Filters" });
+    await expect(sheet).toBeVisible();
+    const lang = sheet.getByRole("group", { name: "Language" });
+    test.skip((await lang.count()) === 0, "only one language today");
+    const choice = await lang
+      .getByRole("radio")
+      .evaluateAll((rs) => rs.map((r) => (r as HTMLInputElement).value).find(Boolean) ?? "");
+    await lang.locator(`label:has(input[value="${choice}"])`).click();
     await expect(page).toHaveURL(new RegExp(`[?&]lang=${choice}`));
+    await sheet.getByRole("button", { name: "Done" }).click();
     const filtered = await cards.count();
     expect(filtered).toBeLessThanOrEqual(total);
 
     await page.reload();
-    await expect(page.getByLabel("Language")).toHaveValue(choice);
+    await expect(page.getByRole("button", { name: "Filters, 1 active" })).toBeVisible();
     await expect(cards).toHaveCount(filtered);
   });
 });

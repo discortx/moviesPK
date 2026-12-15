@@ -1,8 +1,9 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useId, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import {
   FILTER_KEYS,
   SORTS,
@@ -16,17 +17,20 @@ import {
   withFilter,
   type FilterKey,
 } from "../features/movies/filters";
-import { heroPick } from "../features/movies/hero";
+import { featuredPick } from "../features/movies/hero";
 import { usePktToday } from "../features/time/usePktToday";
 import { useUrlQuery } from "../features/url/useUrlQuery";
 import { browserGet } from "../lib/api";
 import { cityAnd } from "../lib/cities";
-import { addDays } from "../lib/time";
-import type { Cinema, MovieListItem } from "../lib/types";
-import { CityCinemas } from "./CityCinemas";
-import { DateTabs, MIDNIGHT_NOTE, dayPhrase, validDate } from "./DateTabs";
+import { addDays, formatPktShortDay } from "../lib/time";
+import type { MovieListItem } from "../lib/types";
+import { DateTabs, dayPhrase, validDate } from "./DateTabs";
+import { FilterSheet, type FilterSheetHandle } from "./FilterSheet";
+import { Hero } from "./Hero";
 import { FIRST_PAGE, MORE_PAGE, MovieGrid } from "./MovieGrid";
-import { PillSelect } from "./PillSelect";
+
+/** How many genres sit in the toolbar; the rest are in the filter sheet (design.md M6). */
+export const TOP_GENRES = 3;
 
 const FILTER_LABELS: Record<FilterKey, string> = {
   genre: "Genre",
@@ -45,17 +49,21 @@ interface Props {
   serverToday?: string;
   /** The server's list for `serverDate`; null when the API could not be reached. */
   movies: readonly MovieListItem[] | null;
-  cinemas: readonly Cinema[];
-  /** The server's clock when it rendered the page (stale notes). */
-  renderedAt: number;
+  /** The dates with shows in this scope (`/api/v1/days`); null shows every day. */
+  days: readonly string[] | null;
+  /** How many cinemas the scope lists (the link to /cinemas). */
+  cinemaCount: number;
+  /** The page's heading (server-rendered), drawn under the featured movie. */
+  header: ReactNode;
 }
 
 /**
- * The city page's programme (figma-redesign-plan.md, PR 3), under the hero and the location
- * bar (`CityView`): day pills, genre chips with sort and the other filters, the full poster
- * grid and the cinemas, all for the chosen day. The day, sort
- * and filters live in the URL (`?date=&sort=&genre=&lang=&format=`), so a reload or a shared
- * link keeps them.
+ * The home and city pages' programme (design.md §0.6, M5–M9): the featured movie, the page's
+ * heading (passed in), the toolbar (day strip; All, the day's top genres, More genres and a
+ * Filters button; the active filters as removable chips), the poster grid, and one link to the
+ * scope's cinemas. The day, sort and filters live in the URL
+ * (`?date=&sort=&genre=&lang=&format=`), so a reload or a shared link keeps them; the featured
+ * movie follows the day.
  *
  * The server render (ISR, every 5 min) carries the list for the PKT day it was built on
  * (`serverDate`); other days load from the same-origin API by date. Just after midnight the
@@ -64,7 +72,8 @@ interface Props {
  * keeps the server's day. If the new day cannot be loaded, the server's list is shown.
  *
  * The page HTML is the programme with no URL state; it hydrates as it is, and the URL's state
- * (`useUrlQuery`) arrives just after, so the server's HTML is reused instead of rebuilt.
+ * (`useUrlQuery`) arrives just after, so the server's HTML (the featured movie, the page's
+ * LCP element, included) is reused instead of rebuilt.
  */
 export function CityProgramme(props: Props) {
   const { query, reader } = useUrlQuery();
@@ -82,14 +91,15 @@ function Programme({
   serverDate,
   serverToday = serverDate,
   movies,
-  cinemas,
-  renderedAt,
+  days,
+  cinemaCount,
+  header,
   query,
 }: Props & { query: string }) {
   const router = useRouter();
   const pathname = usePathname();
-  const id = useId();
   const params = new URLSearchParams(query);
+  const sheet = useRef<FilterSheetHandle>(null);
 
   const clientToday = usePktToday(serverToday);
   const today = clientToday === addDays(serverToday, 1) ? clientToday : serverToday;
@@ -117,15 +127,31 @@ function Programme({
         : null;
   const when = dayPhrase(day, today);
 
+  // The featured movie follows the day; while another day loads, the last one stays.
+  const [lastList, setLastList] = useState(list);
+  if (list !== null && list !== lastList) setLastList(list);
+  const featured = featuredPick(list ?? lastList ?? []);
+
   const options = filterOptions(list ?? []);
   const filters = parseFilters(params, options);
   const sort = parseSort(params);
   const shown = sortMovies(applyFilters(list ?? [], filters), sort);
-  const filtered = FILTER_KEYS.some((k) => filters[k] !== null);
-  // The server page shows a hero for its day when it has enough movies; the grid's first
-  // poster is then not the LCP image. The grid always lists every movie.
-  const hasHero = heroPick(movies ?? []).length > 0;
-  const genres = genreCounts(list ?? []);
+  const topGenres = genreCounts(list ?? [])
+    .filter(([g]) => g !== "other")
+    .slice(0, TOP_GENRES)
+    .map(([g]) => g);
+  const moreGenres = options.genre.length > topGenres.length;
+  // The active filters shown as removable chips: a genre already on the toolbar is not repeated.
+  const active: { key: string; text: string }[] = [
+    ...(filters.genre && !topGenres.includes(filters.genre)
+      ? [{ key: "genre", text: label("genre", filters.genre) }]
+      : []),
+    ...(filters.lang ? [{ key: "lang", text: label("lang", filters.lang) }] : []),
+    ...(filters.format ? [{ key: "format", text: filters.format }] : []),
+    ...(sort !== "cinemas" ? [{ key: "sort", text: SORT_LABELS[sort] }] : []),
+  ];
+  const setCount =
+    FILTER_KEYS.filter((k) => filters[k] !== null).length + (sort !== "cinemas" ? 1 : 0);
 
   // "Show more" pages reset whenever the day, sort or filters change.
   const [paging, setPaging] = useState({ key: query, limit: FIRST_PAGE });
@@ -139,25 +165,12 @@ function Programme({
     const qs = next.toString();
     router.replace(`${pathname}${qs ? `?${qs}` : ""}`, { scroll: false });
   };
+  const toDay = (d: string | null) => {
+    const next = d ?? today;
+    setParam("date", next === defaultDay ? null : next);
+  };
 
-  const select = (
-    key: string,
-    text: string,
-    value: string,
-    active: boolean,
-    choices: [string, string][],
-  ) => (
-    <PillSelect
-      key={key}
-      id={`${id}-${key}`}
-      label={text}
-      value={value}
-      active={active}
-      choices={choices}
-      onChange={(v) => setParam(key, v === "" || (key === "sort" && v === "cinemas") ? null : v)}
-    />
-  );
-  const genreChip = (value: string | null, text: string, n: number) => (
+  const genreChip = (value: string | null, text: string) => (
     <button
       key={value ?? ""}
       type="button"
@@ -165,38 +178,114 @@ function Programme({
       onClick={() => setParam("genre", value)}
       className="chip"
     >
-      {text} <span className="chip-count">{n}</span>{" "}
-      <span className="sr-only">{n === 1 ? "movie" : "movies"}</span>
+      {text}
     </button>
   );
 
+  const cinemasHref = `/cinemas${citySlug ? `?city=${citySlug}` : ""}${
+    day !== today ? `${citySlug ? "&" : "?"}date=${day}` : ""
+  }`;
+
   return (
-    <div className="flex flex-col gap-6 sm:gap-8">
-      <section
-        id="movies"
-        aria-labelledby="movies-heading"
-        className="flex scroll-mt-24 flex-col gap-4"
-      >
-        <h2 id="movies-heading" className="sr-only">
-          Movies
-        </h2>
-        <div className="city-toolbar">
-          <div className="city-days">
-            <DateTabs
-              value={day}
-              today={today}
-              onChange={(d) => {
-                const next = d ?? today;
-                setParam("date", next === defaultDay ? null : next);
-              }}
-            />
-          </div>
-          <div className="city-status">
-            <p
-              role="status"
-              aria-live="polite"
-              className="font-medium text-foreground empty:hidden"
-            >
+    <>
+      {featured ? (
+        <Hero
+          movie={featured}
+          citySlug={citySlug}
+          day={day !== today ? day : null}
+          priority={day === serverDate}
+        />
+      ) : null}
+      <div className="city-body mx-auto flex w-full max-w-(--container-max) flex-col gap-6 px-(--page-x) sm:gap-8">
+        {header}
+        <section
+          id="movies"
+          aria-labelledby="movies-heading"
+          className="flex scroll-mt-24 flex-col gap-4"
+        >
+          <h2 id="movies-heading" className="sr-only">
+            Movies
+          </h2>
+          <div className="city-toolbar">
+            <DateTabs value={day} today={today} days={days} onChange={toDay} />
+            {(list?.length ?? 0) > 0 ? (
+              <div className="city-filters">
+                {topGenres.length > 1 ? (
+                  <div role="group" aria-label="Genre" className="flex flex-wrap gap-2">
+                    {genreChip(null, "All")}
+                    {topGenres.map((g) => genreChip(g, label("genre", g)))}
+                    {moreGenres ? (
+                      <button
+                        type="button"
+                        className="chip"
+                        aria-haspopup="dialog"
+                        onClick={() => sheet.current?.open("genre")}
+                      >
+                        More genres
+                      </button>
+                    ) : null}
+                  </div>
+                ) : null}
+                <button
+                  type="button"
+                  className="chip filters-btn"
+                  aria-haspopup="dialog"
+                  aria-label={setCount > 0 ? `Filters, ${setCount} active` : undefined}
+                  onClick={() => sheet.current?.open()}
+                >
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M4 6h16M7 12h10M10 18h4" />
+                  </svg>
+                  Filters
+                  {setCount > 0 ? <span className="chip-count">{setCount}</span> : null}
+                </button>
+              </div>
+            ) : null}
+            {active.length > 0 ? (
+              <div className="city-active" role="group" aria-label="Active filters">
+                {active.map((a) => (
+                  <button
+                    key={a.key}
+                    type="button"
+                    className="chip chip-remove"
+                    aria-label={`Remove ${a.text}`}
+                    onClick={() => setParam(a.key, null)}
+                  >
+                    {a.text}
+                    <svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.5"
+                      strokeLinecap="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M18 6L6 18M6 6l12 12" />
+                    </svg>
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={clearAll}
+                  className="min-h-11 shrink-0 px-2 text-sm underline"
+                >
+                  Clear all
+                </button>
+              </div>
+            ) : null}
+            {/* Read out, not shown: the day's count and loading (design.md §I.8). */}
+            <p role="status" aria-live="polite" className="sr-only">
               {loading
                 ? `Loading showtimes ${when}…`
                 : list === null || list.length === 0
@@ -205,85 +294,90 @@ function Programme({
                     ? `${list.length} ${list.length === 1 ? "movie" : "movies"} ${when}`
                     : `${shown.length} of ${list.length} movies match`}
             </p>
-            <p>{MIDNIGHT_NOTE}</p>
           </div>
-          <div className="city-filters">
-            {genres.length > 1 ? (
-              <div role="group" aria-label="Genre" className="city-genres">
-                {genreChip(null, "All", list?.length ?? 0)}
-                {genres.map(([g, n]) => genreChip(g, label("genre", g), n))}
-              </div>
-            ) : null}
-            <form
-              aria-label="Sort and filter movies"
-              className="city-sort"
-              onSubmit={(e) => e.preventDefault()}
-            >
-              {select(
-                "sort",
-                "Sort",
-                sort,
-                sort !== "cinemas",
-                SORTS.map((s) => [s, SORT_LABELS[s]]),
-              )}
-              {FILTER_KEYS.map((key) =>
-                key !== "genre" && options[key].length > 1
-                  ? select(key, FILTER_LABELS[key], filters[key] ?? "", filters[key] !== null, [
-                      ["", "All"],
-                      ...options[key].map((v): [string, string] => [v, label(key, v)]),
-                    ])
-                  : null,
-              )}
-              {filtered || sort !== "cinemas" ? (
-                <button
-                  type="button"
-                  onClick={clearAll}
-                  className="min-h-11 shrink-0 px-2 text-sm underline"
-                >
-                  Clear all
+          {rolled ? (
+            <p className="text-sm font-medium">
+              No more shows today {inPlace}, so this is tomorrow&apos;s list.
+            </p>
+          ) : null}
+
+          {loading ? null : list === null ? (
+            <p>Showtimes are not available right now. Please try again shortly.</p>
+          ) : list.length === 0 ? (
+            day === today ? (
+              <p>
+                No more shows today {inPlace}. Try tomorrow: times are usually published a few days
+                ahead.
+              </p>
+            ) : (
+              <div className="flex flex-col items-start gap-3">
+                <p className="m-0">
+                  No showtimes are listed for {formatPktShortDay(day)} yet. Cinemas publish their
+                  schedules at different times, so later days can fill in.
+                </p>
+                <button type="button" className="btn btn-secondary" onClick={() => toDay(null)}>
+                  Back to today
                 </button>
-              ) : null}
-            </form>
-          </div>
-        </div>
-        {rolled ? (
-          <p className="text-sm font-medium">
-            No more shows today {inPlace}. Showing {dayPhrase(day, today).replace(/^on /, "")}
-            &apos;s showtimes.
+              </div>
+            )
+          ) : shown.length === 0 ? (
+            <div className="flex flex-col items-start gap-3">
+              <p className="m-0">No movies match these filters.</p>
+              <button type="button" className="btn btn-secondary" onClick={clearAll}>
+                Clear filters
+              </button>
+            </div>
+          ) : (
+            <MovieGrid
+              movies={shown}
+              citySlug={citySlug}
+              priorityFirst={!featured}
+              limit={limit}
+              day={day}
+              onMore={() => setPaging({ key: query, limit: limit + MORE_PAGE })}
+            />
+          )}
+        </section>
+
+        {cinemaCount > 0 ? (
+          <p className="m-0">
+            <Link href={cinemasHref} className="font-semibold">
+              All {cinemaCount} {cinemaCount === 1 ? "cinema" : "cinemas"}
+              <span aria-hidden="true"> →</span>
+            </Link>
           </p>
         ) : null}
+      </div>
 
-        {loading ? null : list === null ? (
-          <p>Showtimes are not available right now. Please try again shortly.</p>
-        ) : list.length === 0 ? (
-          <p>
-            {day === today
-              ? `No more shows today ${inPlace}. Try tomorrow: times are usually published a few days ahead.`
-              : `No shows ${when} ${inPlace} yet. Times are usually published a few days ahead. Try another day.`}
-          </p>
-        ) : shown.length === 0 ? (
-          <p>No movie matches these filters.</p>
-        ) : (
-          <MovieGrid
-            movies={shown}
-            citySlug={citySlug}
-            priorityFirst={!hasHero}
-            limit={limit}
-            day={day}
-            onMore={() => setPaging({ key: query, limit: limit + MORE_PAGE })}
-          />
-        )}
-      </section>
-
-      <CityCinemas
-        className="mt-4 sm:mt-8"
-        cinemas={cinemas}
-        movies={loading ? null : list}
-        cityName={citySlug ? cityName : null}
-        when={when}
-        renderedAt={renderedAt}
+      <FilterSheet
+        ref={sheet}
+        onChange={setParam}
+        onClear={active.length > 0 || filters.genre ? clearAll : undefined}
+        groups={[
+          {
+            key: "genre",
+            legend: FILTER_LABELS.genre,
+            value: filters.genre ?? "",
+            choices: [["", "All"], ...options.genre.map((g) => [g, label("genre", g)] as const)],
+          },
+          ...(["lang", "format"] as const).map((key) => ({
+            key,
+            legend: FILTER_LABELS[key],
+            value: filters[key] ?? "",
+            choices: [
+              ["", "All"],
+              ...options[key].map((v) => [v, label(key, v)] as const),
+            ] as const,
+          })),
+          {
+            key: "sort",
+            legend: "Sort",
+            value: sort === "cinemas" ? "" : sort,
+            choices: SORTS.map((s) => [s === "cinemas" ? "" : s, SORT_LABELS[s]] as const),
+          },
+        ]}
       />
-    </div>
+    </>
   );
 }
 

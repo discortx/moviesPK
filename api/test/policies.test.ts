@@ -28,6 +28,7 @@ const SAMPLE: Record<RouteKey, string> = {
   "/api/v1/movies": `/api/v1/movies?city=lahore&date=${D1}`,
   "/api/v1/movies/:slug": "/api/v1/movies/belkis",
   "/api/v1/movies/:slug/showtimes": `/api/v1/movies/belkis/showtimes?city=lahore&date=${D1}`,
+  "/api/v1/days": "/api/v1/days?city=lahore&movie=belkis",
   "/api/v1/search": "/api/v1/search?q=bel",
   "/api/v1/status": "/api/v1/status",
 };

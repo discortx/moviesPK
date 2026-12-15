@@ -5,13 +5,13 @@ import type { MovieListItem } from "../lib/types";
 import { Poster } from "./Poster";
 
 /**
- * One movie in the grid (ui.md §3.6, option B). The whole card is one link: poster (w185 or
- * w342 only), title, runtime and top genre, "At 7 cinemas", premium formats, "New" for a
- * release in the last 7 days (never for an unknown date) and the certification when known. No
- * score (figma-redesign-plan.md: no ratings). On hover the poster zooms a little inside its
- * frame. `lcp`: the first card, the page's likely LCP element, loads with high priority.
+ * One movie in the grid (design.md §0.6, M8). The whole card is one link: the poster (w185 or
+ * w342 only), the title and one muted line, "Drama · 7 cinemas" (top genre and how many
+ * cinemas show it that day). The one flag is "New", for a release in the last 7 days (never
+ * for an unknown date). Certificate, runtime and formats are on the movie page; no score
+ * (no ratings). On hover the poster zooms a little inside its frame. `lcp`: the first card,
+ * the page's likely LCP element when there is no hero, loads with high priority.
  */
-export const PREMIUM_FORMATS = ["3D", "IMAX", "4DX"] as const;
 
 export function runtimeLabel(min: number | undefined): string | null {
   if (!min) return null;
@@ -43,14 +43,14 @@ export function MovieCard({
   lcp?: boolean;
 }) {
   const genre = shownGenres(movie.genres)[0];
-  const meta = [runtimeLabel(movie.runtimeMin), genre && label("genre", genre)]
-    .filter(Boolean)
-    .join(", ");
   const cinemas = movie.cinemaIds.length;
-  const badges = [
-    ...(isNew(movie.releaseDate, day) ? ["New"] : []),
-    ...PREMIUM_FORMATS.filter((f) => movie.formats.includes(f)),
-  ];
+  const meta = [
+    genre ? label("genre", genre) : null,
+    cinemas > 0 ? (cinemas === 1 ? "1 cinema" : `${cinemas} cinemas`) : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const fresh = isNew(movie.releaseDate, day);
   return (
     <li>
       <Link
@@ -66,16 +66,9 @@ export function MovieCard({
             eager={eager}
             priority={lcp}
           />
-          {badges.length > 0 ? (
-            <span className="absolute top-2 left-2 flex flex-wrap gap-1">
-              {badges.map((b) => (
-                <span
-                  key={b}
-                  className="rounded bg-[var(--night-900)]/85 px-1.5 py-0.5 text-xs font-semibold text-[var(--night-50)]"
-                >
-                  {b}
-                </span>
-              ))}
+          {fresh ? (
+            <span className="absolute top-2 left-2 rounded bg-[var(--night-900)]/85 px-1.5 py-0.5 text-xs font-semibold text-[var(--night-50)]">
+              New
             </span>
           ) : null}
         </span>
@@ -83,14 +76,6 @@ export function MovieCard({
           {movie.title}
         </span>
         {meta ? <span className="text-sm text-muted">{meta}</span> : null}
-        <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
-          {cinemas > 0 ? <span>At {cinemas === 1 ? "1 cinema" : `${cinemas} cinemas`}</span> : null}
-          {movie.rating.certification ? (
-            <span className="rounded border border-control px-1 text-xs">
-              {movie.rating.certification}
-            </span>
-          ) : null}
-        </span>
       </Link>
     </li>
   );

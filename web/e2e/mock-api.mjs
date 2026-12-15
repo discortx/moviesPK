@@ -96,9 +96,9 @@ const MOVIES = Array.from({ length: 22 }, (_, i) => {
     languages: [LANGS[i % LANGS.length]],
     rating: { certification: "U" },
     poster: { key: `movies/${hex(n, 24)}/poster-${hex(n, 8)}`, width: 780, height: 1170 },
-    // A TMDB backdrop for the first four (the city hero); Fixture Film 05 and later have none,
-    // so the hero's poster fallback shows too. Sanjog and Fixture Film 03 (the first hero slide
-    // on /lahore) have the w640 phone copy (audit F-007); Hexed and Fixture Film 04 are
+    // A TMDB backdrop for the first four; Fixture Film 05 and later have none. Fixture Film 03
+    // is the featured movie on / and /lahore (at the most cinemas, then first A–Z). Sanjog and
+    // Fixture Film 03 have the w640 phone copy (audit F-007); Hexed and Fixture Film 04 are
     // backdrops from before it existed.
     ...(n <= 4
       ? {
@@ -155,12 +155,22 @@ function shows(cinemaId, m, date) {
 // `city` null is "All cities": every city, as the real API without `?city=`.
 const inCity = (c, city) => !city || c.city === city;
 
-const listItem = (m, city) => {
+const listItem = (m, city, date) => {
   const ids = CINEMAS.filter((c) => inCity(c, city) && PROGRAMME[c.id].includes(m)).map(
     (c) => c.id,
   );
-  return { ...m, formats: m.slug === "hexed" ? ["2D", "3D"] : ["2D"], cinemaIds: ids };
+  return {
+    ...m,
+    formats: m.slug === "hexed" ? ["2D", "3D"] : ["2D"],
+    cinemaIds: ids,
+    nextStartsAt: at(date, "15:30"),
+  };
 };
+
+// The last two days of the range have nothing listed yet (`/api/v1/days` leaves them out), so
+// the day strip hides them and "Choose date" marks them "no shows listed yet".
+const LISTED_DAYS = 6;
+const listed = (date) => date < addDays(today(), LISTED_DAYS);
 
 // --- routes -------------------------------------------------------------------------------
 function route(path, q) {
@@ -174,10 +184,28 @@ function route(path, q) {
   if (path === "/api/v1/movies") {
     const city = q.get("city");
     const playing = CINEMAS.filter((c) => inCity(c, city)).flatMap((c) => PROGRAMME[c.id]);
-    const list = [...new Set(playing)].map((m) => listItem(m, city));
+    const list = [...new Set(playing)].map((m) => listItem(m, city, date));
     // Other days have a shorter programme, so a spec can tell which day a page shows
     // (the midnight rollover spec: tomorrow in Lahore is Sanjog, Hexed, Fixture Film 03).
+    if (!listed(date)) return [];
     return date === today() ? list : list.slice(0, 3);
+  }
+  if (path === "/api/v1/days") {
+    const city = q.get("city");
+    const open = CINEMAS.filter(
+      (c) => inCity(c, city) && (!q.get("cinema") || c.id === q.get("cinema")),
+    );
+    const mv = q.get("movie") ? movie(q.get("movie")) : null;
+    if (q.get("movie") && !mv) return [];
+    const at0 = open.filter((c) => !mv || PROGRAMME[c.id].includes(mv));
+    const movies = new Set(at0.flatMap((c) => (mv ? [mv] : PROGRAMME[c.id])));
+    return at0.length === 0
+      ? []
+      : Array.from({ length: LISTED_DAYS }, (_, i) => ({
+          date: addDays(today(), i),
+          movies: i === 0 ? movies.size : Math.min(3, movies.size),
+          cinemas: at0.length,
+        }));
   }
   if (path === "/api/v1/search") {
     const term = (q.get("q") ?? "").toLowerCase();

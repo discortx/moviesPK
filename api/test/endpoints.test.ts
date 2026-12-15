@@ -141,7 +141,11 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const MovieItem = Movie.extend({ formats: z.array(z.string()), cinemaIds: z.array(z.string()) });
+const MovieItem = Movie.extend({
+  formats: z.array(z.string()),
+  cinemaIds: z.array(z.string()),
+  nextStartsAt: z.iso.datetime(),
+});
 const envelope = <T extends z.ZodType>(data: T) => z.strictObject({ data, meta: Meta });
 
 describe("GET /api/v1/cinemas", () => {
@@ -173,6 +177,44 @@ describe("GET /api/v1/cinemas", () => {
   });
 });
 
+describe("GET /api/v1/days", () => {
+  const days = async (qs: string) => {
+    const res = await request(app).get(`/api/v1/days${qs}`);
+    expect(res.status).toBe(200);
+    return res.body.data as { date: string; movies: number; cinemas: number }[];
+  };
+
+  it("lists the dates with shows to come in a city, with movie and cinema counts", async () => {
+    // Today's 00:00 show is over; cancelled shows and the disabled cinema do not count.
+    expect(await days("?city=lahore")).toEqual([
+      { date: D1, movies: 2, cinemas: 1 },
+      { date: D2, movies: 1, cinemas: 1 }, // the 00:15 show belongs to the next PKT date
+    ]);
+    const res = await request(app).get("/api/v1/days?city=lahore");
+    expect(res.headers["vercel-cdn-cache-control"]).toBe(
+      "max-age=300, stale-while-revalidate=600, stale-if-error=86400",
+    );
+  });
+
+  it("without a city counts every city; a movie or a cinema narrows it", async () => {
+    expect(await days("")).toEqual([
+      { date: D1, movies: 2, cinemas: 2 },
+      { date: D2, movies: 1, cinemas: 1 },
+    ]);
+    expect(await days("?city=lahore&movie=belkis")).toEqual([
+      { date: D1, movies: 1, cinemas: 1 },
+      { date: D2, movies: 1, cinemas: 1 },
+    ]);
+    expect(await days("?cinema=emporium")).toEqual([{ date: D2, movies: 1, cinemas: 1 }]);
+  });
+
+  it("an unknown movie or a disabled cinema is an empty list; a bad slug is a 400", async () => {
+    expect(await days("?movie=no-such-movie")).toEqual([]);
+    expect(await days("?cinema=closed")).toEqual([]);
+    expect((await request(app).get("/api/v1/days?movie=Bad_Slug")).status).toBe(400);
+  });
+});
+
 describe("GET /api/v1/movies", () => {
   it("lists the movies showing in a city on a PKT date", async () => {
     const res = await request(app).get(`/api/v1/movies?city=lahore&date=${D1}`);
@@ -183,6 +225,8 @@ describe("GET /api/v1/movies", () => {
     const [belkis] = items;
     if (!belkis) throw new Error("no movies");
     expect(belkis.cinemaIds).toEqual(["packages"]); // 18:00 is cancelled; 00:15 is D2
+    // The earliest show in scope: 23:30 (18:00 is cancelled; Karachi's 20:00 is another city).
+    expect(belkis.nextStartsAt).toBe(pkt(D1, "23:30").toISOString());
     expect(belkis.formats).toEqual(["2D"]);
     expect(belkis.backdrop).toEqual({
       key: BELKIS_BACKDROP,
@@ -213,6 +257,7 @@ describe("GET /api/v1/movies", () => {
       ["belkis", ["ocean", "packages"]], // Lahore and Karachi
       ["carry-on-jatta-4", ["packages"]],
     ]); // never the disabled cinema's movie
+    expect(items[0]?.nextStartsAt).toBe(pkt(D1, "20:00").toISOString()); // Karachi's is earlier
   });
 
   it("an empty city is still a 400", async () => {

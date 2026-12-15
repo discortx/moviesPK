@@ -49,6 +49,8 @@ interface Props {
   movies: readonly MovieListItem[] | null;
   /** The PKT date the server rendered. */
   serverToday: string;
+  /** The dates with shows in any city (`/api/v1/days`), for the day strip; null: every day. */
+  days?: readonly string[] | null;
 }
 
 export function CinemasDirectory(props: Props) {
@@ -61,7 +63,13 @@ export function CinemasDirectory(props: Props) {
   );
 }
 
-function Directory({ cinemas, movies, serverToday, query }: Props & { query: string }) {
+function Directory({
+  cinemas,
+  movies,
+  serverToday,
+  days = null,
+  query,
+}: Props & { query: string }) {
   const router = useRouter();
   const pathname = usePathname();
   const loc = useLocation();
@@ -135,6 +143,7 @@ function Directory({ cinemas, movies, serverToday, query }: Props & { query: str
         <DateTabs
           value={day}
           today={today}
+          days={days}
           onChange={(d) => {
             const next = new URLSearchParams(params);
             if (d) next.set("date", d);

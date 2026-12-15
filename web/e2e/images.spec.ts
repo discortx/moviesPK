@@ -88,7 +88,7 @@ for (const viewport of [
       expect(posters(t).length).toBeGreaterThan(0);
       expect(posters(t).length).toBeLessThanOrEqual(18);
       expect(posters(t).filter((u) => /\/poster-\w+-w780\.webp$/.test(u))).toEqual([]);
-      // The hero's first backdrop is the likely LCP element: its origin is preconnected, and
+      // The featured movie's backdrop is the likely LCP element: its origin is preconnected, and
       // at most one image on the page asks for high priority.
       await expect(page.locator(`link[rel="preconnect"][href="${IMAGE_ORIGIN}"]`)).toHaveCount(1);
       expect(await page.locator('img[fetchpriority="high"]').count()).toBeLessThanOrEqual(1);
@@ -131,7 +131,7 @@ const DESKTOP = { viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 }
 const backdrops = (t: Traffic) => t.imageHost.filter((u) => /\/backdrop-\w+-w\d+\.webp$/.test(u));
 const decoded = (img: HTMLImageElement) => img.naturalWidth;
 
-test("/lahore (phone): the hero's first backdrop is the w640 phone copy, and only that file", async ({
+test("/lahore (phone): the featured movie's backdrop is the w640 phone copy, and only that file", async ({
   browser,
 }) => {
   const context = await browser.newContext(PHONE);
@@ -155,8 +155,9 @@ test("/lahore (desktop): the phone copy is never asked for", async ({ browser })
   await expect
     .poll(() => page.locator("img.hero-backdrop").first().evaluate(decoded))
     .toBeGreaterThan(0);
-  await scrollToBottom(page); // the other slides' backdrops load after the page has loaded
-  expect(backdrops(t).length).toBeGreaterThan(1);
+  await scrollToBottom(page);
+  // One featured movie, one backdrop file (no slideshow loading the others).
+  expect(backdrops(t)).toHaveLength(1);
   expect(backdrops(t).filter((u) => u.endsWith("-w640.webp"))).toEqual([]);
   await context.close();
 });

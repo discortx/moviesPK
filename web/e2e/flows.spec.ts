@@ -211,21 +211,49 @@ test("flow 3: filters update the URL and the results; reload keeps them", async 
   await page.waitForTimeout(500);
   expectPosterBudget(traffic.posters, 18);
 
+  // The day's three biggest genres sit on the toolbar (Comedy and Horror 5, then Action 4).
   const genres = page.getByRole("group", { name: "Genre" });
-  await genres.getByRole("button", { name: /^Comedy / }).click();
+  await expect(genres.getByRole("button")).toHaveText([
+    "All",
+    "Comedy",
+    "Horror",
+    "Action",
+    "More genres",
+  ]);
+  await genres.getByRole("button", { name: "Comedy" }).click();
   await expect(page).toHaveURL(/\/lahore\?genre=comedy$/);
-  await expect(page.getByText("5 of 22 movies match")).toBeVisible();
+  await expect(page.getByText("5 of 22 movies match")).toBeAttached();
   await expect(cards).toHaveCount(5);
 
   await page.reload();
-  await expect(genres.getByRole("button", { name: /^Comedy / })).toHaveAttribute(
+  await expect(genres.getByRole("button", { name: "Comedy" })).toHaveAttribute(
     "aria-pressed",
     "true",
   );
   await expect(cards).toHaveCount(5);
   await page.waitForLoadState("networkidle");
 
-  await page.getByRole("button", { name: "Clear all" }).click();
+  // The rest are in the sheet; a choice there shows as a removable chip.
+  await page.getByRole("button", { name: "Filters" }).click();
+  const sheet = page.getByRole("dialog", { name: "Filters" });
+  await expect(sheet).toBeVisible();
+  await sheet.getByRole("group", { name: "Language" }).getByText("Urdu").click();
+  await expect(page).toHaveURL(/\/lahore\?genre=comedy&lang=ur$/);
+  await sheet.getByRole("button", { name: "Done" }).click();
+  await expect(sheet).toBeHidden();
+  await expect(page.getByRole("button", { name: /^Filters/ })).toBeFocused();
+  await expect(cards).toHaveCount(2);
+  const active = page.getByRole("group", { name: "Active filters" });
+  await active.getByRole("button", { name: "Remove Urdu" }).click();
+  await expect(page).toHaveURL(/\/lahore\?genre=comedy$/);
+
+  // More genres opens the sheet at the genres; one off the toolbar becomes a chip too.
+  await genres.getByRole("button", { name: "More genres" }).click();
+  await sheet.getByRole("group", { name: "Genre" }).getByText("Drama").click();
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+  await expect(active.getByRole("button", { name: "Remove Drama" })).toBeVisible();
+  await active.getByRole("button", { name: "Clear all" }).click();
   await expect(page).toHaveURL(/\/lahore$/);
   await page.getByRole("button", { name: /Show more \(10 more\)/ }).click();
   await expect(cards).toHaveCount(22);

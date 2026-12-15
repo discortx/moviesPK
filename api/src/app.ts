@@ -5,6 +5,7 @@ import { cors } from "./middleware/cors.js";
 import { errorHandler, notFound } from "./middleware/errorHandler.js";
 import { cinemasRouter } from "./routes/cinemas.js";
 import { citiesRouter } from "./routes/cities.js";
+import { daysRouter } from "./routes/days.js";
 import { API_VERSION, healthRouter } from "./routes/health.js";
 import { moviesRouter } from "./routes/movies.js";
 import { searchRouter } from "./routes/search.js";
@@ -32,6 +33,7 @@ app.use(healthRouter);
 app.use(citiesRouter);
 app.use(cinemasRouter);
 app.use(moviesRouter);
+app.use(daysRouter);
 app.use(searchRouter);
 app.use(statusRouter);
 

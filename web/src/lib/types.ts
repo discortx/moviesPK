@@ -92,4 +92,16 @@ export interface Envelope<T> {
   meta: Meta;
 }
 
-export type MovieListItem = Movie & { formats: string[]; cinemaIds: string[] };
+export type MovieListItem = Movie & {
+  formats: string[];
+  cinemaIds: string[];
+  /** The earliest show in the list's scope and day (absent from an older API). */
+  nextStartsAt?: string;
+};
+
+/** `/api/v1/days`: a PKT date with shows still to come in the asked scope. */
+export interface DayInfo {
+  date: string;
+  movies: number;
+  cinemas: number;
+}

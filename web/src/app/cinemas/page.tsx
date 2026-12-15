@@ -4,7 +4,7 @@ import { PageHeader } from "../../components/PageHeader";
 import { serverGetOrNull } from "../../lib/api";
 import { MAIN_ID } from "../../lib/site";
 import { pktDate } from "../../lib/time";
-import type { Cinema, MovieListItem } from "../../lib/types";
+import type { Cinema, DayInfo, MovieListItem } from "../../lib/types";
 
 /**
  * `/cinemas` (design.md §0.6): every cinema the site lists, for browsing and for "near me"
@@ -24,9 +24,10 @@ export const metadata: Metadata = {
 
 export default async function CinemasPage() {
   const today = pktDate();
-  const [cinemas, movies] = await Promise.all([
+  const [cinemas, movies, days] = await Promise.all([
     serverGetOrNull<Cinema[]>("cinemas", 3600),
     serverGetOrNull<MovieListItem[]>(`movies?date=${today}`, revalidate),
+    serverGetOrNull<DayInfo[]>("days", revalidate),
   ]);
   return (
     <main id={MAIN_ID} tabIndex={-1} className="page-shell">
@@ -38,6 +39,7 @@ export default async function CinemasPage() {
           cinemas={cinemas.data}
           movies={movies?.data ?? null}
           serverToday={today}
+          days={days ? days.data.map((d) => d.date) : null}
         />
       )}
     </main>

@@ -485,6 +485,7 @@ describe("/cinemas (browse and near me)", () => {
     expect(fetchMock.mock.calls.map((c) => String(c[0]))).toEqual([
       "https://api.example.test/api/v1/cinemas",
       `https://api.example.test/api/v1/movies?date=${pktDate()}`,
+      "https://api.example.test/api/v1/days",
     ]);
   });
 
