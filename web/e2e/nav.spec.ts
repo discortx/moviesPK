@@ -306,3 +306,21 @@ test("toolbar and the open filter sheet: no axe violations; Escape returns focus
   await expect(sheet).toBeHidden();
   await expect(filtersButton).toBeFocused();
 });
+
+test("phone: the genre chips and Filters share one row; the chips scroll, Filters stays in view", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/lahore");
+  const filtersButton = page.getByRole("button", { name: "Filters" });
+  const genres = page.getByRole("group", { name: "Genre" });
+  const f = (await filtersButton.boundingBox())!;
+  const g = (await genres.boundingBox())!;
+  expect(Math.abs(f.y - g.y)).toBeLessThanOrEqual(4); // one row
+  expect(f.x + f.width).toBeLessThanOrEqual(360);
+  expect(await genres.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+  await page.evaluate(() => window.scrollBy(0, 300)); // clear of the bottom tab bar
+  await page
+    .locator(".city-toolbar")
+    .screenshot({ path: "test-results/screenshots/toolbar-360.png" });
+});

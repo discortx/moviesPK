@@ -211,7 +211,7 @@ function Programme({
             {(list?.length ?? 0) > 0 ? (
               <div className="city-filters">
                 {topGenres.length > 1 ? (
-                  <div role="group" aria-label="Genre" className="flex flex-wrap gap-2">
+                  <div role="group" aria-label="Genre" className="city-genres">
                     {genreChip(null, "All")}
                     {topGenres.map((g) => genreChip(g, label("genre", g)))}
                     {moreGenres ? (

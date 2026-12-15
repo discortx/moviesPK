@@ -1221,7 +1221,26 @@ body {
   align-items: center;
   gap: 8px;
 }
+/* One row: the genre chips scroll sideways when they do not fit (a phone), and Filters stays
+   at the row's end, always in view. The padding keeps focus rings from being clipped. */
+.city-filters {
+  flex-wrap: nowrap;
+}
+.city-genres {
+  display: flex;
+  flex: 1 1 auto;
+  gap: 8px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 4px;
+  margin: -4px;
+}
+.city-genres > * {
+  flex-shrink: 0;
+}
 .filters-btn {
+  flex-shrink: 0;
   gap: 6px;
 }
 .filters-btn .chip-count {
