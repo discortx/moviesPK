@@ -466,6 +466,20 @@
   a.time-chip:active {
     transform: translateY(0) scale(0.98);
   }
+  .time-chip-time {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 1.125rem;
+    font-weight: 700;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+  }
+  /* No booking link: plain text, not a control (no ↗, no hover). */
+  .time-chip-static {
+    border-style: dashed;
+    background: transparent;
+  }
   .time-chip-soldout {
     border-color: var(--status-soldout);
   }
@@ -964,20 +978,6 @@ body {
   min-height: 32px;
 }
 
-/* Movie synopsis (ui.md §4.1): folded on a phone, always open from 640px. Only where the
-   browser can open it from CSS; elsewhere it stays a working <details>. */
-@supports selector(::details-content) {
-  @media (min-width: 640px) {
-    .synopsis::details-content {
-      content-visibility: visible;
-      display: block;
-    }
-    .synopsis > summary {
-      display: none;
-    }
-  }
-}
-
 /*
  * Home and city pages: the featured movie (design.md §0.6, M5). One rounded card in the page
  * column: the backdrop fills it, the text sits at its bottom left on a shade that keeps it at
@@ -1457,8 +1457,7 @@ body {
   display: grid;
   grid-template-areas:
     "poster copy"
-    "synopsis synopsis"
-    "actions actions";
+    "synopsis synopsis";
   grid-template-columns: 112px minmax(0, 1fr);
   align-items: start;
   gap: 16px;
@@ -1494,56 +1493,51 @@ body {
   color: var(--night-200);
 }
 .detail-facts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
   margin: 0;
-  padding: 0;
-  list-style: none;
   color: var(--night-200);
   font-size: 0.875rem;
 }
-.detail-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.detail-tags > li {
-  padding: 3px 8px;
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--night-50) 12%, transparent);
-  color: var(--night-200);
-  font-size: 0.75rem;
+.detail-trailer {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  color: var(--night-50);
+  font-size: 0.875rem;
   font-weight: 600;
-  text-transform: capitalize;
 }
+/* The synopsis: two lines, and "More" (a <details> after it) lifts the clamp while open. */
 .detail-synopsis {
   grid-area: synopsis;
   max-width: 40rem;
   color: var(--night-200);
 }
-.detail-synopsis > summary {
-  display: flex;
+.detail-synopsis > p {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  line-height: 1.7;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.detail-synopsis:has(> details[open]) > p {
+  display: block;
+}
+.detail-synopsis summary {
+  display: inline-flex;
   align-items: center;
   min-height: 44px;
   color: var(--night-50);
   font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
+  list-style: none;
 }
-.detail-synopsis > p {
-  margin: 0;
-  line-height: 1.7;
+.detail-synopsis summary::-webkit-details-marker {
+  display: none;
 }
-.detail-actions {
-  grid-area: actions;
-  margin: 0;
-}
-.detail-actions .btn {
-  width: 100%;
+.detail-synopsis details[open] .synopsis-more,
+.detail-synopsis details:not([open]) .synopsis-less {
+  display: none;
 }
 .detail-body {
   padding-top: 24px;
@@ -1566,28 +1560,10 @@ body {
     grid-template-areas:
       "poster ."
       "poster copy"
-      "poster synopsis"
-      "poster actions";
+      "poster synopsis";
     grid-template-columns: 200px minmax(0, 1fr);
-    grid-template-rows: 1fr auto auto auto;
+    grid-template-rows: 1fr auto auto;
     gap: 14px 32px;
-  }
-  .detail-synopsis > p {
-    display: -webkit-box;
-    overflow: hidden;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 4;
-  }
-  .detail-actions .btn {
-    width: auto;
-  }
-}
-/* From 640px the synopsis is open (the .synopsis rule above); so is its toggle hidden. */
-@supports selector(::details-content) {
-  @media (min-width: 640px) {
-    .detail-synopsis > summary {
-      display: none;
-    }
   }
 }
 @media (min-width: 1024px) {
@@ -1632,13 +1608,42 @@ body {
 .showtime-card-name a:hover {
   text-decoration-color: currentColor;
 }
-.showtime-card-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 32px;
+.stale-flag {
+  color: var(--muted);
   font-size: 0.875rem;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+/* A cinema's (or a movie's) times, one line per variant, its label above the chips. */
+.showtime-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.showtime-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.showtime-group-label {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
   font-weight: 600;
+}
+/* The one note line above the showtimes (design.md M11). */
+.showtimes-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.section-title {
+  margin: 0;
+  font-size: var(--text-section);
+  font-weight: var(--text-section--font-weight);
+  line-height: var(--text-section--line-height);
+  letter-spacing: var(--text-section--letter-spacing);
 }
 .showtime-card-times {
   display: flex;
@@ -1761,7 +1766,7 @@ body {
   gap: 6px;
   min-width: 0;
 }
-.programme-card .showtime-card-times {
+.programme-card .showtime-groups {
   grid-area: times;
 }
 .programme-card-meta {

@@ -25,16 +25,15 @@ vi.mock("next/navigation", () => ({
 const { CITIES } = await import("../src/lib/cities");
 const { LocationProvider } = await import("../src/features/location/LocationProvider");
 const { STORAGE_KEY } = await import("../src/features/location/storage");
-const sf = await import("../src/features/showtimes/filters");
 const { ShowtimeChip } = await import("../src/components/ShowtimeChip");
 const { SeatLine } = await import("../src/components/SeatLine");
-const { StaleNote } = await import("../src/components/StaleNote");
+const { StaleNote, StaleFlag } = await import("../src/components/StaleNote");
+const { ShowtimeGroups, byVariant } = await import("../src/components/ShowtimeGroups");
 const { CinemaShowtimeList } = await import("../src/components/CinemaShowtimeList");
 const { MovieShowtimes } = await import("../src/components/MovieShowtimes");
 const { PageScopeProvider, usePageScope } = await import("../src/features/location/PageScope");
 const { MIDNIGHT_NOTE } = await import("../src/components/DateTabs");
 const { addDays, pktDate } = await import("../src/lib/time");
-const { TIME_WINDOWS } = await import("../src/features/showtimes/filters");
 const moviePage = await import("../src/app/movies/[slug]/page");
 type Showtime = import("../src/lib/types").Showtime;
 type Cinema = import("../src/lib/types").Cinema;
@@ -88,27 +87,6 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-describe("showtime filters", () => {
-  it("time windows use the PKT hour", () => {
-    expect(sf.pktHour("2026-11-30T14:30:00Z")).toBe(19); // 7:30 PM PKT
-    expect(sf.pktHour("2026-11-30T19:15:00Z")).toBe(0); // 00:15 PKT next day
-    const evening = sf.parseShowtimeFilters(new URLSearchParams("time=evening"));
-    expect(sf.matchesShowtime(show("2026-11-30T14:30:00Z"), evening)).toBe(true);
-    expect(sf.matchesShowtime(show("2026-11-30T16:30:00Z"), evening)).toBe(false); // 21:30
-    expect(sf.parseShowtimeFilters(new URLSearchParams("time=dawn")).time).toBeNull();
-  });
-
-  it("format and language", () => {
-    const f = sf.parseShowtimeFilters(new URLSearchParams("format=3D&lang=en"));
-    expect(
-      sf.matchesShowtime(show("2026-11-30T14:30:00Z", { format: "3D", language: "en" }), f),
-    ).toBe(true);
-    expect(
-      sf.matchesShowtime(show("2026-11-30T14:30:00Z", { format: "2D", language: "en" }), f),
-    ).toBe(false);
-  });
-});
-
 describe("ShowtimeChip and seat rules (§9.3, §10.6)", () => {
   it("PKT time and a booking link in a new tab", () => {
     render(
@@ -119,16 +97,32 @@ describe("ShowtimeChip and seat rules (§9.3, §10.6)", () => {
             hall: "Screen 2",
             bookingUrl: "https://cinema.example/book/1",
           })}
-          bookOn="Cinepax"
+          cinemaName="Cinepax Packages Mall"
         />
       </ul>,
     );
     const link = screen.getByRole("link", {
-      name: "7:30 PM, 3D, Urdu, Screen 2, book on Cinepax, opens in new tab",
+      name: "7:30 PM, 3D, Urdu, Screen 2, Cinepax Packages Mall, opens the cinema's site in a new tab",
     });
     expect(link.getAttribute("href")).toBe("https://cinema.example/book/1");
     expect(link.getAttribute("target")).toBe("_blank");
     expect(link.getAttribute("rel")).toBe("noopener noreferrer");
+    // On the chip: the time and the hall; the variant is the label over its group.
+    expect(link.textContent).toBe("7:30 PM Screen 2 ↗");
+  });
+
+  it("no booking URL: plain text, no link, no ↗; a blank hall is left out", () => {
+    const { container } = render(
+      <ul>
+        <ShowtimeChip
+          show={show("2026-11-30T14:30:00Z", { hall: "  " })}
+          cinemaName="Cinepax Packages Mall"
+        />
+      </ul>,
+    );
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(container.textContent).toBe("7:30 PM  ");
+    expect(container.querySelector(".time-chip-static")).not.toBeNull();
   });
 
   it("unknown seats: no badge, never 'sold out'", () => {
@@ -136,7 +130,7 @@ describe("ShowtimeChip and seat rules (§9.3, §10.6)", () => {
       <ul>
         <ShowtimeChip
           show={show("2026-11-30T14:30:00Z", { seats: { status: "unknown" } })}
-          bookOn="Cinepax"
+          cinemaName="Cinepax Packages Mall"
         />
       </ul>,
     );
@@ -151,7 +145,7 @@ describe("ShowtimeChip and seat rules (§9.3, §10.6)", () => {
             seats: { status: "sold_out", asOf: "2026-11-30T13:05:00Z" },
             bookingUrl: "https://cinema.example/book/2",
           })}
-          bookOn="CineStar"
+          cinemaName="CineStar Township"
           seatsShown
         />
       </ul>,
@@ -159,7 +153,9 @@ describe("ShowtimeChip and seat rules (§9.3, §10.6)", () => {
     expect(screen.getByText("Sold out")).toBeTruthy();
     expect(
       screen
-        .getByRole("link", { name: "7:30 PM, Urdu, sold out, book on CineStar, opens in new tab" })
+        .getByRole("link", {
+          name: "7:30 PM, 2D, Urdu, sold out, CineStar Township, opens the cinema's site in a new tab",
+        })
         .getAttribute("href"),
     ).toBe("https://cinema.example/book/2");
   });
@@ -172,14 +168,14 @@ describe("ShowtimeChip and seat rules (§9.3, §10.6)", () => {
             seats: { status: "available", asOf: "2026-11-30T13:05:00Z" },
             bookingUrl: "https://cinema.example/book/3",
           })}
-          bookOn="Cinepax"
+          cinemaName="Cinepax Packages Mall"
           seatsShown
         />
       </ul>,
     );
     expect(
       screen.getByRole("link", {
-        name: "7:30 PM, Urdu, seats available, book on Cinepax, opens in new tab",
+        name: "7:30 PM, 2D, Urdu, seats available, Cinepax Packages Mall, opens the cinema's site in a new tab",
       }),
     ).toBeTruthy();
     expect(screen.queryByText("Seats available")).toBeNull(); // the words live in the seat line
@@ -193,7 +189,7 @@ describe("ShowtimeChip and seat rules (§9.3, §10.6)", () => {
             seats: { status: "filling", asOf: "2026-11-30T13:05:00Z" },
             bookingUrl: "https://cinema.example/book/4",
           })}
-          bookOn="Cinepax"
+          cinemaName="Cinepax Packages Mall"
           seatsShown
         />
       </ul>,
@@ -201,7 +197,7 @@ describe("ShowtimeChip and seat rules (§9.3, §10.6)", () => {
     expect(screen.getByText("Few seats left")).toBeTruthy();
     expect(
       screen.getByRole("link", {
-        name: "7:30 PM, Urdu, few seats left, book on Cinepax, opens in new tab",
+        name: "7:30 PM, 2D, Urdu, few seats left, Cinepax Packages Mall, opens the cinema's site in a new tab",
       }),
     ).toBeTruthy();
   });
@@ -217,7 +213,7 @@ describe("ShowtimeChip and seat rules (§9.3, §10.6)", () => {
               seats: { status, asOf: "2026-11-30T13:05:00Z" },
               bookingUrl: `https://cinema.example/book/${status}`,
             })}
-            bookOn="Cinepax"
+            cinemaName="Cinepax Packages Mall"
           />
         ))}
       </ul>,
@@ -238,25 +234,27 @@ describe("ShowtimeChip and seat rules (§9.3, §10.6)", () => {
         {/* Sat 5 Dec 2026, 1:30 AM PKT; and 5:00 AM, which is morning. */}
         <ShowtimeChip
           show={show("2026-12-04T20:30:00Z", { bookingUrl: "https://cinema.example/book/5" })}
-          bookOn="Cinepax"
+          cinemaName="Cinepax Packages Mall"
         />
         <ShowtimeChip
           show={show("2026-12-05T00:00:00Z", {
             id: "morning",
             bookingUrl: "https://cinema.example/book/6",
           })}
-          bookOn="Cinepax"
+          cinemaName="Cinepax Packages Mall"
         />
       </ul>,
     );
     expect(
       screen.getByRole("link", {
-        name: "1:30 AM, Fri night, Urdu, book on Cinepax, opens in new tab",
+        name: "1:30 AM, Fri night, 2D, Urdu, Cinepax Packages Mall, opens the cinema's site in a new tab",
       }),
     ).toBeTruthy();
-    expect(screen.getByText("Fri night · Urdu")).toBeTruthy();
+    expect(screen.getByText("Fri night")).toBeTruthy(); // the variant is the group's label
     expect(
-      screen.getByRole("link", { name: "5:00 AM, Urdu, book on Cinepax, opens in new tab" }),
+      screen.getByRole("link", {
+        name: "5:00 AM, 2D, Urdu, Cinepax Packages Mall, opens the cinema's site in a new tab",
+      }),
     ).toBeTruthy();
   });
 
@@ -277,7 +275,7 @@ describe("ShowtimeChip and seat rules (§9.3, §10.6)", () => {
     expect(container.textContent).toBe("Seat status not available");
   });
 
-  it("cinema rows: no seat line while seats are off; area, distance and links", () => {
+  it("cinema rows: no seat line while seats are off; area and distance; no Directions", () => {
     render(
       <CinemaShowtimeList
         groups={[
@@ -299,16 +297,76 @@ describe("ShowtimeChip and seat rules (§9.3, §10.6)", () => {
     // Seats are off for the site (SEATS_ENABLED): neither cinema has a seat line.
     for (const row of [first, second])
       expect((row as HTMLElement).textContent).not.toMatch(/seat/i);
-    // Area label (the address's first part, else the city), distance, Directions (ui.md §4.1).
     // The qualifier is in the text, not a tooltip (design.md §F.12).
     expect(within(second as HTMLElement).getByText("1.0 km").parentElement?.textContent).toBe(
       "1.0 km · approx. straight-line distance",
     );
-    expect(within(first as HTMLElement).getByRole("link", { name: "Directions" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /Directions/ })).toBeNull();
+    expect(
+      within(first as HTMLElement)
+        .getByRole("link", { name: "cinepax packages mall" })
+        .getAttribute("href"),
+    ).toBe("/cinemas/cinepax-packages-mall");
+  });
+
+  it("cinema rows: 8, then Show all N cinemas, which moves focus to the first one added", () => {
+    const groups = Array.from({ length: 10 }, (_, i) => ({
+      cinema: cinema(`cinema-${String(i).padStart(2, "0")}`, 31, 74),
+      showtimes: [show("2026-11-30T14:30:00Z")],
+    }));
+    render(<CinemaShowtimeList groups={groups} cityName="Lahore" />);
+    expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(8);
+    fireEvent.click(screen.getByRole("button", { name: "Show all 10 cinemas" }));
+    expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(10);
+    expect(screen.queryByRole("button", { name: /Show all/ })).toBeNull();
+    expect(document.activeElement?.textContent).toBe("cinema 08");
+  });
+
+  it("variants: one label per variant; the same time in two variants is two chips", () => {
+    const shows = [
+      show("2026-11-30T16:30:00Z", { format: "3D", language: "en", bookingUrl: "https://x/1" }),
+      show("2026-11-30T14:30:00Z", { bookingUrl: "https://x/2" }),
+      show("2026-11-30T16:30:00Z", { bookingUrl: "https://x/3" }),
+      show("2026-11-30T18:30:00Z", { format: "other", language: "other" }),
+    ];
+    expect(byVariant(shows).map((g) => [g.label, g.shows.length])).toEqual([
+      ["2D · Urdu", 2],
+      ["3D · English", 1],
+      ["", 1], // nothing known: no label, never a blank one
+    ]);
+    const { container } = render(
+      <ShowtimeGroups shows={shows} cinemaName="Cinepax Packages Mall" listLabel="Showtimes" />,
+    );
+    expect(
+      [...container.querySelectorAll(".showtime-group-label")].map((e) => e.textContent),
+    ).toEqual(["2D · Urdu", "3D · English"]);
+    expect(screen.getAllByRole("list").map((l) => l.getAttribute("aria-label"))).toEqual([
+      "Showtimes, 2D · Urdu",
+      "Showtimes, 3D · English",
+      "Showtimes",
+    ]);
+    // 9:30 PM twice: once per variant, each its own link.
+    expect(
+      screen.getAllByRole("link", { name: /^9:30 PM/ }).map((l) => l.getAttribute("href")),
+    ).toEqual(["https://x/3", "https://x/1"]);
+    cleanup();
+    // One variant: its label once.
+    const one = render(
+      <ShowtimeGroups shows={shows.slice(1, 3)} cinemaName="x" listLabel="Showtimes" />,
+    );
+    expect(one.container.querySelectorAll(".showtime-group-label")).toHaveLength(1);
   });
 });
 
-describe("StaleNote (ui.md §5.5)", () => {
+describe("StaleNote and StaleFlag (ui.md §5.5; design.md M11)", () => {
+  it("the flag beside a cinema's name: only when its times are over 6 hours old", () => {
+    const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString();
+    const { container, rerender } = render(<StaleFlag lastScrapedAt={hoursAgo(1)} />);
+    expect(container.textContent).toBe("");
+    rerender(<StaleFlag lastScrapedAt={hoursAgo(7)} />);
+    expect(container.textContent).toMatch(/^ \(times may be old: last updated .+ PKT\)$/);
+  });
+
   it("says when a cinema's showtimes are more than 6 hours old, and nothing otherwise", () => {
     const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString();
     const { container, rerender } = render(<StaleNote lastScrapedAt={hoursAgo(1)} />);
@@ -323,11 +381,6 @@ describe("StaleNote (ui.md §5.5)", () => {
 });
 
 describe("MovieShowtimes (client)", () => {
-  const OTHERS = [
-    { id: "m1", slug: "sanjog-2026", title: "Sanjog" },
-    { id: "m2", slug: "dune-part-three", title: "Dune: Part Three" },
-    { id: "m3", slug: "jawan-2", title: "Jawan 2" },
-  ];
   // These tests show one chosen city (no GPS point); "All cities" has its own test.
   beforeEach(() => {
     localStorage.setItem(
@@ -344,7 +397,9 @@ describe("MovieShowtimes (client)", () => {
   function setup(payload: object) {
     const fetchMock = vi.fn<(url: string) => Promise<Response>>((url) =>
       Promise.resolve(
-        Response.json(url.startsWith("/api/v1/movies?") ? { data: OTHERS, meta: {} } : payload),
+        url.startsWith("/api/v1/days?")
+          ? new Response("not found", { status: 404 }) // an older API: every day shows
+          : Response.json(payload),
       ),
     );
     vi.stubGlobal("fetch", fetchMock);
@@ -462,30 +517,75 @@ describe("MovieShowtimes (client)", () => {
     expect(document.activeElement?.textContent).toBe("Showtimes in Lahore");
   });
 
-  it("without a location: earliest show first; a time window filters; a date tab updates the URL", async () => {
-    const { ui } = setup(payload);
-    const { rerender } = render(ui(<MovieShowtimes slug="sanjog-2026" title="Sanjog" />));
+  it("without a location: earliest show first; no filters or midnight line; one note line", async () => {
+    const PACKAGES_FRESH = { ...PACKAGES, lastScrapedAt: "2026-11-30T14:08:00Z" };
+    const { ui } = setup({
+      ...payload,
+      data: {
+        ...payload.data,
+        cinemas: [
+          { ...payload.data.cinemas[0], cinema: PACKAGES_FRESH },
+          {
+            ...payload.data.cinemas[1],
+            cinema: { ...TOWNSHIP, lastScrapedAt: "2026-11-30T13:00:00Z" },
+          },
+        ],
+      },
+    });
+    render(ui(<MovieShowtimes slug="sanjog-2026" title="Sanjog" />));
     await screen.findAllByRole("heading", { level: 3 });
-    expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([
+    expect(
+      screen.getAllByRole("heading", { level: 3 }).map((h) => h.querySelector("a")?.textContent),
+    ).toEqual([
       "cinestar township lahore", // 6:30 PM
       "cinepax packages mall", // 7:30 PM
     ]);
-    // Only the filters whose values vary that day (ui.md §4.1): every show is 2D in Urdu.
-    expect(screen.queryByLabelText("Format")).toBeNull();
-    expect(screen.queryByLabelText("Language")).toBeNull();
-    expect(screen.getByText(MIDNIGHT_NOTE)).toBeTruthy();
-    fireEvent.change(screen.getByLabelText("Time"), { target: { value: "night" } });
-    expect(nav.replace).toHaveBeenLastCalledWith("/movies/sanjog-2026?time=night");
-    rerender(ui(<MovieShowtimes slug="sanjog-2026" title="Sanjog" />));
-    expect(await screen.findByText("10:00 PM")).toBeTruthy(); // 17:00Z
-    expect(screen.queryByText("7:30 PM")).toBeNull();
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(screen.queryByText(MIDNIGHT_NOTE)).toBeNull();
+    expect(screen.queryByText(/^By cinema/)).toBeNull();
+    // One line: the source, the newest update among the listed cinemas, the reminder.
+    expect(screen.getByText(/^Times from each cinema/).textContent).toBe(
+      "Times from each cinema's website · as of 7:08 PM PKT · confirm when you book",
+    );
+    // No /days (an older API): every day in the strip.
+    expect(
+      within(screen.getByRole("navigation", { name: "Date" })).getAllByRole("button"),
+    ).toHaveLength(8);
     fireEvent.click(screen.getByRole("button", { name: "Tomorrow" }));
     expect(nav.replace).toHaveBeenLastCalledWith(
       expect.stringMatching(/[?&]date=\d{4}-\d{2}-\d{2}/),
     );
   });
 
-  it("no showtimes → the empty-day message, with no filters", async () => {
+  it("the day strip uses the movie's days in the scope; Choose date reaches the rest", async () => {
+    const today = pktDate();
+    const fetchMock = vi.fn<(url: string) => Promise<Response>>((url) =>
+      Promise.resolve(
+        Response.json(
+          url.startsWith("/api/v1/days?")
+            ? { data: [{ date: today, movies: 1, cinemas: 2 }], meta: {} }
+            : payload,
+        ),
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <LocationProvider cities={CITIES}>
+          <MovieShowtimes slug="sanjog-2026" title="Sanjog" />
+        </LocationProvider>
+      </QueryClientProvider>,
+    );
+    const strip = await screen.findByRole("navigation", { name: "Date" });
+    await screen.findByRole("button", { name: "Choose date" });
+    expect(within(strip).getAllByRole("button")).toHaveLength(3); // Today, Tomorrow, Choose
+    expect(fetchMock.mock.calls.map((c) => c[0])).toContain(
+      "/api/v1/days?movie=sanjog-2026&city=lahore",
+    );
+  });
+
+  it("no showtimes → the empty-day message, and no note line", async () => {
     const { ui } = setup({ data: { ...payload.data, cinemas: [] }, meta: payload.meta });
     render(ui(<MovieShowtimes slug="sanjog-2026" title="Sanjog" />));
     expect(
@@ -493,37 +593,7 @@ describe("MovieShowtimes (client)", () => {
         "Sanjog has no showtimes listed in Lahore today. Cinemas publish their schedules at different times, so try another day.",
       ),
     ).toBeTruthy();
-    expect(screen.queryByRole("form", { name: "Filter showtimes" })).toBeNull();
-  });
-
-  it("a filter that matches nothing offers Clear filters; a window not in the day is ignored", async () => {
-    nav.search = "city=lahore&format=3D&time=evening";
-    const { ui } = setup({
-      data: {
-        ...payload.data,
-        cinemas: [
-          {
-            cinema: PACKAGES,
-            showtimes: [
-              show("2026-11-30T14:30:00Z"), // 7:30 PM, 2D
-              show("2026-11-30T17:00:00Z", { format: "3D" }), // 10:00 PM, 3D
-            ],
-          },
-        ],
-      },
-      meta: payload.meta,
-    });
-    render(ui(<MovieShowtimes slug="sanjog-2026" title="Sanjog" />));
-    expect(await screen.findByText(/^No showtimes match these filters\./)).toBeTruthy();
-    expect(screen.getByLabelText("Format")).toBeTruthy(); // 2D and 3D that day
-    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
-    expect(nav.replace).toHaveBeenLastCalledWith("/movies/sanjog-2026?city=lahore");
-
-    cleanup();
-    nav.search = "time=morning"; // no morning shows: ignored, everything listed
-    render(ui(<MovieShowtimes slug="sanjog-2026" title="Sanjog" />));
-    expect(await screen.findByText("7:30 PM")).toBeTruthy();
-    expect(screen.queryByRole("option", { name: TIME_WINDOWS.morning.label })).toBeNull();
+    expect(screen.queryByText(/^Times from each cinema/)).toBeNull();
   });
 
   it("late evening, nothing left today: tomorrow's showtimes, and Today still selectable", async () => {
@@ -532,8 +602,8 @@ describe("MovieShowtimes (client)", () => {
     const fetchMock = vi.fn<(url: string) => Promise<Response>>((url) =>
       Promise.resolve(
         Response.json(
-          url.startsWith("/api/v1/movies?")
-            ? { data: OTHERS, meta: {} }
+          url.startsWith("/api/v1/days?")
+            ? { data: [], meta: {} }
             : url.endsWith(`date=${tomorrow}`)
               ? payload
               : { data: { ...payload.data, cinemas: [] }, meta: payload.meta },
@@ -566,7 +636,7 @@ describe("MovieShowtimes (client)", () => {
     const today = pktDate();
     const initial = {
       days: [{ data: { ...payload.data, city: undefined, date: today }, meta: payload.meta }],
-      others: { date: today, list: { data: OTHERS, meta: payload.meta } },
+      dates: [today],
     };
     render(ui(<MovieShowtimes slug="sanjog-2026" title="Sanjog" initial={initial as never} />));
     // Synchronous: in the first render, as in the server's HTML.
@@ -575,7 +645,10 @@ describe("MovieShowtimes (client)", () => {
       "cinestar township lahore",
       "cinepax packages mall",
     ]);
-    expect(screen.getByRole("heading", { name: "Also showing today" })).toBeTruthy();
+    // The strip from the server's dates: Today, Tomorrow, Choose date.
+    expect(
+      within(screen.getByRole("navigation", { name: "Date" })).getAllByRole("button"),
+    ).toHaveLength(3);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -584,7 +657,7 @@ describe("MovieShowtimes (client)", () => {
     const today = pktDate();
     const initial = {
       days: [{ data: { ...payload.data, city: undefined, date: today }, meta: payload.meta }],
-      others: null,
+      dates: null,
     };
     render(ui(<MovieShowtimes slug="sanjog-2026" title="Sanjog" initial={initial as never} />));
     expect(
@@ -594,17 +667,18 @@ describe("MovieShowtimes (client)", () => {
     expect(url).toBe(`/api/v1/movies/sanjog-2026/showtimes?city=lahore&date=${today}`);
   });
 
-  it("'Also showing': the city's other movies that day, as text links", async () => {
+  it("one link to the scope's movies on the day shown; no list of titles", async () => {
     const { ui } = setup(payload);
     render(ui(<MovieShowtimes slug="sanjog-2026" title="Sanjog" />));
-    const heading = await screen.findByRole("heading", { name: "Also showing today" });
-    const list = heading.closest("section") as HTMLElement;
+    const link = await screen.findByRole("link", { name: "All movies in Lahore" });
+    expect(link.getAttribute("href")).toBe("/lahore");
+    expect(screen.queryByRole("heading", { name: /Also showing/ })).toBeNull();
+    cleanup();
+    nav.search = `date=${addDays(pktDate(), 2)}`;
+    render(ui(<MovieShowtimes slug="sanjog-2026" title="Sanjog" />));
     expect(
-      within(list)
-        .getAllByRole("link")
-        .map((a) => a.getAttribute("href")),
-    ).toEqual(["/movies/dune-part-three?city=lahore", "/movies/jawan-2?city=lahore"]);
-    expect(list.querySelector("img")).toBeNull();
+      (await screen.findByRole("link", { name: "All movies in Lahore" })).getAttribute("href"),
+    ).toBe(`/lahore?date=${addDays(pktDate(), 2)}`);
   });
 });
 
@@ -662,7 +736,7 @@ describe("movie page (server)", () => {
     );
   });
 
-  it("nothing left today: the server loads tomorrow's showtimes and that day's movies", async () => {
+  it("nothing left today: the server loads tomorrow's showtimes; and the movie's days", async () => {
     vi.stubEnv("API_ORIGIN", "https://api.example.test");
     const today = pktDate();
     const tomorrow = addDays(today, 1);
@@ -682,7 +756,7 @@ describe("movie page (server)", () => {
             meta: {},
           }),
         );
-      if (url.includes("/movies?")) return Promise.resolve(Response.json({ data: [], meta: {} }));
+      if (url.includes("/days?")) return Promise.resolve(Response.json({ data: [], meta: {} }));
       return Promise.resolve(Response.json({ data: MOVIE, meta: {} }));
     });
     vi.stubGlobal("fetch", fetchMock);
@@ -694,9 +768,10 @@ describe("movie page (server)", () => {
       expect.arrayContaining([
         `/api/v1/movies/sanjog-2026/showtimes?date=${today}`,
         `/api/v1/movies/sanjog-2026/showtimes?date=${tomorrow}`,
-        `/api/v1/movies?date=${tomorrow}`,
+        "/api/v1/days?movie=sanjog-2026",
       ]),
     );
+    expect(urls.some((u) => u.startsWith("/api/v1/movies?"))).toBe(false); // no "Also showing" list
   });
 
   it("ISR 300 s, like the city and cinema pages (the HTML carries showtimes)", () => {

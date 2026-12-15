@@ -1,26 +1,29 @@
+"use client";
+
 import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
 import { areaLabel } from "../lib/area";
 import { cityNameOf } from "../lib/cities";
-import { bookingSiteName } from "../lib/booking";
-import { directionsUrl } from "../lib/maps";
 import type { Cinema, Showtime } from "../lib/types";
 import { DistanceLabel } from "./DistanceLabel";
 import { SeatLine } from "./SeatLine";
-import { ShowtimeChip } from "./ShowtimeChip";
-import { StaleNote } from "./StaleNote";
+import { ShowtimeGroups } from "./ShowtimeGroups";
+import { StaleFlag } from "./StaleNote";
 
 /**
- * Showtimes grouped by cinema (plan P3-07; ui.md §4.1; figma-redesign-plan.md, PR 4): one card
- * per cinema, its details on the left and its time chips on the right from 1024px (under them
- * on narrower screens). The details: the cinema's name, its area and, when the user's location
- * is known, its approximate straight-line distance; one seat line for the cinema (§4.2); a
- * note when its showtimes are more than 6 hours old (§5.5); and "Directions".
+ * A movie's showtimes, one row per cinema (design.md §0.6, M11): the cinema's name (a link to
+ * its page) with "(times may be old)" when its data is over 6 hours old, its area and, when the
+ * user's location is known, its approximate distance; then its times grouped by variant
+ * (`ShowtimeGroups`). No Directions here: it is on the cinema page. After 8 cinemas, "Show all
+ * N cinemas" lists the rest and moves focus to the first one it adds.
  */
 export interface CinemaShows {
   cinema: Cinema;
   showtimes: Showtime[];
   distanceKm?: number;
 }
+
+export const CINEMAS_SHOWN = 8;
 
 export function CinemaShowtimeList({
   groups,
@@ -34,49 +37,47 @@ export function CinemaShowtimeList({
   level?: 3 | 4;
 }) {
   const Name = level === 4 ? "h4" : "h3";
+  const [all, setAll] = useState(false);
+  const list = useRef<HTMLUListElement>(null);
+  const moved = useRef(false);
+  useEffect(() => {
+    if (!all || moved.current) return;
+    moved.current = true;
+    list.current?.querySelector<HTMLAnchorElement>(`li:nth-child(${CINEMAS_SHOWN + 1}) a`)?.focus();
+  }, [all]);
+  const shown = all ? groups : groups.slice(0, CINEMAS_SHOWN);
+
   return (
-    <ul className="flex flex-col gap-3">
-      {groups.map(({ cinema, showtimes, distanceKm }) => (
-        <li key={cinema.id} className="showtime-card">
-          <div className="showtime-card-info">
-            <Name className="showtime-card-name">
-              <Link href={`/cinemas/${cinema.id}`}>{cinema.name}</Link>
-            </Name>
-            <p className="text-sm text-muted">
-              {areaLabel(cinema.address, cityNameOf(cinema.city) ?? cityName)}
-            </p>
-            {distanceKm !== undefined ? <DistanceLabel km={distanceKm} /> : null}
-            <SeatLine seatsEnabled={cinema.seatsEnabled} showtimes={showtimes} />
-            <StaleNote lastScrapedAt={cinema.lastScrapedAt} />
-            <a
-              href={directionsUrl(cinema.location)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="showtime-card-link"
-            >
-              Directions
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M14 4h6v6M20 4l-9 9M18 13v6H5V6h6" />
-              </svg>
-            </a>
-          </div>
-          <ul className="showtime-card-times" aria-label={`Showtimes at ${cinema.name}`}>
-            {showtimes.map((show) => (
-              <ShowtimeChip key={show.id} show={show} bookOn={bookingSiteName(cinema)} />
-            ))}
-          </ul>
-        </li>
-      ))}
-    </ul>
+    <div className="flex flex-col gap-3">
+      <ul ref={list} className="flex flex-col gap-3">
+        {shown.map(({ cinema, showtimes, distanceKm }) => (
+          <li key={cinema.id} className="showtime-card">
+            <div className="showtime-card-info">
+              <Name className="showtime-card-name">
+                <Link href={`/cinemas/${cinema.id}`}>{cinema.name}</Link>
+                <StaleFlag lastScrapedAt={cinema.lastScrapedAt} />
+              </Name>
+              <p className="text-sm text-muted">
+                {areaLabel(cinema.address, cityNameOf(cinema.city) ?? cityName)}
+              </p>
+              {distanceKm !== undefined ? <DistanceLabel km={distanceKm} /> : null}
+              <SeatLine seatsEnabled={cinema.seatsEnabled} showtimes={showtimes} />
+            </div>
+            <ShowtimeGroups
+              shows={showtimes}
+              cinemaName={cinema.name}
+              listLabel={`Showtimes at ${cinema.name}`}
+            />
+          </li>
+        ))}
+      </ul>
+      {shown.length < groups.length ? (
+        <p className="m-0">
+          <button type="button" className="btn btn-secondary" onClick={() => setAll(true)}>
+            Show all {groups.length} cinemas
+          </button>
+        </p>
+      ) : null}
+    </div>
   );
 }

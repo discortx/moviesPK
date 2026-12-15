@@ -174,9 +174,14 @@ test("flow 2: deny → pick a city → open a movie → its showtimes", async ({
   // The ↗ is always shown on a bookable chip, not only on hover (design.md Δ11).
   await expect(page.locator("a.time-chip .time-chip-arrow").first()).toHaveCSS("opacity", "1");
 
-  await expect(page.getByText(/Confirm when you book/)).toBeVisible();
+  // One note line (design.md M11) instead of a booking note and a separate freshness line.
+  await expect(
+    page.getByText(/^Times from each cinema's website · .*confirm when you book$/),
+  ).toBeVisible();
   const book = page
-    .getByRole("link", { name: /^8:30 PM, .*book on Cinepax, opens in new tab$/ })
+    .getByRole("link", {
+      name: /^8:30 PM, 2D, .*Cinepax Ocean Mall, opens the cinema's site in a new tab$/,
+    })
     .first();
   expect(await book.getAttribute("target")).toBe("_blank");
   expect(await book.getAttribute("rel")).toBe("noopener noreferrer");
@@ -258,13 +263,14 @@ test("flow 3: filters update the URL and the results; reload keeps them", async 
   await page.getByRole("button", { name: /Show more \(10 more\)/ }).click();
   await expect(cards).toHaveCount(22);
 
-  // Movie page filters: the time window goes into the URL and filters the shows.
+  // The movie page has no filters: each cinema's times are grouped by variant (design.md
+  // M11). Hexed plays in 2D and 3D, so each cinema has two labelled lines.
   await page.goto("/movies/hexed?city=lahore");
-  await expect(page.getByText("10:15 PM").first()).toBeVisible();
-  await page.getByLabel("Time", { exact: true }).selectOption("evening");
-  await expect(page).toHaveURL(/[?&]time=evening/);
-  await expect(page.getByText("10:15 PM")).toHaveCount(0); // 17:15Z = 22:15 PKT is night
-  await expect(page.getByText("8:30 PM").first()).toBeVisible();
-  await page.getByLabel("Format", { exact: true }).selectOption("3D");
-  await expect(page).toHaveURL(/[?&]format=3D/);
+  await expect(page.locator("#showtimes").getByRole("combobox")).toHaveCount(0);
+  const firstCinema = page.locator("#showtimes .showtime-card").first();
+  await expect(firstCinema.locator(".showtime-group-label")).toHaveText([
+    "2D · English",
+    "3D · English",
+  ]);
+  await expect(firstCinema.getByText("10:15 PM")).toBeVisible();
 });

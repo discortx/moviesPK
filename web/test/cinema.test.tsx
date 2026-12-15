@@ -182,7 +182,12 @@ describe("poster budget", () => {
       showtimes: [show()],
     }));
     const { container } = render(
-      <CinemaProgramme groups={groups} posterSet="small" posters={12} bookOn="CineStar" />,
+      <CinemaProgramme
+        groups={groups}
+        posterSet="small"
+        posters={12}
+        cinemaName="CineStar Township"
+      />,
     );
     expect(container.querySelectorAll("img")).toHaveLength(12);
     for (const img of container.querySelectorAll("img"))
@@ -201,7 +206,13 @@ describe("poster budget", () => {
       showtimes: [show()],
     }));
     const { container } = render(
-      <CinemaProgramme groups={groups} posterSet="small" posters={2} bookOn="CineStar" cards />,
+      <CinemaProgramme
+        groups={groups}
+        posterSet="small"
+        posters={2}
+        cinemaName="CineStar Township"
+        cards
+      />,
     );
     const cards = container.querySelectorAll(".programme-card");
     expect(cards).toHaveLength(3);
@@ -210,7 +221,7 @@ describe("poster budget", () => {
     const details = within(cards[0] as HTMLElement).getByRole("list", { name: "Details" });
     expect(details.textContent).toBe("Rated U2h 6mComedy");
     expect(
-      within(cards[2] as HTMLElement).getByRole("list", { name: "Showtimes of Film 3" }),
+      within(cards[2] as HTMLElement).getByRole("list", { name: /^Showtimes of Film 3/ }),
     ).toBeTruthy();
   });
 });

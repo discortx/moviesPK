@@ -125,7 +125,13 @@ const PROGRAMME = {
   "cinepax-world-trade-center": MOVIES.slice(1, 3),
 };
 
-let showN = 0;
+// A real-looking booking page per chain; Universal publishes none, so its times are plain text
+// (the 2-tap booking test checks both). Ids are stable per cinema, movie, date and slot, so a
+// test can match a chip on the page (`data-showtime-id`) to the API's showtime.
+const BOOKING = {
+  cinepax: (id) => `https://www.cinepax.com/booking/${id}`,
+  cinestar: (id) => `https://cinestar.com.pk/booking/${id}`,
+};
 function shows(cinemaId, m, date) {
   // 15:30Z = 8:30 PM PKT (the PKT display assertion); 17:15Z = 10:15 PM; Hexed also in 3D.
   const base = [
@@ -133,8 +139,8 @@ function shows(cinemaId, m, date) {
     { startsAt: at(date, "17:15"), format: m.slug === "hexed" ? "3D" : "2D" },
   ];
   const c = cinema(cinemaId);
-  return base.map((s) => ({
-    id: hex(++showN, 40),
+  return base.map((s, k) => ({
+    id: `${cinemaId}-${m.slug}-${date}-${k}`,
     cinemaId,
     movieId: m.id,
     startsAt: s.startsAt,
@@ -145,7 +151,7 @@ function shows(cinemaId, m, date) {
       cinemaId === "cinestar-township-lahore"
         ? { status: "available", asOf: at(date, "08:00") }
         : { status: "unknown" },
-    bookingUrl: `https://cinema.example.test/book/${showN}`,
+    ...(BOOKING[c.chain] ? { bookingUrl: BOOKING[c.chain](`${m.slug}-${date}-${k}`) } : {}),
     status: "active",
     cinema: { name: c.name, city: c.city },
     movie: { title: m.title, slug: m.slug, posterKey: m.poster.key, genres: m.genres },
