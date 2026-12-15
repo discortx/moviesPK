@@ -218,13 +218,7 @@ test("flow 3: filters update the URL and the results; reload keeps them", async 
 
   // The day's three biggest genres sit on the toolbar (Comedy and Horror 5, then Action 4).
   const genres = page.getByRole("group", { name: "Genre" });
-  await expect(genres.getByRole("button")).toHaveText([
-    "All",
-    "Comedy",
-    "Horror",
-    "Action",
-    "More genres",
-  ]);
+  await expect(genres.getByRole("button")).toHaveText(["All", "Comedy", "Horror", "Action"]);
   await genres.getByRole("button", { name: "Comedy" }).click();
   await expect(page).toHaveURL(/\/lahore\?genre=comedy$/);
   await expect(page.getByText("5 of 22 movies match")).toBeAttached();
@@ -252,8 +246,8 @@ test("flow 3: filters update the URL and the results; reload keeps them", async 
   await active.getByRole("button", { name: "Remove Urdu" }).click();
   await expect(page).toHaveURL(/\/lahore\?genre=comedy$/);
 
-  // More genres opens the sheet at the genres; one off the toolbar becomes a chip too.
-  await genres.getByRole("button", { name: "More genres" }).click();
+  // A genre off the toolbar, from the sheet, becomes a chip too.
+  await page.getByRole("button", { name: "Filters" }).click();
   await sheet.getByRole("group", { name: "Genre" }).getByText("Drama").click();
   await page.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
