@@ -6,7 +6,6 @@ import { JsonLdScript } from "../../../components/JsonLdScript";
 import { ShowtimesSkeleton } from "../../../components/Skeleton";
 import { StaleNote } from "../../../components/StaleNote";
 import { serverGet, serverGetOrNull } from "../../../lib/api";
-import { cityNameOf } from "../../../lib/cities";
 import { directionsUrl } from "../../../lib/maps";
 import { screeningEventsJsonLd, theaterJsonLd } from "../../../lib/seo";
 import { addDays, formatPktTime, nowMs, pktDate } from "../../../lib/time";
@@ -15,7 +14,7 @@ import { MAIN_ID } from "../../../lib/site";
 
 /**
  * Cinema page (plan §9.3, P3-08; ui.md §4.4; figma-redesign-plan.md, PR 5): ISR 300 s. A
- * full-width header with the city, name, full address, Directions (OpenStreetMap at the
+ * full-width header with the name, full address, Directions (OpenStreetMap at the
  * cinema), the cinema's website and phone, "Showtimes as of" from this cinema's `lastScrapedAt`, and
  * a stale note when that is over 6 hours old (time rule only: ui.md §10, PR 2);
  * then the programme with the day pills (today in the HTML, other days in the browser).
@@ -86,7 +85,6 @@ export default async function CinemaPage({ params }: PageProps<"/cinemas/[id]">)
   const tomorrows = todays?.data.movies.length === 0 ? await load(addDays(pktDate(), 1)) : null;
   const today = tomorrows && tomorrows.data.movies.length > 0 ? tomorrows : todays;
   const asOf = cinema.lastScrapedAt;
-  const city = cityNameOf(cinema.city);
   return (
     <main id={MAIN_ID} tabIndex={-1} className="flex w-full flex-col pb-8">
       <JsonLdScript
@@ -97,7 +95,6 @@ export default async function CinemaPage({ params }: PageProps<"/cinemas/[id]">)
       <header className="cinema-hero">
         <div className="cinema-hero-inner">
           <div className="cinema-hero-copy">
-            {city ? <p className="eyebrow">Cinema in {city}</p> : null}
             <h1 className="detail-title">{cinema.name}</h1>
             <p className="cinema-hero-address">
               <Icon d={PIN} />

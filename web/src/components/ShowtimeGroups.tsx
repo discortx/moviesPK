@@ -30,18 +30,21 @@ export function ShowtimeGroups({
   shows,
   cinemaName,
   listLabel,
+  labels = true,
 }: {
   shows: readonly Showtime[];
   /** The cinema, for each chip's accessible name. */
   cinemaName: string;
   /** What the lists are, "Showtimes at Cinepax Packages Mall"; the variant is added to it. */
   listLabel: string;
+  /** Show each group's label; false when the card head already names the one variant. */
+  labels?: boolean;
 }) {
   return (
     <div className="showtime-groups">
       {byVariant(shows).map((g) => (
         <div key={g.label} className="showtime-group">
-          {g.label ? (
+          {g.label && labels ? (
             <p className="showtime-group-label" aria-hidden="true">
               {g.label}
             </p>

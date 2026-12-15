@@ -1,22 +1,36 @@
+"use client";
+
 import Link from "next/link";
-import { label, shownGenres } from "../features/movies/filters";
+import { useId, useRef } from "react";
+import { label, LANGUAGE_NAMES, shownGenres } from "../features/movies/filters";
 import type { PosterSet } from "../lib/images";
 import type { Movie, Showtime } from "../lib/types";
 import { runtimeLabel } from "./MovieCard";
 import { Poster } from "./Poster";
-import { ShowtimeGroups } from "./ShowtimeGroups";
+import { byVariant, ShowtimeGroups } from "./ShowtimeGroups";
 
 /**
- * One cinema's movies with their shows (plan P3-08). On the cinema page each movie is a card
- * (figma-redesign-plan.md, PR 5): poster, title with certification, runtime and genre, and the
- * time chips (beside them from 1024px). Posters are limited per page view
- * (§11.3.4: 12 on `/cinemas/[id]`, 18 at w185 on `/near-me`); movies past the limit show
- * their title and times without a poster, so no extra image is ever requested.
+ * One cinema's movies with their shows, one card per movie (the cinema page; owner,
+ * 2026-12-16). A card: a large poster, the title, the format as a round badge ("2D"),
+ * "Language: English", one muted line (certificate, runtime, genre), then at most
+ * `CARD_TIMES` time pills on the light fill. When the movie has more shows, an "All N
+ * showtimes" button opens a dialog with the same card head and every time.
+ *
+ * The pills keep everything the booking path needs (design.md §0.6): the hall as a second
+ * line, the ↗, and a full accessible name. A movie in one variant has its format and language
+ * in the card head only; a movie in several keeps a label over each group of pills.
+ *
+ * Posters are limited per page view (§11.3.4: 12 on `/cinemas/[id]`); movies past the limit
+ * show no poster, so no extra image is ever requested. The dialog's poster is the same file,
+ * and a closed dialog loads nothing.
  */
 export interface MovieShows {
   movie: Movie;
   showtimes: Showtime[];
 }
+
+/** How many time pills a card shows before "All N showtimes". */
+export const CARD_TIMES = 3;
 
 /** "Rated U", "2h 6m", "Comedy": certification, runtime and top genre, when known. */
 function facts(movie: Movie): string[] {
@@ -28,13 +42,191 @@ function facts(movie: Movie): string[] {
   ].filter((f): f is string => f !== null && f !== "");
 }
 
+/** The distinct known formats and languages of the shows, in the order of their first show. */
+export function variantsOf(shows: readonly Showtime[]): { formats: string[]; languages: string[] } {
+  const formats = new Set<string>();
+  const languages = new Set<string>();
+  for (const s of [...shows].sort((a, b) => a.startsAt.localeCompare(b.startsAt))) {
+    if (s.format && s.format !== "other") formats.add(s.format);
+    if (s.language && s.language !== "other")
+      languages.add(LANGUAGE_NAMES[s.language] ?? s.language);
+  }
+  return { formats: [...formats], languages: [...languages] };
+}
+
+/** The card head: poster, title, format badges, language and the facts line. */
+function CardHead({
+  movie,
+  shows,
+  poster,
+  posterSet,
+  Heading,
+  headingId,
+}: {
+  movie: Movie;
+  shows: readonly Showtime[];
+  poster: boolean;
+  posterSet: PosterSet;
+  Heading: "h2" | "h3" | "h4";
+  headingId?: string;
+}) {
+  const { formats, languages } = variantsOf(shows);
+  const meta = facts(movie);
+  const href = `/movies/${movie.slug}`;
+  return (
+    <>
+      {poster ? (
+        // The title is the movie's link for keyboards and screen readers; the poster is the
+        // same link for a pointer only.
+        <Link href={href} tabIndex={-1} aria-hidden="true" className="cine-card-poster">
+          <Poster
+            poster={movie.poster}
+            title={movie.title}
+            set={posterSet}
+            sizes="(min-width: 640px) 150px, 112px"
+          />
+        </Link>
+      ) : null}
+      <div className="cine-card-info">
+        <Heading id={headingId} className="cine-card-title">
+          <Link href={href}>{movie.title}</Link>
+        </Heading>
+        {formats.length > 0 ? (
+          <ul aria-label="Formats" className="cine-card-badges">
+            {formats.map((f) => (
+              <li key={f} className="format-badge">
+                {f}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {languages.length > 0 ? (
+          <p className="cine-card-language">
+            <span className="text-muted">Language:</span> {languages.join(", ")}
+          </p>
+        ) : null}
+        {meta.length > 0 ? (
+          <ul aria-label="Details" className="programme-card-meta">
+            {meta.map((f) => (
+              <li key={f}>{f}</li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
+    </>
+  );
+}
+
+function CinemaMovieCard({
+  movie,
+  showtimes,
+  poster,
+  posterSet,
+  Heading,
+  cinemaName,
+}: MovieShows & {
+  poster: boolean;
+  posterSet: PosterSet;
+  Heading: "h2" | "h3" | "h4";
+  cinemaName: string;
+}) {
+  const id = useId();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const sorted = [...showtimes].sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+  const labels = byVariant(sorted).length > 1;
+  const more = sorted.length > CARD_TIMES;
+  const listLabel = `Showtimes of ${movie.title}`;
+
+  const open = () => {
+    const el = dialog.current;
+    if (!el) return;
+    if (typeof el.showModal === "function") el.showModal();
+    else el.setAttribute("open", ""); // no <dialog> support (old browsers, jsdom)
+  };
+  const close = () => {
+    const el = dialog.current;
+    if (!el) return;
+    if (typeof el.close === "function") el.close();
+    else el.removeAttribute("open");
+  };
+
+  return (
+    <li className="cine-card" data-poster={poster || undefined}>
+      <CardHead
+        movie={movie}
+        shows={sorted}
+        poster={poster}
+        posterSet={posterSet}
+        Heading={Heading}
+      />
+      <div className="cine-card-times">
+        <ShowtimeGroups
+          shows={sorted.slice(0, CARD_TIMES)}
+          cinemaName={cinemaName}
+          listLabel={listLabel}
+          labels={labels}
+        />
+      </div>
+      {more ? (
+        <>
+          <button
+            type="button"
+            className="cine-card-more"
+            aria-haspopup="dialog"
+            aria-label={`All ${sorted.length} showtimes of ${movie.title}`}
+            onClick={open}
+          >
+            All {sorted.length} showtimes
+          </button>
+          <dialog
+            ref={dialog}
+            aria-labelledby={`${id}-title`}
+            className="sheet cine-dialog"
+            onClick={(e) => {
+              // A click on the backdrop (the dialog itself, outside its content) closes it.
+              if (e.target === e.currentTarget) close();
+            }}
+          >
+            <div className="cine-dialog-body">
+              <div className="cine-dialog-head" data-poster={poster || undefined}>
+                <CardHead
+                  movie={movie}
+                  shows={sorted}
+                  poster={poster}
+                  posterSet={posterSet}
+                  Heading="h2"
+                  headingId={`${id}-title`}
+                />
+              </div>
+              <div className="cine-card-times">
+                <ShowtimeGroups
+                  shows={sorted}
+                  cinemaName={cinemaName}
+                  listLabel={listLabel}
+                  labels={labels}
+                />
+              </div>
+            </div>
+            <div className="sheet-foot">
+              <span />
+              {/* Focus starts on Close, not on the title's link. */}
+              <button type="button" className="btn btn-primary" onClick={close} autoFocus>
+                Close
+              </button>
+            </div>
+          </dialog>
+        </>
+      ) : null}
+    </li>
+  );
+}
+
 export function CinemaProgramme({
   groups,
   posterSet,
   posters,
   headingLevel = 3,
   cinemaName,
-  cards = false,
 }: {
   groups: readonly MovieShows[];
   posterSet: PosterSet;
@@ -43,64 +235,20 @@ export function CinemaProgramme({
   headingLevel?: 2 | 3 | 4;
   /** The cinema, for the chips' accessible names. */
   cinemaName: string;
-  /** One card per movie (the cinema page); else plain rows (inside a Near me result). */
-  cards?: boolean;
 }) {
-  const H = `h${headingLevel}` as const;
-  if (cards)
-    return (
-      <ul className="flex flex-col gap-3">
-        {groups.map(({ movie, showtimes }, i) => {
-          const meta = facts(movie);
-          return (
-            <li key={movie.id} className="programme-card" data-poster={i < posters || undefined}>
-              {i < posters ? (
-                <div className="programme-card-poster">
-                  <Poster poster={movie.poster} title={movie.title} set={posterSet} sizes="80px" />
-                </div>
-              ) : null}
-              <div className="programme-card-info">
-                <H className="showtime-card-name">
-                  <Link href={`/movies/${movie.slug}`}>{movie.title}</Link>
-                </H>
-                {meta.length > 0 ? (
-                  <ul aria-label="Details" className="programme-card-meta">
-                    {meta.map((f) => (
-                      <li key={f}>{f}</li>
-                    ))}
-                  </ul>
-                ) : null}
-              </div>
-              <ShowtimeGroups
-                shows={showtimes}
-                cinemaName={cinemaName}
-                listLabel={`Showtimes of ${movie.title}`}
-              />
-            </li>
-          );
-        })}
-      </ul>
-    );
+  const Heading = `h${headingLevel}` as const;
   return (
-    <ul className="flex flex-col divide-y divide-border">
+    <ul className="cine-cards">
       {groups.map(({ movie, showtimes }, i) => (
-        <li key={movie.id} className="flex gap-4 py-4 first:pt-0">
-          {i < posters ? (
-            <div className="w-20 shrink-0 sm:w-24">
-              <Poster poster={movie.poster} title={movie.title} set={posterSet} sizes="96px" />
-            </div>
-          ) : null}
-          <div className="flex min-w-0 flex-col gap-2">
-            <H className="font-semibold">
-              <Link href={`/movies/${movie.slug}`}>{movie.title}</Link>
-            </H>
-            <ShowtimeGroups
-              shows={showtimes}
-              cinemaName={cinemaName}
-              listLabel={`Showtimes of ${movie.title}`}
-            />
-          </div>
-        </li>
+        <CinemaMovieCard
+          key={movie.id}
+          movie={movie}
+          showtimes={showtimes}
+          poster={i < posters}
+          posterSet={posterSet}
+          Heading={Heading}
+          cinemaName={cinemaName}
+        />
       ))}
     </ul>
   );
