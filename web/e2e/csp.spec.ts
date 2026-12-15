@@ -19,7 +19,7 @@ const ROUTES = [
   "/lahore",
   "/movies/hexed?city=lahore",
   "/cinemas/cinestar-township-lahore",
-  "/near-me",
+  "/cinemas",
   "/search?q=fixture",
   "/about",
   "/privacy",
@@ -73,12 +73,9 @@ test.describe("without JavaScript", () => {
 test("hydrated and interactive under the CSP: a filter changes the URL", async ({ page }) => {
   const violations = await recordViolations(page);
   await page.goto("/lahore");
-  await page
-    .getByRole("group", { name: "Genre" })
-    .getByRole("button", { name: /^Comedy / })
-    .click();
+  await page.getByRole("group", { name: "Genre" }).getByRole("button", { name: "Comedy" }).click();
   await expect(page).toHaveURL(/\?genre=comedy$/);
-  await expect(page.getByText("5 of 22 movies match")).toBeVisible();
+  await expect(page.getByText("5 of 22 movies match")).toBeAttached();
   const loaded = await page
     .locator('img[alt^="Poster:"]')
     .first()

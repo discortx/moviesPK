@@ -6,7 +6,7 @@ import { CITIES } from "../../lib/cities";
 /**
  * City landing (plan §9.3): ISR 300 s; only the slugs of the bundled city list exist
  * (`generateStaticParams` + `dynamicParams = false`), so any other single-segment path is
- * the custom 404. Static folders (about, privacy, status, search, near-me) always take
+ * the custom 404. Static folders (about, cinemas, privacy, status, search) always take
  * priority over this dynamic segment.
  */
 export const revalidate = 300;

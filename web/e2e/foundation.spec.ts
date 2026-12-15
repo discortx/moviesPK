@@ -29,10 +29,10 @@ for (const scheme of SCHEMES) {
       await page.goto("/");
       await expect(page.getByRole("heading", { level: 1, name: /^Now showing$/ })).toBeVisible();
       await expect(page.getByText(/uses TMDB and the TMDB APIs but is not endorsed/)).toBeVisible();
-      // On a phone the footer's link groups are folded <details>; from 768px they are open.
+      // The footer is flat lines at every width (design.md §0.6): nothing to unfold.
       const footer = page.getByRole("contentinfo");
-      if (width < 768) await footer.locator("summary", { hasText: "Cinema Ki Wadi" }).click();
-      for (const name of ["About", "Privacy", "Status"])
+      await expect(footer.locator("details")).toHaveCount(0);
+      for (const name of ["About", "Privacy", "Status", "Contact"])
         await expect(footer.getByRole("link", { name, exact: true })).toBeVisible();
       const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
       expect(bg).toBe(BACKGROUND);
@@ -158,9 +158,13 @@ test("the first Tab stop is the skip link, and it moves focus to the page's main
     await page.keyboard.press("Tab");
     const skip = page.getByRole("link", { name: "Skip to main content" });
     await expect(skip).toBeFocused();
-    // Shown while focused: inside the viewport, not parked above it.
-    const box = await skip.boundingBox();
-    expect(box && box.y >= 0, `${path}: skip link on screen when focused`).toBe(true);
+    // Shown while focused: inside the viewport, not parked above it. It slides in (the link
+    // transition), so wait for it to arrive rather than reading it mid-slide.
+    await expect
+      .poll(async () => (await skip.boundingBox())?.y ?? -1, {
+        message: `${path}: skip link on screen when focused`,
+      })
+      .toBeGreaterThanOrEqual(0);
     await page.keyboard.press("Enter");
     await expect(page.locator("main#main-content")).toBeFocused();
   }

@@ -11,7 +11,8 @@ export function PageHeader({
   lead,
   children,
 }: {
-  label: string;
+  /** A small label over the title; left out when it would only repeat the title. */
+  label?: string;
   title: ReactNode;
   lead?: ReactNode;
   /** Actions under the text (the 404 and error pages' buttons). */
@@ -19,7 +20,7 @@ export function PageHeader({
 }) {
   return (
     <header className="page-head">
-      <p className="eyebrow">{label}</p>
+      {label ? <p className="eyebrow">{label}</p> : null}
       <h1 className="page-title">{title}</h1>
       {lead ? <p className="page-lead">{lead}</p> : null}
       {children}

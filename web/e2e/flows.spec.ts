@@ -4,7 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 /**
  * The three user flows of plan §13 (P3-12), against the mock API (e2e/mock-api.mjs):
- * 1. grant geolocation → nearest cinemas and their showtimes;
+ * 1. /near-me → /cinemas → grant geolocation → nearest cinemas → one cinema's showtimes;
  * 2. deny → pick a city → open a movie → its showtimes;
  * 3. filters → URL and results (and a reload keeps them).
  * Throughout: no request URL contains the user's coordinates; a 15:30Z show reads 8:30 PM
@@ -48,43 +48,99 @@ function expectPosterBudget(posters: readonly string[], max: number, hero = fals
   }
 }
 
-test("flow 1: grant geolocation → nearest cinemas and showtimes", async ({ page, context }) => {
+/** Counts the page's calls to `getCurrentPosition` (the browser's location prompt). */
+async function countLocationRequests(page: Page) {
+  await page.addInitScript(() => {
+    const geo = navigator.geolocation;
+    const ask = geo.getCurrentPosition.bind(geo);
+    (window as unknown as { asked: number }).asked = 0;
+    geo.getCurrentPosition = (...args: Parameters<Geolocation["getCurrentPosition"]>) => {
+      (window as unknown as { asked: number }).asked += 1;
+      ask(...args);
+    };
+  });
+  return () => page.evaluate(() => (window as unknown as { asked: number }).asked);
+}
+
+test("flow 1: /near-me → grant geolocation → nearest cinemas → showtimes", async ({
+  page,
+  context,
+}) => {
   await context.grantPermissions(["geolocation"]);
   await context.setGeolocation(USER);
   const traffic = await watch(page);
+  const asked = await countLocationRequests(page);
 
+  // /near-me is part of /cinemas now (design.md §0.6): the button takes focus, nothing asks.
   await page.goto("/near-me");
-  await page.getByRole("button", { name: "Use my location" }).click();
+  await expect(page).toHaveURL(/\/cinemas\?near=1$/);
+  const use = page.getByRole("button", { name: "Use my location" });
+  await expect(use).toBeFocused();
+  expect(await asked()).toBe(0);
+  await use.click();
+  expect(await asked()).toBe(1);
 
+  // The nearest city becomes the scope, nearest first, one link row per cinema.
   const cinemas = page.getByRole("heading", { level: 2 });
-  await expect(cinemas.first()).toHaveText("CineStar Township");
   await expect(cinemas).toHaveText([
     "CineStar Township",
     "Universal Cinemas Emporium Mall",
     "Cinepax Packages Mall",
-    "Cinepax World Trade Center",
-    "Cinepax Ocean Mall",
   ]);
+  await expect(page.getByText("Nearest first, from your location.")).toBeVisible();
   const township = page
-    .getByRole("listitem")
+    .getByRole("link")
     .filter({ has: page.getByRole("heading", { name: "CineStar Township" }) });
   // The distance carries its qualifier in the text (design.md §F.12).
   await expect(
     township.getByText(/^[\d.]+ (km|m) · approx\. straight-line distance$/),
   ).toBeVisible();
-  await expect(township.getByRole("link", { name: "Directions" })).toBeVisible();
-  // Showtimes load only when a cinema's "Today's showtimes" is opened (ui.md §4.5).
-  const showtimeRequests = () => traffic.all.filter((u) => /\/cinemas\/[^/]+\/showtimes/.test(u));
-  expect(showtimeRequests()).toEqual([]);
-  await township.getByText("Today's showtimes").click();
-  await expect(township.getByText("8:30 PM").first()).toBeVisible(); // 15:30Z in PKT
-  // Seats are off for the site (SEATS_ENABLED): no seat line, though the mock has seat data.
-  await expect(township.getByText(/seat/i)).toHaveCount(0);
-  expect(showtimeRequests()).toHaveLength(1);
-
+  await expect(township.getByText(/^\d+ movies? · today$/)).toBeVisible();
+  // No buttons per cinema: Directions is on the cinema page.
+  await expect(page.getByRole("link", { name: /Directions/ })).toHaveCount(0);
   await page.waitForTimeout(500);
-  expect(traffic.posters).toEqual([]); // /near-me is text only
+  expect(traffic.posters).toEqual([]); // the cinema list is text only
+
+  await township.click();
+  await expect(page).toHaveURL(/\/cinemas\/cinestar-township-lahore$/);
+  await expect(page.getByText("8:30 PM").first()).toBeVisible(); // 15:30Z in PKT
+  // Seats are off for the site (SEATS_ENABLED): no seat line, though the mock has seat data.
+  await expect(page.getByText(/seat/i)).toHaveCount(0);
   expectNoCoordinates(traffic.all);
+});
+
+test("cinemas: no focus move on a plain visit, a saved location is used, counts follow the day", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation(USER);
+  const asked = await countLocationRequests(page);
+
+  await page.goto("/cinemas");
+  await expect(page.getByRole("heading", { level: 2 }).first()).toHaveText("Lahore");
+  expect(await page.evaluate(() => document.activeElement?.tagName)).toBe("BODY");
+  const packages = page
+    .getByRole("link")
+    .filter({ has: page.getByRole("heading", { name: "Cinepax Packages Mall" }) });
+  const today = await packages.getByText(/ · today$/).textContent();
+  await page
+    .getByRole("button", { name: /^Sat|^Sun|^Mon|^Tue|^Wed|^Thu|^Fri/ })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/[?&]date=\d{4}-\d{2}-\d{2}/);
+  await expect(packages.getByText(/ · today$/)).toHaveCount(0);
+  await expect(packages).toHaveAttribute("href", /\?date=\d{4}-\d{2}-\d{2}$/);
+  expect(today).toMatch(/^(\d+ movies?|No shows listed) · today$/);
+
+  // Share a location once; a later /near-me uses it at once and moves no focus.
+  await page.getByRole("button", { name: "Use my location" }).click();
+  await expect(page.getByText("Nearest first, from your location.")).toBeVisible();
+  await page.goto("/near-me");
+  await expect(page.getByText("Nearest first, from your location.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Use my location" })).toHaveCount(0);
+  expect(await page.evaluate(() => document.activeElement?.tagName)).toBe("BODY");
+  expect(await asked()).toBe(0); // this page load asked nothing: the saved location was used
 });
 
 test("flow 2: deny → pick a city → open a movie → its showtimes", async ({ page }) => {
@@ -118,9 +174,14 @@ test("flow 2: deny → pick a city → open a movie → its showtimes", async ({
   // The ↗ is always shown on a bookable chip, not only on hover (design.md Δ11).
   await expect(page.locator("a.time-chip .time-chip-arrow").first()).toHaveCSS("opacity", "1");
 
-  await expect(page.getByText(/Confirm when you book/)).toBeVisible();
+  // One note line (design.md M11) instead of a booking note and a separate freshness line.
+  await expect(
+    page.getByText(/^Times from each cinema's website · .*confirm when you book$/),
+  ).toBeVisible();
   const book = page
-    .getByRole("link", { name: /^8:30 PM, .*book on Cinepax, opens in new tab$/ })
+    .getByRole("link", {
+      name: /^8:30 PM, 2D, .*Cinepax Ocean Mall, opens the cinema's site in a new tab$/,
+    })
     .first();
   expect(await book.getAttribute("target")).toBe("_blank");
   expect(await book.getAttribute("rel")).toBe("noopener noreferrer");
@@ -155,32 +216,61 @@ test("flow 3: filters update the URL and the results; reload keeps them", async 
   await page.waitForTimeout(500);
   expectPosterBudget(traffic.posters, 18);
 
+  // The day's three biggest genres sit on the toolbar (Comedy and Horror 5, then Action 4).
   const genres = page.getByRole("group", { name: "Genre" });
-  await genres.getByRole("button", { name: /^Comedy / }).click();
+  await expect(genres.getByRole("button")).toHaveText([
+    "All",
+    "Comedy",
+    "Horror",
+    "Action",
+    "More genres",
+  ]);
+  await genres.getByRole("button", { name: "Comedy" }).click();
   await expect(page).toHaveURL(/\/lahore\?genre=comedy$/);
-  await expect(page.getByText("5 of 22 movies match")).toBeVisible();
+  await expect(page.getByText("5 of 22 movies match")).toBeAttached();
   await expect(cards).toHaveCount(5);
 
   await page.reload();
-  await expect(genres.getByRole("button", { name: /^Comedy / })).toHaveAttribute(
+  await expect(genres.getByRole("button", { name: "Comedy" })).toHaveAttribute(
     "aria-pressed",
     "true",
   );
   await expect(cards).toHaveCount(5);
   await page.waitForLoadState("networkidle");
 
-  await page.getByRole("button", { name: "Clear all" }).click();
+  // The rest are in the sheet; a choice there shows as a removable chip.
+  await page.getByRole("button", { name: "Filters" }).click();
+  const sheet = page.getByRole("dialog", { name: "Filters" });
+  await expect(sheet).toBeVisible();
+  await sheet.getByRole("group", { name: "Language" }).getByText("Urdu").click();
+  await expect(page).toHaveURL(/\/lahore\?genre=comedy&lang=ur$/);
+  await sheet.getByRole("button", { name: "Done" }).click();
+  await expect(sheet).toBeHidden();
+  await expect(page.getByRole("button", { name: /^Filters/ })).toBeFocused();
+  await expect(cards).toHaveCount(2);
+  const active = page.getByRole("group", { name: "Active filters" });
+  await active.getByRole("button", { name: "Remove Urdu" }).click();
+  await expect(page).toHaveURL(/\/lahore\?genre=comedy$/);
+
+  // More genres opens the sheet at the genres; one off the toolbar becomes a chip too.
+  await genres.getByRole("button", { name: "More genres" }).click();
+  await sheet.getByRole("group", { name: "Genre" }).getByText("Drama").click();
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+  await expect(active.getByRole("button", { name: "Remove Drama" })).toBeVisible();
+  await active.getByRole("button", { name: "Clear all" }).click();
   await expect(page).toHaveURL(/\/lahore$/);
   await page.getByRole("button", { name: /Show more \(10 more\)/ }).click();
   await expect(cards).toHaveCount(22);
 
-  // Movie page filters: the time window goes into the URL and filters the shows.
+  // The movie page has no filters: each cinema's times are grouped by variant (design.md
+  // M11). Hexed plays in 2D and 3D, so each cinema has two labelled lines.
   await page.goto("/movies/hexed?city=lahore");
-  await expect(page.getByText("10:15 PM").first()).toBeVisible();
-  await page.getByLabel("Time", { exact: true }).selectOption("evening");
-  await expect(page).toHaveURL(/[?&]time=evening/);
-  await expect(page.getByText("10:15 PM")).toHaveCount(0); // 17:15Z = 22:15 PKT is night
-  await expect(page.getByText("8:30 PM").first()).toBeVisible();
-  await page.getByLabel("Format", { exact: true }).selectOption("3D");
-  await expect(page).toHaveURL(/[?&]format=3D/);
+  await expect(page.locator("#showtimes").getByRole("combobox")).toHaveCount(0);
+  const firstCinema = page.locator("#showtimes .showtime-card").first();
+  await expect(firstCinema.locator(".showtime-group-label")).toHaveText([
+    "2D · English",
+    "3D · English",
+  ]);
+  await expect(firstCinema.getByText("10:15 PM")).toBeVisible();
 });

@@ -88,7 +88,7 @@ for (const viewport of [
       expect(posters(t).length).toBeGreaterThan(0);
       expect(posters(t).length).toBeLessThanOrEqual(18);
       expect(posters(t).filter((u) => /\/poster-\w+-w780\.webp$/.test(u))).toEqual([]);
-      // The hero's first backdrop is the likely LCP element: its origin is preconnected, and
+      // The featured movie's backdrop is the likely LCP element: its origin is preconnected, and
       // at most one image on the page asks for high priority.
       await expect(page.locator(`link[rel="preconnect"][href="${IMAGE_ORIGIN}"]`)).toHaveCount(1);
       expect(await page.locator('img[fetchpriority="high"]').count()).toBeLessThanOrEqual(1);
@@ -131,7 +131,7 @@ const DESKTOP = { viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 }
 const backdrops = (t: Traffic) => t.imageHost.filter((u) => /\/backdrop-\w+-w\d+\.webp$/.test(u));
 const decoded = (img: HTMLImageElement) => img.naturalWidth;
 
-test("/lahore (phone): the hero's first backdrop is the w640 phone copy, and only that file", async ({
+test("/lahore (phone): the featured movie's backdrop is the w640 phone copy, and only that file", async ({
   browser,
 }) => {
   const context = await browser.newContext(PHONE);
@@ -155,8 +155,9 @@ test("/lahore (desktop): the phone copy is never asked for", async ({ browser })
   await expect
     .poll(() => page.locator("img.hero-backdrop").first().evaluate(decoded))
     .toBeGreaterThan(0);
-  await scrollToBottom(page); // the other slides' backdrops load after the page has loaded
-  expect(backdrops(t).length).toBeGreaterThan(1);
+  await scrollToBottom(page);
+  // One featured movie, one backdrop file (no slideshow loading the others).
+  expect(backdrops(t)).toHaveLength(1);
   expect(backdrops(t).filter((u) => u.endsWith("-w640.webp"))).toEqual([]);
   await context.close();
 });
@@ -238,7 +239,7 @@ test("kill-switch build: zero requests to the image host, placeholders everywher
   expect(box && box.height / box.width).toBeCloseTo(1.5, 1);
   await expect(page.locator('img[alt^="Poster:"]')).toHaveCount(0);
   await expect(page.locator(`link[rel="preconnect"][href="${IMAGE_ORIGIN}"]`)).toHaveCount(0);
-  await page.goto(`${KILL_SWITCH}/near-me`);
+  await page.goto(`${KILL_SWITCH}/cinemas`);
   await page.getByRole("button", { name: "Use my location" }).click();
   await expect(page.getByRole("heading", { level: 2 }).first()).toHaveText("CineStar Township");
   await scrollToBottom(page);
@@ -266,7 +267,7 @@ test("every image request starts with NEXT_PUBLIC_IMAGE_BASE or is the site's ow
     await page.goto(path);
     await scrollToBottom(page);
   }
-  await page.goto("/near-me");
+  await page.goto("/cinemas");
   await page.getByRole("button", { name: "Use my location" }).click();
   await expect(page.getByRole("heading", { level: 2 }).first()).toHaveText("CineStar Township");
   await scrollToBottom(page);
@@ -289,7 +290,7 @@ function imgSrcOrigins(csp: string | undefined): string[] {
 }
 
 test("CSP img-src: the image host and no other external origin", async ({ request }) => {
-  for (const path of ["/", "/lahore", "/movies/hexed", "/near-me", "/about", "/no-such-page"]) {
+  for (const path of ["/", "/lahore", "/movies/hexed", "/cinemas", "/about", "/no-such-page"]) {
     const res = await request.get(path);
     expect(imgSrcOrigins(res.headers()["content-security-policy"]), path).toEqual([IMAGE_ORIGIN]);
   }

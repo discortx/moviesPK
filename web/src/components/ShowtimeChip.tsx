@@ -4,23 +4,23 @@ import { formatPktTime, lateNightOf } from "../lib/time";
 import type { SeatStatusValue, Showtime } from "../lib/types";
 
 /**
- * One show (plan P3-07, §9.3; ui.md §4.2): the PKT time, then format (when not 2D), language
- * and hall on a quiet second line, and the booking link, which opens the cinema's own page in
- * a new tab with `rel="noopener noreferrer"`; its ↗ is always shown (design.md Δ11). A show
- * from 00:00 to 04:59 PKT is listed under the next day, so its second line starts with the
- * night it belongs to: "Fri night" (Δ10).
+ * One show (design.md §0.6, M12): the PKT time, large and tabular, on the raised fill. Its
+ * variant (format and language) is the label over its group of times (`ShowtimeGroups`), not
+ * repeated on every chip. A quiet second line holds only what differs per show: the night a
+ * show from 00:00 to 04:59 PKT belongs to ("Fri night", Δ10) and the hall, when the data has
+ * one (never a blank line).
  *
- * Seat status (plan §10.6) stays on the chip without widening it:
+ * With a `bookingUrl` the whole chip is the link: the cinema's own booking page, in a new tab
+ * with `rel="noopener noreferrer"`, with its ↗ always shown (Δ11). Its accessible name says
+ * everything, so nothing depends on the label above it or on hover: "7:15 PM, 3D, Urdu,
+ * Hall 2, Cinepax Packages Mall, opens the cinema's site in a new tab". Without one the chip is
+ * plain text: no ↗, no hover, not focusable.
+ *
+ * Seat status (plan §10.6), only while the site shows it (`SEATS_ENABLED`):
  * - available: a dot before the time; the cinema's seat line carries the legend in words;
- * - filling: an amber dot and "Few seats left" (Δ9; defined, not produced at launch);
- * - sold out: a red edge and the words "Sold out". Still a link: seat data can be up to an
- *   hour old and the cinema's site is the source of truth;
+ * - filling: an amber dot and "Few seats left" (Δ9);
+ * - sold out: a red edge and the words "Sold out", still a link (the cinema's site decides);
  * - unknown: nothing at all. Never shown or styled as sold out.
- * The accessible name always states the time, details, status, whose site opens, and that it
- * opens in a new tab, so nothing depends on hover.
- *
- * While the site shows no seat status (`SEATS_ENABLED` off), every show reads as `unknown`:
- * no dot, no words, nothing in the accessible name.
  */
 const SPOKEN: Record<SeatStatusValue, string | null> = {
   available: "seats available",
@@ -34,41 +34,54 @@ const DOT: Partial<Record<SeatStatusValue, string>> = {
   filling: "bg-status-filling",
 };
 
+/** The show's format and language, when known: ["3D", "Urdu"]. */
+export function variantParts(show: Pick<Showtime, "format" | "language">): string[] {
+  const format = show.format && show.format !== "other" ? show.format : null;
+  const language =
+    show.language && show.language !== "other"
+      ? (LANGUAGE_NAMES[show.language] ?? show.language)
+      : null;
+  return [format, language].filter((p): p is string => p !== null);
+}
+
 export function ShowtimeChip({
   show,
-  bookOn,
+  cinemaName,
   seatsShown = SEATS_ENABLED,
 }: {
   show: Showtime;
-  bookOn: string;
+  /** The cinema, for the accessible name. */
+  cinemaName: string;
   /** Whether the site shows seat status; tests and the tokens page set it. */
   seatsShown?: boolean;
 }) {
   const time = formatPktTime(show.startsAt);
   const status: SeatStatusValue = seatsShown ? show.seats.status : "unknown";
   const night = lateNightOf(show.startsAt);
-  const details = [
-    night ? `${night} night` : null,
-    show.format !== "2D" ? show.format : null,
-    show.language !== "other" ? (LANGUAGE_NAMES[show.language] ?? show.language) : null,
-    show.hall ?? null,
-  ].filter((d): d is string => d !== null);
+  const hall = show.hall?.trim() || null;
+  const second = [night ? `${night} night` : null, hall].filter((d): d is string => d !== null);
   const soldOut = status === "sold_out";
   const dot = DOT[status];
-  const label = [time, ...details, SPOKEN[status], `book on ${bookOn}, opens in new tab`]
+  const label = [
+    time,
+    night ? `${night} night` : null,
+    ...variantParts(show),
+    hall,
+    SPOKEN[status],
+    cinemaName,
+    "opens the cinema's site in a new tab",
+  ]
     .filter(Boolean)
     .join(", ");
 
   const body = (
     <>
-      <span className="flex items-center gap-1.5 text-base font-bold tabular-nums">
+      <span className="time-chip-time">
         {dot ? <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${dot}`} /> : null}
         {time}
         {status === "available" ? <span className="sr-only">, seats available</span> : null}
       </span>{" "}
-      {details.length > 0 ? (
-        <span className="text-xs text-muted">{details.join(" · ")}</span>
-      ) : null}{" "}
+      {second.length > 0 ? <span className="text-xs text-muted">{second.join(" · ")}</span> : null}{" "}
       {soldOut ? (
         <span className="text-xs font-medium text-status-soldout">Sold out</span>
       ) : status === "filling" ? (
@@ -76,9 +89,9 @@ export function ShowtimeChip({
       ) : null}
     </>
   );
-  const shape = `time-chip group ${soldOut ? "time-chip-soldout" : ""}`;
+  const shape = `time-chip ${soldOut ? "time-chip-soldout" : ""}`;
   return (
-    <li className="flex">
+    <li className="flex" data-showtime-id={show.id}>
       {show.bookingUrl ? (
         <a
           href={show.bookingUrl}
@@ -93,7 +106,7 @@ export function ShowtimeChip({
           </span>
         </a>
       ) : (
-        <span className={shape}>{body}</span>
+        <span className={`${shape} time-chip-static`}>{body}</span>
       )}
     </li>
   );

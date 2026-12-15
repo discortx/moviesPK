@@ -5,8 +5,9 @@ import { expect, test, type Page } from "@playwright/test";
 
 /**
  * The nav in a real browser (design.md §D, restyled 2026-12-14). A full-width bar that stays at
- * the top of the screen: from 900px it holds the tabs, a Search pill, city and More; under
- * 900px the name, city and More, with a tab bar along the bottom of the screen. Search opens
+ * the top of the screen: from 900px it holds the tabs (Movies, Cinemas), a Search pill and the
+ * city; under 900px the name and city, with a tab bar (Movies, Cinemas, Search) along the
+ * bottom of the screen. No More menu (design.md §0.6). Search opens
  * inside the bar, in the pill's place (or, on a phone, over the whole bar).
  */
 
@@ -25,8 +26,9 @@ test("wide: a full-width bar with tabs, Search and city, that stays on scroll", 
     "aria-current",
     "page",
   );
-  for (const name of ["Cinemas", "Near me"])
-    await expect(bar(page).getByRole("link", { name })).toBeVisible();
+  await expect(bar(page).getByRole("link", { name: "Cinemas" })).toBeVisible();
+  await expect(bar(page).getByRole("link")).toHaveCount(2);
+  await expect(header(page).getByRole("button", { name: "More" })).toHaveCount(0);
   await expect(pill(page)).toBeVisible();
   await expect(box(page)).toBeHidden();
   await expect(page.getByRole("button", { name: "City: Lahore" })).toBeVisible();
@@ -53,7 +55,7 @@ test("wide: Search opens in the pill's place, wider, and nothing else moves; Esc
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/lahore");
   await page.waitForLoadState("networkidle");
-  // The nav's own animations (the city hero's progress line always runs one of its own).
+  // The nav's own animations only.
   const settled = () =>
     page.waitForFunction(
       () =>
@@ -100,7 +102,8 @@ test("phone: a top bar and a tab bar along the bottom edge", async ({ page }) =>
   expect(Math.round((tb?.y ?? 0) + (tb?.height ?? 0))).toBe(800);
   expect(Math.round(tb?.x ?? 0)).toBe(0);
   expect(Math.round(tb?.width ?? 0)).toBe(375);
-  for (const name of ["Movies", "Cinemas", "Near me", "Search"]) {
+  await expect(tabbar(page).getByRole("link")).toHaveCount(3);
+  for (const name of ["Movies", "Cinemas", "Search"]) {
     const link = tabbar(page).getByRole("link", { name });
     await expect(link).toBeVisible();
     expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44); // touch target
@@ -160,7 +163,7 @@ test("the city picker goes to the chosen city's page", async ({ page }) => {
   await expect(page.getByRole("button", { name: "City: Karachi" })).toBeVisible();
 });
 
-test("home is All cities: every city's movies and cinemas; a city and back again", async ({
+test("home is All cities: every city's movies, a link to all cinemas; a city and back again", async ({
   page,
 }) => {
   const movieLists: string[] = [];
@@ -174,13 +177,12 @@ test("home is All cities: every city's movies and cinemas; a city and back again
   const cityButton = header(page).getByRole("button", { name: "City: All cities" });
   await expect(cityButton).toBeVisible();
   await expect(cityButton).toContainText("All cities");
-  // The cinemas, grouped by city in the bundled order.
-  const cinemas = page.getByRole("region", { name: "Cinemas" });
-  await expect(cinemas.getByRole("heading", { level: 3 })).toHaveText([
-    "Lahore",
-    "Karachi",
-    "Islamabad",
-  ]);
+  // No cinema list on the page (design.md M9): one link to /cinemas.
+  await expect(page.getByRole("region", { name: "Cinemas" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /^All \d+ cinemas$/ })).toHaveAttribute(
+    "href",
+    "/cinemas",
+  );
   expect(movieLists.every((u) => !u.includes("city="))).toBe(true);
 
   await cityButton.click();
@@ -203,8 +205,8 @@ for (const scheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
       await page.setViewportSize({ width, height: 800 });
       await page.goto("/lahore");
-      await header(page).getByRole("button", { name: "More" }).click();
-      await expect(page.getByRole("menu", { name: "More" })).toBeVisible();
+      await header(page).getByRole("button", { name: "City: Lahore" }).click();
+      await expect(page.getByRole("listbox", { name: "Choose a city" })).toBeVisible();
       const r = await new AxeBuilder({ page }).include(".site-header").include(".tabbar").analyze();
       expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" ")}`)).toEqual(
         [],
@@ -220,53 +222,105 @@ test("without JavaScript the links work and Search goes to the search page", asy
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
   await page.goto("/lahore");
-  for (const name of ["Movies", "Cinemas", "Near me"])
+  for (const name of ["Movies", "Cinemas"])
     await expect(bar(page).getByRole("link", { name })).toBeVisible();
   await pill(page).click();
   await expect(page).toHaveURL(/\/search$/);
   await context.close();
 });
 
-test("city hero: 5 slides, the arrows and the counter; one high-priority image", async ({
+test("featured movie: one card, one link, one high-priority image; no slideshow", async ({
   page,
 }) => {
   const image = readFileSync(join(__dirname, "fixtures", "poster.webp"));
   await page.route("https://img.e2e.invalid/**", (route) =>
     route.fulfill({ status: 200, contentType: "image/webp", body: image }),
   );
-  // Reduced motion: the slideshow stays put while the arrows move it (there is no Pause).
-  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/lahore");
-  const hero = page.getByRole("region", { name: "Featured movies" });
-  await expect(hero.locator("[aria-roledescription=slide]")).toHaveCount(5);
-  const current = hero.locator("[data-current]");
-  await expect(current).toHaveAttribute("aria-label", /^1 of 5: /);
-  await expect(hero.getByRole("button", { name: /slideshow/ })).toHaveCount(0);
-  await hero.getByRole("button", { name: "Next movie" }).click();
-  await expect(current).toHaveAttribute("aria-label", /^2 of 5: /);
-  await expect(hero.getByText("02", { exact: true })).toBeVisible();
-  await hero.getByRole("button", { name: "Previous movie" }).click();
-  await hero.getByRole("button", { name: "Previous movie" }).click();
-  await expect(current).toHaveAttribute("aria-label", /^5 of 5: /);
-  // Only the current slide's links can be reached.
-  await expect(hero.getByRole("link", { name: /^Showtimes\b/ })).toHaveCount(1);
+  const hero = page.getByRole("region", { name: "Featured movie" });
+  // At the most Lahore cinemas (3), then first A–Z.
+  await expect(hero.getByRole("heading", { level: 2 })).toHaveText("Fixture Film 03");
+  await expect(hero.getByRole("button")).toHaveCount(0);
+  const link = hero.getByRole("link");
+  await expect(link).toHaveCount(1);
+  await expect(link).toHaveAttribute("href", "/movies/fixture-film-03?city=lahore#showtimes");
   expect(await page.locator('img[fetchpriority="high"]').count()).toBe(1);
-  await expect(page.locator("img.hero-backdrop").first()).toHaveAttribute("fetchpriority", "high");
+  await expect(page.locator("img.hero-backdrop")).toHaveAttribute("fetchpriority", "high");
+  // The whole card is the link: a click on the backdrop opens the movie.
+  const card = (await hero.boundingBox())!;
+  await page.mouse.click(card.x + card.width * 0.75, card.y + 20);
+  await expect(page).toHaveURL(/\/movies\/fixture-film-03\?city=lahore#showtimes$/);
 });
 
-test("city hero: no autoplay with reduced motion; it moves on by itself otherwise", async ({
+test("featured movie follows the day strip", async ({ page }) => {
+  await page.goto("/lahore");
+  await page.waitForLoadState("networkidle");
+  const hero = page.getByRole("region", { name: "Featured movie" });
+  await page.getByRole("button", { name: "Tomorrow" }).click();
+  await expect(page).toHaveURL(/\?date=\d{4}-\d{2}-\d{2}$/);
+  await expect(hero.getByRole("link")).toHaveAttribute(
+    "href",
+    /^\/movies\/fixture-film-03\?city=lahore&date=\d{4}-\d{2}-\d{2}#showtimes$/,
+  );
+});
+
+test("day strip: days with shows, then Choose date reaches an empty day and back", async ({
+  page,
+}) => {
+  await page.goto("/lahore");
+  await page.waitForLoadState("networkidle");
+  const strip = page.getByRole("navigation", { name: "Date" });
+  // The mock lists shows for today and the next 5 days; the last 2 of the range are empty.
+  await expect(strip.getByRole("button")).toHaveCount(7);
+  const choose = strip.getByRole("button", { name: "Choose date" });
+  await expect(choose).toHaveAttribute("aria-expanded", "false");
+  await choose.click();
+  const every = page.getByRole("list", { name: "Every date" }).getByRole("button");
+  await expect(every).toHaveCount(8);
+  await expect(every.filter({ hasText: "no shows listed yet" })).toHaveCount(2);
+  await every.last().click();
+  await expect(page).toHaveURL(/\/lahore\?date=\d{4}-\d{2}-\d{2}$/);
+  await expect(choose).toBeFocused();
+  await expect(page.getByText(/^No showtimes are listed for .+ yet\./)).toBeVisible();
+  await expect(strip.getByRole("button")).toHaveCount(8); // the chosen day joins the strip
+  await page.getByRole("button", { name: "Back to today" }).click();
+  await expect(page).toHaveURL(/\/lahore$/);
+  await expect(page.locator("[data-grid] > li")).toHaveCount(12);
+});
+
+test("toolbar and the open filter sheet: no axe violations; Escape returns focus", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 375, height: 800 });
   await page.goto("/lahore");
-  const hero = page.getByRole("region", { name: "Featured movies" });
-  await expect(hero.locator("[data-current]")).toHaveAttribute("aria-label", /^1 of 5: /);
-  await expect(hero.locator(".hero-progress")).toHaveCount(0);
-  await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.reload();
-  // The pointer off the hero (it runs edge to edge from the top), so it does not hold.
-  await page.mouse.move(640, page.viewportSize()!.height - 1);
-  await expect(hero.locator("[data-current]")).toHaveAttribute("aria-label", /^2 of 5: /, {
-    timeout: 10_000,
-  });
+  await page.waitForLoadState("networkidle");
+  const filtersButton = page.getByRole("button", { name: "Filters" });
+  await filtersButton.click();
+  const sheet = page.getByRole("dialog", { name: "Filters" });
+  await expect(sheet).toBeVisible();
+  const r = await new AxeBuilder({ page }).include(".city-toolbar").include(".sheet").analyze();
+  expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" ")}`)).toEqual([]);
+  await page.screenshot({ path: "test-results/screenshots/filter-sheet-375.png" });
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+  await expect(filtersButton).toBeFocused();
+});
+
+test("phone: the genre chips and Filters share one row; the chips scroll, Filters stays in view", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/lahore");
+  const filtersButton = page.getByRole("button", { name: "Filters" });
+  const genres = page.getByRole("group", { name: "Genre" });
+  const f = (await filtersButton.boundingBox())!;
+  const g = (await genres.boundingBox())!;
+  expect(Math.abs(f.y - g.y)).toBeLessThanOrEqual(4); // one row
+  expect(f.x + f.width).toBeLessThanOrEqual(360);
+  expect(await genres.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+  await page.evaluate(() => window.scrollBy(0, 300)); // clear of the bottom tab bar
+  await page
+    .locator(".city-toolbar")
+    .screenshot({ path: "test-results/screenshots/toolbar-360.png" });
 });

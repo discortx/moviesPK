@@ -79,7 +79,7 @@ export default function Tokens() {
         <SeatLine seatsEnabled={false} showtimes={SHOWS} shown />
         <ul className="flex flex-wrap gap-2">
           {SHOWS.map((s) => (
-            <ShowtimeChip key={s.id} show={s} bookOn="Cinepax" seatsShown />
+            <ShowtimeChip key={s.id} show={s} cinemaName="Cinepax Packages Mall" seatsShown />
           ))}
         </ul>
       </section>

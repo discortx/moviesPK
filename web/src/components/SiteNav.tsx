@@ -19,7 +19,7 @@ import { normalizeQuery, searchable, wordPrefixMatch } from "../features/search/
 import { useSearchableMovies } from "../features/movies/useSearchableMovies";
 import { browserGet } from "../lib/api";
 import { ALL_CITIES, CITIES, cityParam } from "../lib/cities";
-import { CONTACT_EMAIL, SITE_NAME } from "../lib/site";
+import { SITE_NAME } from "../lib/site";
 import type { Cinema, Movie } from "../lib/types";
 
 /**
@@ -27,12 +27,14 @@ import type { Cinema, Movie } from "../lib/types";
  * restyled 2026-12-14). It never collapses; only search opens and closes inside it.
  *
  * - From 900px: the name (`SITE_NAME`, a logo can go beside it later) and the tabs (Movies,
- *   Cinemas, Near me; the current one is a filled pill) on the left; a "Search" pill, the city
- *   picker and More on the right. Opening search grows the field leftwards out of the pill
- *   (`slide`, below); closing runs the same in reverse.
- * - Under 900px: the bar holds the name, city and More, and a tab bar along the bottom of the
- *   screen holds Movies, Cinemas, Near me and Search. Search opens over the whole top bar,
- *   with a Back button.
+ *   Cinemas; the current one is a filled pill) on the left; a "Search" pill and the city
+ *   picker on the right. Opening search grows the field leftwards out of the pill (`slide`,
+ *   below); closing runs the same in reverse.
+ * - Under 900px: the bar holds the name and the city, and a tab bar along the bottom of the
+ *   screen holds Movies, Cinemas and Search. Search opens over the whole top bar, with a Back
+ *   button.
+ * - About, Privacy, Status and Contact are in the footer only (design.md §0.6: no More menu).
+ *   Near me is part of Cinemas: "Use my location" is in the city menu and on /cinemas.
  *
  * Search is text-only and makes no request per keystroke (plan P3-09): it filters the
  * city's movie and cinema lists (the same cached requests as /search), loaded when search
@@ -46,7 +48,7 @@ const MAX_MOVIES = 5;
 export const API_SEARCH_DELAY_MS = 300;
 const MAX_CINEMAS = 3;
 
-type Pop = "city" | "more" | null;
+type Pop = "city" | null;
 
 interface Option {
   href: string;
@@ -100,12 +102,6 @@ const ICONS: Record<string, ReactNode> = {
       <path d="M2 20h20M9 20v-5h6v5" />
     </>
   ),
-  near: (
-    <>
-      <path d="M12 21s-6-5.4-6-10a6 6 0 1 1 12 0c0 4.6-6 10-6 10z" />
-      <circle cx="12" cy="11" r="2" />
-    </>
-  ),
 };
 
 export function SiteNav() {
@@ -129,17 +125,14 @@ export function SiteNav() {
   const current =
     pathname === "/" || pageCity || pathname.startsWith("/movies/")
       ? "movies"
-      : pathname.startsWith("/cinemas/")
+      : pathname === "/cinemas" || pathname.startsWith("/cinemas/")
         ? "cinemas"
-        : pathname === "/near-me"
-          ? "near"
-          : pathname === "/search"
-            ? "search"
-            : null;
+        : pathname === "/search"
+          ? "search"
+          : null;
   const tabs = [
     { key: "movies", label: "Movies", href: base },
-    { key: "cinemas", label: "Cinemas", href: `${base}#cinemas` },
-    { key: "near", label: "Near me", href: "/near-me" },
+    { key: "cinemas", label: "Cinemas", href: city ? `/cinemas?city=${city.slug}` : "/cinemas" },
   ];
 
   /** The search field is open in the bar. */
@@ -163,7 +156,6 @@ export function SiteNav() {
   const searchTab = useRef<HTMLAnchorElement>(null);
   const searchPill = useRef<HTMLAnchorElement>(null);
   const cityBtn = useRef<HTMLButtonElement>(null);
-  const moreBtn = useRef<HTMLButtonElement>(null);
   const bar = useRef<HTMLDivElement>(null);
   /** The running open or close animation, kept until the new layout is drawn. */
   const motion = useRef<Animation[]>([]);
@@ -285,9 +277,8 @@ export function SiteNav() {
 
   const togglePop = (p: Exclude<Pop, null>) => setPop((cur) => (cur === p ? null : p));
   const closePop = (focus: boolean) => {
-    const was = pop;
     setPop(null);
-    if (focus) (was === "city" ? cityBtn : moreBtn).current?.focus();
+    if (focus) cityBtn.current?.focus();
   };
 
   const onMenuKey = (e: KeyboardEvent<HTMLElement>) => {
@@ -581,7 +572,7 @@ export function SiteNav() {
                     {cinemas.map((o, i) => option(o, movies.length + i))}
                   </div>
                 ) : null}
-                <div className="nav-divider" role="separator" />
+                <div className="nav-divider" aria-hidden="true" />
                 {option(options[options.length - 1]!, options.length - 1)}
               </div>
             </div>
@@ -633,7 +624,7 @@ export function SiteNav() {
                 <p className="nav-note" aria-live="polite" hidden={!geoNote}>
                   {geoNote}
                 </p>
-                <div className="nav-divider" role="separator" />
+                <div className="nav-divider" aria-hidden="true" />
                 <button
                   type="button"
                   role="option"
@@ -661,55 +652,6 @@ export function SiteNav() {
                     {c.name}
                   </button>
                 ))}
-              </div>
-            </div>
-
-            <div className="nav-popwrap" data-pop="more" onKeyDown={onTriggerKey("more")}>
-              <button
-                ref={moreBtn}
-                type="button"
-                className="nav-btn nav-icon"
-                aria-label="More"
-                aria-haspopup="menu"
-                aria-expanded={pop === "more"}
-                aria-controls={`${id}-more`}
-                onClick={() => togglePop("more")}
-              >
-                <Icon
-                  d={
-                    <>
-                      <circle cx="5" cy="12" r="1.8" />
-                      <circle cx="12" cy="12" r="1.8" />
-                      <circle cx="19" cy="12" r="1.8" />
-                    </>
-                  }
-                  size={16}
-                  fill
-                />
-              </button>
-              <div
-                id={`${id}-more`}
-                role="menu"
-                aria-label="More"
-                className="nav-pop"
-                hidden={pop !== "more"}
-                onKeyDown={onMenuKey}
-                onClick={(e) => {
-                  if ((e.target as Element).closest("a")) setPop(null);
-                }}
-              >
-                <Link href="/about" role="menuitem" className="nav-item">
-                  About
-                </Link>
-                <Link href="/privacy" role="menuitem" className="nav-item">
-                  Privacy
-                </Link>
-                <Link href="/status" role="menuitem" className="nav-item">
-                  Status
-                </Link>
-                <a href={`mailto:${CONTACT_EMAIL}`} role="menuitem" className="nav-item">
-                  Contact
-                </a>
               </div>
             </div>
           </div>

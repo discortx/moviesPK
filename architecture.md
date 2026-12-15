@@ -647,9 +647,10 @@ Binding definition: `plan.md` §9.1. All parameters are validated with Zod, and 
 | GET | `/api/v1/cinemas/nearby` | `lat`, `lng` (at most 2 decimals, multiples of 0.05, inside Pakistan), `radiusKm` ∈ {5, 10, 25, 50}, `limit` ≤ 50 | Cinemas with `distanceKm`, sorted by distance (for API consumers; the website does not call it) |
 | GET | `/api/v1/cinemas/:id` | none | Cinema details |
 | GET | `/api/v1/cinemas/:id/showtimes` | `date` (YYYY-MM-DD, PKT, today…today+7) | Showtimes grouped by movie |
-| GET | `/api/v1/movies` | `city` (optional: every city without it), `date` | Now-showing movies in the city on that date, with genres, languages, formats, cinema IDs and `poster {key, width, height}`; filters run client-side. `languages` adds the day's shows' languages to the stored ones (the stored list comes only from title markers) |
+| GET | `/api/v1/movies` | `city` (optional: every city without it), `date` | Now-showing movies in the city on that date, with genres, languages, formats, cinema IDs, `nextStartsAt` (the earliest show in scope: the hero's tie-break) and `poster {key, width, height}`; filters run client-side. `languages` adds the day's shows' languages to the stored ones (the stored list comes only from title markers) |
 | GET | `/api/v1/movies/:slug` | none | Movie detail; `languages` adds those of every show still to come |
 | GET | `/api/v1/movies/:slug/showtimes` | `city` (optional: every city without it), `date` | Showtimes grouped by cinema; the client sorts by distance |
+| GET | `/api/v1/days` | `city?`, `movie?` (slug), `cinema?` (id) | The PKT dates from today to today+7 with a show still to come, each with `movies` and `cinemas` counts (design.md §0.6 M7: the day strip leaves out later days with nothing on). An unknown movie or cinema is an empty list. Edge 5 min |
 | GET | `/api/v1/search` | `q` (2–40 chars), `city?` | Movies and cinemas matching `q` (at most 20) |
 | GET | `/api/v1/status` | none | Per-cinema scraper health and last-updated times |
 

@@ -74,3 +74,11 @@ describe("security headers", () => {
     expect(h["Permissions-Policy"]).toBe("camera=(), microphone=(), geolocation=(self)");
   });
 });
+
+describe("redirects (design.md §0.6)", () => {
+  it("/near-me is a permanent (308) redirect to /cinemas?near=1", async () => {
+    expect(await nextConfig.redirects?.()).toEqual([
+      { source: "/near-me", destination: "/cinemas?near=1", permanent: true },
+    ]);
+  });
+});

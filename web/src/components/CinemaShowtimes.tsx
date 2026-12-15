@@ -3,7 +3,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { browserGet } from "../lib/api";
-import { bookingSiteName } from "../lib/booking";
 import { pktDate } from "../lib/time";
 import type { Cinema, Envelope } from "../lib/types";
 import { BookingNote } from "./BookingNote";
@@ -104,7 +103,7 @@ export function CinemaShowtimes({
             groups={movies}
             posterSet="small"
             posters={CINEMA_POSTERS}
-            bookOn={bookingSiteName(cinema)}
+            cinemaName={cinema.name}
             cards
           />
         </>

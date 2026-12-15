@@ -4,7 +4,7 @@ import type { PosterSet } from "../lib/images";
 import type { Movie, Showtime } from "../lib/types";
 import { runtimeLabel } from "./MovieCard";
 import { Poster } from "./Poster";
-import { ShowtimeChip } from "./ShowtimeChip";
+import { ShowtimeGroups } from "./ShowtimeGroups";
 
 /**
  * One cinema's movies with their shows (plan P3-08). On the cinema page each movie is a card
@@ -33,7 +33,7 @@ export function CinemaProgramme({
   posterSet,
   posters,
   headingLevel = 3,
-  bookOn,
+  cinemaName,
   cards = false,
 }: {
   groups: readonly MovieShows[];
@@ -41,8 +41,8 @@ export function CinemaProgramme({
   /** How many of these movies may show a poster. */
   posters: number;
   headingLevel?: 2 | 3 | 4;
-  /** Whose site the booking links open, for the chips' accessible names. */
-  bookOn: string;
+  /** The cinema, for the chips' accessible names. */
+  cinemaName: string;
   /** One card per movie (the cinema page); else plain rows (inside a Near me result). */
   cards?: boolean;
 }) {
@@ -71,11 +71,11 @@ export function CinemaProgramme({
                   </ul>
                 ) : null}
               </div>
-              <ul className="showtime-card-times" aria-label={`Showtimes of ${movie.title}`}>
-                {showtimes.map((show) => (
-                  <ShowtimeChip key={show.id} show={show} bookOn={bookOn} />
-                ))}
-              </ul>
+              <ShowtimeGroups
+                shows={showtimes}
+                cinemaName={cinemaName}
+                listLabel={`Showtimes of ${movie.title}`}
+              />
             </li>
           );
         })}
@@ -94,11 +94,11 @@ export function CinemaProgramme({
             <H className="font-semibold">
               <Link href={`/movies/${movie.slug}`}>{movie.title}</Link>
             </H>
-            <ul className="flex flex-wrap gap-2" aria-label={`Showtimes of ${movie.title}`}>
-              {showtimes.map((show) => (
-                <ShowtimeChip key={show.id} show={show} bookOn={bookOn} />
-              ))}
-            </ul>
+            <ShowtimeGroups
+              shows={showtimes}
+              cinemaName={cinemaName}
+              listLabel={`Showtimes of ${movie.title}`}
+            />
           </div>
         </li>
       ))}

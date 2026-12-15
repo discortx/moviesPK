@@ -209,7 +209,7 @@ describe("lib/api", () => {
 });
 
 describe("footer and 404", () => {
-  it("footer: TMDB notice and the about/privacy/status links", () => {
+  it("footer: TMDB notice, the city links and the about/privacy/status/contact links", () => {
     render(<SiteFooter />);
     expect(screen.getByText(TMDB_NOTICE)).toBeTruthy();
     expect(screen.getByRole("link", { name: "The Movie Database (TMDB)" })).toBeTruthy();
@@ -219,8 +219,14 @@ describe("footer and 404", () => {
       ["About", "/about"],
       ["Privacy", "/privacy"],
       ["Status", "/status"],
+      ["Contact", "mailto:kalime5891@gmail.com"],
+      ["Lahore", "/lahore"],
     ])
       expect(screen.getByRole("link", { name }).getAttribute("href")).toBe(href);
+    // Flat lines (design.md §0.6): no collapsible groups, and the nav's links are not repeated.
+    expect(document.querySelector("footer details")).toBeNull();
+    expect(screen.queryByRole("link", { name: "Movies" })).toBeNull();
+    expect(screen.queryByText(/Always confirm/)).toBeNull();
   });
 
   it("404 page: link home, noindex, no images", () => {

@@ -63,7 +63,13 @@ moviesRouter.get("/api/v1/movies", ...policy("/api/v1/movies"), async (_req, res
     const cinemaIds = await enabledCinemaIds(city);
     const groups = await db
       .collection("showtimes")
-      .aggregate<{ _id: ObjectId; formats: string[]; languages: string[]; cinemaIds: string[] }>([
+      .aggregate<{
+        _id: ObjectId;
+        formats: string[];
+        languages: string[];
+        cinemaIds: string[];
+        nextStartsAt: Date;
+      }>([
         {
           $match: {
             cinemaId: { $in: cinemaIds },
@@ -77,6 +83,8 @@ moviesRouter.get("/api/v1/movies", ...policy("/api/v1/movies"), async (_req, res
             formats: { $addToSet: "$format" },
             languages: { $addToSet: "$language" },
             cinemaIds: { $addToSet: "$cinemaId" },
+            // The earliest show in the window (from now, on today): the web's hero tie-break.
+            nextStartsAt: { $min: "$startsAt" },
           },
         },
       ])
@@ -96,6 +104,7 @@ moviesRouter.get("/api/v1/movies", ...policy("/api/v1/movies"), async (_req, res
           languages: mergeLanguages(m.languages, g?.languages),
           formats: [...(g?.formats ?? [])].sort(),
           cinemaIds: [...(g?.cinemaIds ?? [])].sort(),
+          ...(g?.nextStartsAt ? { nextStartsAt: g.nextStartsAt.toISOString() } : {}),
         };
       }),
       meta: { generatedAt: new Date().toISOString() },

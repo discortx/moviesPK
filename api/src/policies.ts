@@ -1,6 +1,6 @@
 import type { RequestHandler } from "express";
 import { z } from "zod";
-import { CityParam, dateParam } from "./lib/params.js";
+import { CityParam, SLUG, dateParam } from "./lib/params.js";
 import { cacheHeaders, noStore, type CachePolicy } from "./middleware/cacheHeaders.js";
 import { etag } from "./middleware/etag.js";
 import { validateQuery } from "./middleware/validate.js";
@@ -57,6 +57,16 @@ export const DateQuery = z.strictObject({ date: dateParam() });
 /** A day's listings, in one city or (no `city`) in every city: the site's "All cities". */
 export const CityDateQuery = z.strictObject({ city: CityParam.optional(), date: dateParam() });
 
+/** A slug or cinema id in a query: the path rule (SLUG), at most 80 characters. */
+const SlugParam = z.string().max(80).regex(SLUG, "must be a lowercase slug");
+
+/** The days with shows, in a city (or every city), for one movie or one cinema if given. */
+export const DaysQuery = z.strictObject({
+  city: CityParam.optional(),
+  movie: SlugParam.optional(),
+  cinema: SlugParam.optional(),
+});
+
 export const SearchQuery = z.strictObject({
   q: z
     .string()
@@ -79,6 +89,7 @@ export const POLICIES = {
   "/api/v1/movies": { schema: CityDateQuery, cache: SHOWTIMES, cap: 200 },
   "/api/v1/movies/:slug": { schema: Empty, cache: HOUR },
   "/api/v1/movies/:slug/showtimes": { schema: CityDateQuery, cache: SHOWTIMES, cap: 300 },
+  "/api/v1/days": { schema: DaysQuery, cache: SHOWTIMES, cap: 8 },
   "/api/v1/search": { schema: SearchQuery, cache: { cdnTtl: 600 }, cap: 10 },
   "/api/v1/status": { schema: Empty, cache: { cdnTtl: 300 }, cap: 7 },
 } as const satisfies Record<string, RoutePolicy>;

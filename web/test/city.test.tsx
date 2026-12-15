@@ -5,9 +5,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-/** P3-06, UI redesign PR 4 and Figma PR 3: city list, sort and filters, genre chips, day
- * pills, grid (12 + "Show more"), hero slideshow, location bar, cinemas, the city view
- * (plan §9.3, §11.3.4; ui.md §3; figma-redesign-plan.md). */
+/** P3-06, UI redesign PR 4, Figma PR 3 and the minimal pass (design.md §0.6, M5–M9): city list,
+ * sort and the filter sheet, genre chips, the day strip, grid (12 + "Show more"), the featured
+ * movie, the heading line, the link to /cinemas and the city view (plan §9.3, §11.3.4). */
 
 // --- next/navigation stand-in: a URL the components read and write ----------------------------
 const nav = vi.hoisted(() => ({
@@ -35,11 +35,10 @@ const { CITIES } = await import("../src/lib/cities");
 const { CityView } = await import("../src/components/CityView");
 const { LocationBar } = await import("../src/components/LocationBar");
 const { LocationProvider } = await import("../src/features/location/LocationProvider");
-const { STORAGE_KEY } = await import("../src/features/location/storage");
 const filters = await import("../src/features/movies/filters");
 const { CityProgramme } = await import("../src/components/CityMovies");
 const { Hero } = await import("../src/components/Hero");
-const { heroPick } = await import("../src/features/movies/hero");
+const { featuredPick } = await import("../src/features/movies/hero");
 const { addDays, pktDate } = await import("../src/lib/time");
 const cityPage = await import("../src/app/[city]/page");
 type MovieListItem = import("../src/lib/types").MovieListItem;
@@ -137,77 +136,155 @@ describe("sort", () => {
   });
 });
 
-describe("city programme (ui.md §3)", () => {
-  const CINEMAS = [
-    {
-      id: "cinepax-packages-mall",
-      chain: "cinepax",
-      name: "Cinepax Packages Mall",
-      city: "lahore",
-      address: "Packages Mall, Walton Road, Lahore",
-      websiteUrl: "https://cinepax.com",
-      facilities: [],
-      seatsEnabled: false,
-      health: { status: "ok" },
-      location: { lat: 31.47, lng: 74.35 },
-    },
-    {
-      id: "cinestar-township-lahore",
-      chain: "cinestar",
-      name: "CineStar Township",
-      city: "lahore",
-      address: "Township",
-      websiteUrl: "https://cinestar.com.pk",
-      facilities: [],
-      seatsEnabled: false,
-      health: { status: "ok" },
-      location: { lat: 31.45, lng: 74.3 },
-    },
-  ] as import("../src/lib/types").Cinema[];
+describe("featuredPick (design.md M5)", () => {
+  it("the movie at the most cinemas; ties: earliest next show, then the title A–Z", () => {
+    const at = (n: number) => Array.from({ length: n }, (_, k) => `c${k}`);
+    const pick = (list: MovieListItem[]) => featuredPick(list)?.title ?? null;
+    expect(pick([movie(1, { cinemaIds: at(2) }), movie(2, { cinemaIds: at(3) })])).toBe("Film 02");
+    expect(
+      pick([
+        movie(1, { cinemaIds: at(3), nextStartsAt: "2026-12-15T15:00:00.000Z" }),
+        movie(2, { cinemaIds: at(3), nextStartsAt: "2026-12-15T13:00:00.000Z" }),
+      ]),
+    ).toBe("Film 02");
+    // A movie without a next show time comes after one with it.
+    expect(
+      pick([
+        movie(1, { cinemaIds: at(3) }),
+        movie(2, { cinemaIds: at(3), nextStartsAt: "2026-12-15T23:00:00.000Z" }),
+      ]),
+    ).toBe("Film 02");
+    // Same count, same time: the title decides, whatever the API's order.
+    const tie = { cinemaIds: at(2), nextStartsAt: "2026-12-15T13:00:00.000Z" };
+    expect(pick([movie(1, { ...tie, title: "Zeta" }), movie(2, { ...tie, title: "Alpha" })])).toBe(
+      "Alpha",
+    );
+    expect(pick([movie(2, { ...tie, title: "Alpha" }), movie(1, { ...tie, title: "Zeta" })])).toBe(
+      "Alpha",
+    );
+  });
 
-  /** The page as CityView lays it out: the hero for the server's day, then the programme. */
-  function show(movies: MovieListItem[] | null, serverDate = pktDate()) {
-    const picks = heroPick(movies ?? []);
+  it("no eligible movie, no pick", () => {
+    expect(featuredPick([])).toBeNull();
+    expect(featuredPick([movie(1, { cinemaIds: [] })])).toBeNull();
+  });
+});
+
+describe("city programme (design.md §0.6)", () => {
+  /** The page as CityView lays it out: the featured movie, the heading, the programme. */
+  function show(
+    movies: MovieListItem[] | null,
+    serverDate = pktDate(),
+    extra: { days?: string[] | null; citySlug?: string | null; cinemaCount?: number } = {},
+  ) {
     return render(
       wrap(
-        <>
-          {picks.length > 0 ? (
-            <Hero movies={picks} citySlug="lahore" day={null} serverToday={pktDate()} />
-          ) : null}
-          <CityProgramme
-            renderedAt={Date.now()}
-            citySlug="lahore"
-            cityName="Lahore"
-            serverDate={serverDate}
-            movies={movies}
-            cinemas={CINEMAS}
-          />
-        </>,
+        <CityProgramme
+          citySlug={extra.citySlug === undefined ? "lahore" : extra.citySlug}
+          cityName="Lahore"
+          serverDate={serverDate}
+          movies={movies}
+          days={extra.days ?? null}
+          cinemaCount={extra.cinemaCount ?? 2}
+          header={<h1>Now showing in Lahore</h1>}
+        />,
       ),
     );
   }
   const gridTitles = (c: HTMLElement) =>
     [...c.querySelectorAll("[data-grid] > li a > span:nth-child(2)")].map((e) => e.textContent);
+  const sheet = () => document.querySelector("dialog.sheet") as HTMLDialogElement;
+  const activeChips = () =>
+    within(screen.getByRole("group", { name: "Active filters" }))
+      .getAllByRole("button")
+      .map((b) => b.textContent);
 
-  it("a filter updates the URL and the results; the state comes back from the URL", () => {
+  it("Filters opens the sheet; a choice updates the URL; it comes back as a removable chip", () => {
     const { container } = show(SAMPLE);
     expect(gridTitles(container)).toHaveLength(3);
-    fireEvent.change(screen.getByLabelText("Format"), { target: { value: "3D" } });
+    expect(screen.queryByRole("group", { name: "Active filters" })).toBeNull();
+    expect(screen.queryByLabelText("Format", { selector: "select" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Filters" }));
+    expect(sheet().hasAttribute("open")).toBe(true);
+    const format = within(sheet()).getByRole("group", { name: "Format" });
+    fireEvent.click(within(format).getByRole("radio", { name: "3D" }));
     expect(nav.replace).toHaveBeenLastCalledWith("/lahore?format=3D");
     cleanup();
     const again = show(SAMPLE); // the router re-renders with the new URL
     expect(gridTitles(again.container)).toEqual(["Hexed"]);
     expect(screen.getByText("1 of 3 movies match")).toBeTruthy();
-    expect((screen.getByLabelText("Format") as HTMLSelectElement).value).toBe("3D");
-    fireEvent.click(screen.getByRole("button", { name: "Clear all" }));
+    expect(screen.getByRole("button", { name: "Filters, 1 active" })).toBeTruthy();
+    expect(activeChips()).toEqual(["3D", "Clear all"]);
+    fireEvent.click(screen.getByRole("button", { name: "Remove 3D" }));
     expect(nav.replace).toHaveBeenLastCalledWith("/lahore");
   });
 
-  it("sort is in the URL; the default (most cinemas) leaves it out", () => {
+  it("sort is in the sheet and the URL; the default (most cinemas) leaves it out", () => {
     nav.search = "sort=az";
     const { container } = show(SAMPLE);
     expect(gridTitles(container)).toEqual(["Hexed", "Resident Evil", "Sanjog"]);
-    fireEvent.change(screen.getByLabelText("Sort"), { target: { value: "cinemas" } });
+    expect(activeChips()).toEqual(["A–Z", "Clear all"]);
+    fireEvent.click(screen.getByRole("button", { name: "Filters, 1 active" }));
+    const sort = within(sheet()).getByRole("group", { name: "Sort" });
+    expect((within(sort).getByRole("radio", { name: "A–Z" }) as HTMLInputElement).checked).toBe(
+      true,
+    );
+    fireEvent.click(within(sort).getByRole("radio", { name: "Most cinemas" }));
+    expect(nav.replace).toHaveBeenLastCalledWith("/lahore");
+  });
+
+  it("genre row: All, the day's 3 biggest genres (never 'other'), More genres", () => {
+    const g = (genres: string[]) => ({ genres });
+    const list = [
+      movie(1, g(["horror"])),
+      movie(2, g(["horror"])),
+      movie(3, g(["horror", "action"])),
+      movie(4, g(["comedy", "other"])),
+      movie(5, g(["comedy", "other"])),
+      movie(6, g(["action", "other"])),
+      movie(7, g(["drama", "other"])),
+    ];
+    show(list);
+    const group = screen.getByRole("group", { name: "Genre" });
+    expect(
+      within(group)
+        .getAllByRole("button")
+        .map((b) => b.textContent),
+    ).toEqual(["All", "Horror", "Action", "Comedy", "More genres"]);
+    expect(within(group).getByRole("button", { name: "All" }).getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+    fireEvent.click(within(group).getByRole("button", { name: "Horror" }));
+    expect(nav.replace).toHaveBeenLastCalledWith("/lahore?genre=horror");
+    cleanup();
+
+    const { container } = show(list);
+    expect(gridTitles(container)).toEqual(["Film 01", "Film 02", "Film 03"]);
+    expect(screen.getByRole("button", { name: "Horror" }).getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+    // A genre on the toolbar is not repeated as an active chip.
+    expect(screen.queryByRole("group", { name: "Active filters" })).toBeNull();
+    // More genres opens the sheet on its Genre group, at the chosen one.
+    fireEvent.click(screen.getByRole("button", { name: "More genres" }));
+    expect(sheet().hasAttribute("open")).toBe(true);
+    expect((document.activeElement as HTMLInputElement).value).toBe("horror");
+    const genres = within(sheet()).getByRole("group", { name: "Genre" });
+    fireEvent.click(within(genres).getByRole("radio", { name: "Drama" }));
+    expect(nav.replace).toHaveBeenLastCalledWith("/lahore?genre=drama");
+    cleanup();
+
+    show(list);
+    expect(activeChips()).toEqual(["Drama", "Clear all"]);
+    fireEvent.click(screen.getByRole("button", { name: "All" }));
+    expect(nav.replace).toHaveBeenLastCalledWith("/lahore");
+  });
+
+  it("no match → a message and Clear filters, not an empty grid", () => {
+    nav.search = "genre=horror&lang=pa";
+    show(SAMPLE);
+    expect(screen.getByText("No movies match these filters.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
     expect(nav.replace).toHaveBeenLastCalledWith("/lahore");
   });
 
@@ -215,7 +292,7 @@ describe("city programme (ui.md §3)", () => {
     const many = Array.from({ length: 40 }, (_, i) => movie(i + 1));
     const { container } = show(many);
     const cards = () => container.querySelectorAll("[data-grid] > li").length;
-    expect(cards()).toBe(12); // hero movies included: the grid is the full list
+    expect(cards()).toBe(12); // the featured movie included: the grid is the full list
     fireEvent.click(screen.getByRole("button", { name: "Show more (28 more)" }));
     expect(cards()).toBe(30);
     fireEvent.click(screen.getByRole("button", { name: "Show more (10 more)" }));
@@ -223,147 +300,121 @@ describe("city programme (ui.md §3)", () => {
     expect(screen.queryByRole("button", { name: /Show more/ })).toBeNull();
   });
 
+  it("with a filter or another sort, the grid shows every match", () => {
+    nav.search = "sort=az";
+    const { container } = show(withPosters(14));
+    expect(gridTitles(container)).toHaveLength(12);
+    cleanup();
+    nav.search = "sort=az";
+    show(withPosters(8));
+    expect(document.querySelectorAll("[data-grid] > li")).toHaveLength(8);
+  });
+
   const key = (n: number, kind: "poster" | "backdrop") =>
     `movies/${n.toString(16).padStart(24, "0")}/${kind}-${n.toString(16).padStart(8, "0")}`;
-  /** Film 1 plays at the most cinemas, film n at the fewest; `backdrops` lists who has a sharp
-   * (1920px) one, `soft` who has only a 1280px one. */
-  const withPosters = (n: number, backdrops: number[] = [], soft: number[] = []) =>
+  /** Film 1 plays at the most cinemas, film n at the fewest; `backdrops` lists who has one. */
+  const withPosters = (n: number, backdrops: number[] = []) =>
     Array.from({ length: n }, (_, i) =>
       movie(i + 1, {
         cinemaIds: Array.from({ length: n - i }, (_, k) => `c${k}`),
         poster: { key: key(i + 1, "poster"), width: 780, height: 1170 },
         ...(backdrops.includes(i + 1)
           ? { backdrop: { key: key(i + 1, "backdrop"), width: 1920, height: 1080 } }
-          : soft.includes(i + 1)
-            ? { backdrop: { key: key(i + 1, "backdrop"), width: 1280, height: 720 } }
-            : {}),
+          : {}),
       }),
     );
   const images = () => {
     vi.stubEnv("NEXT_PUBLIC_IMAGE_BASE", "https://img.example.test/img");
     vi.stubEnv("NEXT_PUBLIC_IMAGES_ENABLED", "true");
   };
-  const hero = () => screen.getByRole("region", { name: "Featured movies" });
-  const current = () => hero().querySelector("[data-current]")?.getAttribute("aria-label");
+  const hero = () => screen.getByRole("region", { name: "Featured movie" });
 
-  it("hero: 5 movies, those with a backdrop first; slide 1's backdrop is the LCP image", () => {
+  it("featured movie: one card, one link; its backdrop is the LCP image; no slideshow", () => {
     images();
-    const { container } = show(withPosters(8, [2, 6]));
-    const slides = within(hero()).getAllByRole("group", { hidden: true });
-    expect(slides.map((s) => s.getAttribute("aria-label"))).toEqual([
-      "1 of 5: Film 02",
-      "2 of 5: Film 06",
-      "3 of 5: Film 01",
-      "4 of 5: Film 03",
-      "5 of 5: Film 04",
-    ]);
-    // Only the current slide is visible to assistive tech and in the tab order.
-    expect(slides.map((s) => s.getAttribute("aria-hidden"))).toEqual([
-      "false",
-      "true",
-      "true",
-      "true",
-      "true",
-    ]);
-    expect(slides.slice(1).every((s) => s.hasAttribute("inert"))).toBe(true);
-    const first = slides[0]?.querySelector("img.hero-backdrop");
-    expect(first?.getAttribute("srcset")).toBe(
-      `https://img.example.test/img/${key(2, "backdrop")}-w780.webp 780w, ` +
-        `https://img.example.test/img/${key(2, "backdrop")}-w1280.webp 1280w, ` +
-        `https://img.example.test/img/${key(2, "backdrop")}-w1920.webp 1920w`,
-    );
-    expect(first?.getAttribute("fetchpriority")).toBe("high");
-    expect(first?.getAttribute("loading")).toBe("eager");
-    expect(first?.getAttribute("sizes")).toMatch(/^\(min-width: 1536px\) 1472px, /); // the card
-    // After the page's load, only the next slide's image is fetched; slide 3's waits for slide 2.
-    expect(slides[1]?.querySelector("img")).not.toBeNull();
-    expect(slides[2]?.querySelector("img")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Next movie" }));
-    // No backdrop: the w342 poster over a blurred copy of the same file.
-    const fallback = slides[2]?.querySelectorAll("img") ?? [];
-    expect([...fallback].map((i) => i.getAttribute("src"))).toEqual([
-      `https://img.example.test/img/${key(1, "poster")}-w342.webp`,
-      `https://img.example.test/img/${key(1, "poster")}-w342.webp`,
-    ]);
-    expect(slides[1]?.querySelector("img")).not.toBeNull(); // kept once fetched
-    expect(slides[3]?.querySelector("img")).toBeNull();
-    expect(container.querySelectorAll('img[fetchpriority="high"]')).toHaveLength(1);
-    // The grid lists every movie, hero ones included, and loads lazily.
-    expect(gridTitles(container)).toHaveLength(8);
-    for (const img of container.querySelectorAll("[data-grid] img"))
-      expect(img.getAttribute("loading")).toBe("lazy");
-    fireEvent.click(screen.getByRole("button", { name: "Previous movie" }));
-    expect(
-      within(slides[0] as HTMLElement)
-        .getByRole("link", { name: "Showtimes: Film 02" })
-        .getAttribute("href"),
-    ).toBe("/movies/film-2?city=lahore#showtimes");
-  });
-
-  it("hero: a movie with only a soft backdrop gives its place to the next candidate", () => {
-    images();
-    // Film 1 is at the most cinemas but, like Sanjog, TMDB has only a 1280px backdrop for it.
-    show(withPosters(8, [2, 3, 4, 5, 6], [1]));
-    const slides = within(hero()).getAllByRole("group", { hidden: true });
-    expect(slides.map((s) => s.getAttribute("aria-label"))).toEqual([
-      "1 of 5: Film 02",
-      "2 of 5: Film 03",
-      "3 of 5: Film 04",
-      "4 of 5: Film 05",
-      "5 of 5: Film 06",
-    ]);
-  });
-
-  it("hero: too few sharp backdrops: movies without one fill in before a soft one", () => {
-    images();
-    show(withPosters(8, [3], [1]));
-    const slides = within(hero()).getAllByRole("group", { hidden: true });
-    expect(slides.map((s) => s.getAttribute("aria-label"))).toEqual([
-      "1 of 5: Film 03",
-      "2 of 5: Film 02",
-      "3 of 5: Film 04",
-      "4 of 5: Film 05",
-      "5 of 5: Film 06",
-    ]);
-  });
-
-  it("the page HTML has only slide 1's image; the others wait for the page's load", async () => {
-    images();
-    const { renderToString } = await import("react-dom/server");
-    const html = renderToString(
-      <Hero
-        movies={heroPick(withPosters(8, [1, 2, 3, 4, 5]))}
-        citySlug="lahore"
-        day={null}
-        serverToday={pktDate()}
-      />,
-    );
-    expect(html.match(/<img[^>]*hero-(backdrop|blur|poster)/g)).toHaveLength(1);
-  });
-
-  it("a page left open past midnight: the hero for the server's day steps aside", () => {
-    render(
-      wrap(
-        <Hero
-          movies={heroPick(withPosters(8))}
-          citySlug="lahore"
-          day={null}
-          serverToday={addDays(pktDate(), -1)}
-        />,
+    const { container } = show(
+      withPosters(8, [1]).map((m, i) =>
+        i === 0
+          ? { ...m, runtimeMin: 130, genres: ["action", "drama", "comedy"], synopsis: "Plot." }
+          : m,
       ),
     );
-    expect(screen.queryByRole("region", { name: "Featured movies" })).toBeNull();
+    expect(within(hero()).getByRole("heading", { level: 2 }).textContent).toBe("Film 01");
+    expect(hero().textContent).toContain("2h 10m");
+    expect(hero().textContent).toContain("Plot.");
+    expect(hero().textContent).not.toContain("Comedy"); // two genres at most
+    const links = within(hero()).getAllByRole("link");
+    expect(links).toHaveLength(1);
+    expect(links[0]?.getAttribute("href")).toBe("/movies/film-1?city=lahore#showtimes");
+    expect(links[0]?.textContent).toBe("Showtimes: Film 01");
+    expect(within(hero()).queryAllByRole("button")).toEqual([]);
+    const img = hero().querySelector("img.hero-backdrop");
+    expect(img?.getAttribute("srcset")).toBe(
+      `https://img.example.test/img/${key(1, "backdrop")}-w780.webp 780w, ` +
+        `https://img.example.test/img/${key(1, "backdrop")}-w1280.webp 1280w, ` +
+        `https://img.example.test/img/${key(1, "backdrop")}-w1920.webp 1920w`,
+    );
+    expect(img?.getAttribute("fetchpriority")).toBe("high");
+    expect(img?.getAttribute("loading")).toBe("eager");
+    expect(img?.getAttribute("sizes")).toMatch(/^\(min-width: 1536px\) 1472px, /);
+    expect(hero().querySelectorAll("img")).toHaveLength(1);
+    expect(container.querySelectorAll('img[fetchpriority="high"]')).toHaveLength(1);
+    // The grid lists every movie, the featured one included, and loads lazily.
+    expect(gridTitles(container)).toHaveLength(8);
+    for (const i of container.querySelectorAll("[data-grid] img"))
+      expect(i.getAttribute("loading")).toBe("lazy");
   });
 
-  it("a backdrop that fails falls back to the poster", () => {
+  it("featured movie: no backdrop → the poster over its blurred copy; a failed backdrop too", () => {
     images();
-    show(withPosters(8, [1]));
-    const img = hero().querySelector("img.hero-backdrop") as HTMLImageElement;
-    fireEvent.error(img);
+    show(withPosters(4));
+    expect([...hero().querySelectorAll("img")].map((i) => i.getAttribute("src"))).toEqual([
+      `https://img.example.test/img/${key(1, "poster")}-w342.webp`,
+      `https://img.example.test/img/${key(1, "poster")}-w342.webp`,
+    ]);
+    cleanup();
+    show(withPosters(4, [1]));
+    fireEvent.error(hero().querySelector("img.hero-backdrop") as HTMLImageElement);
     expect(hero().querySelector("img.hero-backdrop")).toBeNull();
     expect(hero().querySelector("img.hero-poster")?.getAttribute("src")).toBe(
       `https://img.example.test/img/${key(1, "poster")}-w342.webp`,
     );
+  });
+
+  it("the page HTML has one hero image", async () => {
+    images();
+    const { renderToString } = await import("react-dom/server");
+    const html = renderToString(
+      <Hero movie={withPosters(8, [1])[0] as MovieListItem} citySlug="lahore" day={null} />,
+    );
+    expect(html.match(/<img[^>]*hero-(backdrop|blur|poster)/g)).toHaveLength(1);
+  });
+
+  it("featured movie follows the chosen day, and its link carries the date", async () => {
+    const tomorrow = addDays(pktDate(), 1);
+    const later = [movie(5, { cinemaIds: ["a", "b", "c"] }), movie(6)];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.resolve(Response.json({ data: later, meta: {} }))),
+    );
+    nav.search = `date=${tomorrow}`;
+    show(withPosters(4));
+    await screen.findByText("2 movies tomorrow");
+    expect(within(hero()).getByRole("heading").textContent).toBe("Film 05");
+    expect(within(hero()).getByRole("link").getAttribute("href")).toBe(
+      `/movies/film-5?city=lahore&date=${tomorrow}#showtimes`,
+    );
+  });
+
+  it("an empty day: no featured movie; the grid's first poster is the LCP one", () => {
+    images();
+    show([]);
+    expect(screen.queryByRole("region", { name: "Featured movie" })).toBeNull();
+    cleanup();
+    // A grid with no hero above it (here: every movie at no cinema) loads its first posters.
+    const { container } = show(withPosters(3).map((m) => ({ ...m, cinemaIds: [] })));
+    expect(screen.queryByRole("region", { name: "Featured movie" })).toBeNull();
+    const imgs = [...container.querySelectorAll("[data-grid] img")];
+    expect(imgs.map((i) => i.getAttribute("fetchpriority"))).toEqual(["high", null, null]);
   });
 
   it("a full day stays within 18 posters and backdrops before Show more", () => {
@@ -375,94 +426,18 @@ describe("city programme (ui.md §3)", () => {
     expect(urls.size).toBeLessThanOrEqual(18);
   });
 
-  it("with a filter or another sort, the grid shows every match", () => {
-    nav.search = "sort=az";
-    const { container } = show(withPosters(8));
-    expect(gridTitles(container)).toHaveLength(8);
-  });
-
-  it("no hero for a day with fewer than 4 movies: the grid's first poster is the LCP one", () => {
-    images();
-    const { container } = show(withPosters(3));
-    expect(screen.queryByRole("region", { name: "Featured movies" })).toBeNull();
-    const imgs = [...container.querySelectorAll("[data-grid] img")];
-    expect(imgs.map((i) => i.getAttribute("fetchpriority"))).toEqual(["high", null, null]);
-    expect(imgs.map((i) => i.getAttribute("loading"))).toEqual(["eager", "eager", "lazy"]);
-  });
-
-  it("slideshow: Previous and Next wrap around; the progress line's end moves it on", () => {
-    show(withPosters(8));
-    expect(current()).toBe("1 of 5: Film 01");
-    expect(within(hero()).getByText("01")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Previous movie" }));
-    expect(current()).toBe("5 of 5: Film 05");
-    fireEvent.click(screen.getByRole("button", { name: "Next movie" }));
-    expect(current()).toBe("1 of 5: Film 01");
-    fireEvent.animationEnd(hero().querySelector(".hero-progress") as Element);
-    expect(current()).toBe("2 of 5: Film 02");
-    expect(within(hero()).getByText("02")).toBeTruthy();
-  });
-
-  it("slideshow: no Pause button; the mouse or focus inside holds it", () => {
-    show(withPosters(8));
-    const progress = () => hero().querySelector(".hero-progress");
-    expect(hero().querySelector(".hero-slides")?.getAttribute("aria-live")).toBe("off");
-    fireEvent.pointerEnter(hero(), { pointerType: "mouse" });
-    expect(progress()?.hasAttribute("data-held")).toBe(true);
-    fireEvent.pointerLeave(hero(), { pointerType: "mouse" });
-    expect(progress()?.hasAttribute("data-held")).toBe(false);
-    fireEvent.focus(screen.getByRole("button", { name: "Next movie" }));
-    expect(progress()?.hasAttribute("data-held")).toBe(true);
-    expect(screen.queryByRole("button", { name: /slideshow/ })).toBeNull();
-  });
-
-  it("slideshow: does not start by itself for people who prefer reduced motion", () => {
-    vi.stubGlobal("matchMedia", (q: string) => ({
-      matches: q.includes("reduce"),
-      addEventListener() {},
-      removeEventListener() {},
-    }));
-    show(withPosters(8));
-    expect(hero().querySelector(".hero-progress")).toBeNull();
-    // Not moving by itself: slide changes are announced; the arrows still work.
-    expect(hero().querySelector(".hero-slides")?.getAttribute("aria-live")).toBe("polite");
-    fireEvent.click(screen.getByRole("button", { name: "Next movie" }));
-    expect(current()).toBe("2 of 5: Film 02");
-  });
-
-  it("slideshow: a swipe moves it; a short drag does not", () => {
-    show(withPosters(8));
-    const swipe = (from: number, to: number) => {
-      fireEvent.pointerDown(hero(), { clientX: from, clientY: 100, pointerType: "touch" });
-      fireEvent.pointerUp(hero(), { clientX: to, clientY: 104, pointerType: "touch" });
-    };
-    swipe(300, 180);
-    expect(current()).toBe("2 of 5: Film 02");
-    swipe(180, 300);
-    expect(current()).toBe("1 of 5: Film 01");
-    swipe(300, 280);
-    expect(current()).toBe("1 of 5: Film 01");
-  });
-
-  it("no match → a message, not an empty grid", () => {
-    nav.search = "genre=horror&lang=pa";
-    show(SAMPLE);
-    expect(screen.getByText("No movie matches these filters.")).toBeTruthy();
-  });
-
-  it("8 day pills from today; another day loads by its date; the midnight line is always there", async () => {
+  it("without the days list: 8 day pills, no Choose date, no midnight line", async () => {
     const today = pktDate();
     show(SAMPLE, today);
     const pills = within(screen.getByRole("navigation", { name: "Date" })).getAllByRole("button");
     expect(pills).toHaveLength(8);
-    // The day's name over its date; Today and Tomorrow are named by the word alone.
     expect(pills.slice(0, 2).map((b) => b.querySelector("span")?.textContent)).toEqual([
       "Today",
       "Tomorrow",
     ]);
-    expect(screen.getByRole("button", { name: "Tomorrow" })).toBe(pills[1]);
     expect(pills[2]?.textContent).toMatch(/^[A-Z][a-z]{2} \d{1,2}$/);
-    expect(screen.getByText("Shows after midnight are listed under the next day.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Choose date" })).toBeNull();
+    expect(screen.queryByText(/listed under the next day/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Tomorrow" }));
     const tomorrow = nav.replace.mock.lastCall?.[0] as string;
     expect(tomorrow).toMatch(/^\/lahore\?date=\d{4}-\d{2}-\d{2}$/);
@@ -479,59 +454,72 @@ describe("city programme (ui.md §3)", () => {
     );
   });
 
-  it("cinemas: area label, movies on the chosen day, Directions; the section is #cinemas", () => {
-    const list = [
-      movie(1, { cinemaIds: ["cinepax-packages-mall", "cinestar-township-lahore"] }),
-      movie(2, { cinemaIds: ["cinepax-packages-mall"] }),
-    ];
-    show(list);
-    const section = screen.getByRole("region", { name: "Cinemas" });
-    expect(section.id).toBe("cinemas");
-    const cards = within(section).getAllByRole("listitem");
-    expect(cards.map((c) => c.querySelector("h3")?.textContent)).toEqual([
-      "Cinepax Packages Mall",
-      "CineStar Township",
-    ]);
-    expect(cards[0]?.textContent).toContain("Packages Mall");
-    expect(cards[0]?.textContent).toContain("Showing 2 movies today");
-    expect(cards[1]?.textContent).toContain("Lahore"); // no comma in the address → the city
-    expect(cards[1]?.textContent).toContain("Showing 1 movie today");
-    expect(
-      within(cards[0] as HTMLElement)
-        .getByRole("link", { name: /Directions/ })
-        .getAttribute("href"),
-    ).toMatch(/^https:\/\/www\.openstreetmap\.org\//);
+  it("with the days list: Today, Tomorrow, days with shows; Choose date reaches every day", () => {
+    const today = pktDate();
+    const d = (n: number) => addDays(today, n);
+    show(SAMPLE, today, { days: [today, d(4)] });
+    const strip = within(screen.getByRole("navigation", { name: "Date" }));
+    const choose = strip.getByRole("button", { name: "Choose date" });
+    expect(strip.getAllByRole("button")).toHaveLength(4); // Today, Tomorrow, +4, Choose date
+    expect(choose.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("list", { name: "Every date" })).toBeNull(); // hidden
+    fireEvent.click(choose);
+    expect(choose.getAttribute("aria-expanded")).toBe("true");
+    const every = within(screen.getByRole("list", { name: "Every date" })).getAllByRole("button");
+    expect(every).toHaveLength(8);
+    expect(every[0]?.textContent).toBe("Today");
+    expect(every[1]?.textContent).toBe("Tomorrowno shows listed yet");
+    expect(every[4]?.textContent).not.toContain("no shows listed yet");
+    fireEvent.click(every[2] as HTMLElement);
+    expect(nav.replace).toHaveBeenLastCalledWith(`/lahore?date=${d(2)}`);
+    expect(choose.getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(choose);
+    // Escape closes the list and returns to the button.
+    fireEvent.click(choose);
+    fireEvent.keyDown(screen.getByRole("list", { name: "Every date" }), { key: "Escape" });
+    expect(choose.getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(choose);
   });
 
-  it("genre chips: only the day's genres, with counts; one filters the grid", () => {
-    const list = Array.from({ length: 8 }, (_, i) =>
-      movie(i + 1, { genres: i < 3 ? ["horror"] : ["comedy"] }),
+  it("a chosen day with no shows: the message and Back to today; the day stays in the strip", async () => {
+    const today = pktDate();
+    const d2 = addDays(today, 2);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.resolve(Response.json({ data: [], meta: {} }))),
     );
-    show(list);
-    const group = screen.getByRole("group", { name: "Genre" });
-    expect(
-      within(group)
-        .getAllByRole("button")
-        .map((b) => b.textContent),
-    ).toEqual(["All 8 movies", "Comedy 5 movies", "Horror 3 movies"]);
-    expect(
-      within(group).getByRole("button", { name: "All 8 movies" }).getAttribute("aria-pressed"),
-    ).toBe("true");
-    fireEvent.click(within(group).getByRole("button", { name: "Horror 3 movies" }));
-    expect(nav.replace).toHaveBeenLastCalledWith("/lahore?genre=horror");
-    cleanup();
-    const { container } = show(list);
-    expect(gridTitles(container)).toEqual(["Film 01", "Film 02", "Film 03"]);
-    expect(screen.getByText("3 of 8 movies match")).toBeTruthy();
-    expect(
-      screen.getByRole("button", { name: "Horror 3 movies" }).getAttribute("aria-pressed"),
-    ).toBe("true");
-    expect(screen.queryByLabelText("Genre", { selector: "select" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "All 8 movies" }));
+    nav.search = `date=${d2}`;
+    show(SAMPLE, today, { days: [today] });
+    await screen.findByText(/^No showtimes are listed for .+ yet\./);
+    const strip = within(screen.getByRole("navigation", { name: "Date" }));
+    expect(strip.getAllByRole("button")).toHaveLength(4); // Today, Tomorrow, the chosen day, Choose
+    fireEvent.click(screen.getByRole("button", { name: "Back to today" }));
     expect(nav.replace).toHaveBeenLastCalledWith("/lahore");
   });
 
-  it("card: runtime and top genre, cinema count, New, premium formats; no score", () => {
+  it("one link to the scope's cinemas, on the chosen day; no cinema list on the page", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.resolve(Response.json({ data: SAMPLE, meta: {} }))),
+    );
+    show(SAMPLE);
+    const link = screen.getByRole("link", { name: "All 2 cinemas" });
+    expect(link.getAttribute("href")).toBe("/cinemas?city=lahore");
+    expect(screen.queryByRole("region", { name: "Cinemas" })).toBeNull();
+    cleanup();
+    const tomorrow = addDays(pktDate(), 1);
+    nav.path = "/";
+    nav.search = `date=${tomorrow}`;
+    show(SAMPLE, pktDate(), { citySlug: null, cinemaCount: 1 });
+    expect((await screen.findByRole("link", { name: "All 1 cinema" })).getAttribute("href")).toBe(
+      `/cinemas?date=${tomorrow}`,
+    );
+    cleanup();
+    show(SAMPLE, pktDate(), { cinemaCount: 0 });
+    expect(screen.queryByRole("link", { name: /^All \d/ })).toBeNull();
+  });
+
+  it("card: one muted line (top genre, cinemas) and New; no certificate, formats or score", () => {
     const day = pktDate();
     show([
       movie(1, {
@@ -549,19 +537,24 @@ describe("city programme (ui.md §3)", () => {
     const grid = document.querySelector("[data-grid]") as HTMLElement;
     // "other" is the scraper's catch-all: never shown as a movie's genre
     const misc = within(grid).getByRole("link", { name: /^Misc/ }).textContent;
-    expect(misc).toContain("1h 35m, Drama");
-    expect(misc).not.toContain("Other");
+    expect(misc).toMatch(/Misc(Drama · 1 cinema)$/); // after the poster's placeholder
     const card = within(grid).getByRole("link", { name: /^Fresh/ });
-    for (const text of ["2h 10m, Action", "At 3 cinemas", "New", "IMAX", "PG"])
-      expect(card.textContent).toContain(text);
-    expect(card.textContent).not.toContain("7.4");
+    expect(card.textContent).toMatch(/NewFreshAction · 3 cinemas$/);
     expect(within(grid).getByRole("link", { name: /^Old/ }).textContent).not.toContain("New");
   });
 });
 
-describe("CityView (server), Change city and the saved city", () => {
+describe("CityView (server) and the heading", () => {
   const lahore = CITIES[0];
   if (!lahore) throw new Error("no cities");
+  const CINEMA = {
+    chain: "cinepax",
+    city: "lahore",
+    address: "Lahore",
+    facilities: [],
+    seatsEnabled: false,
+    health: { status: "ok" },
+  };
 
   function api(handler: (url: string) => Response | Error) {
     vi.stubEnv("API_ORIGIN", "https://api.example.test");
@@ -573,25 +566,61 @@ describe("CityView (server), Change city and the saved city", () => {
     return fetchMock;
   }
 
-  it("renders real-shaped data with the 'Latest update' time; hero and h1 outside Suspense", async () => {
+  it("renders real-shaped data with the heading line; reads movies, cinemas and days", async () => {
+    const today = pktDate();
     const fetchMock = api((url) =>
       url.includes("/movies")
         ? Response.json({ data: SAMPLE, meta: { generatedAt: "2026-11-30T14:00:00Z" } })
-        : Response.json({
-            data: [],
-            meta: { generatedAt: "2026-11-30T14:00:00Z", dataAsOf: "2026-11-30T14:08:00Z" },
-          }),
+        : url.includes("/days")
+          ? Response.json({
+              data: [
+                { date: today, movies: 3, cinemas: 1 },
+                { date: addDays(today, 4), movies: 1, cinemas: 1 },
+              ],
+              meta: { generatedAt: "2026-11-30T14:00:00Z" },
+            })
+          : Response.json({
+              data: [
+                { ...CINEMA, id: "cinepax-packages-mall", name: "Cinepax" },
+                { ...CINEMA, id: "other", name: "Other" },
+              ],
+              meta: { generatedAt: "2026-11-30T14:00:00Z", dataAsOf: "2026-11-30T14:08:00Z" },
+            }),
     );
     render(wrap(await CityView({ city: lahore, heading: "Now showing in Lahore" })));
     expect(screen.getByRole("heading", { level: 1, name: "Now showing in Lahore" })).toBeTruthy();
-    expect(screen.getByText(/^Latest update/).textContent).toBe("Latest update 7:08 PM PKT");
+    // One of the two cinemas shows something today.
+    expect(screen.getByText(/^1 cinema/).textContent).toBe("1 cinema · Updated 7:08 PM PKT");
+    expect(screen.getByRole("link", { name: "All 2 cinemas" })).toBeTruthy();
     for (const title of ["Sanjog", "Hexed", "Resident Evil"])
       expect(screen.getAllByText(title).length).toBeGreaterThan(0);
+    // The day strip from /days: Today, Tomorrow, today+4, Choose date.
+    expect(
+      within(screen.getByRole("navigation", { name: "Date" })).getAllByRole("button"),
+    ).toHaveLength(4);
     // The PKT date is in the URL: each day has its own cache entry (the midnight fix).
     expect(fetchMock).toHaveBeenCalledWith(
-      `https://api.example.test/api/v1/movies?city=lahore&date=${pktDate()}`,
+      `https://api.example.test/api/v1/movies?city=lahore&date=${today}`,
       { next: { revalidate: 300 } },
     );
+    expect(fetchMock).toHaveBeenCalledWith("https://api.example.test/api/v1/days?city=lahore", {
+      next: { revalidate: 300 },
+    });
+  });
+
+  it("no days list (an older API) → every day in the strip", async () => {
+    api((url) =>
+      url.includes("/days")
+        ? new Response("not found", { status: 404 })
+        : Response.json({
+            data: url.includes("/movies") ? SAMPLE : [],
+            meta: { generatedAt: "x" },
+          }),
+    );
+    render(wrap(await CityView({ city: lahore, heading: "x" })));
+    expect(
+      within(screen.getByRole("navigation", { name: "Date" })).getAllByRole("button"),
+    ).toHaveLength(8);
   });
 
   it("API down → a message; empty city → a message", async () => {
@@ -604,7 +633,7 @@ describe("CityView (server), Change city and the saved city", () => {
     expect(screen.getByText(/^No more shows today in Lahore\. Try tomorrow/)).toBeTruthy();
   });
 
-  it("late evening, nothing left today: the page opens on tomorrow, hero included", async () => {
+  it("late evening, nothing left today: the page opens on tomorrow, featured movie included", async () => {
     const tomorrow = addDays(pktDate(), 1);
     const fetchMock = api((url) =>
       url.includes(`/movies?city=lahore&date=${tomorrow}`)
@@ -613,33 +642,21 @@ describe("CityView (server), Change city and the saved city", () => {
     );
     render(wrap(await CityView({ city: lahore, heading: "x" })));
     expect(
-      screen.getByText("No more shows today in Lahore. Showing tomorrow's showtimes."),
+      screen.getByText("No more shows today in Lahore, so this is tomorrow's list."),
     ).toBeTruthy();
     expect(screen.getByRole("button", { name: "Tomorrow" }).getAttribute("aria-pressed")).toBe(
       "true",
     );
     expect(screen.getAllByText("Sanjog").length).toBeGreaterThan(0);
+    expect(
+      within(screen.getByRole("region", { name: "Featured movie" }))
+        .getByRole("link")
+        .getAttribute("href"),
+    ).toBe(`/movies/film-2?city=lahore&date=${tomorrow}#showtimes`);
     expect(fetchMock.mock.calls.map((c) => c[0]).filter((u) => u.includes("/movies"))).toEqual([
       `https://api.example.test/api/v1/movies?city=lahore&date=${pktDate()}`,
       `https://api.example.test/api/v1/movies?city=lahore&date=${tomorrow}`,
     ]);
-  });
-
-  it("the server page renders the hero for its day; after the rollover it links tomorrow", async () => {
-    const tomorrow = addDays(pktDate(), 1);
-    const eight = Array.from({ length: 8 }, (_, i) => movie(i + 1));
-    api((url) =>
-      url.includes(`/movies?city=lahore&date=${tomorrow}`)
-        ? Response.json({ data: eight, meta: { generatedAt: "x" } })
-        : Response.json({ data: [], meta: { generatedAt: "x" } }),
-    );
-    render(wrap(await CityView({ city: lahore, heading: "Now showing in Lahore" })));
-    const hero = screen.getByRole("region", { name: "Featured movies" });
-    expect(
-      within(hero)
-        .getAllByRole("link", { name: /^Showtimes/ })[0]
-        ?.getAttribute("href"),
-    ).toBe(`/movies/film-1?city=lahore&date=${tomorrow}#showtimes`);
   });
 
   it("the out-of-date bar is in the server HTML when the data was stale at render", async () => {
@@ -656,59 +673,23 @@ describe("CityView (server), Change city and the saved city", () => {
     expect(renderToString(<DataAgeBar dataAsOf={asOf} />)).toBe(""); // no server clock
   });
 
-  it("the bar has no city picker of its own (that is the nav's), and no saved-city link without one", async () => {
-    await act(async () => {
-      render(wrap(<LocationBar heading="Now showing in all cities" pageCity={null} />));
-    });
+  it("the heading has no control of its own (the city is the nav's)", () => {
+    render(<LocationBar heading="Now showing in all cities" />);
     const bar = screen.getByRole("banner");
     expect(within(bar).queryAllByRole("button")).toEqual([]);
     expect(within(bar).queryAllByRole("link")).toEqual([]);
+    expect(bar.querySelector("p")).toBeNull(); // nothing to say: no line
   });
 
-  it("the bar's line: cinemas (and cities on All cities), then the latest update (Δ8, Δ17)", async () => {
+  it("the heading's line: cinemas (and cities on All cities), then the update time", () => {
     const asOf = "2026-11-30T14:08:00Z";
-    await act(async () => {
-      render(
-        wrap(
-          <LocationBar
-            heading="Now showing"
-            pageCity={null}
-            asOf={asOf}
-            cinemaCount={24}
-            cityCount={9}
-          />,
-        ),
-      );
-    });
-    expect(screen.getByText(/^At 24 cinemas/).textContent).toBe(
-      "At 24 cinemas in 9 cities · Latest update 7:08 PM PKT",
+    render(<LocationBar heading="Now showing" asOf={asOf} cinemaCount={24} cityCount={9} />);
+    expect(screen.getByText(/^24 cinemas/).textContent).toBe(
+      "24 cinemas in 9 cities · Updated 7:08 PM PKT",
     );
     cleanup();
-    await act(async () => {
-      render(
-        wrap(<LocationBar heading="Now showing in Lahore" pageCity="lahore" cinemaCount={1} />),
-      );
-    });
-    expect(screen.getByText(/^At 1 cinema/).textContent).toBe("At 1 cinema");
-  });
-
-  it("a saved city is only offered as a link in the bar, never a redirect", async () => {
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({
-        point: { lat: 33.68, lng: 73.05 },
-        citySlug: "islamabad",
-        source: "gps",
-        savedAt: "2026-11-30T10:00:00Z",
-      }),
-    );
-    await act(async () => {
-      render(wrap(<LocationBar heading="Now showing in Lahore" pageCity="lahore" />));
-    });
-    expect(nav.push).not.toHaveBeenCalled();
-    const link = screen.getByRole("link", { name: "Show Islamabad, your saved city" });
-    expect(link.getAttribute("href")).toBe("/islamabad");
-    expect(link.closest("header")?.className).toBe("locbar");
+    render(<LocationBar heading="Now showing in Lahore" cinemaCount={1} />);
+    expect(screen.getByText(/^1 cinema/).textContent).toBe("1 cinema");
   });
 });
 
@@ -735,22 +716,24 @@ describe("CityProgramme: a new PKT day after the page was built", () => {
     vi.setSystemTime(now);
   }
 
+  const programme = (movies: MovieListItem[]) =>
+    wrap(
+      <CityProgramme
+        citySlug="lahore"
+        cityName="Lahore"
+        serverDate={SERVER_DAY}
+        movies={movies}
+        days={null}
+        cinemaCount={0}
+        header={null}
+      />,
+    );
+
   it("same day: shows the server's list and makes no request", async () => {
     at(new Date("2026-11-30T23:50:00+05:00"));
     const fetchMock = browserApi(() => envelope([]));
     await act(async () => {
-      render(
-        wrap(
-          <CityProgramme
-            renderedAt={Date.now()}
-            citySlug="lahore"
-            cityName="Lahore"
-            serverDate={SERVER_DAY}
-            movies={[]}
-            cinemas={[]}
-          />,
-        ),
-      );
+      render(programme([]));
     });
     expect(screen.getByText(/^No more shows today in Lahore/)).toBeTruthy();
     expect(fetchMock).not.toHaveBeenCalled();
@@ -760,21 +743,9 @@ describe("CityProgramme: a new PKT day after the page was built", () => {
     at(AFTER_MIDNIGHT);
     const fetchMock = browserApi(() => envelope(SAMPLE));
     await act(async () => {
-      render(
-        wrap(
-          <CityProgramme
-            renderedAt={Date.now()}
-            citySlug="lahore"
-            cityName="Lahore"
-            serverDate={SERVER_DAY}
-            movies={[]}
-            cinemas={[]}
-          />,
-        ),
-      );
+      render(programme([]));
     });
     expect((await screen.findAllByText("Hexed")).length).toBeGreaterThan(0);
-    expect(screen.queryByText(/No showtimes found/)).toBeNull();
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(String(fetchMock.mock.calls[0]?.[0])).toBe("/api/v1/movies?city=lahore&date=2026-12-01");
   });
@@ -783,18 +754,7 @@ describe("CityProgramme: a new PKT day after the page was built", () => {
     at(new Date("2026-12-05T12:00:00+05:00"));
     const fetchMock = browserApi(() => envelope([]));
     await act(async () => {
-      render(
-        wrap(
-          <CityProgramme
-            renderedAt={Date.now()}
-            citySlug="lahore"
-            cityName="Lahore"
-            serverDate={SERVER_DAY}
-            movies={SAMPLE}
-            cinemas={[]}
-          />,
-        ),
-      );
+      render(programme(SAMPLE));
     });
     expect(screen.getAllByText("Sanjog").length).toBeGreaterThan(0);
     expect(fetchMock).not.toHaveBeenCalled();
@@ -804,18 +764,7 @@ describe("CityProgramme: a new PKT day after the page was built", () => {
     at(AFTER_MIDNIGHT);
     browserApi(() => new Error("offline"));
     await act(async () => {
-      render(
-        wrap(
-          <CityProgramme
-            renderedAt={Date.now()}
-            citySlug="lahore"
-            cityName="Lahore"
-            serverDate={SERVER_DAY}
-            movies={SAMPLE}
-            cinemas={[]}
-          />,
-        ),
-      );
+      render(programme(SAMPLE));
     });
     expect((await screen.findAllByText("Sanjog")).length).toBeGreaterThan(0);
   });

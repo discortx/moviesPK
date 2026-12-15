@@ -49,6 +49,21 @@ export function StaleNote({
 }
 
 /**
+ * The short flag beside a cinema's name in a list of showtimes (design.md §0.6, M11): its times
+ * are over 6 hours old. Judged in the browser only (the lists are client-rendered anyway).
+ */
+export function StaleFlag({ lastScrapedAt }: { lastScrapedAt?: string }) {
+  const when = useStaleSince(lastScrapedAt);
+  if (when === null) return null;
+  return (
+    <span className="stale-flag" title={`Last updated ${when}`}>
+      {" "}
+      (times may be old<span className="sr-only">: last updated {when}</span>)
+    </span>
+  );
+}
+
+/**
  * The city page's warning bar (ui.md §3.11): every cinema in the city is over 6 hours old
  * (`dataAsOf` is the newest one), so the whole page may be out of date.
  */
