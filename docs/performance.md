@@ -486,6 +486,46 @@ _Target: LCP under 2.5 s (mobile, simulated 4G); landing JS under 200 KB gzipped
   up to about 75 KB on a phone and up to about 530 KB on a desktop from the moments after
   load, when the posters below the hero are loading. It does not change LCP.
 
+### 2026-12-15 ~20:00–22:30 UTC: city page hydration (audit F-007's next lever), local build, real API and images
+
+- **Question:** how much of the city page's main-thread time is its own hydration, and can it
+  be cut?
+- **Method:** `next build` + `next start` against the production API and image Worker;
+  Lighthouse 13.6 mobile, 5 runs per cell, simulated and devtools throttling. Medians.
+- **Finding 1, the ceiling:** `/about` (almost nothing to hydrate) against `/` on the same
+  build, devtools throttling: first paint 2,371 vs 2,986 ms, script evaluation 1,189 vs
+  1,558 ms. React and the Next.js router are about 120 KB of the 190 KB of script on every
+  page, so hydrating less can only ever win the difference.
+- **Finding 2, the cause:** `CityProgramme` read the URL with `useSearchParams` inside a
+  Suspense boundary. On a statically rendered page Next skips that boundary on the server
+  (`<!--$!-->` in the HTML) and the browser builds it from scratch: the day tabs, filters,
+  poster grid and cinemas were thrown away and rebuilt, then laid out and painted again. On
+  `/`, the main thread spent 3.4 s on "Other", 1.8 s on rendering and 1.6 s on style and
+  layout (devtools), against 0.5, 0.1 and 0.6 s on `/about`. Switching off the hero's visual
+  effects (bar blur, shadows, progress line, extra slides) one at a time changed neither
+  first paint nor long tasks.
+- **Change:** `useUrlQuery` (web/src/features/url/useUrlQuery.tsx): only an empty reader sits
+  in the client-only boundary; the programme hydrates the server's HTML with no query and
+  gets the URL's query in a layout effect. An e2e test checks that no `<!--$!-->` block holds
+  the grid.
+- **Raw numbers (medians, ms; before → after):**
+
+  | Page, throttling | TBT | Script evaluation | First paint | LCP |
+  |---|---|---|---|---|
+  | `/`, simulated | 1,278 → **550** | 1,522 → 1,058 | 946 → 914 | 3,352 → 3,169 |
+  | `/`, devtools | 694 → **360** | 1,558 → 1,237 | 2,986 → 2,828 | 3,213 → 2,928 |
+  | `/lahore`, simulated | 787 → **512** | 1,276 → 1,098 | 912 → 912 | 3,138 → 3,599 (runs 3,039–4,455) |
+  | `/lahore`, devtools | 543 → **357** | 1,471 → 1,316 | 2,903 → 2,709 | 3,003 → 2,837 |
+
+  A second harness (Playwright, 4x CPU, 562.5 ms RTT, 1.6 Mbps, 7 runs) agreed on long tasks:
+  `/` 609 → 443 ms, `/lahore` 562 → 393 ms. Its LCP followed the hero image's arrival from the
+  real Worker (2.6–4.0 s between runs), so it could not settle LCP.
+- **Verdict:** main-thread blocking roughly halved; LCP 0.17–0.29 s better under devtools
+  throttling; `/lahore` simulated LCP noisy (one run at 4.5 s). The city page's own hydration
+  cost is now about what `/about` has (home's script evaluation is below `/about`'s baseline),
+  so the remaining LCP is the image's download sharing the link with ~190 KB of framework
+  script, not page hydration.
+
 ## 6. Load test p95 hit/miss (P4-03)
 
 _Target: as §3.2 (edge-cache hit p95 < 300 ms; miss p95 < 1,500 ms); quota projection inside Hobby and Workers Free limits._

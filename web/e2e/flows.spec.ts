@@ -149,6 +149,9 @@ test("flow 3: filters update the URL and the results; reload keeps them", async 
   await page.goto("/lahore");
   const cards = page.locator("[data-grid] > li");
   await expect(cards).toHaveCount(12); // 22 movies: the first 12, then "Show more"
+  // The programme is in the server HTML, so its buttons show before they work: wait for
+  // hydration before clicking.
+  await page.waitForLoadState("networkidle");
   await page.waitForTimeout(500);
   expectPosterBudget(traffic.posters, 18);
 
@@ -164,6 +167,7 @@ test("flow 3: filters update the URL and the results; reload keeps them", async 
     "true",
   );
   await expect(cards).toHaveCount(5);
+  await page.waitForLoadState("networkidle");
 
   await page.getByRole("button", { name: "Clear all" }).click();
   await expect(page).toHaveURL(/\/lahore$/);

@@ -34,6 +34,20 @@ test("/lahore renders the city page", async ({ page }) => {
   await expect(page.getByRole("button", { name: /Change city/ })).toHaveCount(0);
 });
 
+test("the city page's programme hydrates from the server HTML, not rebuilt in the browser", async ({
+  request,
+}) => {
+  // A Suspense boundary that `useSearchParams` makes Next skip on the server is marked
+  // `<!--$!-->`; the browser then builds its contents from scratch (useUrlQuery.tsx). Only
+  // the empty URL reader may sit in one; the day tabs, grid and cinemas must not.
+  for (const path of ["/", "/lahore"]) {
+    const html = await (await request.get(path)).text();
+    expect(html, path).toMatch(/data-grid/);
+    const skipped = html.match(/<!--\$!-->[\s\S]*?<!--\/\$-->/g) ?? [];
+    for (const block of skipped) expect(block, path).not.toMatch(/data-grid|Today|Cinemas/);
+  }
+});
+
 test("every bundled city has a page", async ({ page }) => {
   for (const slug of ["karachi", "islamabad", "sargodha"]) {
     const res = await page.goto(`/${slug}`);

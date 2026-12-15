@@ -1,11 +1,10 @@
-import { Suspense } from "react";
 import { serverGetOrNull } from "../lib/api";
 import { ALL_CITIES, cityAnd, cityParam, type City } from "../lib/cities";
 import { addDays, nowMs, pktDate } from "../lib/time";
 import type { Cinema, MovieListItem } from "../lib/types";
 import { heroPick } from "../features/movies/hero";
 import { LocationBar } from "./LocationBar";
-import { CityProgramme, Programme } from "./CityMovies";
+import { CityProgramme } from "./CityMovies";
 import { Hero } from "./Hero";
 import { DataAgeBar } from "./StaleNote";
 import { MAIN_ID } from "../lib/site";
@@ -63,9 +62,8 @@ export async function CityView({ city, heading }: { city: City | null; heading: 
   const open = (cinemas?.data ?? []).filter((c) => showing.has(c.id));
   const cityCount = city ? null : new Set(open.map((c) => c.city)).size;
 
-  // The hero and the location bar are outside the Suspense boundary: the boundary's HTML is
-  // its fallback, replaced at hydration, and the page's largest element must not be in it
-  // (it would paint again then, and LCP would move to hydration time).
+  // Everything here hydrates from the server's HTML; nothing is rebuilt in the browser
+  // (`useUrlQuery`), so the hero, the page's largest element, paints once.
   return (
     <main id={MAIN_ID} tabIndex={-1} className="flex w-full flex-col pb-8">
       {hero.length > 0 ? (
@@ -87,9 +85,7 @@ export async function CityView({ city, heading }: { city: City | null; heading: 
           />
           <DataAgeBar dataAsOf={asOf} renderedAt={renderedAt} />
         </div>
-        <Suspense fallback={<Programme {...props} query="" />}>
-          <CityProgramme {...props} />
-        </Suspense>
+        <CityProgramme {...props} />
       </div>
     </main>
   );

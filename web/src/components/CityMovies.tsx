@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 import {
   FILTER_KEYS,
@@ -17,6 +17,7 @@ import {
   type FilterKey,
 } from "../features/movies/filters";
 import { heroPick } from "../features/movies/hero";
+import { useUrlQuery } from "../features/url/useUrlQuery";
 import { browserGet } from "../lib/api";
 import { cityAnd } from "../lib/cities";
 import { addDays, pktDate } from "../lib/time";
@@ -39,8 +40,8 @@ import { PillSelect } from "./PillSelect";
  * treats the next day as "today". Only the next day counts, so a device with a wrong clock
  * keeps the server's day. If the new day cannot be loaded, the server's list is shown.
  *
- * The page HTML is {@link Programme} with no URL state (the Suspense fallback), and the client
- * then renders the same markup with the URL's state, so nothing shifts on hydration.
+ * The page HTML is the programme with no URL state; it hydrates as it is, and the URL's state
+ * (`useUrlQuery`) arrives just after, so the server's HTML is reused instead of rebuilt.
  */
 export const DAY_CHECK_MS = 60_000;
 
@@ -79,11 +80,16 @@ interface Props {
 }
 
 export function CityProgramme(props: Props) {
-  const params = useSearchParams();
-  return <Programme {...props} query={params.toString()} />;
+  const { query, reader } = useUrlQuery();
+  return (
+    <>
+      {reader}
+      <Programme {...props} query={query} />
+    </>
+  );
 }
 
-export function Programme({
+function Programme({
   citySlug,
   cityName,
   serverDate,
