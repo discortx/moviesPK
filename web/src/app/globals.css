@@ -1185,19 +1185,16 @@ body {
 }
 
 /*
- * The first screen (owner, 2026-12-16): the featured movie, the heading, the day strip and the
- * genre row fill exactly the visible height on every device, so the poster grid starts at the
- * fold. The visible height is the small viewport height (`svh`, so a phone's collapsing
- * address bar never hides the bottom) less the top bar, and on phones and small tablets the
- * bottom tab bar too. The card grows to take whatever the rest leaves; on a very short screen
- * (a phone on its side) it keeps its minimum height and the block runs past the fold.
- * CSS only: the server's HTML already has the final size, so nothing shifts after load.
+ * The first screen (owner, 2026-12-16): the featured movie's card fills the visible height on
+ * every device, keeping its rounded corners and shadow, and the heading, day strip and genre
+ * row start just below the fold. The visible height is the small viewport height (`svh`, so a
+ * phone's collapsing address bar never hides the bottom) less the top bar, and on phones and
+ * small tablets the bottom tab bar too; less the card's 8px top margin and a 16px gap under it,
+ * so its bottom corners and shadow stay in view. On a very short screen (a phone on its side)
+ * the card keeps its minimum height. CSS only: the server's HTML already has the final size.
  */
 .city-first {
   --first-chrome: calc(var(--bar-h) + var(--tabbar-h) + env(safe-area-inset-bottom));
-  display: flex;
-  flex-direction: column;
-  min-height: calc(100svh - var(--first-chrome));
 }
 @media (min-width: 900px) {
   .city-first {
@@ -1205,11 +1202,10 @@ body {
   }
 }
 .city-first > .hero {
-  flex: 1 0 auto;
+  min-height: max(300px, calc(100svh - var(--first-chrome) - 24px));
 }
 .city-first > .city-body {
-  flex: none;
-  padding-bottom: 16px;
+  padding-top: 40px;
 }
 .city-rest {
   padding-top: 8px;

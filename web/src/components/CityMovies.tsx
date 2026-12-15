@@ -187,8 +187,8 @@ function Programme({
 
   return (
     <>
-      {/* The first screen (design.md §0.6): the featured movie, the heading, the day strip
-          and the genre row fill exactly one screen; the card takes the height left over. */}
+      {/* The first screen (design.md §0.6): the featured movie's card fills one screen; the
+          heading, the day strip and the genre row start just below the fold. */}
       <div className={featured ? "city-first" : undefined}>
         {featured ? (
           <Hero
