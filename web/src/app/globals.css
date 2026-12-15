@@ -993,7 +993,7 @@ body {
   overflow: hidden;
   width: calc(100% - 2 * var(--page-x));
   max-width: calc(var(--container-max) - 2 * var(--page-x));
-  min-height: 400px;
+  min-height: 300px;
   margin: 8px auto 0;
   padding: 72px var(--hero-x) 28px;
   border-radius: 20px;
@@ -1158,9 +1158,7 @@ body {
 @media (min-width: 1024px) {
   .hero {
     --hero-x: 56px;
-    /* Taller on tall screens, so more of the 16:9 backdrop shows; 400px until the screen is
-       over ~730px tall, so the first poster row still shows at 1280×800. */
-    min-height: clamp(400px, 55vh, 600px);
+    min-height: 340px;
     padding-top: 56px;
     padding-bottom: 48px;
   }
@@ -1185,8 +1183,36 @@ body {
 .city-body {
   padding-top: 24px;
 }
-.hero + .city-body {
-  padding-top: 24px;
+
+/*
+ * The first screen (owner, 2026-12-16): the featured movie, the heading, the day strip and the
+ * genre row fill exactly the visible height on every device, so the poster grid starts at the
+ * fold. The visible height is the small viewport height (`svh`, so a phone's collapsing
+ * address bar never hides the bottom) less the top bar, and on phones and small tablets the
+ * bottom tab bar too. The card grows to take whatever the rest leaves; on a very short screen
+ * (a phone on its side) it keeps its minimum height and the block runs past the fold.
+ * CSS only: the server's HTML already has the final size, so nothing shifts after load.
+ */
+.city-first {
+  --first-chrome: calc(var(--bar-h) + var(--tabbar-h) + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100svh - var(--first-chrome));
+}
+@media (min-width: 900px) {
+  .city-first {
+    --first-chrome: var(--bar-h);
+  }
+}
+.city-first > .hero {
+  flex: 1 0 auto;
+}
+.city-first > .city-body {
+  flex: none;
+  padding-bottom: 16px;
+}
+.city-rest {
+  padding-top: 8px;
 }
 
 /* The page's heading under the featured movie (LocationBar): the h1 and one muted line. */

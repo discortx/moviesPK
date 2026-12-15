@@ -324,3 +324,28 @@ test("phone: the genre chips and Filters share one row; the chips scroll, Filter
     .locator(".city-toolbar")
     .screenshot({ path: "test-results/screenshots/toolbar-360.png" });
 });
+
+for (const [width, height] of [
+  [1920, 1080],
+  [1440, 900],
+  [1280, 800],
+  [1024, 768],
+  [768, 1024],
+  [390, 844],
+  [360, 740],
+] as const) {
+  test(`${width}×${height}: the featured movie, heading, day strip and genres fill the first screen`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/lahore");
+    const first = (await page.locator(".city-first").boundingBox())!;
+    const tabbar = page.getByRole("navigation", { name: "Sections" });
+    const bottom = (await tabbar.isVisible()) ? (await tabbar.boundingBox())!.y : height;
+    // It ends at the fold (the top of the tab bar on a phone), and the grid starts there.
+    expect(Math.abs(first.y + first.height - bottom)).toBeLessThanOrEqual(1);
+    const genres = (await page.getByRole("group", { name: "Genre" }).boundingBox())!;
+    expect(genres.y + genres.height).toBeLessThanOrEqual(bottom);
+    await page.screenshot({ path: `test-results/screenshots/first-screen-${width}x${height}.png` });
+  });
+}

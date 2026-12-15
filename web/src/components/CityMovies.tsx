@@ -187,24 +187,19 @@ function Programme({
 
   return (
     <>
-      {featured ? (
-        <Hero
-          movie={featured}
-          citySlug={citySlug}
-          day={day !== today ? day : null}
-          priority={day === serverDate}
-        />
-      ) : null}
-      <div className="city-body mx-auto flex w-full max-w-(--container-max) flex-col gap-6 px-(--page-x) sm:gap-8">
-        {header}
-        <section
-          id="movies"
-          aria-labelledby="movies-heading"
-          className="flex scroll-mt-24 flex-col gap-4"
-        >
-          <h2 id="movies-heading" className="sr-only">
-            Movies
-          </h2>
+      {/* The first screen (design.md §0.6): the featured movie, the heading, the day strip
+          and the genre row fill exactly one screen; the card takes the height left over. */}
+      <div className={featured ? "city-first" : undefined}>
+        {featured ? (
+          <Hero
+            movie={featured}
+            citySlug={citySlug}
+            day={day !== today ? day : null}
+            priority={day === serverDate}
+          />
+        ) : null}
+        <div className="city-body mx-auto flex w-full max-w-(--container-max) flex-col gap-6 px-(--page-x) sm:gap-8">
+          {header}
           <div className="city-toolbar">
             <DateTabs value={day} today={today} days={days} onChange={toDay} />
             {(list?.length ?? 0) > 0 ? (
@@ -284,6 +279,17 @@ function Programme({
                     : `${shown.length} of ${list.length} movies match`}
             </p>
           </div>
+        </div>
+      </div>
+      <div className="city-body city-rest mx-auto flex w-full max-w-(--container-max) flex-col gap-6 px-(--page-x) sm:gap-8">
+        <section
+          id="movies"
+          aria-labelledby="movies-heading"
+          className="flex scroll-mt-24 flex-col gap-4"
+        >
+          <h2 id="movies-heading" className="sr-only">
+            Movies
+          </h2>
           {rolled ? (
             <p className="text-sm font-medium">
               No more shows today {inPlace}, so this is tomorrow&apos;s list.
