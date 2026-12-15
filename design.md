@@ -4,7 +4,7 @@
 |---|---|
 | Product | Cinema Ki Wadi (formerly MoviesPK), `https://cinema.wadi.pk` |
 | Status | Specification for implementation. Nothing in it is built yet unless the "Live today" column of §0.4 says so. |
-| Date | 2026-12-14 |
+| Date | 2026-12-14; §0.6 added 2026-12-15 |
 | Audience | Frontend engineers working in `web/` |
 | Replaces | `ui.md` (revision 3; owner's local, gitignored file) as the design spec for new UI work. `docs/design/figma-redesign-plan.md` stays the record of the Figma rollout; where the two disagree, this file wins for future work. |
 
@@ -14,7 +14,7 @@
 
 ### 0.1 Sources and precedence
 
-1. Owner decisions: plan.md §3.3 (OD1–OD13), the decisions recorded in `docs/design/figma-redesign-plan.md`, the single dark theme decision (2026-12-07), and the **homepage and location correction of 2026-12-14** (§0.3).
+1. Owner decisions: plan.md §3.3 (OD1–OD13), the decisions recorded in `docs/design/figma-redesign-plan.md`, the single dark theme decision (2026-12-07), and the **homepage and location correction of 2026-12-14** (§0.3), the 2026-12-14 restyle (§0.5) and the **minimal pass of 2026-12-15** (§0.6), which wins over everything else in this file.
 2. `plan.md` v2.2 (§9.3 frontend, §10.6 seats, §11.3.4 image budget, §12.4 privacy), then `architecture.md` v1.2 and `project_statement.md`.
 3. The competitor research report "Cinema Ki Wadi — Competitor Website Research & Evidence-Based UI/UX Redesign" (inspection date 2026-12-14), which proposes the **Midnight Projector** direction.
 4. Design judgement, marked **[Rec]**.
@@ -79,6 +79,42 @@ After seeing the first implementation, the owner rejected the steel look and gav
 | Seat status | **Off for the whole site** (owner, 2026-12-14): `SEATS_ENABLED = false` in `web/src/lib/site.ts`. No seat line under a cinema (not even "Seat status not available"), no dot, "Few seats left" or "Sold out" on a chip, no seat words in a chip's accessible name, and no seat paragraph on /about. The API and data are untouched; the seat rules in this document (§F.9, §F.11, §K.4) apply again when the switch is turned on. Δ9 and Δ16 wait on it. | Seat line per cinema |
 | Image priority (Δ7 withdrawn) | Measured 2026-12-14 (docs/performance.md §5): moving `fetchpriority="high"` to the movie poster only made LCP 0.26–0.96 s slower on `/` and the movie page. Each page keeps high priority on its real LCP image (hero first backdrop; movie backdrop, else poster; first grid poster when there is no hero). Plan §11.3.4's wording needs the owner's amendment. The hero fetches only the next slide's image after load, and its `sizes` is the card's width. | Δ7: high priority only on the movie poster |
 | Shape and type | Buttons and filter chips are pills. Page and hero titles are mixed case. `.eyebrow` labels are sentence case at 14px. Card radius 16px, poster radius 8px. | Buttons 8px radius, uppercase titles and labels |
+
+### 0.6 The minimal pass (owner, 2026-12-15; binding; supersedes §0.5 and everything below where they disagree)
+
+The owner said the site had "too much content and too many buttons" and asked for it to be minimal with the best user experience, reopening earlier decisions where needed. The live site was counted on 2026-12-15: about 125 controls on `/` and 116 on `/lahore`. The direction comes from a competitor study (TCL Chinese Theatre, Stella, BFI Southbank, New Beverly, Film Forum, Pathé Tuschinski, Le Grand Rex, Traumpalast, Busan Cinema Center, Odeon Luxe; IMDb, Letterboxd, Rotten Tomatoes, TMDB, Metacritic, JustWatch, KinoPoisk; Fandango, BookMyShow; NN/g, Baymard, Laws of UX). It ships in five PRs; the "Done in" column says which.
+
+**Rules for every page:**
+
+1. **One primary button per screen.** Everything else is a text link or a whole-row link. [Obs] New Beverly (one featured screening, one button); RT and IMDb as the anti-pattern.
+2. **Never cut from the booking path:** cinema name, area, time, variant (format and language), hall when known, and the external-link marker. Nobody should have to guess what a click opens. [Obs] JustWatch offer rows; KinoPoisk 2015 as the anti-pattern.
+3. **No line that is shown whatever the data says** (the midnight line, "All times are PKT"). Notices appear only when they apply: stale data, an empty day, no matches.
+4. **Freshness once per page.**
+5. Kept: dark navy only, seats off (§0.5), no ratings, one city selector in the nav, location only on a click, 44px touch targets, §I accessibility.
+
+**Changes, page by page:**
+
+| # | Area | Now | Was | Done in |
+|---|---|---|---|---|
+| M1 | Nav | Tabs **Movies, Cinemas**; Search pill; city. Phone tab bar: Movies, Cinemas, Search. **No More menu, no Near me tab.** Cinemas goes to `/cinemas` (`?city=` when a city is chosen). | Movies, Cinemas (`#cinemas` anchor), Near me; More (About, Privacy, Status, Contact) | PR 1 |
+| M2 | Footer | Three flat lines of spaced links: the cities (crawlable), then About, Privacy, Status, Contact, then the TMDB logo and notice. No `<details>`, no Browse group, no booking reminder. | Three collapsible groups (20 links), duplicate of the nav and More | PR 1 |
+| M3 | `/cinemas` | New page for browsing **and** near me: one link row per cinema (name, area, movie count for the chosen day: "8 movies · today", "5 movies · Wed 16", "No shows listed · Wed 16"); the shared day strip; all cities grouped by city, one city A–Z; nearest first with the distance once this browser has the visitor's own location (GPS). No View cinema or Directions buttons. | Cinemas section on `/` and `/{city}` with two buttons per card; a separate `/near-me` | PR 1 |
+| M4 | `/near-me` | **308** to `/cinemas?near=1`. There, with no saved location, "Use my location" takes focus after load; nothing asks for location until it is clicked. With a saved location it is used at once, with "Nearest first, from your location. Change", and focus does not move. A plain visit to `/cinemas` never moves focus. | Its own page | PR 1 |
+| M5 | Home and city hero | One static featured movie, the whole card a link, one "Showtimes" pill. It follows the selected **date and city**: today counts only shows still to come; a later date, all its shows. The pick is the movie at the most cinemas with an eligible show in that scope; ties go to the earliest next show, then title A–Z; no eligible movie, no hero. | 5 auto-advancing slides, Details button, counter, arrows, progress line, "Featured today" | PR 3 |
+| M6 | Home and city toolbar | Row 1: the day strip. Row 2: All, the **3 genres with the most movies that day** (ties A–Z), "More genres", one **Filters** button (a sheet with every genre, Language, Format, Sort; it shows the active count). Active filters as removable chips with Clear all, only when set. No genre counts, no "N movies" line, no midnight line. | 13 genre chips with counts, Sort/Language/Format selects, status and midnight lines | PR 3 |
+| M7 | Day strip (every page with one) | Today and Tomorrow always; later days in the 8-day range only when they have shows; a last "Choose date" opens every date in the range, empty ones marked "no shows listed yet". An empty date shows the empty state with "Back to today". This replaces the owner's 2026-12-06 rule of keeping every day enabled. | Today + 7 days, all enabled | PR 3 |
+| M8 | Movie card | Poster, title, one muted line ("Drama · 7 cinemas"); an optional "New" flag. | Runtime/genre, "At N cinemas", certificate and 3D badges | PR 3 |
+| M9 | Home and city cinemas | One link: "All {N} cinemas →" to `/cinemas`. | The whole cinemas section | PR 3 |
+| M10 | Movie header | Poster, title, one facts line (runtime · language · genres · certificate · year), synopsis cut to 2 lines with "More", trailer as a text link. | Genre tags, "Showing today at N cinemas in [city links]", "Showtimes ↓" button | PR 4 |
+| M11 | Showtimes (movie and cinema pages) | Right after the header: h2 with the scope, the day strip, then one note line "Times from each cinema's website · as of 7:08 PM PKT · confirm when you book". Times grouped by variant inside each cinema: one variant, its label once; several, one labelled line each; the same time in two variants is two chips on two lines. No Language or Time-of-day selects. Each cinema row: name (link), area, chips; stale data a short "(times may be old)" flag; "Show all N cinemas" after 8. | Booking note, "By cinema…PKT" line and freshness as separate lines; dropdown filters; Directions per cinema | PR 4, PR 5 |
+| M12 | Time chip | Large tabular time on the raised fill, ↗ always (Δ11), the whole chip the link (`bookingUrl`, new tab, `noopener noreferrer`); "Fri night" (Δ10); the **hall** as a small muted second line only when known, never blank. The accessible name says everything ("7:15 PM, 3D, Urdu, Hall 2, Cinepax Packages Mall, opens the cinema's site"). No booking URL: plain text, no ↗, no hover. | Format and hall on every chip | PR 4 |
+| M13 | "Also showing" | One link: "All movies in {scope} →". | 8 title chips and a button | PR 4 |
+| M14 | Cinema header | Name; one address line with the phone as an inline `tel:` link; **Directions** (primary) and "Website ↗" (text). | "Cinema in Lahore" kicker, three buttons, separate freshness and seat lines | PR 5 |
+| M15 | Search page | Heading, field, results. | Kicker, intro and a status line that repeated it | PR 5 |
+
+**SEO of `/cinemas`.** The page is ISR (300 s) like every listing page, so its HTML is one static document: all cities, today. `?city=`, `?date=` and `?near=1` are applied in the browser (`useUrlQuery`), and every `/cinemas?…` URL carries the canonical `/cinemas`. The sitemap lists `/cinemas` once. A per-city canonical or a separate `noindex` for `?near=1`, as first planned, would need the server to read the query, which makes the page dynamic and ends ISR (`cacheComponents` stays off, see `next.config.ts`). The canonical is what keeps the variants out of the index. City pages and cinema pages remain the indexable pages per city and per cinema.
+
+**Acceptance.** Besides tests, lint and the real-backend route checks: a usability test with 5 people new to the site, run on the live site before PR 1 (baseline) and after PR 4 and PR 5. The tasks are: find a movie; find its showtimes in Lahore; find the nearest cinema; open a showtime's booking page; find a cinema's programme for tomorrow. Record taps, time, completion without help, and where people hesitate. Pass: the booking page is reached in at most 2 taps from the home page (poster, then time chip) by 4 of 5; every task is completed unaided by 4 of 5; no task is slower than the baseline. Results go in `docs/design/minimal-pass-usability.md`.
 
 ---
 

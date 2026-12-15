@@ -55,6 +55,11 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  // design.md §0.6: Near me is part of /cinemas now. 308 (permanent), so links and bookmarks
+  // move over; `near=1` focuses "Use my location" there, and never asks for it on load.
+  async redirects() {
+    return [{ source: "/near-me", destination: "/cinemas?near=1", permanent: true }];
+  },
   // Plan §11.3: never use Vercel Image Optimization.
   images: { unoptimized: true },
   // Plan §9.2, P1-16: browser API calls stay same-origin; the rewrite goes to the API

@@ -19,7 +19,7 @@ const ROUTES = [
   "/lahore",
   "/movies/hexed?city=lahore",
   "/cinemas/cinestar-township-lahore",
-  "/near-me",
+  "/cinemas",
   "/search?q=fixture",
   "/about",
   "/privacy",

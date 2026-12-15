@@ -102,55 +102,49 @@ describe("bar", () => {
     expect(fetchMock).not.toHaveBeenCalled(); // lists load only once search starts
   });
 
-  it("Movies, Cinemas and Near me follow the page's city, with the current page marked", () => {
+  it("Movies and Cinemas follow the page's city, with the current page marked", () => {
     nav.path = "/karachi";
     setup();
     for (const name of ["Primary", "Sections"]) {
       const links = Array.from(
         screen.getByRole("navigation", { name }).querySelectorAll("a"),
-      ).slice(0, 3);
+      ).slice(0, 2);
       expect(links.map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
         ["Movies", "/karachi"],
-        ["Cinemas", "/karachi#cinemas"],
-        ["Near me", "/near-me"],
+        ["Cinemas", "/cinemas?city=karachi"],
       ]);
       expect(links[0]?.getAttribute("aria-current")).toBe("page");
     }
     expect(screen.getByRole("button", { name: /City: Karachi/ })).toBeTruthy();
   });
 
-  it("marks Cinemas on a cinema page, Near me on /near-me and Search on /search", () => {
+  it("marks Cinemas on /cinemas and a cinema page, and Search on /search", () => {
     const marked = () =>
       Array.from(document.querySelectorAll('[aria-current="page"]')).map((a) => a.textContent);
     nav.path = "/cinemas/cinestar-township-lahore";
     const first = setup();
     expect(marked()).toEqual(["Cinemas", "Cinemas"]);
     first.unmount();
-    nav.path = "/near-me";
+    nav.path = "/cinemas";
     const second = setup();
-    expect(marked()).toEqual(["Near me", "Near me"]);
+    expect(marked()).toEqual(["Cinemas", "Cinemas"]);
     second.unmount();
     nav.path = "/search";
     setup();
     expect(marked()).toEqual(["Search/", "Search"]); // the capsule's pill and the tab bar's
   });
 
-  it("More holds the info links and the contact address", () => {
+  it("has no More menu and no Near me tab: those live in the footer and on /cinemas", () => {
     setup();
-    fireEvent.click(screen.getByRole("button", { name: "More" }));
-    const menu = screen.getByRole("menu", { name: "More" });
-    expect(menu.hidden).toBe(false);
-    for (const [name, href] of [
-      ["About", "/about"],
-      ["Privacy", "/privacy"],
-      ["Status", "/status"],
-      ["Contact", "mailto:kalime5891@gmail.com"],
-    ])
-      expect(screen.getByRole("menuitem", { name }).getAttribute("href")).toBe(href);
-    expect(screen.queryByText(/Coming soon/)).toBeNull();
-    fireEvent.keyDown(menu, { key: "Escape" });
-    expect(menu.hidden).toBe(true);
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "More" }));
+    expect(screen.queryByRole("button", { name: "More" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Near me" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "About" })).toBeNull();
+    // Movies, Cinemas and Search in the phone tab bar.
+    expect(
+      Array.from(screen.getByRole("navigation", { name: "Sections" }).querySelectorAll("a")).map(
+        (a) => a.textContent,
+      ),
+    ).toEqual(["Movies", "Cinemas", "Search"]);
   });
 });
 
@@ -224,7 +218,7 @@ describe("city picker", () => {
     const tabs = Array.from(
       screen.getByRole("navigation", { name: "Primary" }).querySelectorAll("a"),
     ).map((a) => a.getAttribute("href"));
-    expect(tabs).toEqual(["/", "/#cinemas", "/near-me"]);
+    expect(tabs).toEqual(["/", "/cinemas"]);
     home.unmount();
 
     nav.path = "/movies/sanjog";

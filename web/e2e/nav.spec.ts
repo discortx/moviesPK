@@ -5,8 +5,9 @@ import { expect, test, type Page } from "@playwright/test";
 
 /**
  * The nav in a real browser (design.md §D, restyled 2026-12-14). A full-width bar that stays at
- * the top of the screen: from 900px it holds the tabs, a Search pill, city and More; under
- * 900px the name, city and More, with a tab bar along the bottom of the screen. Search opens
+ * the top of the screen: from 900px it holds the tabs (Movies, Cinemas), a Search pill and the
+ * city; under 900px the name and city, with a tab bar (Movies, Cinemas, Search) along the
+ * bottom of the screen. No More menu (design.md §0.6). Search opens
  * inside the bar, in the pill's place (or, on a phone, over the whole bar).
  */
 
@@ -25,8 +26,9 @@ test("wide: a full-width bar with tabs, Search and city, that stays on scroll", 
     "aria-current",
     "page",
   );
-  for (const name of ["Cinemas", "Near me"])
-    await expect(bar(page).getByRole("link", { name })).toBeVisible();
+  await expect(bar(page).getByRole("link", { name: "Cinemas" })).toBeVisible();
+  await expect(bar(page).getByRole("link")).toHaveCount(2);
+  await expect(header(page).getByRole("button", { name: "More" })).toHaveCount(0);
   await expect(pill(page)).toBeVisible();
   await expect(box(page)).toBeHidden();
   await expect(page.getByRole("button", { name: "City: Lahore" })).toBeVisible();
@@ -100,7 +102,8 @@ test("phone: a top bar and a tab bar along the bottom edge", async ({ page }) =>
   expect(Math.round((tb?.y ?? 0) + (tb?.height ?? 0))).toBe(800);
   expect(Math.round(tb?.x ?? 0)).toBe(0);
   expect(Math.round(tb?.width ?? 0)).toBe(375);
-  for (const name of ["Movies", "Cinemas", "Near me", "Search"]) {
+  await expect(tabbar(page).getByRole("link")).toHaveCount(3);
+  for (const name of ["Movies", "Cinemas", "Search"]) {
     const link = tabbar(page).getByRole("link", { name });
     await expect(link).toBeVisible();
     expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44); // touch target
@@ -203,8 +206,8 @@ for (const scheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
       await page.setViewportSize({ width, height: 800 });
       await page.goto("/lahore");
-      await header(page).getByRole("button", { name: "More" }).click();
-      await expect(page.getByRole("menu", { name: "More" })).toBeVisible();
+      await header(page).getByRole("button", { name: "City: Lahore" }).click();
+      await expect(page.getByRole("listbox", { name: "Choose a city" })).toBeVisible();
       const r = await new AxeBuilder({ page }).include(".site-header").include(".tabbar").analyze();
       expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" ")}`)).toEqual(
         [],
@@ -220,7 +223,7 @@ test("without JavaScript the links work and Search goes to the search page", asy
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
   await page.goto("/lahore");
-  for (const name of ["Movies", "Cinemas", "Near me"])
+  for (const name of ["Movies", "Cinemas"])
     await expect(bar(page).getByRole("link", { name })).toBeVisible();
   await pill(page).click();
   await expect(page).toHaveURL(/\/search$/);

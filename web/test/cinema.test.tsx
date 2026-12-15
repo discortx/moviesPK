@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-/** P3-08: the cinema page (info, directions, as-of, date switcher) and /near-me. */
+/** P3-08: the cinema page (info, directions, as-of, date switcher) and /cinemas (Near me). */
 
 const nav = vi.hoisted(() => ({
   search: "",
@@ -27,19 +27,19 @@ vi.mock("next/navigation", () => ({
 
 const { CITIES } = await import("../src/lib/cities");
 const { directionsUrl } = await import("../src/lib/maps");
-const { pktDate, addDays } = await import("../src/lib/time");
+const { pktDate, addDays, formatPktShortDay } = await import("../src/lib/time");
 const { LocationProvider } = await import("../src/features/location/LocationProvider");
 const { STORAGE_KEY } = await import("../src/features/location/storage");
 const { CinemaProgramme } = await import("../src/components/CinemaProgramme");
 const { CinemaShowtimes } = await import("../src/components/CinemaShowtimes");
 const { MIDNIGHT_NOTE } = await import("../src/components/DateTabs");
-const { NearMe } = await import("../src/components/NearMe");
+const { CinemasDirectory } = await import("../src/components/CinemasDirectory");
 const { PageScopeProvider, useCityMenuOpener } = await import("../src/features/location/PageScope");
 const { useLocation } = await import("../src/features/location/useLocation");
 
 /**
- * The nav's part in Near me (design.md §G.2): "Choose a city" opens the nav's city menu, and a
- * city picked there is saved by the nav. This stands in for that menu.
+ * The nav's part in /cinemas (design.md §G.2): "Change" opens the nav's city menu, and a city
+ * picked there is saved by the nav. This stands in for that menu.
  */
 function FakeNavMenu({ onOpen }: { onOpen: () => void }) {
   const loc = useLocation();
@@ -51,15 +51,30 @@ function FakeNavMenu({ onOpen }: { onOpen: () => void }) {
   );
 }
 
-function nearMe(onOpen = () => undefined) {
+type MovieListItem = import("../src/lib/types").MovieListItem;
+
+/** A day's movie list in which `ids` each show one movie at every listed cinema. */
+function listAt(...ids: string[]): MovieListItem[] {
+  return ids.map((id, i) => ({ ...movie(i + 1), cinemaIds: [id] }) as unknown as MovieListItem);
+}
+
+function directory({
+  movies = listAt(TOWNSHIP.id, TOWNSHIP.id, OCEAN.id),
+  onOpen = () => undefined,
+}: { movies?: MovieListItem[] | null; onOpen?: () => void } = {}) {
   return providers()(
     <PageScopeProvider>
       <FakeNavMenu onOpen={onOpen} />
-      <NearMe />
+      <CinemasDirectory
+        cinemas={[PACKAGES, OCEAN, TOWNSHIP, EMPORIUM]}
+        movies={movies}
+        serverToday={pktDate()}
+      />
     </PageScopeProvider>,
   );
 }
 const cinemaPage = await import("../src/app/cinemas/[id]/page");
+const cinemasPage = await import("../src/app/cinemas/page");
 type Cinema = import("../src/lib/types").Cinema;
 type Movie = import("../src/lib/types").Movie;
 type Showtime = import("../src/lib/types").Showtime;
@@ -350,46 +365,56 @@ describe("cinema page", () => {
   });
 });
 
-describe("/near-me", () => {
-  it("before permission: an explanation, Use my location, and Choose a city opens the nav's menu; no request", () => {
+describe("/cinemas (browse and near me)", () => {
+  const rows = () =>
+    screen.getAllByRole("link").filter((l) => l.getAttribute("href")?.startsWith("/cinemas/"));
+
+  beforeEach(() => {
+    nav.path = "/cinemas";
+    nav.search = "";
+  });
+
+  it("all cities: grouped by city, A-Z, one link row each with the day's count; no request, no focus move", () => {
     const fetchMock = stubApi(() => ({}));
-    const onOpen = vi.fn();
-    render(nearMe(onOpen));
-    expect(screen.getByText(/stays on this device/)).toBeTruthy();
+    render(directory());
+    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
+      "Lahore",
+      "Karachi",
+    ]);
+    expect(rows().map((r) => r.getAttribute("href"))).toEqual([
+      "/cinemas/cinepax-packages-mall",
+      "/cinemas/cinestar-township-lahore",
+      "/cinemas/universal-emporium-mall-lahore",
+      "/cinemas/cinepax-ocean-mall",
+    ]);
+    const township = rows()[1]!;
+    expect(within(township).getByText("2 movies · today")).toBeTruthy();
+    expect(within(rows()[0]!).getByText("No shows listed · today")).toBeTruthy();
+    // No buttons per cinema: Directions lives on the cinema page.
+    expect(screen.queryByRole("link", { name: /Directions/ })).toBeNull();
     expect(screen.getByRole("button", { name: "Use my location" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Choose a city" }));
-    expect(onOpen).toHaveBeenCalledTimes(1);
-    // No second city list on the page (design.md §0.3).
-    expect(screen.queryByRole("button", { name: "Karachi" })).toBeNull();
+    expect(screen.getByText(/stays on this device/)).toBeTruthy();
+    expect(document.activeElement).toBe(document.body);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("denied: a message; a city chosen in the nav lists its cinemas by distance from its centre", async () => {
+  it("?near=1 with no saved location focuses Use my location, without asking for it", async () => {
+    const ask = vi.fn();
     Object.defineProperty(navigator, "geolocation", {
       configurable: true,
-      value: {
-        getCurrentPosition: (_ok: unknown, fail: (e: unknown) => void) =>
-          fail({ code: 1, message: "", PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 }),
-      },
+      value: { getCurrentPosition: ask },
     });
-    stubApi(() => ({ data: [PACKAGES, OCEAN, TOWNSHIP, EMPORIUM], meta: {} }));
-    render(nearMe());
+    nav.search = "near=1";
+    render(directory());
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: "Use my location" })),
+    );
+    expect(ask).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Use my location" }));
-    await waitFor(() =>
-      expect(
-        screen.getByText("Location permission was denied. Choose a city instead."),
-      ).toBeTruthy(),
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Nav: Karachi" }));
-    await waitFor(() =>
-      expect(screen.getAllByRole("heading", { level: 2 })[0]?.textContent).toBe(
-        "cinepax ocean mall",
-      ),
-    );
-    expect(screen.getByText("Nearest first, from the centre of Karachi.")).toBeTruthy();
+    expect(ask).toHaveBeenCalledTimes(1);
   });
 
-  it("with a location: nearest first, showtimes load only when opened, text only, coordinates never sent", async () => {
+  it("a saved location: nearest first with distances and Change, focus kept, coordinates never sent", async () => {
     localStorage.setItem(
       STORAGE_KEY,
       JSON.stringify({
@@ -399,47 +424,82 @@ describe("/near-me", () => {
         savedAt: "x",
       }),
     );
-    const fetchMock = stubApi((url) =>
-      url === "/api/v1/cinemas"
-        ? { data: [PACKAGES, OCEAN, TOWNSHIP, EMPORIUM], meta: {} }
-        : {
-            data: {
-              cinema: TOWNSHIP,
-              date: pktDate(),
-              movies: Array.from({ length: 7 }, (_, i) => ({
-                movie: movie(i + 1),
-                showtimes: [show()],
-              })),
-            },
-            meta: {},
-          },
+    const fetchMock = stubApi(() => ({ data: [], meta: {} }));
+    nav.search = "near=1";
+    const onOpen = vi.fn();
+    render(directory({ onOpen }));
+    await waitFor(() =>
+      expect(screen.getByText("Nearest first, from your location.")).toBeTruthy(),
     );
-    const { container } = render(providers()(<NearMe />));
-    await waitFor(() => expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(4));
-    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
-      "cinestar township lahore",
-      "universal emporium mall lahore",
-      "cinepax packages mall",
-      "cinepax ocean mall",
+    // The saved city is the scope: Lahore only, nearest first, as one list.
+    expect(rows().map((r) => r.getAttribute("href"))).toEqual([
+      "/cinemas/cinestar-township-lahore",
+      "/cinemas/universal-emporium-mall-lahore",
+      "/cinemas/cinepax-packages-mall",
     ]);
-    // The distance always carries its qualifier in the text (design.md §F.12).
     expect(screen.getAllByText("· approx. straight-line distance", { exact: false })).toHaveLength(
-      4,
+      3,
     );
-    expect(screen.getByText("1.0 km")).toBeTruthy();
-    expect(screen.getAllByRole("link", { name: "Directions" })).toHaveLength(4);
-    expect(fetchMock.mock.calls.map((c) => String(c[0]))).toEqual(["/api/v1/cinemas"]);
+    expect(screen.queryByRole("button", { name: "Use my location" })).toBeNull();
+    expect(document.activeElement).toBe(document.body);
+    fireEvent.click(screen.getByRole("button", { name: "Change" }));
+    expect(onOpen).toHaveBeenCalledTimes(1);
+    for (const c of fetchMock.mock.calls)
+      expect(String(c[0])).not.toMatch(/31\.45|74\.3\b|lat|lng/);
+  });
 
-    const details = container.querySelector("details") as HTMLDetailsElement;
-    details.open = true;
-    fireEvent(details, new Event("toggle"));
-    await waitFor(() => expect(screen.getByRole("link", { name: "Film 7" })).toBeTruthy());
-    expect(container.querySelectorAll("img")).toHaveLength(0); // text only (ui.md §4.5)
-    const urls = fetchMock.mock.calls.map((c) => String(c[0]));
-    expect(urls).toEqual([
-      "/api/v1/cinemas",
-      `/api/v1/cinemas/cinestar-township-lahore/showtimes?date=${pktDate()}`,
+  it("?city= scopes the list; a city picked in the nav scopes it too", async () => {
+    nav.search = "city=karachi";
+    const { unmount } = render(directory());
+    expect(rows().map((r) => r.getAttribute("href"))).toEqual(["/cinemas/cinepax-ocean-mall"]);
+    unmount();
+    nav.search = "";
+    render(directory());
+    fireEvent.click(screen.getByRole("button", { name: "Nav: Karachi" }));
+    await waitFor(() =>
+      expect(rows().map((r) => r.getAttribute("href"))).toEqual(["/cinemas/cinepax-ocean-mall"]),
+    );
+  });
+
+  it("another day: loads that day's list, counts for it, and rows open the cinema on that day", async () => {
+    const day = addDays(pktDate(), 2);
+    const fetchMock = stubApi(() => ({ data: listAt(PACKAGES.id), meta: {} }));
+    nav.search = `date=${day}`;
+    render(directory());
+    const label = formatPktShortDay(day);
+    await waitFor(() => expect(screen.getByText(`1 movie · ${label}`)).toBeTruthy());
+    expect(fetchMock.mock.calls.map((c) => String(c[0]))).toEqual([`/api/v1/movies?date=${day}`]);
+    expect(rows()[0]!.getAttribute("href")).toBe(`/cinemas/cinepax-packages-mall?date=${day}`);
+  });
+
+  it("the page: one canonical for every query, ISR, all cities and today from the server", async () => {
+    expect(cinemasPage.metadata.alternates).toEqual({ canonical: "/cinemas" });
+    expect(cinemasPage.revalidate).toBe(300);
+    vi.stubEnv("API_ORIGIN", "https://api.example.test");
+    const fetchMock = stubApi((url) =>
+      url.includes("/movies?") ? { data: listAt(OCEAN.id), meta: {} } : { data: [OCEAN], meta: {} },
+    );
+    render(providers()(await cinemasPage.default()));
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Cinemas");
+    expect(screen.getByText("1 movie · today")).toBeTruthy();
+    expect(fetchMock.mock.calls.map((c) => String(c[0]))).toEqual([
+      "https://api.example.test/api/v1/cinemas",
+      `https://api.example.test/api/v1/movies?date=${pktDate()}`,
     ]);
-    for (const url of urls) expect(url).not.toMatch(/31\.45|74\.3\b|lat|lng/);
+  });
+
+  it("denied: says so and points to the city menu", async () => {
+    Object.defineProperty(navigator, "geolocation", {
+      configurable: true,
+      value: {
+        getCurrentPosition: (_ok: unknown, fail: (e: unknown) => void) =>
+          fail({ code: 1, message: "", PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 }),
+      },
+    });
+    render(directory());
+    fireEvent.click(screen.getByRole("button", { name: "Use my location" }));
+    await waitFor(() =>
+      expect(screen.getByText(/Location permission was denied\. Choose a city/)).toBeTruthy(),
+    );
   });
 });

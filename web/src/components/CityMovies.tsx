@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useId, useState } from "react";
+import { useId, useState } from "react";
 import {
   FILTER_KEYS,
   SORTS,
@@ -17,45 +17,16 @@ import {
   type FilterKey,
 } from "../features/movies/filters";
 import { heroPick } from "../features/movies/hero";
+import { usePktToday } from "../features/time/usePktToday";
 import { useUrlQuery } from "../features/url/useUrlQuery";
 import { browserGet } from "../lib/api";
 import { cityAnd } from "../lib/cities";
-import { addDays, pktDate } from "../lib/time";
+import { addDays } from "../lib/time";
 import type { Cinema, MovieListItem } from "../lib/types";
 import { CityCinemas } from "./CityCinemas";
 import { DateTabs, MIDNIGHT_NOTE, dayPhrase, validDate } from "./DateTabs";
 import { FIRST_PAGE, MORE_PAGE, MovieGrid } from "./MovieGrid";
 import { PillSelect } from "./PillSelect";
-
-/**
- * The city page's programme (figma-redesign-plan.md, PR 3), under the hero and the location
- * bar (`CityView`): day pills, genre chips with sort and the other filters, the full poster
- * grid and the cinemas, all for the chosen day. The day, sort
- * and filters live in the URL (`?date=&sort=&genre=&lang=&format=`), so a reload or a shared
- * link keeps them.
- *
- * The server render (ISR, every 5 min) carries the list for the PKT day it was built on
- * (`serverDate`); other days load from the same-origin API by date. Just after midnight the
- * server copy can still be yesterday's, so the browser re-reads the PKT date every minute and
- * treats the next day as "today". Only the next day counts, so a device with a wrong clock
- * keeps the server's day. If the new day cannot be loaded, the server's list is shown.
- *
- * The page HTML is the programme with no URL state; it hydrates as it is, and the URL's state
- * (`useUrlQuery`) arrives just after, so the server's HTML is reused instead of rebuilt.
- */
-export const DAY_CHECK_MS = 60_000;
-
-/** The current PKT date, re-read every minute. `initial` on the server and first render. */
-function usePktToday(initial: string): string {
-  const [today, setToday] = useState(initial);
-  useEffect(() => {
-    const check = () => setToday(pktDate());
-    check(); // after hydration, so the first render matches the server HTML
-    const timer = setInterval(check, DAY_CHECK_MS);
-    return () => clearInterval(timer);
-  }, []);
-  return today;
-}
 
 const FILTER_LABELS: Record<FilterKey, string> = {
   genre: "Genre",
@@ -79,6 +50,22 @@ interface Props {
   renderedAt: number;
 }
 
+/**
+ * The city page's programme (figma-redesign-plan.md, PR 3), under the hero and the location
+ * bar (`CityView`): day pills, genre chips with sort and the other filters, the full poster
+ * grid and the cinemas, all for the chosen day. The day, sort
+ * and filters live in the URL (`?date=&sort=&genre=&lang=&format=`), so a reload or a shared
+ * link keeps them.
+ *
+ * The server render (ISR, every 5 min) carries the list for the PKT day it was built on
+ * (`serverDate`); other days load from the same-origin API by date. Just after midnight the
+ * server copy can still be yesterday's, so the browser re-reads the PKT date every minute and
+ * treats the next day as "today". Only the next day counts, so a device with a wrong clock
+ * keeps the server's day. If the new day cannot be loaded, the server's list is shown.
+ *
+ * The page HTML is the programme with no URL state; it hydrates as it is, and the URL's state
+ * (`useUrlQuery`) arrives just after, so the server's HTML is reused instead of rebuilt.
+ */
 export function CityProgramme(props: Props) {
   const { query, reader } = useUrlQuery();
   return (

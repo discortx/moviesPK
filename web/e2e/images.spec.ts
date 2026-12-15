@@ -238,7 +238,7 @@ test("kill-switch build: zero requests to the image host, placeholders everywher
   expect(box && box.height / box.width).toBeCloseTo(1.5, 1);
   await expect(page.locator('img[alt^="Poster:"]')).toHaveCount(0);
   await expect(page.locator(`link[rel="preconnect"][href="${IMAGE_ORIGIN}"]`)).toHaveCount(0);
-  await page.goto(`${KILL_SWITCH}/near-me`);
+  await page.goto(`${KILL_SWITCH}/cinemas`);
   await page.getByRole("button", { name: "Use my location" }).click();
   await expect(page.getByRole("heading", { level: 2 }).first()).toHaveText("CineStar Township");
   await scrollToBottom(page);
@@ -266,7 +266,7 @@ test("every image request starts with NEXT_PUBLIC_IMAGE_BASE or is the site's ow
     await page.goto(path);
     await scrollToBottom(page);
   }
-  await page.goto("/near-me");
+  await page.goto("/cinemas");
   await page.getByRole("button", { name: "Use my location" }).click();
   await expect(page.getByRole("heading", { level: 2 }).first()).toHaveText("CineStar Township");
   await scrollToBottom(page);
@@ -289,7 +289,7 @@ function imgSrcOrigins(csp: string | undefined): string[] {
 }
 
 test("CSP img-src: the image host and no other external origin", async ({ request }) => {
-  for (const path of ["/", "/lahore", "/movies/hexed", "/near-me", "/about", "/no-such-page"]) {
+  for (const path of ["/", "/lahore", "/movies/hexed", "/cinemas", "/about", "/no-such-page"]) {
     const res = await request.get(path);
     expect(imgSrcOrigins(res.headers()["content-security-policy"]), path).toEqual([IMAGE_ORIGIN]);
   }

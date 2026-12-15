@@ -5,8 +5,9 @@ import { absoluteUrl } from "../lib/seo";
 import type { Cinema, MovieListItem } from "../lib/types";
 
 /**
- * `/sitemap.xml` (plan §9.3, P3-10): the home page, every city, every enabled cinema and
- * every movie showing today in any city, with absolute URLs from `NEXT_PUBLIC_SITE_URL`.
+ * `/sitemap.xml` (plan §9.3, P3-10): the home page, every city, the cinema list, every enabled
+ * cinema and every movie showing today in any city, with absolute URLs from
+ * `NEXT_PUBLIC_SITE_URL`.
  * Rebuilt at most hourly. If the API is down, the static entries are still listed.
  */
 export const revalidate = 3600;
@@ -27,6 +28,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "hourly" as const,
       priority: 0.9,
     })),
+    // One entry: `?city=`, `?date=` and `?near=1` only narrow it, and name it as canonical.
+    { url: absoluteUrl("/cinemas"), changeFrequency: "hourly", priority: 0.8 },
     ...(cinemas?.data ?? []).map((c) => ({
       url: absoluteUrl(`/cinemas/${c.id}`),
       changeFrequency: "hourly" as const,

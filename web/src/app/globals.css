@@ -747,7 +747,7 @@ html {
   inset: auto 0 0;
   z-index: 60;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   height: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
   padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
   border-top: 1px solid color-mix(in srgb, var(--night-600) 60%, transparent);
@@ -904,16 +904,19 @@ body {
   background: var(--border);
 }
 
-/* Footer groups (ui.md §6): collapsible on a phone, always open as columns from 768px. */
-@media (min-width: 768px) {
-  .footer-group::details-content {
-    content-visibility: visible;
-    display: block;
-  }
-  .footer-group > summary {
-    pointer-events: none;
-    cursor: default;
-  }
+/* Footer lines (design.md §0.6): inline links, spaced (no separators to strand on a wrap). */
+.footer-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.footer-line > li {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
 }
 
 /* Movie synopsis (ui.md §4.1): folded on a phone, always open from 640px. Only where the
@@ -1934,44 +1937,67 @@ body {
     grid-column: 1 / -1;
   }
 }
-/* Near me: the nearest cinemas, two columns from 1024px; each opens today's showtimes. */
-.near-list {
+/*
+ * /cinemas (design.md §0.6): one link row per cinema, no buttons. The whole row opens the
+ * cinema; a hairline separates rows, and the row lifts to the surface colour on hover.
+ */
+.directory-location {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+.directory-city {
+  margin: 8px 0 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+.directory-list {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  align-items: start;
-  gap: 12px;
+  column-gap: 24px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.near-toggle {
+.directory-list > li {
+  border-bottom: 1px solid var(--border);
+}
+.directory-row {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
+  gap: 2px;
   min-height: 44px;
-  padding-top: 8px;
-  border-top: 1px solid var(--border);
-  font-weight: 600;
-  cursor: pointer;
-  list-style: none;
+  margin-inline: -12px;
+  padding: 12px;
+  border-radius: 12px;
+  color: inherit;
+  text-decoration: none;
 }
-.near-toggle::-webkit-details-marker {
-  display: none;
+.directory-row:hover {
+  background: var(--surface);
 }
-.near-toggle::after {
-  content: "";
-  width: 8px;
-  height: 8px;
-  border-right: 2px solid currentColor;
-  border-bottom: 2px solid currentColor;
-  transform: translateY(-2px) rotate(45deg);
-  transition: transform var(--motion-fast) var(--motion-ease);
+.directory-name {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.35;
 }
-details[open] > .near-toggle::after {
-  transform: translateY(2px) rotate(-135deg);
+.directory-meta,
+.directory-count {
+  color: var(--muted);
+  font-size: 0.875rem;
 }
-@media (min-width: 1024px) {
-  .near-list {
+.directory-list[aria-busy="true"] .directory-row {
+  opacity: 0.5;
+}
+@media (min-width: 768px) {
+  .directory-list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1280px) {
+  .directory-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }

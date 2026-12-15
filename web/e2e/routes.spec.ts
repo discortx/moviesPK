@@ -11,7 +11,7 @@ const RESERVED = [
   ["/privacy", "Privacy"],
   ["/status", "Scraper status"],
   ["/search", "Search"],
-  ["/near-me", "Near me"],
+  ["/cinemas", "Cinemas"],
 ] as const;
 
 for (const [path, heading] of RESERVED) {
@@ -22,6 +22,14 @@ for (const [path, heading] of RESERVED) {
     await expect(page.getByText(/Now showing in/)).toHaveCount(0);
   });
 }
+
+test("/near-me is a permanent redirect to /cinemas?near=1 (design.md §0.6)", async ({
+  request,
+}) => {
+  const res = await request.get("/near-me", { maxRedirects: 0 });
+  expect(res.status()).toBe(308);
+  expect(res.headers()["location"]).toBe("/cinemas?near=1");
+});
 
 test("/lahore renders the city page", async ({ page }) => {
   const res = await page.goto("/lahore");
@@ -156,7 +164,7 @@ test.describe("real data: movie page", () => {
   });
 });
 
-test.describe("real data: cinema page and near me", () => {
+test.describe("real data: cinema page and the cinema list", () => {
   test.skip(!process.env.E2E_API_ORIGIN, "set E2E_API_ORIGIN to run against a real API");
 
   test("the cinema page shows info, a directions link at the cinema, and showtimes", async ({
@@ -181,17 +189,18 @@ test.describe("real data: cinema page and near me", () => {
     });
   });
 
-  test("/near-me with a location near Township lists it first", async ({ page, context }) => {
+  test("/cinemas with a location near Township lists it first", async ({ page, context }) => {
     await context.grantPermissions(["geolocation"]);
     await context.setGeolocation({ latitude: 31.4504, longitude: 74.3108 });
     await page.goto("/near-me");
+    await expect(page).toHaveURL(/\/cinemas\?near=1$/);
     await page.getByRole("button", { name: "Use my location" }).click();
     const first = page.getByRole("heading", { level: 2 }).first();
     await expect(first).toHaveText("CineStar Township");
     await expect(
       page.getByText(/^\d+(\.\d+)? (m|km) · approx\. straight-line distance$/).first(),
     ).toBeVisible();
-    await page.screenshot({ path: "test-results/screenshots/near-me-dark-390.png" });
+    await page.screenshot({ path: "test-results/screenshots/cinemas-near-dark-390.png" });
   });
 });
 

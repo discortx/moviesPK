@@ -4,7 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 /**
  * The three user flows of plan §13 (P3-12), against the mock API (e2e/mock-api.mjs):
- * 1. grant geolocation → nearest cinemas and their showtimes;
+ * 1. /near-me → /cinemas → grant geolocation → nearest cinemas → one cinema's showtimes;
  * 2. deny → pick a city → open a movie → its showtimes;
  * 3. filters → URL and results (and a reload keeps them).
  * Throughout: no request URL contains the user's coordinates; a 15:30Z show reads 8:30 PM
@@ -48,43 +48,99 @@ function expectPosterBudget(posters: readonly string[], max: number, hero = fals
   }
 }
 
-test("flow 1: grant geolocation → nearest cinemas and showtimes", async ({ page, context }) => {
+/** Counts the page's calls to `getCurrentPosition` (the browser's location prompt). */
+async function countLocationRequests(page: Page) {
+  await page.addInitScript(() => {
+    const geo = navigator.geolocation;
+    const ask = geo.getCurrentPosition.bind(geo);
+    (window as unknown as { asked: number }).asked = 0;
+    geo.getCurrentPosition = (...args: Parameters<Geolocation["getCurrentPosition"]>) => {
+      (window as unknown as { asked: number }).asked += 1;
+      ask(...args);
+    };
+  });
+  return () => page.evaluate(() => (window as unknown as { asked: number }).asked);
+}
+
+test("flow 1: /near-me → grant geolocation → nearest cinemas → showtimes", async ({
+  page,
+  context,
+}) => {
   await context.grantPermissions(["geolocation"]);
   await context.setGeolocation(USER);
   const traffic = await watch(page);
+  const asked = await countLocationRequests(page);
 
+  // /near-me is part of /cinemas now (design.md §0.6): the button takes focus, nothing asks.
   await page.goto("/near-me");
-  await page.getByRole("button", { name: "Use my location" }).click();
+  await expect(page).toHaveURL(/\/cinemas\?near=1$/);
+  const use = page.getByRole("button", { name: "Use my location" });
+  await expect(use).toBeFocused();
+  expect(await asked()).toBe(0);
+  await use.click();
+  expect(await asked()).toBe(1);
 
+  // The nearest city becomes the scope, nearest first, one link row per cinema.
   const cinemas = page.getByRole("heading", { level: 2 });
-  await expect(cinemas.first()).toHaveText("CineStar Township");
   await expect(cinemas).toHaveText([
     "CineStar Township",
     "Universal Cinemas Emporium Mall",
     "Cinepax Packages Mall",
-    "Cinepax World Trade Center",
-    "Cinepax Ocean Mall",
   ]);
+  await expect(page.getByText("Nearest first, from your location.")).toBeVisible();
   const township = page
-    .getByRole("listitem")
+    .getByRole("link")
     .filter({ has: page.getByRole("heading", { name: "CineStar Township" }) });
   // The distance carries its qualifier in the text (design.md §F.12).
   await expect(
     township.getByText(/^[\d.]+ (km|m) · approx\. straight-line distance$/),
   ).toBeVisible();
-  await expect(township.getByRole("link", { name: "Directions" })).toBeVisible();
-  // Showtimes load only when a cinema's "Today's showtimes" is opened (ui.md §4.5).
-  const showtimeRequests = () => traffic.all.filter((u) => /\/cinemas\/[^/]+\/showtimes/.test(u));
-  expect(showtimeRequests()).toEqual([]);
-  await township.getByText("Today's showtimes").click();
-  await expect(township.getByText("8:30 PM").first()).toBeVisible(); // 15:30Z in PKT
-  // Seats are off for the site (SEATS_ENABLED): no seat line, though the mock has seat data.
-  await expect(township.getByText(/seat/i)).toHaveCount(0);
-  expect(showtimeRequests()).toHaveLength(1);
-
+  await expect(township.getByText(/^\d+ movies? · today$/)).toBeVisible();
+  // No buttons per cinema: Directions is on the cinema page.
+  await expect(page.getByRole("link", { name: /Directions/ })).toHaveCount(0);
   await page.waitForTimeout(500);
-  expect(traffic.posters).toEqual([]); // /near-me is text only
+  expect(traffic.posters).toEqual([]); // the cinema list is text only
+
+  await township.click();
+  await expect(page).toHaveURL(/\/cinemas\/cinestar-township-lahore$/);
+  await expect(page.getByText("8:30 PM").first()).toBeVisible(); // 15:30Z in PKT
+  // Seats are off for the site (SEATS_ENABLED): no seat line, though the mock has seat data.
+  await expect(page.getByText(/seat/i)).toHaveCount(0);
   expectNoCoordinates(traffic.all);
+});
+
+test("cinemas: no focus move on a plain visit, a saved location is used, counts follow the day", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation(USER);
+  const asked = await countLocationRequests(page);
+
+  await page.goto("/cinemas");
+  await expect(page.getByRole("heading", { level: 2 }).first()).toHaveText("Lahore");
+  expect(await page.evaluate(() => document.activeElement?.tagName)).toBe("BODY");
+  const packages = page
+    .getByRole("link")
+    .filter({ has: page.getByRole("heading", { name: "Cinepax Packages Mall" }) });
+  const today = await packages.getByText(/ · today$/).textContent();
+  await page
+    .getByRole("button", { name: /^Sat|^Sun|^Mon|^Tue|^Wed|^Thu|^Fri/ })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/[?&]date=\d{4}-\d{2}-\d{2}/);
+  await expect(packages.getByText(/ · today$/)).toHaveCount(0);
+  await expect(packages).toHaveAttribute("href", /\?date=\d{4}-\d{2}-\d{2}$/);
+  expect(today).toMatch(/^(\d+ movies?|No shows listed) · today$/);
+
+  // Share a location once; a later /near-me uses it at once and moves no focus.
+  await page.getByRole("button", { name: "Use my location" }).click();
+  await expect(page.getByText("Nearest first, from your location.")).toBeVisible();
+  await page.goto("/near-me");
+  await expect(page.getByText("Nearest first, from your location.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Use my location" })).toHaveCount(0);
+  expect(await page.evaluate(() => document.activeElement?.tagName)).toBe("BODY");
+  expect(await asked()).toBe(0); // this page load asked nothing: the saved location was used
 });
 
 test("flow 2: deny → pick a city → open a movie → its showtimes", async ({ page }) => {

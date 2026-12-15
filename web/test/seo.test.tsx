@@ -181,6 +181,11 @@ describe("sitemap and robots", () => {
     expect(urls.every((u) => u.startsWith(`${SITE}/`))).toBe(true);
     expect(urls).toContain(`${SITE}/`);
     for (const c of CITIES) expect(urls).toContain(`${SITE}/${c.slug}`);
+    // The cinema list once: its `?city=`, `?date=` and `?near=1` variants name it as canonical.
+    expect(urls.filter((u) => u.startsWith(`${SITE}/cinemas?`) || u === `${SITE}/cinemas`)).toEqual(
+      [`${SITE}/cinemas`],
+    );
+    expect(urls.some((u) => u.includes("near-me"))).toBe(false);
     expect(urls).toContain(`${SITE}/cinemas/cinestar-township-lahore`);
     expect(urls).toContain(`${SITE}/cinemas/cinepax-ocean-mall`);
     expect(urls.filter((u) => u.includes("/movies/"))).toEqual([
@@ -190,14 +195,15 @@ describe("sitemap and robots", () => {
     ]);
   });
 
-  it("API down: the home page and the cities are still listed", async () => {
+  it("API down: the home page, the cities and the cinema list are still listed", async () => {
     vi.stubEnv("API_ORIGIN", "https://api.example.test");
     vi.stubGlobal(
       "fetch",
       vi.fn(() => Promise.reject(new Error("down"))),
     );
     const urls = (await sitemap()).map((e) => e.url);
-    expect(urls).toHaveLength(1 + CITIES.length);
+    expect(urls).toHaveLength(2 + CITIES.length);
+    expect(urls).toContain(`${SITE}/cinemas`);
   });
 
   it("robots: everything but the API and test routes; points at the sitemap", () => {
