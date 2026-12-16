@@ -1171,24 +1171,38 @@ body {
 @media (min-width: 1024px) {
   .hero {
     --hero-x: 56px;
-    min-height: 340px;
+    /* The card's height, also used to size the poster of a movie without a backdrop. */
+    --hero-h: 340px;
+    min-height: var(--hero-h);
     padding-top: 56px;
     padding-bottom: 48px;
   }
   .hero-synopsis {
     font-size: 1.125rem;
   }
-  /* A movie without a backdrop: its poster on the right, over the blurred copy. */
+  /*
+   * A movie without a backdrop (owner, 2026-12-17): its poster on the left, over the blurred
+   * copy, and the text beside it. The poster is the card's height less 40px above and below,
+   * but at most 45vw tall (30vw wide), so the text keeps room on a narrow screen; it is
+   * centred in the card, and the text starts 48px to its right.
+   */
+  .hero {
+    --hero-poster-h: min(calc(var(--hero-h) - 80px), 45vw);
+  }
   .hero-poster {
     display: block;
     position: absolute;
-    top: 40px;
-    right: var(--hero-x);
-    bottom: 40px;
+    top: 50%;
+    left: var(--hero-x);
+    height: var(--hero-poster-h);
     aspect-ratio: 2 / 3;
     border-radius: var(--radius-poster);
     object-fit: cover;
     box-shadow: 0 24px 48px color-mix(in srgb, black 45%, transparent);
+    transform: translateY(-50%);
+  }
+  .hero:has(> .hero-poster) .hero-copy {
+    margin-left: calc(var(--hero-poster-h) * 2 / 3 + 48px);
   }
 }
 
@@ -1215,7 +1229,8 @@ body {
   }
 }
 .city-first > .hero {
-  min-height: max(300px, calc(100svh - var(--first-chrome) - 24px));
+  --hero-h: max(300px, calc(100svh - var(--first-chrome) - 24px));
+  min-height: var(--hero-h);
 }
 .city-first > .city-body {
   padding-top: 40px;

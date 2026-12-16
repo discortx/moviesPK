@@ -21,9 +21,10 @@ import { runtimeLabel } from "./MovieCard";
  * backdrop would be cropped to a blurry middle: there the card shows the movie's portrait
  * poster instead (w342 or w780 by screen density), through a `<picture>` source, so a phone
  * asks for the poster only and a wider screen the backdrop only.
- * A movie without a backdrop, or whose backdrop fails, shows its w342 poster over a blurred
- * copy of the same file (one request; on a phone the copy is the sharp poster, unblurred); if
- * that fails too, the card keeps its plain surface.
+ * A movie without a backdrop, or whose backdrop fails, shows its poster on the left over a
+ * blurred w342 copy (on a phone the copy is the sharp poster, unblurred), the text beside it
+ * (globals.css). The sharp poster is drawn up to 30vw wide from 1024px, so it takes w780 when
+ * that is sharper; if it fails too, the card keeps its plain surface.
  */
 
 /**
@@ -36,6 +37,9 @@ export const HERO_SIZES =
 
 /** How wide the card is on a phone, for the poster's source. */
 const PHONE_SIZES = "calc(100vw - 32px)";
+
+/** How wide the sharp poster of a movie without a backdrop is drawn (shown from 1024px). */
+const POSTER_SIZES = "(min-width: 1024px) 30vw, 342px";
 
 const CLOCK = "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2";
 
@@ -97,6 +101,8 @@ function HeroImage({ movie, priority }: { movie: MovieListItem; priority: boolea
       {/* eslint-disable-next-line @next/next/no-img-element -- plan §11.3: never next/image */}
       <img
         src={poster}
+        srcSet={phonePoster?.srcSet}
+        sizes={phonePoster ? POSTER_SIZES : undefined}
         alt=""
         loading="eager"
         fetchPriority={priority ? "high" : undefined}
