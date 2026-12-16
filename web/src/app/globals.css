@@ -1703,16 +1703,21 @@ body {
 
 /*
  * Cinema page (figma-redesign-plan.md, PR 5): the header band and the programme's movie cards.
- * - The header is full width and up behind the floating nav, like the other page heads, on a
- *   quiet steel band (no picture; the chain's logo above the name, owner 2026-12-16). Directions is the main action; the website
- *   and the phone are quieter. From 1024px the actions sit on the right.
+ * - The header (owner, 2026-12-16) is a rounded card with a shadow in the page column, like the
+ *   home page's featured card: the chain's logo, the name, the address (and a stale note only
+ *   when the times are old), then the actions under them. Directions is the main action; the
+ *   website and the phone are quieter. No "Showtimes as of" line.
  * - A movie card: poster, title and facts, then the time chips (beside them from 1024px).
  *   Movies past the poster limit keep the poster column empty, so the cards stay aligned.
  */
 .cinema-hero {
-  margin-top: calc(-1 * (var(--nav-gap) + var(--bar-h)));
-  padding: calc(var(--nav-gap) + var(--bar-h) + 24px) 0 28px;
-  border-bottom: 1px solid var(--border);
+  --cinema-x: 20px;
+  width: calc(100% - 2 * var(--page-x));
+  max-width: calc(var(--container-max) - 2 * var(--page-x));
+  margin: 8px auto 0;
+  padding: 28px 0;
+  border: 1px solid var(--border);
+  border-radius: 20px;
   background:
     radial-gradient(
       120% 140% at 0% 0%,
@@ -1720,14 +1725,13 @@ body {
       transparent 60%
     ),
     linear-gradient(180deg, var(--surface), var(--background));
+  box-shadow: 0 32px 64px -32px color-mix(in srgb, black 70%, transparent);
 }
 .cinema-hero-inner {
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  max-width: 96rem;
-  margin-inline: auto;
-  padding-inline: var(--page-x);
+  gap: 24px;
+  padding-inline: var(--cinema-x);
 }
 .cinema-hero-copy {
   display: flex;
@@ -1765,7 +1769,9 @@ body {
 }
 @media (min-width: 640px) {
   .cinema-hero {
-    padding: calc(var(--nav-gap) + var(--bar-h) + 48px) 0 40px;
+    --cinema-x: 40px;
+    padding: 44px 0 40px;
+    border-radius: 24px;
   }
   .cinema-logo {
     height: 56px;
@@ -1773,15 +1779,9 @@ body {
   }
 }
 @media (min-width: 1024px) {
-  .cinema-hero-inner {
-    flex-direction: row;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 40px;
-  }
-  .cinema-hero-actions {
-    flex-shrink: 0;
-    justify-content: flex-end;
+  .cinema-hero {
+    --cinema-x: 56px;
+    padding: 56px 0 48px;
   }
 }
 
