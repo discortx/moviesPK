@@ -135,6 +135,16 @@ describe("<Poster>", () => {
     expect(img.getAttribute("height")).toBe("1170");
   });
 
+  it("a wider poster file still fills the same 2:3 frame as the others", () => {
+    images("true");
+    render(<Poster poster={{ ...POSTER, height: 1092 }} title="Inherit" />);
+    const img = screen.getByRole("img", { name: "Poster: Inherit" });
+    // The frame, not the file, sets the shape: cards in a row keep one height.
+    expect(img.className).toContain("aspect-[2/3]");
+    expect(img.className).toContain("object-cover");
+    expect(img.getAttribute("height")).toBe("1092");
+  });
+
   it("the hero is eager with fetchpriority high", () => {
     images("true");
     render(<Poster poster={POSTER} title="Sanjog" set="hero" priority />);
