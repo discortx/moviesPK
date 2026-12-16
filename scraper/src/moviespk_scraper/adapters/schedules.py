@@ -14,11 +14,14 @@ Both sites load their schedule with the same request their own pages make:
 "No Schedule Available!" (Arena: status ``success``; CineGold: status ``warning``) means no
 shows that day. Any other status, or HTML in neither layout, is drift (never guessed).
 
-One request per day (at most ``SCHEDULE_DAYS``: today to today + 7, PKT) and lounge, each
-through the shared client (robots, throttle, budget). A time before 06:00 under a day is a
-late-night show on the next calendar day. Both sites list today's shows that have already
-happened; those older than the validator's window (now - 2 h) are left out here, so they
-never count as invalid. Neither site publishes seat counts or per-show booking links.
+One request per day and lounge, from today (PKT) to at most today + 14 (``FETCH_DAYS``),
+stopping after ``EMPTY_DAYS_STOP`` days in a row with no shows (2026-12-16: The Arena
+published 9 days, CineGold 3; asking for every day of the range would mostly find empty
+days). Each request goes through the shared client (robots, throttle, budget). A time
+before 06:00 under a day is a late-night show on the next calendar day. Both sites list
+today's shows that have already happened; those older than the validator's window (now -
+2 h) are left out here, so they never count as invalid. Neither site publishes seat counts
+or per-show booking links.
 """
 
 from __future__ import annotations
@@ -41,10 +44,10 @@ FORMATS = frozenset({"2D", "3D", "IMAX", "4DX"})
 LATE_NIGHT_BEFORE_HOUR = 6
 PKT = timedelta(hours=5)
 _CACHE_KEY = "schedules_shows"
-#: Both sites publish one week (The Arena's schedule page offers 7 day tabs, CineGold about
-#: 3 days): asking for more days only sends requests for empty days (2026-12-16: none had a
-#: show after today + 7). Today + 7 matches the first week of the web's day strip.
-SCHEDULE_DAYS = 8
+#: Days fetched at most: today to today + 14, the run's range (runner.SHOWTIME_DAYS).
+FETCH_DAYS = 15
+#: Stop after this many days in a row without a show (in any lounge).
+EMPTY_DAYS_STOP = 3
 #: Same lower bound as pipeline/validate.py ("outside now-2h..now+16d").
 PAST_GRACE = timedelta(hours=2)
 
@@ -138,7 +141,13 @@ class SchedulesAdapter:
     adapter_id = "schedules"
     fetch_mode: FetchMode = "json"
 
-    def _shows(self, ctx: RunContext, cinema: CinemaConfig, days: int) -> list[_Show]:
+    def __init__(self, fetch_days: int = FETCH_DAYS) -> None:
+        #: Fewer days for fixtures captured with a shorter range.
+        self.fetch_days = fetch_days
+
+    def _shows(self, ctx: RunContext, cinema: CinemaConfig) -> list[_Show]:
+        """Every show fetched for the run, once (``list_movies`` and ``list_showtimes``
+        share it); ``list_showtimes`` narrows it to the days asked for."""
         cached = ctx.extra.get(_CACHE_KEY)
         if cached is not None:
             return cached  # type: ignore[return-value]
@@ -150,8 +159,10 @@ class SchedulesAdapter:
             (None, None)
         ]
         shows: list[_Show] = []
-        for offset in range(min(days, SCHEDULE_DAYS)):
+        empty_days = 0
+        for offset in range(self.fetch_days):
             day = today + timedelta(days=offset)
+            day_shows: list[_Show] = []
             for lounge_id, lounge_name in lounges:
                 form = {"branchId": cinema.branch, "showDate": day.isoformat()}
                 if lounge_id is not None:
@@ -163,10 +174,14 @@ class SchedulesAdapter:
                 if resp.status_code != 200:
                     raise SchemaDriftError(f"schedules: {where} answered {resp.status_code}")
                 try:
-                    shows += parse_schedule(resp.text, day, lounge_name, where)
+                    day_shows += parse_schedule(resp.text, day, lounge_name, where)
                 except SchemaDriftError:
                     ctx.save_debug(cinema, f"schedule-{day.isoformat()}-{lounge_id or 'all'}", resp)
                     raise
+            shows += day_shows
+            empty_days = 0 if day_shows else empty_days + 1
+            if empty_days >= EMPTY_DAYS_STOP:
+                break
         # Already over (the sites list the whole day): not invalid, just not wanted.
         earliest = (ctx.now + PKT).replace(tzinfo=None) - PAST_GRACE
         shows = [s for s in shows if s.starts_at >= earliest]
@@ -177,7 +192,7 @@ class SchedulesAdapter:
 
     def list_movies(self, ctx: RunContext, cinema: CinemaConfig) -> list[RawMovie]:
         seen: dict[str, RawMovie] = {}
-        for show in self._shows(ctx, cinema, 7):
+        for show in self._shows(ctx, cinema):
             if show.title not in seen:
                 langs = (show.language_text,) if show.language_text else ()
                 seen[show.title] = RawMovie(title=show.title, languages=langs)
@@ -187,6 +202,7 @@ class SchedulesAdapter:
         self, ctx: RunContext, cinema: CinemaConfig, days: int = 7
     ) -> list[RawShowtime]:
         booking = str(cinema.booking_url_template) if cinema.booking_url_template else None
+        last_day = (ctx.now + PKT).date() + timedelta(days=days)
         return [
             RawShowtime(
                 movie_title=show.title,
@@ -196,7 +212,8 @@ class SchedulesAdapter:
                 language_text=show.language_text,
                 booking_url=booking,  # the cinema's schedule page: no per-show link exists
             )
-            for show in self._shows(ctx, cinema, days)
+            for show in self._shows(ctx, cinema)
+            if show.starts_at.date() <= last_day
         ]
 
     def fetch_seat_status(
