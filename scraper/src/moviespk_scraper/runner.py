@@ -46,7 +46,10 @@ from .services.images import ImageStep
 from .services.r2 import MAX_UPLOADS_PER_RUN
 
 MAX_PARALLEL_CINEMAS = 3
-SHOWTIME_DAYS = 7
+#: Showtimes from today to today + 14 (PKT). Matches the API's and the web's range
+#: (api/src/lib/params.ts MAX_DAYS_AHEAD, web DateTabs DAYS_AHEAD); widened from 7 on
+#: 2026-12-16 because Cinepax, Nueplex and Universal publish two weeks or more ahead.
+SHOWTIME_DAYS = 14
 #: Blocked this many full runs in a row → the alert says to drop the cinema (P2-07).
 BLOCKED_DROP_AFTER = 3
 #: The cinema's own site was down (robots.txt or pages unreachable, 5xx, timeouts) for

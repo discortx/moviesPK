@@ -60,13 +60,13 @@ def test_invalid_rows_are_counted_by_reason() -> None:
     rows = [
         show(),
         show(starts_at=NOW - timedelta(hours=3)),  # too old
-        show(starts_at=NOW + timedelta(days=15)),  # too far ahead
+        show(starts_at=NOW + timedelta(days=17)),  # too far ahead
         show(movie_title="", title_key=""),
         show(booking_url="javascript:alert(1)"),
     ]
     result = validate([], rows, now=NOW)
     assert (result.total, result.invalid, len(result.showtimes)) == (5, 4, 1)
-    assert result.reasons["starts_at: outside now-2h..now+14d"] == 2
+    assert result.reasons["starts_at: outside now-2h..now+16d"] == 2
     assert sum(result.reasons.values()) == 4
 
 
@@ -107,8 +107,16 @@ def test_lengths_are_capped() -> None:
 
 
 def test_window_edges_are_inclusive() -> None:
-    rows = [show(starts_at=NOW - timedelta(hours=2)), show(starts_at=NOW + timedelta(days=14))]
+    rows = [show(starts_at=NOW - timedelta(hours=2)), show(starts_at=NOW + timedelta(days=16))]
     assert validate([], rows, now=NOW).invalid == 0
+
+
+def test_the_last_scraped_day_fits_the_window() -> None:
+    """A run just after midnight keeps the whole of day 14 and its after-midnight shows."""
+    late = NOW.replace(hour=0, minute=5) + timedelta(days=15, hours=2)
+    assert validate([], [show(starts_at=late)], now=NOW.replace(hour=0, minute=5)).invalid == 0
+    too_far = [show(starts_at=NOW + timedelta(days=16, minutes=1))]
+    assert validate([], too_far, now=NOW).invalid == 1
 
 
 def test_runtime_out_of_range_is_dropped_not_rejected() -> None:

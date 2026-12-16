@@ -547,10 +547,10 @@ describe("MovieShowtimes (client)", () => {
     expect(screen.getByText(/^Times from each cinema/).textContent).toBe(
       "Times from each cinema's website · as of 7:08 PM PKT · confirm when you book",
     );
-    // No /days (an older API): every day in the strip.
+    // No /days (an older API): the week in the strip (today to today + 7), then Choose date.
     expect(
       within(screen.getByRole("navigation", { name: "Date" })).getAllByRole("button"),
-    ).toHaveLength(8);
+    ).toHaveLength(9);
     fireEvent.click(screen.getByRole("button", { name: "Tomorrow" }));
     expect(nav.replace).toHaveBeenLastCalledWith(
       expect.stringMatching(/[?&]date=\d{4}-\d{2}-\d{2}/),

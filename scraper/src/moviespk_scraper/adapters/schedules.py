@@ -14,11 +14,11 @@ Both sites load their schedule with the same request their own pages make:
 "No Schedule Available!" (Arena: status ``success``; CineGold: status ``warning``) means no
 shows that day. Any other status, or HTML in neither layout, is drift (never guessed).
 
-One request per day (today + 6, PKT) and lounge, each through the shared client (robots,
-throttle, budget). A time before 06:00 under a day is a late-night show on the next calendar
-day. Both sites list today's shows that have already happened; those older than the
-validator's window (now - 2 h) are left out here, so they never count as invalid. Neither
-site publishes seat counts or per-show booking links.
+One request per day (at most ``SCHEDULE_DAYS``: today to today + 7, PKT) and lounge, each
+through the shared client (robots, throttle, budget). A time before 06:00 under a day is a
+late-night show on the next calendar day. Both sites list today's shows that have already
+happened; those older than the validator's window (now - 2 h) are left out here, so they
+never count as invalid. Neither site publishes seat counts or per-show booking links.
 """
 
 from __future__ import annotations
@@ -41,7 +41,11 @@ FORMATS = frozenset({"2D", "3D", "IMAX", "4DX"})
 LATE_NIGHT_BEFORE_HOUR = 6
 PKT = timedelta(hours=5)
 _CACHE_KEY = "schedules_shows"
-#: Same lower bound as pipeline/validate.py ("outside now-2h..now+14d").
+#: Both sites publish one week (The Arena's schedule page offers 7 day tabs, CineGold about
+#: 3 days): asking for more days only sends requests for empty days (2026-12-16: none had a
+#: show after today + 7). Today + 7 matches the first week of the web's day strip.
+SCHEDULE_DAYS = 8
+#: Same lower bound as pipeline/validate.py ("outside now-2h..now+16d").
 PAST_GRACE = timedelta(hours=2)
 
 
@@ -146,7 +150,7 @@ class SchedulesAdapter:
             (None, None)
         ]
         shows: list[_Show] = []
-        for offset in range(days):
+        for offset in range(min(days, SCHEDULE_DAYS)):
             day = today + timedelta(days=offset)
             for lounge_id, lounge_name in lounges:
                 form = {"branchId": cinema.branch, "showDate": day.isoformat()}

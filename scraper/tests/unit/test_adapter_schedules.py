@@ -4,8 +4,9 @@ shape of real answers captured on 2026-12-05 (titles and times as published)."""
 from __future__ import annotations
 
 import json
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
+from urllib.parse import parse_qsl
 
 import httpx
 import pytest
@@ -181,7 +182,7 @@ def test_offline_fixtures_match_post_by_form(tmp_path: Path) -> None:
 import os  # noqa: E402
 
 from moviespk_scraper.adapters.base import RunContext  # noqa: E402
-from moviespk_scraper.adapters.schedules import SchedulesAdapter  # noqa: E402
+from moviespk_scraper.adapters.schedules import SCHEDULE_DAYS, SchedulesAdapter  # noqa: E402
 from moviespk_scraper.core.circuit_breaker import CinemaBudget  # noqa: E402
 from moviespk_scraper.core.config import load_config  # noqa: E402
 from moviespk_scraper.core.logging import get_logger  # noqa: E402
@@ -235,3 +236,25 @@ def test_fixture_output_equals_snapshot(cinema_id: str) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes((json.dumps(actual, indent=2, ensure_ascii=False) + "\n").encode())
     assert actual == json.loads(path.read_text(encoding="utf-8"))
+
+
+def test_the_run_asks_for_at_most_eight_days() -> None:
+    """The runner asks every adapter for 14 days; these sites publish one week, so only
+    today to today + 7 are requested (``SCHEDULE_DAYS``)."""
+    dates: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/robots.txt":
+            return httpx.Response(404)
+        dates.append(dict(parse_qsl(request.content.decode()))["showDate"])
+        return httpx.Response(200, text=answer("success", "No Schedule Available!"))
+
+    cinema = load_config().cinema("arena-bahria-town-islamabad")
+    now = datetime(2026, 12, 16, 12, 0, tzinfo=UTC)
+    with ScraperHttpClient(UA, transport=httpx.MockTransport(handler), sleep=lambda _s: None) as h:
+        ctx = RunContext(
+            http=h, job="full", now=now, log=get_logger(), budget=CinemaBudget(cinema.id)
+        )
+        SchedulesAdapter().list_showtimes(ctx, cinema, days=14)
+    assert SCHEDULE_DAYS == 8
+    assert dates == [f"2026-12-{d}" for d in range(16, 24)]

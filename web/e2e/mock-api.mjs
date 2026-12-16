@@ -173,8 +173,9 @@ const listItem = (m, city, date) => {
   };
 };
 
-// The last two days of the range have nothing listed yet (`/api/v1/days` leaves them out), so
-// the day strip hides them and "Choose date" marks them "no shows listed yet".
+// Only today to today + 5 have shows: the rest of the range (today + 6 to + 14) has nothing
+// listed yet (`/api/v1/days` leaves it out), so the day strip hides those days and "Choose
+// date" marks them "no shows listed yet".
 const LISTED_DAYS = 6;
 const listed = (date) => date < addDays(today(), LISTED_DAYS);
 

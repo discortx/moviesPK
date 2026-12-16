@@ -42,7 +42,7 @@ from .base import FetchMode, RawMovie, RawSeats, RawShowtime, RunContext, ShowRe
 BRANCH_PATH = "/branch"
 SHOWTIME_PATH = "/showtime.html"
 PKT = timedelta(hours=5)
-#: Same lower bound as pipeline/validate.py ("outside now-2h..now+14d").
+#: Same lower bound as pipeline/validate.py ("outside now-2h..now+16d").
 PAST_GRACE = timedelta(hours=2)
 LATE_NIGHT_BEFORE_HOUR = 6
 _CACHE_KEY = "nueplex_shows"

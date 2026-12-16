@@ -6,7 +6,7 @@ import { policy } from "../policies.js";
 
 /**
  * `GET /api/v1/days?city&movie&cinema` (design.md §0.6, M7): the PKT dates from today to
- * today + 7 that have at least one show still to come, each with how many movies and
+ * today + 14 (`MAX_DAYS_AHEAD`) that have at least one show still to come, each with how many movies and
  * cinemas show something that day. Scoped like the lists: a city (or every city), and
  * optionally one movie (slug) or one cinema (id). Only enabled cinemas and active shows
  * count; today counts from now on. An unknown movie or cinema is an empty list, not a 404:

@@ -1,7 +1,7 @@
 name: scrape-full
 run-name: ${{ inputs.trigger && format('{0} ({1})', github.workflow, inputs.trigger) || github.workflow }}
 
-# The full scrape (plan §10.5, P1-13): every enabled cinema, 7 days ahead.
+# The full scrape (plan §10.5, P1-13): every enabled cinema, 14 days ahead (7 until 2026-12-16).
 # Environment: the repository variable SCRAPE_ENVIRONMENT selects `dev` (default; dev
 # database) or `production`. Switching needs no code change (P1-13: dev first).
 # Exit code 1 (any cinema failed/blocked/drift) fails the run, so GitHub's failure email
