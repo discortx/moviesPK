@@ -45,7 +45,11 @@ FIXTURES = ROOT / "scraper" / "tests" / "fixtures"
 
 #: Paths each adapter needs; ``{branch}`` is the cinema's branch id.
 CAPTURE_PATHS: dict[str, list[str]] = {
-    "cinepax": ["/api/cinemas", "/api/movies?cinemaId={branch}"],
+    "cinepax": [
+        "/api/cinemas",
+        "/api/movies?cinemaId={branch}",
+        "/api/advance-booking?cinemaId={branch}",
+    ],
     "vista": ["/browsing/Cinemas/Details/{branch}"],
 }
 

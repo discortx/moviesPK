@@ -26,6 +26,7 @@ scraper\.venv\Scripts\python scripts\capture_fixture.py --cinema <cinema-id>
 | Cinema | Date | Notes |
 |---|---|---|
 | `cinepax-packages-mall` | 2026-11-25 | First cinema (P1-06): 8 movies, 19 shows |
+| `cinepax-packages-mall` | 2026-12-16 | Both lists (`/api/movies` and `/api/advance-booking`): 10 + 9 movies, 14 + 91 shows (16 Dec – 1 Jan) |
 | `cinepax-world-trade-center` | 2026-11-25 | 4 movies, 12 shows |
 | `cinepax-ocean-mall` | 2026-11-25 | 9 movies, 33 shows; **after-midnight case**: *Resident Evil* at `2026-11-28T00:15`, `businessDate` 2026-11-27, `calendarDate` 2026-11-28, `lateNight: true` |
 | `cinepax-amanah-mall` | 2026-12-05 | Added 2026-12-05: 6 movies, 18 shows (seat counts present) |
@@ -47,5 +48,7 @@ scraper\.venv\Scripts\python scripts\capture_fixture.py --cinema <cinema-id>
 | `cinegold-bahria-town-karachi` | 2026-12-05 | Added 2026-12-05 (schedules platform, POST fixtures): 102 shows over 7 days |
 | `nueplex-dha-karachi` | 2026-12-05 | Added 2026-12-05 (Nueplex: session, homepage dates, POST showtimes): 27 shows over 2 listed days |
 | `nueplex-askari-iv-karachi` | 2026-12-05 | Added 2026-12-05 (Nueplex: session, homepage dates, POST showtimes): 62 shows over 2 listed days |
+
+The Cinepax fixtures dated before 2026-12-16 were captured before the adapter read `/api/advance-booking`. Each was given an empty answer (`[]`, file `003-api-advance-booking-*.json`) on 2026-12-16 so it still replays with its original output; that answer was not captured.
 
 These are copies of public listings, kept only as test input (no posters or images).

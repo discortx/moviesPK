@@ -27,6 +27,14 @@
         "etag": "W/\"232b-e5v3jLOkvtgfyhcMgi7IUOPGPyE\""
       },
       "body": "002-api-movies-cinemaid-0000000013.json"
+    },
+    {
+      "url": "https://web.cinepax.com/api/advance-booking?cinemaId=0000000013",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8"
+      },
+      "body": "003-api-advance-booking-cinemaid-0000000013.json"
     }
   ]
 }

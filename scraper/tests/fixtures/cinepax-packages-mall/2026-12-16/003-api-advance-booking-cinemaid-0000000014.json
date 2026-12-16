@@ -1,0 +1,1707 @@
+[
+  {
+    "id": "F000002697",
+    "filmCode": "F000002697",
+    "scheduledFilmId": "HO00002078",
+    "title": "Avengers: Doomsday (2D English)",
+    "genre": "Action, Adventure",
+    "cast": "",
+    "duration": "150 min",
+    "rating": "U",
+    "poster": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002078",
+    "backdrop": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002078",
+    "screens": {
+      "Screen 4": {
+        "times": [
+          "1:30 AM",
+          "1:45 AM",
+          "11:45 AM",
+          "5:15 PM",
+          "5:30 PM",
+          "8:00 PM",
+          "8:15 PM",
+          "10:45 PM",
+          "11:00 PM"
+        ],
+        "type": "2D",
+        "features": [
+          "2D"
+        ],
+        "sessions": [
+          {
+            "sessionId": "110830",
+            "showtime": "2026-12-18T17:30:00",
+            "displayTime": "5:30 PM",
+            "screenName": "Screen 4",
+            "screenNumber": 4,
+            "seatsAvailable": 0,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-18",
+            "calendarDate": "2026-12-18",
+            "lateNight": false
+          },
+          {
+            "sessionId": "110831",
+            "showtime": "2026-12-18T20:15:00",
+            "displayTime": "8:15 PM",
+            "screenName": "Screen 4",
+            "screenNumber": 4,
+            "seatsAvailable": 0,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-18",
+            "calendarDate": "2026-12-18",
+            "lateNight": false
+          },
+          {
+            "sessionId": "110807",
+            "showtime": "2026-12-18T23:00:00",
+            "displayTime": "11:00 PM",
+            "screenName": "Screen 4",
+            "screenNumber": 4,
+            "seatsAvailable": 1,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-18",
+            "calendarDate": "2026-12-18",
+            "lateNight": false
+          },
+          {
+            "sessionId": "110832",
+            "showtime": "2026-12-19T01:45:00",
+            "displayTime": "1:45 AM",
+            "screenName": "Screen 4",
+            "screenNumber": 4,
+            "seatsAvailable": 11,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-18",
+            "calendarDate": "2026-12-19",
+            "lateNight": true
+          },
+          {
+            "sessionId": "110834",
+            "showtime": "2026-12-19T11:45:00",
+            "displayTime": "11:45 AM",
+            "screenName": "Screen 4",
+            "screenNumber": 4,
+            "seatsAvailable": 1,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-19",
+            "calendarDate": "2026-12-19",
+            "lateNight": false
+          },
+          {
+            "sessionId": "110829",
+            "showtime": "2026-12-19T17:15:00",
+            "displayTime": "5:15 PM",
+            "screenName": "Screen 4",
+            "screenNumber": 4,
+            "seatsAvailable": 1,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-19",
+            "calendarDate": "2026-12-19",
+            "lateNight": false
+          },
+          {
+            "sessionId": "110825",
+            "showtime": "2026-12-19T20:00:00",
+            "displayTime": "8:00 PM",
+            "screenName": "Screen 4",
+            "screenNumber": 4,
+            "seatsAvailable": 0,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-19",
+            "calendarDate": "2026-12-19",
+            "lateNight": false
+          },
+          {
+            "sessionId": "110812",
+            "showtime": "2026-12-19T22:45:00",
+            "displayTime": "10:45 PM",
+            "screenName": "Screen 4",
+            "screenNumber": 4,
+            "seatsAvailable": 14,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-19",
+            "calendarDate": "2026-12-19",
+            "lateNight": false
+          },
+          {
+            "sessionId": "110826",
+            "showtime": "2026-12-20T01:30:00",
+            "displayTime": "1:30 AM",
+            "screenName": "Screen 4",
+            "screenNumber": 4,
+            "seatsAvailable": 32,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-19",
+            "calendarDate": "2026-12-20",
+            "lateNight": true
+          }
+        ]
+      },
+      "Platinum 2": {
+        "times": [
+          "1:00 AM",
+          "2:00 AM",
+          "10:15 AM",
+          "11:15 AM",
+          "12:00 PM",
+          "2:00 PM",
+          "2:45 PM",
+          "3:00 PM",
+          "4:45 PM",
+          "5:30 PM",
+          "5:45 PM",
+          "7:30 PM",
+          "8:15 PM",
+          "8:30 PM",
+          "11:15 PM"
+        ],
+        "type": "2D",
+        "features": [
+          "2D"
+        ],
+        "sessions": [
+          {
+            "sessionId": "110959",
+            "showtime": "2026-12-18T10:15:00",
+            "displayTime": "10:15 AM",
+            "screenName": "Platinum 2",
+            "screenNumber": 9,
+            "seatsAvailable": 0,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-18",
+            "calendarDate": "2026-12-18",
+            "lateNight": false
+          },
+          {
+            "sessionId": "110808",
+            "showtime": "2026-12-18T15:00:00",
+            "displayTime": "3:00 PM",
+            "screenName": "Platinum 2",
+            "screenNumber": 9,
+            "seatsAvailable": 0,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-18",
+            "calendarDate": "2026-12-18",
+            "lateNight": false
+          },
+          {
+            "sessionId": "110809",
+            "showtime": "2026-12-18T17:45:00",
+            "displayTime": "5:45 PM",
+            "screenName": "Platinum 2",
+            "screenNumber": 9,
+            "seatsAvailable": 0,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-18",
+            "calendarDate": "2026-12-18",
+            "lateNight": false
+          },
+          {
+            "sessionId": "110810",
+            "showtime": "2026-12-18T20:30:00",
+            "displayTime": "8:30 PM",
+            "screenName": "Platinum 2",
+            "screenNumber": 9,
+            "seatsAvailable": 0,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-18",
+            "calendarDate": "2026-12-18",
+            "lateNight": false
+          },
+          {
+            "sessionId": "110967",
+            "showtime": "2026-12-18T23:15:00",
+            "displayTime": "11:15 PM",
+            "screenName": "Platinum 2",
+            "screenNumber": 9,
+            "seatsAvailable": 12,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-18",
+            "calendarDate": "2026-12-18",
+            "lateNight": false
+          },
+          {
+            "sessionId": "110974",
+            "showtime": "2026-12-19T02:00:00",
+            "displayTime": "2:00 AM",
+            "screenName": "Platinum 2",
+            "screenNumber": 9,
+            "seatsAvailable": 11,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-18",
+            "calendarDate": "2026-12-19",
+            "lateNight": true
+          },
+          {
+            "sessionId": "110822",
+            "showtime": "2026-12-19T11:15:00",
+            "displayTime": "11:15 AM",
+            "screenName": "Platinum 2",
+            "screenNumber": 9,
+            "seatsAvailable": 7,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-19",
+            "calendarDate": "2026-12-19",
+            "lateNight": false
+          },
+          {
+            "sessionId": "110817",
+            "showtime": "2026-12-19T14:00:00",
+            "displayTime": "2:00 PM",
+            "screenName": "Platinum 2",
+            "screenNumber": 9,
+            "seatsAvailable": 2,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-19",
+            "calendarDate": "2026-12-19",
+            "lateNight": false
+          },
+          {
+            "sessionId": "110818",
+            "showtime": "2026-12-19T16:45:00",
+            "displayTime": "4:45 PM",
+            "screenName": "Platinum 2",
+            "screenNumber": 9,
+            "seatsAvailable": 1,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-19",
+            "calendarDate": "2026-12-19",
+            "lateNight": false
+          },
+          {
+            "sessionId": "110819",
+            "showtime": "2026-12-19T19:30:00",
+            "displayTime": "7:30 PM",
+            "screenName": "Platinum 2",
+            "screenNumber": 9,
+            "seatsAvailable": 1,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-19",
+            "calendarDate": "2026-12-19",
+            "lateNight": false
+          },
+          {
+            "sessionId": "110827",
+            "showtime": "2026-12-20T01:00:00",
+            "displayTime": "1:00 AM",
+            "screenName": "Platinum 2",
+            "screenNumber": 9,
+            "seatsAvailable": 12,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-19",
+            "calendarDate": "2026-12-20",
+            "lateNight": true
+          },
+          {
+            "sessionId": "111085",
+            "showtime": "2026-12-26T12:00:00",
+            "displayTime": "12:00 PM",
+            "screenName": "Platinum 2",
+            "screenNumber": 9,
+            "seatsAvailable": 50,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-26",
+            "calendarDate": "2026-12-26",
+            "lateNight": false
+          },
+          {
+            "sessionId": "111077",
+            "showtime": "2026-12-26T14:45:00",
+            "displayTime": "2:45 PM",
+            "screenName": "Platinum 2",
+            "screenNumber": 9,
+            "seatsAvailable": 47,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-26",
+            "calendarDate": "2026-12-26",
+            "lateNight": false
+          },
+          {
+            "sessionId": "111078",
+            "showtime": "2026-12-26T17:30:00",
+            "displayTime": "5:30 PM",
+            "screenName": "Platinum 2",
+            "screenNumber": 9,
+            "seatsAvailable": 50,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-26",
+            "calendarDate": "2026-12-26",
+            "lateNight": false
+          },
+          {
+            "sessionId": "111079",
+            "showtime": "2026-12-26T20:15:00",
+            "displayTime": "8:15 PM",
+            "screenName": "Platinum 2",
+            "screenNumber": 9,
+            "seatsAvailable": 50,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-26",
+            "calendarDate": "2026-12-26",
+            "lateNight": false
+          }
+        ]
+      },
+      "Platinum 1": {
+        "times": [
+          "2:15 AM",
+          "10:45 AM",
+          "11:30 AM",
+          "12:15 PM",
+          "2:15 PM",
+          "3:00 PM",
+          "3:15 PM",
+          "5:00 PM",
+          "5:45 PM",
+          "6:00 PM",
+          "7:45 PM",
+          "8:30 PM",
+          "8:45 PM",
+          "10:30 PM",
+          "11:15 PM",
+          "11:30 PM"
+        ],
+        "type": "2D",
+        "features": [
+          "2D"
+        ],
+        "sessions": [
+          {
+            "sessionId": "111001",
+            "showtime": "2026-12-18T10:45:00",
+            "displayTime": "10:45 AM",
+            "screenName": "Platinum 1",
+            "screenNumber": 8,
+            "seatsAvailable": 0,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-18",
+            "calendarDate": "2026-12-18",
+            "lateNight": false
+          },
+          {
+            "sessionId": "110976",
+            "showtime": "2026-12-18T15:15:00",
+            "displayTime": "3:15 PM",
+            "screenName": "Platinum 1",
+            "screenNumber": 8,
+            "seatsAvailable": 0,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-18",
+            "calendarDate": "2026-12-18",
+            "lateNight": false
+          },
+          {
+            "sessionId": "110977",
+            "showtime": "2026-12-18T18:00:00",
+            "displayTime": "6:00 PM",
+            "screenName": "Platinum 1",
+            "screenNumber": 8,
+            "seatsAvailable": 2,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-18",
+            "calendarDate": "2026-12-18",
+            "lateNight": false
+          },
+          {
+            "sessionId": "110978",
+            "showtime": "2026-12-18T20:45:00",
+            "displayTime": "8:45 PM",
+            "screenName": "Platinum 1",
+            "screenNumber": 8,
+            "seatsAvailable": 0,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-18",
+            "calendarDate": "2026-12-18",
+            "lateNight": false
+          },
+          {
+            "sessionId": "110979",
+            "showtime": "2026-12-18T23:30:00",
+            "displayTime": "11:30 PM",
+            "screenName": "Platinum 1",
+            "screenNumber": 8,
+            "seatsAvailable": 5,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-18",
+            "calendarDate": "2026-12-18",
+            "lateNight": false
+          },
+          {
+            "sessionId": "110980",
+            "showtime": "2026-12-19T02:15:00",
+            "displayTime": "2:15 AM",
+            "screenName": "Platinum 1",
+            "screenNumber": 8,
+            "seatsAvailable": 13,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-18",
+            "calendarDate": "2026-12-19",
+            "lateNight": true
+          },
+          {
+            "sessionId": "110835",
+            "showtime": "2026-12-19T12:15:00",
+            "displayTime": "12:15 PM",
+            "screenName": "Platinum 1",
+            "screenNumber": 8,
+            "seatsAvailable": 4,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-19",
+            "calendarDate": "2026-12-19",
+            "lateNight": false
+          },
+          {
+            "sessionId": "110836",
+            "showtime": "2026-12-19T15:00:00",
+            "displayTime": "3:00 PM",
+            "screenName": "Platinum 1",
+            "screenNumber": 8,
+            "seatsAvailable": 2,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-19",
+            "calendarDate": "2026-12-19",
+            "lateNight": false
+          },
+          {
+            "sessionId": "110837",
+            "showtime": "2026-12-19T17:45:00",
+            "displayTime": "5:45 PM",
+            "screenName": "Platinum 1",
+            "screenNumber": 8,
+            "seatsAvailable": 1,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-19",
+            "calendarDate": "2026-12-19",
+            "lateNight": false
+          },
+          {
+            "sessionId": "110838",
+            "showtime": "2026-12-19T20:30:00",
+            "displayTime": "8:30 PM",
+            "screenName": "Platinum 1",
+            "screenNumber": 8,
+            "seatsAvailable": 11,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-19",
+            "calendarDate": "2026-12-19",
+            "lateNight": false
+          },
+          {
+            "sessionId": "110839",
+            "showtime": "2026-12-19T23:15:00",
+            "displayTime": "11:15 PM",
+            "screenName": "Platinum 1",
+            "screenNumber": 8,
+            "seatsAvailable": 6,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-19",
+            "calendarDate": "2026-12-19",
+            "lateNight": false
+          },
+          {
+            "sessionId": "111007",
+            "showtime": "2026-12-24T11:30:00",
+            "displayTime": "11:30 AM",
+            "screenName": "Platinum 1",
+            "screenNumber": 8,
+            "seatsAvailable": 40,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-24",
+            "calendarDate": "2026-12-24",
+            "lateNight": false
+          },
+          {
+            "sessionId": "111006",
+            "showtime": "2026-12-24T14:15:00",
+            "displayTime": "2:15 PM",
+            "screenName": "Platinum 1",
+            "screenNumber": 8,
+            "seatsAvailable": 38,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-24",
+            "calendarDate": "2026-12-24",
+            "lateNight": false
+          },
+          {
+            "sessionId": "111005",
+            "showtime": "2026-12-24T17:00:00",
+            "displayTime": "5:00 PM",
+            "screenName": "Platinum 1",
+            "screenNumber": 8,
+            "seatsAvailable": 30,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-24",
+            "calendarDate": "2026-12-24",
+            "lateNight": false
+          },
+          {
+            "sessionId": "111004",
+            "showtime": "2026-12-24T19:45:00",
+            "displayTime": "7:45 PM",
+            "screenName": "Platinum 1",
+            "screenNumber": 8,
+            "seatsAvailable": 50,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-24",
+            "calendarDate": "2026-12-24",
+            "lateNight": false
+          },
+          {
+            "sessionId": "111003",
+            "showtime": "2026-12-24T22:30:00",
+            "displayTime": "10:30 PM",
+            "screenName": "Platinum 1",
+            "screenNumber": 8,
+            "seatsAvailable": 40,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-24",
+            "calendarDate": "2026-12-24",
+            "lateNight": false
+          }
+        ]
+      },
+      "C-Max": {
+        "times": [
+          "12:15 AM",
+          "4:45 PM",
+          "5:45 PM",
+          "6:15 PM",
+          "7:45 PM",
+          "8:45 PM",
+          "9:15 PM",
+          "10:45 PM",
+          "11:45 PM"
+        ],
+        "type": "2D",
+        "features": [
+          "2D"
+        ],
+        "sessions": [
+          {
+            "sessionId": "110962",
+            "showtime": "2026-12-18T18:15:00",
+            "displayTime": "6:15 PM",
+            "screenName": "C-Max",
+            "screenNumber": 1,
+            "seatsAvailable": 14,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-18",
+            "calendarDate": "2026-12-18",
+            "lateNight": false
+          },
+          {
+            "sessionId": "110963",
+            "showtime": "2026-12-18T21:15:00",
+            "displayTime": "9:15 PM",
+            "screenName": "C-Max",
+            "screenNumber": 1,
+            "seatsAvailable": 36,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-18",
+            "calendarDate": "2026-12-18",
+            "lateNight": false
+          },
+          {
+            "sessionId": "110965",
+            "showtime": "2026-12-19T00:15:00",
+            "displayTime": "12:15 AM",
+            "screenName": "C-Max",
+            "screenNumber": 1,
+            "seatsAvailable": 56,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-18",
+            "calendarDate": "2026-12-19",
+            "lateNight": true
+          },
+          {
+            "sessionId": "110841",
+            "showtime": "2026-12-19T17:45:00",
+            "displayTime": "5:45 PM",
+            "screenName": "C-Max",
+            "screenNumber": 1,
+            "seatsAvailable": 29,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-19",
+            "calendarDate": "2026-12-19",
+            "lateNight": false
+          },
+          {
+            "sessionId": "110842",
+            "showtime": "2026-12-19T20:45:00",
+            "displayTime": "8:45 PM",
+            "screenName": "C-Max",
+            "screenNumber": 1,
+            "seatsAvailable": 72,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-19",
+            "calendarDate": "2026-12-19",
+            "lateNight": false
+          },
+          {
+            "sessionId": "110843",
+            "showtime": "2026-12-19T23:45:00",
+            "displayTime": "11:45 PM",
+            "screenName": "C-Max",
+            "screenNumber": 1,
+            "seatsAvailable": 105,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-19",
+            "calendarDate": "2026-12-19",
+            "lateNight": false
+          },
+          {
+            "sessionId": "111008",
+            "showtime": "2026-12-25T16:45:00",
+            "displayTime": "4:45 PM",
+            "screenName": "C-Max",
+            "screenNumber": 1,
+            "seatsAvailable": 240,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-25",
+            "calendarDate": "2026-12-25",
+            "lateNight": false
+          },
+          {
+            "sessionId": "111009",
+            "showtime": "2026-12-25T19:45:00",
+            "displayTime": "7:45 PM",
+            "screenName": "C-Max",
+            "screenNumber": 1,
+            "seatsAvailable": 261,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-25",
+            "calendarDate": "2026-12-25",
+            "lateNight": false
+          },
+          {
+            "sessionId": "111010",
+            "showtime": "2026-12-25T22:45:00",
+            "displayTime": "10:45 PM",
+            "screenName": "C-Max",
+            "screenNumber": 1,
+            "seatsAvailable": 267,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-25",
+            "calendarDate": "2026-12-25",
+            "lateNight": false
+          }
+        ]
+      }
+    },
+    "description": "Heroes from three different worlds must unite when they're thrust together to confront a catastrophic danger that could destroy everything they know.",
+    "releaseDate": "2026-12-18",
+    "cinemaId": "0000000014",
+    "cinemaName": "CINEPAX PACKAGES MALL",
+    "hasFutureSessions": true,
+    "allowTicketSales": true
+  },
+  {
+    "id": "F000003127",
+    "filmCode": "F000003127",
+    "scheduledFilmId": "HO00002458",
+    "title": "Avengers: Doomsday (2D Urdu)",
+    "genre": "Action, Adventure",
+    "cast": "",
+    "duration": "150 min",
+    "rating": "U",
+    "poster": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002458",
+    "backdrop": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002458",
+    "screens": {
+      "C-Max": {
+        "times": [
+          "10:30 AM",
+          "2:45 PM",
+          "3:15 PM",
+          "10:45 PM"
+        ],
+        "type": "2D",
+        "features": [
+          "2D"
+        ],
+        "sessions": [
+          {
+            "sessionId": "111002",
+            "showtime": "2026-12-18T10:30:00",
+            "displayTime": "10:30 AM",
+            "screenName": "C-Max",
+            "screenNumber": 1,
+            "seatsAvailable": 88,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-18",
+            "calendarDate": "2026-12-18",
+            "lateNight": false
+          },
+          {
+            "sessionId": "110961",
+            "showtime": "2026-12-18T15:15:00",
+            "displayTime": "3:15 PM",
+            "screenName": "C-Max",
+            "screenNumber": 1,
+            "seatsAvailable": 1,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-18",
+            "calendarDate": "2026-12-18",
+            "lateNight": false
+          },
+          {
+            "sessionId": "110840",
+            "showtime": "2026-12-19T14:45:00",
+            "displayTime": "2:45 PM",
+            "screenName": "C-Max",
+            "screenNumber": 1,
+            "seatsAvailable": 11,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-19",
+            "calendarDate": "2026-12-19",
+            "lateNight": false
+          },
+          {
+            "sessionId": "111119",
+            "showtime": "2026-12-28T22:45:00",
+            "displayTime": "10:45 PM",
+            "screenName": "C-Max",
+            "screenNumber": 1,
+            "seatsAvailable": 361,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-28",
+            "calendarDate": "2026-12-28",
+            "lateNight": false
+          }
+        ]
+      },
+      "Screen 4": {
+        "times": [
+          "10:00 AM",
+          "2:30 PM",
+          "8:00 PM"
+        ],
+        "type": "2D",
+        "features": [
+          "2D"
+        ],
+        "sessions": [
+          {
+            "sessionId": "110957",
+            "showtime": "2026-12-18T10:00:00",
+            "displayTime": "10:00 AM",
+            "screenName": "Screen 4",
+            "screenNumber": 4,
+            "seatsAvailable": 1,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-18",
+            "calendarDate": "2026-12-18",
+            "lateNight": false
+          },
+          {
+            "sessionId": "110892",
+            "showtime": "2026-12-21T14:30:00",
+            "displayTime": "2:30 PM",
+            "screenName": "Screen 4",
+            "screenNumber": 4,
+            "seatsAvailable": 34,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-21",
+            "calendarDate": "2026-12-21",
+            "lateNight": false
+          },
+          {
+            "sessionId": "110894",
+            "showtime": "2026-12-21T20:00:00",
+            "displayTime": "8:00 PM",
+            "screenName": "Screen 4",
+            "screenNumber": 4,
+            "seatsAvailable": 3,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-21",
+            "calendarDate": "2026-12-21",
+            "lateNight": false
+          }
+        ]
+      }
+    },
+    "description": "Heroes from three different worlds must unite when they're thrust together to confront a catastrophic danger that could destroy everything they know.",
+    "releaseDate": "2026-12-18",
+    "cinemaId": "0000000014",
+    "cinemaName": "CINEPAX PACKAGES MALL",
+    "hasFutureSessions": true,
+    "allowTicketSales": true
+  },
+  {
+    "id": "F000003126",
+    "filmCode": "F000003126",
+    "scheduledFilmId": "HO00002457",
+    "title": "Avengers: Doomsday (3D English)",
+    "genre": "Action, Adventure",
+    "cast": "",
+    "duration": "150 min",
+    "rating": "U",
+    "poster": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002457",
+    "backdrop": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002457",
+    "screens": {
+      "Screen 5": {
+        "times": [
+          "12:45 AM",
+          "1:30 AM",
+          "10:30 AM",
+          "11:00 AM",
+          "1:45 PM",
+          "2:30 PM",
+          "4:30 PM",
+          "5:15 PM",
+          "6:15 PM",
+          "7:15 PM",
+          "8:00 PM",
+          "9:00 PM",
+          "10:00 PM",
+          "10:45 PM"
+        ],
+        "type": "3D",
+        "features": [
+          "3D"
+        ],
+        "sessions": [
+          {
+            "sessionId": "110958",
+            "showtime": "2026-12-18T10:30:00",
+            "displayTime": "10:30 AM",
+            "screenName": "Screen 5",
+            "screenNumber": 5,
+            "seatsAvailable": 10,
+            "attributes": [
+              "3D"
+            ],
+            "businessDate": "2026-12-18",
+            "calendarDate": "2026-12-18",
+            "lateNight": false
+          },
+          {
+            "sessionId": "110380",
+            "showtime": "2026-12-18T14:30:00",
+            "displayTime": "2:30 PM",
+            "screenName": "Screen 5",
+            "screenNumber": 5,
+            "seatsAvailable": 0,
+            "attributes": [
+              "3D"
+            ],
+            "businessDate": "2026-12-18",
+            "calendarDate": "2026-12-18",
+            "lateNight": false
+          },
+          {
+            "sessionId": "110381",
+            "showtime": "2026-12-18T17:15:00",
+            "displayTime": "5:15 PM",
+            "screenName": "Screen 5",
+            "screenNumber": 5,
+            "seatsAvailable": 3,
+            "attributes": [
+              "3D"
+            ],
+            "businessDate": "2026-12-18",
+            "calendarDate": "2026-12-18",
+            "lateNight": false
+          },
+          {
+            "sessionId": "110382",
+            "showtime": "2026-12-18T20:00:00",
+            "displayTime": "8:00 PM",
+            "screenName": "Screen 5",
+            "screenNumber": 5,
+            "seatsAvailable": 0,
+            "attributes": [
+              "3D"
+            ],
+            "businessDate": "2026-12-18",
+            "calendarDate": "2026-12-18",
+            "lateNight": false
+          },
+          {
+            "sessionId": "110383",
+            "showtime": "2026-12-18T22:45:00",
+            "displayTime": "10:45 PM",
+            "screenName": "Screen 5",
+            "screenNumber": 5,
+            "seatsAvailable": 1,
+            "attributes": [
+              "3D"
+            ],
+            "businessDate": "2026-12-18",
+            "calendarDate": "2026-12-18",
+            "lateNight": false
+          },
+          {
+            "sessionId": "110833",
+            "showtime": "2026-12-19T01:30:00",
+            "displayTime": "1:30 AM",
+            "screenName": "Screen 5",
+            "screenNumber": 5,
+            "seatsAvailable": 9,
+            "attributes": [
+              "3D"
+            ],
+            "businessDate": "2026-12-18",
+            "calendarDate": "2026-12-19",
+            "lateNight": true
+          },
+          {
+            "sessionId": "110821",
+            "showtime": "2026-12-19T11:00:00",
+            "displayTime": "11:00 AM",
+            "screenName": "Screen 5",
+            "screenNumber": 5,
+            "seatsAvailable": 13,
+            "attributes": [
+              "3D"
+            ],
+            "businessDate": "2026-12-19",
+            "calendarDate": "2026-12-19",
+            "lateNight": false
+          },
+          {
+            "sessionId": "110813",
+            "showtime": "2026-12-19T13:45:00",
+            "displayTime": "1:45 PM",
+            "screenName": "Screen 5",
+            "screenNumber": 5,
+            "seatsAvailable": 1,
+            "attributes": [
+              "3D"
+            ],
+            "businessDate": "2026-12-19",
+            "calendarDate": "2026-12-19",
+            "lateNight": false
+          },
+          {
+            "sessionId": "110814",
+            "showtime": "2026-12-19T16:30:00",
+            "displayTime": "4:30 PM",
+            "screenName": "Screen 5",
+            "screenNumber": 5,
+            "seatsAvailable": 3,
+            "attributes": [
+              "3D"
+            ],
+            "businessDate": "2026-12-19",
+            "calendarDate": "2026-12-19",
+            "lateNight": false
+          },
+          {
+            "sessionId": "110815",
+            "showtime": "2026-12-19T19:15:00",
+            "displayTime": "7:15 PM",
+            "screenName": "Screen 5",
+            "screenNumber": 5,
+            "seatsAvailable": 2,
+            "attributes": [
+              "3D"
+            ],
+            "businessDate": "2026-12-19",
+            "calendarDate": "2026-12-19",
+            "lateNight": false
+          },
+          {
+            "sessionId": "110816",
+            "showtime": "2026-12-19T22:00:00",
+            "displayTime": "10:00 PM",
+            "screenName": "Screen 5",
+            "screenNumber": 5,
+            "seatsAvailable": 23,
+            "attributes": [
+              "3D"
+            ],
+            "businessDate": "2026-12-19",
+            "calendarDate": "2026-12-19",
+            "lateNight": false
+          },
+          {
+            "sessionId": "110828",
+            "showtime": "2026-12-20T00:45:00",
+            "displayTime": "12:45 AM",
+            "screenName": "Screen 5",
+            "screenNumber": 5,
+            "seatsAvailable": 33,
+            "attributes": [
+              "3D"
+            ],
+            "businessDate": "2026-12-19",
+            "calendarDate": "2026-12-20",
+            "lateNight": true
+          },
+          {
+            "sessionId": "111021",
+            "showtime": "2026-12-25T18:15:00",
+            "displayTime": "6:15 PM",
+            "screenName": "Screen 5",
+            "screenNumber": 5,
+            "seatsAvailable": 107,
+            "attributes": [
+              "3D"
+            ],
+            "businessDate": "2026-12-25",
+            "calendarDate": "2026-12-25",
+            "lateNight": false
+          },
+          {
+            "sessionId": "111022",
+            "showtime": "2026-12-25T21:00:00",
+            "displayTime": "9:00 PM",
+            "screenName": "Screen 5",
+            "screenNumber": 5,
+            "seatsAvailable": 107,
+            "attributes": [
+              "3D"
+            ],
+            "businessDate": "2026-12-25",
+            "calendarDate": "2026-12-25",
+            "lateNight": false
+          }
+        ]
+      }
+    },
+    "description": "Heroes from three different worlds must unite when they're thrust together to confront a catastrophic danger that could destroy everything they know.",
+    "releaseDate": "2026-12-18",
+    "cinemaId": "0000000014",
+    "cinemaName": "CINEPAX PACKAGES MALL",
+    "hasFutureSessions": true,
+    "allowTicketSales": true
+  },
+  {
+    "id": "F000003128",
+    "filmCode": "F000003128",
+    "scheduledFilmId": "HO00002459",
+    "title": "Avengers: Doomsday (3D Urdu)",
+    "genre": "Action, Adventure",
+    "cast": "",
+    "duration": "150 min",
+    "rating": "U",
+    "poster": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002459",
+    "backdrop": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002459",
+    "screens": {
+      "Screen 5": {
+        "times": [
+          "11:45 AM",
+          "3:30 PM",
+          "10:00 PM",
+          "11:00 PM",
+          "11:45 PM"
+        ],
+        "type": "3D",
+        "features": [
+          "3D"
+        ],
+        "sessions": [
+          {
+            "sessionId": "110901",
+            "showtime": "2026-12-21T22:00:00",
+            "displayTime": "10:00 PM",
+            "screenName": "Screen 5",
+            "screenNumber": 5,
+            "seatsAvailable": 3,
+            "attributes": [
+              "3D"
+            ],
+            "businessDate": "2026-12-21",
+            "calendarDate": "2026-12-21",
+            "lateNight": false
+          },
+          {
+            "sessionId": "111020",
+            "showtime": "2026-12-25T15:30:00",
+            "displayTime": "3:30 PM",
+            "screenName": "Screen 5",
+            "screenNumber": 5,
+            "seatsAvailable": 94,
+            "attributes": [
+              "3D"
+            ],
+            "businessDate": "2026-12-25",
+            "calendarDate": "2026-12-25",
+            "lateNight": false
+          },
+          {
+            "sessionId": "111023",
+            "showtime": "2026-12-25T23:45:00",
+            "displayTime": "11:45 PM",
+            "screenName": "Screen 5",
+            "screenNumber": 5,
+            "seatsAvailable": 103,
+            "attributes": [
+              "3D"
+            ],
+            "businessDate": "2026-12-25",
+            "calendarDate": "2026-12-25",
+            "lateNight": false
+          },
+          {
+            "sessionId": "111086",
+            "showtime": "2026-12-26T11:45:00",
+            "displayTime": "11:45 AM",
+            "screenName": "Screen 5",
+            "screenNumber": 5,
+            "seatsAvailable": 107,
+            "attributes": [
+              "3D"
+            ],
+            "businessDate": "2026-12-26",
+            "calendarDate": "2026-12-26",
+            "lateNight": false
+          },
+          {
+            "sessionId": "111072",
+            "showtime": "2026-12-26T23:00:00",
+            "displayTime": "11:00 PM",
+            "screenName": "Screen 5",
+            "screenNumber": 5,
+            "seatsAvailable": 87,
+            "attributes": [
+              "3D"
+            ],
+            "businessDate": "2026-12-26",
+            "calendarDate": "2026-12-26",
+            "lateNight": false
+          }
+        ]
+      }
+    },
+    "description": "Heroes from three different worlds must unite when they're thrust together to confront a catastrophic danger that could destroy everything they know.",
+    "releaseDate": "2026-12-18",
+    "cinemaId": "0000000014",
+    "cinemaName": "CINEPAX PACKAGES MALL",
+    "hasFutureSessions": true,
+    "allowTicketSales": true
+  },
+  {
+    "id": "F000003241",
+    "filmCode": "F000003241",
+    "scheduledFilmId": "HO00002560",
+    "title": "Dar-e-Nijaat (The Movie)",
+    "genre": "Drama",
+    "cast": "",
+    "duration": "150 min",
+    "rating": "U",
+    "poster": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002560",
+    "backdrop": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002560",
+    "screens": {
+      "C-Max": {
+        "times": [
+          "7:00 PM"
+        ],
+        "type": "2D",
+        "features": [
+          "2D"
+        ],
+        "sessions": [
+          {
+            "sessionId": "111154",
+            "showtime": "2027-01-01T19:00:00",
+            "displayTime": "7:00 PM",
+            "screenName": "C-Max",
+            "screenNumber": 1,
+            "seatsAvailable": 177,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2027-01-01",
+            "calendarDate": "2027-01-01",
+            "lateNight": false
+          }
+        ]
+      }
+    },
+    "description": "Dar-e-Nijaat follows Zaryab, a carefree, rich young woman whose life is turned upside down by a tragic heartbreak and betrayal from her childhood best friend and lover, Zamil.",
+    "releaseDate": "2027-01-01",
+    "cinemaId": "0000000014",
+    "cinemaName": "CINEPAX PACKAGES MALL",
+    "hasFutureSessions": false,
+    "allowTicketSales": true
+  },
+  {
+    "id": "F000003122",
+    "filmCode": "F000003122",
+    "scheduledFilmId": "HO00002454",
+    "title": "Dune: Part Three (English)",
+    "genre": "Action, Adventure",
+    "cast": "",
+    "duration": "150 min",
+    "rating": "M",
+    "poster": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002454",
+    "backdrop": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002454",
+    "screens": {
+      "Screen 4": {
+        "times": [
+          "2:30 PM",
+          "2:45 PM"
+        ],
+        "type": "2D",
+        "features": [
+          "2D"
+        ],
+        "sessions": [
+          {
+            "sessionId": "110384",
+            "showtime": "2026-12-18T14:45:00",
+            "displayTime": "2:45 PM",
+            "screenName": "Screen 4",
+            "screenNumber": 4,
+            "seatsAvailable": 27,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-18",
+            "calendarDate": "2026-12-18",
+            "lateNight": false
+          },
+          {
+            "sessionId": "110811",
+            "showtime": "2026-12-19T14:30:00",
+            "displayTime": "2:30 PM",
+            "screenName": "Screen 4",
+            "screenNumber": 4,
+            "seatsAvailable": 23,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-19",
+            "calendarDate": "2026-12-19",
+            "lateNight": false
+          }
+        ]
+      },
+      "Platinum 2": {
+        "times": [
+          "10:15 PM"
+        ],
+        "type": "2D",
+        "features": [
+          "2D"
+        ],
+        "sessions": [
+          {
+            "sessionId": "110820",
+            "showtime": "2026-12-19T22:15:00",
+            "displayTime": "10:15 PM",
+            "screenName": "Platinum 2",
+            "screenNumber": 9,
+            "seatsAvailable": 21,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-19",
+            "calendarDate": "2026-12-19",
+            "lateNight": false
+          }
+        ]
+      }
+    },
+    "description": "Emperor Paul Atreides faces the fallout from his ascent to power as political plots and a galaxy-wide holy war endanger the future only he can see.",
+    "releaseDate": "2026-12-18",
+    "cinemaId": "0000000014",
+    "cinemaName": "CINEPAX PACKAGES MALL",
+    "hasFutureSessions": true,
+    "allowTicketSales": true
+  },
+  {
+    "id": "F000003208",
+    "filmCode": "F000003208",
+    "scheduledFilmId": "HO00002534",
+    "title": "Dune: Part Three (Urdu)",
+    "genre": "Action, Adventure",
+    "cast": "",
+    "duration": "150 min",
+    "rating": "M",
+    "poster": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002534",
+    "backdrop": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002534",
+    "screens": {
+      "Screen 4": {
+        "times": [
+          "4:15 PM",
+          "4:45 PM"
+        ],
+        "type": "2D",
+        "features": [
+          "2D"
+        ],
+        "sessions": [
+          {
+            "sessionId": "111015",
+            "showtime": "2026-12-25T16:45:00",
+            "displayTime": "4:45 PM",
+            "screenName": "Screen 4",
+            "screenNumber": 4,
+            "seatsAvailable": 93,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-25",
+            "calendarDate": "2026-12-25",
+            "lateNight": false
+          },
+          {
+            "sessionId": "111065",
+            "showtime": "2026-12-26T16:15:00",
+            "displayTime": "4:15 PM",
+            "screenName": "Screen 4",
+            "screenNumber": 4,
+            "seatsAvailable": 93,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-26",
+            "calendarDate": "2026-12-26",
+            "lateNight": false
+          }
+        ]
+      }
+    },
+    "description": "Emperor Paul Atreides faces the fallout from his ascent to power as political plots and a galaxy-wide holy war endanger the future only he can see.",
+    "releaseDate": "2026-12-18",
+    "cinemaId": "0000000014",
+    "cinemaName": "CINEPAX PACKAGES MALL",
+    "hasFutureSessions": true,
+    "allowTicketSales": true
+  },
+  {
+    "id": "F000003231",
+    "filmCode": "F000003231",
+    "scheduledFilmId": "HO00002555",
+    "title": "Jumanji: Open World (English)",
+    "genre": "Adventure, Comedy",
+    "cast": "",
+    "duration": "125 min",
+    "rating": "U",
+    "poster": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002555",
+    "backdrop": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002555",
+    "screens": {
+      "Screen 4": {
+        "times": [
+          "12:00 AM",
+          "12:15 AM",
+          "11:15 AM",
+          "1:45 PM",
+          "7:15 PM",
+          "7:30 PM"
+        ],
+        "type": "2D",
+        "features": [
+          "2D"
+        ],
+        "sessions": [
+          {
+            "sessionId": "111057",
+            "showtime": "2026-12-25T19:30:00",
+            "displayTime": "7:30 PM",
+            "screenName": "Screen 4",
+            "screenNumber": 4,
+            "seatsAvailable": 89,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-25",
+            "calendarDate": "2026-12-25",
+            "lateNight": false
+          },
+          {
+            "sessionId": "111059",
+            "showtime": "2026-12-26T00:00:00",
+            "displayTime": "12:00 AM",
+            "screenName": "Screen 4",
+            "screenNumber": 4,
+            "seatsAvailable": 91,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-25",
+            "calendarDate": "2026-12-26",
+            "lateNight": true
+          },
+          {
+            "sessionId": "111082",
+            "showtime": "2026-12-26T11:15:00",
+            "displayTime": "11:15 AM",
+            "screenName": "Screen 4",
+            "screenNumber": 4,
+            "seatsAvailable": 93,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-26",
+            "calendarDate": "2026-12-26",
+            "lateNight": false
+          },
+          {
+            "sessionId": "111081",
+            "showtime": "2026-12-26T13:45:00",
+            "displayTime": "1:45 PM",
+            "screenName": "Screen 4",
+            "screenNumber": 4,
+            "seatsAvailable": 93,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-26",
+            "calendarDate": "2026-12-26",
+            "lateNight": false
+          },
+          {
+            "sessionId": "111066",
+            "showtime": "2026-12-26T19:15:00",
+            "displayTime": "7:15 PM",
+            "screenName": "Screen 4",
+            "screenNumber": 4,
+            "seatsAvailable": 91,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-26",
+            "calendarDate": "2026-12-26",
+            "lateNight": false
+          },
+          {
+            "sessionId": "111068",
+            "showtime": "2026-12-27T00:15:00",
+            "displayTime": "12:15 AM",
+            "screenName": "Screen 4",
+            "screenNumber": 4,
+            "seatsAvailable": 93,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-26",
+            "calendarDate": "2026-12-27",
+            "lateNight": true
+          }
+        ]
+      },
+      "Platinum 2": {
+        "times": [
+          "11:15 PM"
+        ],
+        "type": "2D",
+        "features": [
+          "2D"
+        ],
+        "sessions": [
+          {
+            "sessionId": "111156",
+            "showtime": "2026-12-27T23:15:00",
+            "displayTime": "11:15 PM",
+            "screenName": "Platinum 2",
+            "screenNumber": 9,
+            "seatsAvailable": 50,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-27",
+            "calendarDate": "2026-12-27",
+            "lateNight": false
+          }
+        ]
+      }
+    },
+    "description": "The players have escaped the ever-changing jungles of Jumanji, but this time the game breaks free of its console, unleashing chaos into our world.",
+    "releaseDate": "2026-12-25",
+    "cinemaId": "0000000014",
+    "cinemaName": "CINEPAX PACKAGES MALL",
+    "hasFutureSessions": true,
+    "allowTicketSales": true
+  },
+  {
+    "id": "F000003232",
+    "filmCode": "F000003232",
+    "scheduledFilmId": "HO00002556",
+    "title": "Jumanji: Open World (Urdu Dubbed)",
+    "genre": "Adventure, Comedy",
+    "cast": "",
+    "duration": "125 min",
+    "rating": "U",
+    "poster": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002556",
+    "backdrop": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002556",
+    "screens": {
+      "Screen 4": {
+        "times": [
+          "2:30 PM",
+          "9:45 PM"
+        ],
+        "type": "2D",
+        "features": [
+          "2D"
+        ],
+        "sessions": [
+          {
+            "sessionId": "111088",
+            "showtime": "2026-12-25T14:30:00",
+            "displayTime": "2:30 PM",
+            "screenName": "Screen 4",
+            "screenNumber": 4,
+            "seatsAvailable": 86,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-25",
+            "calendarDate": "2026-12-25",
+            "lateNight": false
+          },
+          {
+            "sessionId": "111058",
+            "showtime": "2026-12-25T21:45:00",
+            "displayTime": "9:45 PM",
+            "screenName": "Screen 4",
+            "screenNumber": 4,
+            "seatsAvailable": 89,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-25",
+            "calendarDate": "2026-12-25",
+            "lateNight": false
+          }
+        ]
+      },
+      "Platinum 2": {
+        "times": [
+          "11:15 PM"
+        ],
+        "type": "2D",
+        "features": [
+          "2D"
+        ],
+        "sessions": [
+          {
+            "sessionId": "111155",
+            "showtime": "2026-12-26T23:15:00",
+            "displayTime": "11:15 PM",
+            "screenName": "Platinum 2",
+            "screenNumber": 9,
+            "seatsAvailable": 50,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-26",
+            "calendarDate": "2026-12-26",
+            "lateNight": false
+          }
+        ]
+      }
+    },
+    "description": "The players have escaped the ever-changing jungles of Jumanji, but this time the game breaks free of its console, unleashing chaos into our world.",
+    "releaseDate": "2026-12-25",
+    "cinemaId": "0000000014",
+    "cinemaName": "CINEPAX PACKAGES MALL",
+    "hasFutureSessions": true,
+    "allowTicketSales": true
+  }
+]

@@ -57,6 +57,7 @@ def site() -> Site:
         "/robots.txt": (404, ""),
         "/api/cms/pages/terms": (200, TERMS),
         "/api/movies": (200, "[]"),
+        "/api/advance-booking": (200, "[]"),
     }
 
 
