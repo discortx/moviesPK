@@ -8,7 +8,7 @@ import { StaleNote } from "../../../components/StaleNote";
 import { serverGet, serverGetOrNull } from "../../../lib/api";
 import { directionsUrl } from "../../../lib/maps";
 import { screeningEventsJsonLd, theaterJsonLd } from "../../../lib/seo";
-import { addDays, formatPktTime, nowMs, pktDate } from "../../../lib/time";
+import { addDays, nowMs, pktDate } from "../../../lib/time";
 import type { Cinema } from "../../../lib/types";
 import { chainLogo } from "../../../lib/chainLogos";
 import { MAIN_ID } from "../../../lib/site";
@@ -16,7 +16,7 @@ import { MAIN_ID } from "../../../lib/site";
 /**
  * Cinema page (plan §9.3, P3-08; ui.md §4.4; figma-redesign-plan.md, PR 5): ISR 300 s. A
  * full-width header with the name, full address, Directions (OpenStreetMap at the
- * cinema), the cinema's website and phone, "Showtimes as of" from this cinema's `lastScrapedAt`, and
+ * cinema), the cinema's website and phone, and
  * a stale note when that is over 6 hours old (time rule only: ui.md §10, PR 2);
  * then the programme with the day pills (today in the HTML, other days in the browser).
  * Unknown or disabled cinemas are the custom 404.
@@ -92,8 +92,9 @@ export default async function CinemaPage({ params }: PageProps<"/cinemas/[id]">)
       <JsonLdScript
         data={[theaterJsonLd(cinema), ...screeningEventsJsonLd(cinema, today?.data.movies ?? [])]}
       />
-      {/* The cinema header (figma-redesign-plan.md, PR 5): full width and up behind the
-          floating nav, on a quiet steel band (no picture: we hold none for cinemas). */}
+      {/* The cinema header (owner, 2026-12-16): a rounded card with a shadow in the page
+          column, like the home page's featured card; the logo, the name, the address, then
+          Directions and the website under them. */}
       <header className="cinema-hero">
         <div className="cinema-hero-inner">
           <div className="cinema-hero-copy">
@@ -114,15 +115,8 @@ export default async function CinemaPage({ params }: PageProps<"/cinemas/[id]">)
               <Icon d={PIN} />
               {cinema.address}
             </p>
-            <p className="text-sm text-muted">
-              {asOf ? (
-                <>
-                  Showtimes as of <time dateTime={asOf}>{formatPktTime(asOf)}</time> PKT
-                </>
-              ) : (
-                "Showtimes not refreshed yet"
-              )}
-            </p>
+            {/* No "Showtimes as of" line (owner, 2026-12-16): the stale note still shows when
+                this cinema's times are over 6 hours old. */}
             <StaleNote lastScrapedAt={asOf} renderedAt={nowMs()} />
           </div>
           <ul className="cinema-hero-actions">

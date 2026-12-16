@@ -184,9 +184,8 @@ test.describe("real data: cinema page and the cinema list", () => {
     expect(href).toBe(
       "https://www.openstreetmap.org/?mlat=31.450403&mlon=74.310802#map=17/31.450403/74.310802",
     );
-    await expect(
-      page.getByText(/Showtimes as of .* PKT|Showtimes not refreshed yet/).first(),
-    ).toBeVisible();
+    // The header keeps no "Showtimes as of" line (owner, 2026-12-16).
+    await expect(page.getByText(/Showtimes as of|Showtimes not refreshed yet/)).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Tomorrow" })).toBeVisible();
     await page.screenshot({
       path: "test-results/screenshots/cinema-light-1280.png",

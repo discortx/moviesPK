@@ -399,7 +399,7 @@ describe("chain logos (owner, 2026-12-16)", () => {
 });
 
 describe("cinema page", () => {
-  it("info, directions, website, updated time; today's programme from the server", async () => {
+  it("info, directions, website, no as-of line; today's programme from the server", async () => {
     const today = pktDate();
     const fetchMock = stubApi((url) =>
       url.includes("/showtimes?")
@@ -425,7 +425,7 @@ describe("cinema page", () => {
     expect(screen.getByRole("link", { name: "Cinema website" }).getAttribute("target")).toBe(
       "_blank",
     );
-    expect(screen.getByText(/^Showtimes as of/).textContent).toBe("Showtimes as of 7:08 PM PKT");
+    expect(screen.queryByText(/^Showtimes as of/)).toBeNull(); // removed (owner, 2026-12-16)
     expect(screen.queryByText(MIDNIGHT_NOTE)).toBeNull(); // the programme keeps no fixed notes
     expect(screen.queryByText(/^Cinema in/)).toBeNull();
     expect(screen.queryByText(/seat/i)).toBeNull(); // seats are off for the site
