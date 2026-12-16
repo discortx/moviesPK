@@ -1313,26 +1313,49 @@ body {
 
 /*
  * The filter sheet (FilterSheet): a modal <dialog>. A bottom sheet on a phone, a centred
- * panel from 640px. Choices apply at once (each is a URL change); "Done" closes it.
+ * panel from 640px. Choices apply at once (each is a URL change); "Done" closes it. Like the
+ * cinema card's dialog (`.cine-dialog`), the <dialog> is a transparent box with the shadow
+ * and the panel inside it is the visible sheet, so opening can grow it out of the Filters
+ * button (cardMorph.ts); the button is hidden while it is "in" the sheet.
  */
+.filters-btn[data-lifted] {
+  visibility: hidden;
+}
 .sheet {
   width: 100%;
   max-width: 100%;
-  max-height: min(85dvh, 44rem);
   margin: auto 0 0;
   padding: 0;
+  overflow: visible;
+  border: 0;
+  background: transparent;
+  color: var(--foreground);
+  transform-origin: top left;
+  filter: drop-shadow(0 25px 25px rgb(0 0 0 / 0.85));
+}
+.sheet::backdrop {
+  background: rgb(0 0 0 / 0.75);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+.sheet[open] {
+  display: flex;
+}
+.sheet-panel {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: min(85dvh, 44rem);
+  overflow: hidden;
   border: 1px solid var(--border);
   border-bottom: 0;
   border-radius: 20px 20px 0 0;
   background: var(--surface);
-  color: var(--foreground);
 }
-.sheet::backdrop {
-  background: color-mix(in srgb, black 60%, transparent);
-}
-.sheet[open] {
+.sheet-content {
   display: flex;
   flex-direction: column;
+  min-height: 0;
 }
 .sheet-head,
 .sheet-foot {
@@ -1410,6 +1433,8 @@ body {
   .sheet {
     width: min(32rem, calc(100% - 48px));
     margin: auto;
+  }
+  .sheet-panel {
     border-bottom: 1px solid var(--border);
     border-radius: 20px;
   }
