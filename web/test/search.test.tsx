@@ -2,10 +2,10 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-/** P3-09: search matching, local filtering while typing, `/search` on submit, and no API
- * call for a query shorter than 2 characters. */
+/** P3-09 and design.md §0.6 M15: search matching, and the results page `/search?q=` (every
+ * match from the API, the loaded lists' matches meanwhile, no API call under 2 characters). */
 
-const nav = vi.hoisted(() => ({ search: "", path: "/search", replace: vi.fn() }));
+const nav = vi.hoisted(() => ({ search: "", path: "/search", replace: vi.fn(), push: vi.fn() }));
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(nav.search),
   usePathname: () => nav.path,
@@ -14,7 +14,7 @@ vi.mock("next/navigation", () => ({
       nav.replace(url);
       nav.search = url.includes("?") ? url.slice(url.indexOf("?") + 1) : "";
     },
-    push: vi.fn(),
+    push: nav.push,
   }),
 }));
 
@@ -67,13 +67,12 @@ const LAHORE_CINEMAS = [
   cinema("cinepax-packages-mall", "Cinepax Packages Mall"),
 ];
 
-const { addDays, pktDate } = await import("../src/lib/time");
-
 let fetchMock: ReturnType<typeof vi.fn<(url: string) => Promise<Response>>>;
 
 beforeEach(() => {
   nav.search = "";
   nav.replace.mockClear();
+  nav.push.mockClear();
   localStorage.clear();
   // Most tests search one chosen city; "All cities" has its own test.
   localStorage.setItem(
@@ -133,84 +132,126 @@ describe("matching (same rules as the API)", () => {
 });
 
 describe("SearchPage", () => {
+  it("with no query: the heading and one plain form; nothing is requested", async () => {
+    renderSearch();
+    expect(screen.getByRole("heading", { level: 1, name: "Search" })).toBeTruthy();
+    const box = screen.getByRole("searchbox", { name: "Movie or cinema" });
+    expect(box.getAttribute("name")).toBe("q");
+    expect(box.closest("form")?.getAttribute("action")).toBe("/search"); // works without JavaScript
+    expect(screen.queryByText(/Find a movie or a cinema/)).toBeNull(); // no intro text
+    fireEvent.change(box, { target: { value: "  Avat " } });
+    fireEvent.submit(box.closest("form")!);
+    expect(nav.push).toHaveBeenCalledWith("/search?q=avat");
+    await new Promise((r) => setTimeout(r, 20));
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("a query under 2 characters never calls the API: the plain form shows", async () => {
+    nav.search = "q=a";
+    renderSearch();
+    expect(screen.getByRole("heading", { level: 1, name: "Search" })).toBeTruthy();
+    fireEvent.submit(screen.getByRole("searchbox").closest("form")!);
+    expect(nav.push).not.toHaveBeenCalled();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(searchCalls()).toEqual([]);
+  });
+
+  it("/search?q=… runs that search for the city: one heading naming it, every result", async () => {
+    nav.search = "q=avat";
+    renderSearch();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Results for “avat” in Lahore" }),
+    ).toBeTruthy();
+    expect(await screen.findByRole("link", { name: "Avatar: Fire and Ash" })).toBeTruthy();
+    expect(searchCalls()).toEqual(["/api/v1/search?q=avat&city=lahore"]);
+    expect(screen.queryByRole("searchbox")).toBeNull(); // the nav's box is the only one
+    expect(screen.getByRole("status").textContent).toBe("1 result"); // for screen readers only
+    expect(screen.getByRole("status").className).toContain("sr-only");
+  });
+
+  it("the nav's city (`?city=`) wins over the saved one", async () => {
+    nav.search = "q=sanjog&city=karachi";
+    renderSearch();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Results for “sanjog” in Karachi" }),
+    ).toBeTruthy();
+    await waitFor(() => expect(searchCalls()).toEqual(["/api/v1/search?q=sanjog&city=karachi"]));
+  });
+
   it("with no city chosen it searches every city: no city in any request", async () => {
     localStorage.clear();
+    nav.search = "q=sanjog";
     renderSearch();
-    expect(screen.getByLabelText("Movie or cinema, in any city")).toBeTruthy();
-    fireEvent.change(screen.getByLabelText("Movie or cinema, in any city"), {
-      target: { value: "sanjog" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Results for “sanjog” in all cities" }),
+    ).toBeTruthy();
     await waitFor(() => expect(searchCalls()).toEqual(["/api/v1/search?q=sanjog"]));
     const lists = fetchMock.mock.calls.map((c) => c[0]).filter((u) => !u.includes("/search"));
     expect(lists.some((u) => u.includes("city="))).toBe(false);
   });
 
-  it("typing filters the loaded city lists, with no search request", async () => {
-    renderSearch();
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3)); // the city's movies (today, tomorrow) and cinemas
-    fireEvent.change(screen.getByLabelText("Movie or cinema in Lahore"), {
-      target: { value: "aveng" },
+  it("while the API answers, the loaded lists' matches show: grouped, highlighted, with the area", async () => {
+    fetchMock.mockImplementation((url) => {
+      if (url.startsWith("/api/v1/search")) return new Promise<Response>(() => undefined);
+      if (url.startsWith("/api/v1/movies"))
+        return Promise.resolve(Response.json({ data: LAHORE_MOVIES, meta: {} }));
+      return Promise.resolve(Response.json({ data: LAHORE_CINEMAS, meta: {} }));
     });
-    expect(
-      await screen.findByRole("link", { name: "Avengers: Endgame Encore (Re-release)" }),
-    ).toBeTruthy();
-    fireEvent.change(screen.getByLabelText("Movie or cinema in Lahore"), {
-      target: { value: "township" },
-    });
-    expect(await screen.findByRole("link", { name: "CineStar Township" })).toBeTruthy();
-    expect(screen.queryByRole("link", { name: /Avengers/ })).toBeNull();
-    fireEvent.change(screen.getByLabelText("Movie or cinema in Lahore"), {
-      target: { value: "آگ" },
-    });
-    expect(await screen.findByRole("link", { name: "Aag Lagay Basti Mein" })).toBeTruthy(); // original title
-    expect(searchCalls()).toEqual([]);
-    expect(fetchMock.mock.calls.map((c) => c[0]).sort()).toEqual([
-      "/api/v1/cinemas?city=lahore",
-      "/api/v1/movies?city=lahore",
-      `/api/v1/movies?city=lahore&date=${addDays(pktDate(), 1)}`,
-    ]);
-  });
-
-  it("groups with counts, the match highlighted, cinemas with their area; a clear no-results text", async () => {
+    nav.search = "q=cine";
     const { container } = renderSearch();
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
-    fireEvent.change(screen.getByLabelText("Movie or cinema in Lahore"), {
-      target: { value: "cine" },
-    });
-    const heading = await screen.findByRole("heading", { name: "Cinemas (2)" });
-    expect(heading).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Cinemas (2)" })).toBeTruthy();
     expect([...container.querySelectorAll("mark")].map((m) => m.textContent)).toEqual([
       "Cine",
       "Cine",
     ]);
     expect(screen.getAllByText("Lahore")).toHaveLength(2); // no area in the address: the city
-    fireEvent.change(screen.getByLabelText("Movie or cinema in Lahore"), {
-      target: { value: "endg" },
+  });
+
+  it("an original title and a later word match; the match is highlighted", async () => {
+    fetchMock.mockImplementation((url) => {
+      if (url.startsWith("/api/v1/search")) return new Promise<Response>(() => undefined);
+      if (url.startsWith("/api/v1/movies"))
+        return Promise.resolve(Response.json({ data: LAHORE_MOVIES, meta: {} }));
+      return Promise.resolve(Response.json({ data: LAHORE_CINEMAS, meta: {} }));
     });
+    nav.search = "q=endg";
+    const { container, unmount } = renderSearch();
     expect(await screen.findByRole("heading", { name: "Movies (1)" })).toBeTruthy();
-    expect(container.querySelector("mark")?.textContent).toBe("Endg"); // a later word
-    fireEvent.change(screen.getByLabelText("Movie or cinema in Lahore"), {
-      target: { value: "zzz" },
+    expect(container.querySelector("mark")?.textContent).toBe("Endg");
+    unmount();
+    nav.search = `q=${encodeURIComponent("آگ")}`;
+    renderSearch();
+    expect(await screen.findByRole("link", { name: "Aag Lagay Basti Mein" })).toBeTruthy();
+  });
+
+  it("no match: a clear text and a link to what's showing", async () => {
+    fetchMock.mockImplementation((url) => {
+      if (url.startsWith("/api/v1/search"))
+        return Promise.resolve(
+          Response.json({ data: { query: "zzz", movies: [], cinemas: [] }, meta: {} }),
+        );
+      return Promise.resolve(Response.json({ data: [], meta: {} }));
     });
+    nav.search = "q=zzz";
+    renderSearch();
     expect(await screen.findByText("No movies or cinemas match “zzz”.")).toBeTruthy();
     expect(screen.getByRole("link", { name: /browse what's showing in Lahore/ })).toBeTruthy();
   });
 
-  it("nothing left today: typing searches tomorrow's list", async () => {
+  it("the API fails: a visible note, and the loaded lists' matches", async () => {
     fetchMock.mockImplementation((url) => {
-      if (url === "/api/v1/movies?city=lahore")
-        return Promise.resolve(Response.json({ data: [], meta: {} }));
-      if (url.startsWith("/api/v1/movies?city=lahore&date="))
+      if (url.startsWith("/api/v1/search"))
+        return Promise.resolve(new Response("down", { status: 503 }));
+      if (url.startsWith("/api/v1/movies"))
         return Promise.resolve(Response.json({ data: LAHORE_MOVIES, meta: {} }));
       return Promise.resolve(Response.json({ data: LAHORE_CINEMAS, meta: {} }));
     });
+    nav.search = "q=sanj";
     renderSearch();
-    fireEvent.change(screen.getByLabelText("Movie or cinema in Lahore"), {
-      target: { value: "sanj" },
-    });
-    expect(await screen.findByRole("link", { name: "Sanjog" })).toBeTruthy();
-    expect(searchCalls()).toEqual([]);
+    expect(
+      await screen.findByText("Search is not available right now; showing today's matches."),
+    ).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Sanjog" })).toBeTruthy();
   });
 
   it("matchParts splits around the first word-start match", () => {
@@ -220,44 +261,5 @@ describe("SearchPage", () => {
       { text: "ame", match: false },
     ]);
     expect(match.matchParts("Sanjog", "x")).toEqual([{ text: "Sanjog", match: false }]);
-  });
-
-  it("a query under 2 characters never calls the API, even when submitted", async () => {
-    renderSearch();
-    const input = screen.getByLabelText("Movie or cinema in Lahore");
-    fireEvent.change(input, { target: { value: "a" } });
-    fireEvent.click(screen.getByRole("button", { name: "Search" }));
-    expect(screen.getByText("Type at least 2 characters.")).toBeTruthy();
-    expect(nav.replace).not.toHaveBeenCalled();
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
-    expect(searchCalls()).toEqual([]);
-  });
-
-  it("submitting calls /search for the city and shows its results; the query goes in the URL", async () => {
-    const { rerender } = renderSearch();
-    fireEvent.change(screen.getByLabelText("Movie or cinema in Lahore"), {
-      target: { value: "  Avat " },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Search" }));
-    expect(nav.replace).toHaveBeenLastCalledWith("/search?q=avat");
-    rerender(
-      <QueryClientProvider client={new QueryClient()}>
-        <LocationProvider cities={CITIES}>
-          <SearchPage />
-        </LocationProvider>
-      </QueryClientProvider>,
-    );
-    expect(await screen.findByRole("link", { name: "Avatar: Fire and Ash" })).toBeTruthy();
-    expect(searchCalls()).toEqual(["/api/v1/search?q=avat&city=lahore"]);
-    expect(screen.getByText(/^1 result for “avat”, including later days$/)).toBeTruthy();
-  });
-
-  it("opening /search?q=… runs that search", async () => {
-    nav.search = "q=sanjog";
-    renderSearch();
-    await waitFor(() => expect(searchCalls()).toEqual(["/api/v1/search?q=sanjog&city=lahore"]));
-    expect((screen.getByLabelText("Movie or cinema in Lahore") as HTMLInputElement).value).toBe(
-      "sanjog",
-    );
   });
 });

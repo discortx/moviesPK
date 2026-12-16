@@ -2,8 +2,8 @@
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Fragment, useId, useMemo, useState, type FormEvent } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Fragment, useEffect, useMemo, useRef, type FormEvent } from "react";
 import { useRegisterPageScope } from "../features/location/PageScope";
 import { useLocation } from "../features/location/useLocation";
 import {
@@ -22,11 +22,13 @@ import type { Cinema, Movie } from "../lib/types";
 import { Poster } from "./Poster";
 
 /**
- * Search (plan §9.3, P3-09). While typing, the movies and cinemas already loaded for the
- * user's city (or every city, on "All cities") are filtered in the browser (no request per keystroke). Submitting calls the
- * API's `/search`, which also finds movies with shows on later days. A query shorter than
- * 2 characters never calls the API. The submitted query is in the URL (`?q=`). At most 18
- * posters at w185 (§11.3.4).
+ * The search results page (`/search?q=`, design.md §0.6 M15). The nav's search box is where
+ * people type: its dropdown shows the first few matches, and Enter or "See all results" opens
+ * this page with every match, including movies with shows on later days (the API's `/search`).
+ * The page has no search box of its own; on this page the nav's box opens with the query in
+ * it. The nav's link carries its city (`?city=`). Without a query (no JavaScript, or a typed URL) it shows one plain form that works
+ * without JavaScript. While the API answers, the matches among the movies and cinemas already
+ * loaded for the city show at once. At most 18 posters at w185 (§11.3.4).
  */
 export const SEARCH_POSTERS = 18;
 
@@ -41,56 +43,108 @@ interface ApiResults {
 export function SearchPage() {
   const params = useSearchParams();
   const router = useRouter();
-  const pathname = usePathname();
-  const id = useId();
-  const { city } = useLocation();
+  const location = useLocation();
+  const query = normalizeQuery(params.get("q") ?? "");
+  // The city the nav searched (`?city=`), else the saved one; none is every city.
+  const urlCity = params.get("city");
+  const city = location.cities.find((c) => c.slug === urlCity) ?? location.city;
   const slug = city?.slug ?? null;
   // A city chosen in the nav re-scopes the search here instead of leaving the page (design.md
-  // §G.2): the nav saves the choice, and the lists and query below follow `city`.
-  useRegisterPageScope(slug, () => undefined);
+  // §G.2): the nav saves the choice, this sets `?city=` (or drops it for every city).
+  useRegisterPageScope(slug, (to) => {
+    router.replace(`/search?q=${encodeURIComponent(query)}${cityParam(to)}`, { scroll: false });
+  });
 
-  const submitted = normalizeQuery(params.get("q") ?? "");
-  const [text, setText] = useState(params.get("q") ?? "");
-  const typed = normalizeQuery(text);
+  const ready = searchable(query);
 
-  // The city's lists, the same requests (and cache) as the city pages.
-  const moviesQuery = useSearchableMovies(slug);
+  // The city's lists, the same requests (and cache) as the city pages and the nav's search.
+  const moviesQuery = useSearchableMovies(slug, ready);
   const cinemasQuery = useQuery({
     queryKey: ["cinemas", slug],
     queryFn: () => browserGet<Cinema[]>(`cinemas${cityParam(slug, "?")}`),
+    enabled: ready,
   });
-
   const apiQuery = useQuery({
-    queryKey: ["search", submitted, slug],
+    queryKey: ["search", query, slug],
     queryFn: () =>
-      browserGet<ApiResults>(`search?q=${encodeURIComponent(submitted)}${cityParam(slug)}`),
-    enabled: searchable(submitted),
+      browserGet<ApiResults>(`search?q=${encodeURIComponent(query)}${cityParam(slug)}`),
+    enabled: ready,
   });
 
-  const useApi = searchable(submitted) && submitted === typed;
   const local = useMemo(
     () => ({
       movies: moviesQuery.movies.filter(
-        (m) => wordPrefixMatch(m.title, typed) || wordPrefixMatch(m.originalTitle, typed),
+        (m) => wordPrefixMatch(m.title, query) || wordPrefixMatch(m.originalTitle, query),
       ),
-      cinemas: (cinemasQuery.data?.data ?? []).filter((c) => wordPrefixMatch(c.name, typed)),
+      cinemas: (cinemasQuery.data?.data ?? []).filter((c) => wordPrefixMatch(c.name, query)),
     }),
-    [moviesQuery.movies, cinemasQuery.data, typed],
+    [moviesQuery.movies, cinemasQuery.data, query],
   );
-  const results = useApi && apiQuery.data ? apiQuery.data.data : local;
+  const results = apiQuery.data ? apiQuery.data.data : local;
+  const pending = apiQuery.isPending && local.movies.length + local.cinemas.length === 0;
 
-  const onSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    if (!searchable(text)) return; // never call the API for fewer than 2 characters
-    router.replace(`${pathname}?q=${encodeURIComponent(normalizeQuery(text))}`, { scroll: false });
-  };
+  // A new query (from the nav's box) moves focus to the heading, so a screen reader reads the
+  // new results' title; not on the first visit.
+  const heading = useRef<HTMLHeadingElement>(null);
+  const shown = useRef(query);
+  useEffect(() => {
+    if (shown.current === query) return;
+    shown.current = query;
+    heading.current?.focus();
+  }, [query]);
 
+  if (!ready) {
+    const onSubmit = (e: FormEvent<HTMLFormElement>) => {
+      e.preventDefault();
+      const text = normalizeQuery(String(new FormData(e.currentTarget).get("q") ?? ""));
+      if (searchable(text)) router.push(`/search?q=${encodeURIComponent(text)}`);
+    };
+    return (
+      <SearchStart
+        placeholder={city ? `Movie or cinema in ${city.name}` : undefined}
+        onSubmit={onSubmit}
+      />
+    );
+  }
+
+  const total = results.movies.length + results.cinemas.length;
   return (
-    <div className="flex flex-col gap-6">
-      <form role="search" onSubmit={onSubmit} className="flex max-w-3xl flex-col gap-2">
-        <label htmlFor={id} className="text-sm text-muted">
-          {city ? `Movie or cinema in ${city.name}` : "Movie or cinema, in any city"}
-        </label>
+    <div className="flex flex-col gap-8">
+      <h1 ref={heading} tabIndex={-1} className="page-title">
+        Results for &ldquo;{query}&rdquo;{" "}
+        <span className="text-muted">{city ? `in ${city.name}` : "in all cities"}</span>
+      </h1>
+      {apiQuery.isError ? (
+        <p role="status" className="text-sm text-muted">
+          Search is not available right now; showing today&apos;s matches.
+        </p>
+      ) : (
+        <p role="status" aria-live="polite" className="sr-only">
+          {pending ? "Searching…" : count(total, "result", "results")}
+        </p>
+      )}
+      {pending ? null : (
+        <Results movies={results.movies} cinemas={results.cinemas} query={query} city={city} />
+      )}
+    </div>
+  );
+}
+
+/**
+ * The page with no query: a heading and one plain form. It is also the server-rendered
+ * fallback, so it works without JavaScript (a GET to /search?q=).
+ */
+export function SearchStart({
+  placeholder = "Movie or cinema",
+  onSubmit,
+}: {
+  placeholder?: string;
+  onSubmit?: (e: FormEvent<HTMLFormElement>) => void;
+}) {
+  return (
+    <div className="flex flex-col gap-8">
+      <h1 className="page-title">Search</h1>
+      <form role="search" action="/search" onSubmit={onSubmit} className="max-w-3xl">
         <div className="search-field">
           <svg
             width="20"
@@ -107,35 +161,20 @@ export function SearchPage() {
             <path d="m20 20-4-4" />
           </svg>
           <input
-            id={id}
             type="search"
-            value={text}
+            name="q"
+            minLength={Q_MIN}
             maxLength={Q_MAX}
-            onChange={(e) => setText(e.target.value)}
+            aria-label="Movie or cinema"
+            placeholder={placeholder}
             autoComplete="off"
+            required
           />
           <button type="submit" className="btn btn-primary">
             Search
           </button>
         </div>
       </form>
-
-      {typed.length < Q_MIN ? (
-        <p className="text-muted">Type at least {Q_MIN} characters.</p>
-      ) : (
-        <>
-          <p role="status" aria-live="polite" className="text-sm text-muted">
-            {useApi
-              ? apiQuery.isPending
-                ? "Searching…"
-                : apiQuery.isError
-                  ? "Search is not available right now; showing today's matches."
-                  : `${count(results.movies.length + results.cinemas.length, "result", "results")} for “${submitted}”, including later days`
-              : `${count(results.movies.length + results.cinemas.length, "match", "matches")} showing today or tomorrow. Press Search for later days.`}
-          </p>
-          <Results movies={results.movies} cinemas={results.cinemas} query={typed} city={city} />
-        </>
-      )}
     </div>
   );
 }
