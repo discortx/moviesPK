@@ -356,6 +356,48 @@ describe("card to dialog motion (cardMorph)", () => {
   });
 });
 
+describe("chain logos (owner, 2026-12-16)", () => {
+  it("every chain has a logo file under /logos; an unknown chain has none", async () => {
+    const { CHAIN_LOGOS, chainLogo } = await import("../src/lib/chainLogos");
+    const { existsSync } = await import("node:fs");
+    expect(Object.keys(CHAIN_LOGOS).sort()).toEqual([
+      "arena",
+      "cinegold",
+      "cinepax",
+      "cinestar",
+      "nueplex",
+      "universal",
+    ]);
+    const { join } = await import("node:path");
+    for (const logo of Object.values(CHAIN_LOGOS))
+      expect(existsSync(join(process.cwd(), "public", logo.src)), logo.src).toBe(true);
+    expect(chainLogo("cinestar")?.src).toBe("/logos/cinestar.webp");
+    expect(chainLogo("toString")).toBeNull();
+    expect(chainLogo("x")).toBeNull();
+  });
+
+  it("the cinema page shows its chain's logo above the name, as decoration", async () => {
+    const today = pktDate();
+    const township = { ...TOWNSHIP, chain: "cinestar" };
+    stubApi((url) =>
+      url.includes("/showtimes?")
+        ? { data: { cinema: township, date: today, movies: [] }, meta: {} }
+        : { data: [PACKAGES, township], meta: {} },
+    );
+    vi.stubEnv("API_ORIGIN", "https://api.example.test");
+    const ui = providers();
+    const { container } = render(
+      ui(await cinemaPage.default({ params: Promise.resolve({ id: TOWNSHIP.id }) } as never)),
+    );
+    const logo = container.querySelector("header img.cinema-logo");
+    expect(logo?.getAttribute("src")).toBe("/logos/cinestar.webp");
+    expect(logo?.getAttribute("alt")).toBe("");
+    // Before the name, in the same block.
+    const h1 = screen.getByRole("heading", { level: 1 });
+    expect(logo?.compareDocumentPosition(h1)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+});
+
 describe("cinema page", () => {
   it("info, directions, website, updated time; today's programme from the server", async () => {
     const today = pktDate();
