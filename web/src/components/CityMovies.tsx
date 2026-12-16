@@ -215,7 +215,7 @@ function Programme({
                   className="chip filters-btn"
                   aria-haspopup="dialog"
                   aria-label={setCount > 0 ? `Filters, ${setCount} active` : undefined}
-                  onClick={() => sheet.current?.open()}
+                  onClick={(e) => sheet.current?.open(e.currentTarget)}
                 >
                   <svg
                     width="16"

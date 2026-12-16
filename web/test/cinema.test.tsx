@@ -287,6 +287,21 @@ describe("card to dialog motion (cardMorph)", () => {
     expect(f.dialog.at(-1)?.filter).toBe("drop-shadow(0 25px 25px rgb(0 0 0 / 0.85))");
   });
 
+  it("from a pill button: its own corners (at most half its height), ending on the panel's", async () => {
+    const { morphFrames } = await import("../src/components/cardMorph");
+    // A 100×44 pill (radius 999px) at (900, 300); the sheet panel 500×600 at (400, 100).
+    const f = morphFrames(
+      { left: 900, top: 300, width: 100, height: 44 },
+      { left: 400, top: 100, width: 500, height: 600 },
+      999,
+      "20px",
+    );
+    expect(f.dialog[0]?.transform).toBe("translate(500px, 200px) scale(0.2)");
+    // 600 - 44 / 0.2 = 380px hidden; corners 22px / 0.2 = 110px, so it starts as the pill.
+    expect(f.panel[0]?.clipPath).toBe("inset(0px 0px 380px 0px round 110px)");
+    expect(f.panel.at(-1)?.clipPath).toBe("inset(0px 0px 0px 0px round 20px)");
+  });
+
   it("open lifts the card (its slot kept); close plays back, then shows the card and closes", async () => {
     const played: string[] = [];
     let finishAll = () => {};

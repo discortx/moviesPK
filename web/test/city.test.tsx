@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -217,6 +217,39 @@ describe("city programme (design.md §0.6)", () => {
     expect(activeChips()).toEqual(["3D", "Clear all"]);
     fireEvent.click(screen.getByRole("button", { name: "Remove 3D" }));
     expect(nav.replace).toHaveBeenLastCalledWith("/lahore");
+  });
+
+  it("the sheet grows out of the Filters button and shrinks back into it (cardMorph)", async () => {
+    const played: string[] = [];
+    let finishAll = () => {};
+    const done = new Promise<void>((r) => (finishAll = r));
+    const animate = vi.fn(function (this: Element, _k: Keyframe[], o: KeyframeAnimationOptions) {
+      played.push(`${this.className || this.tagName}:${String(o.direction)}`);
+      return { finished: done.then(() => undefined), cancel: () => {} } as unknown as Animation;
+    });
+    vi.stubGlobal("matchMedia", () => ({ matches: false }));
+    Element.prototype.animate = animate as never;
+    Element.prototype.getAnimations = () => [];
+    try {
+      show(SAMPLE);
+      const button = screen.getByRole("button", { name: "Filters" });
+      fireEvent.click(button);
+      expect(sheet().hasAttribute("open")).toBe(true);
+      expect(button.hasAttribute("data-lifted")).toBe(true); // hidden while "in" the sheet
+      expect(played).toEqual(
+        expect.arrayContaining(["sheet:normal", "sheet-panel:normal", "sheet-content:normal"]),
+      );
+      fireEvent.click(within(sheet()).getByRole("button", { name: "Done" }));
+      expect(played).toContain("sheet:reverse");
+      expect(sheet().hasAttribute("open")).toBe(true); // open until the motion ends
+      finishAll();
+      await waitFor(() => expect(sheet().hasAttribute("open")).toBe(false));
+      expect(button.hasAttribute("data-lifted")).toBe(false);
+    } finally {
+      delete (Element.prototype as { animate?: unknown }).animate;
+      delete (Element.prototype as { getAnimations?: unknown }).getAnimations;
+      vi.unstubAllGlobals();
+    }
   });
 
   it("sort is in the sheet and the URL; the default (most cinemas) leaves it out", () => {

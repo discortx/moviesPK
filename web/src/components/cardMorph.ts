@@ -14,6 +14,10 @@
  * The card stays in the grid, hidden, while the dialog is open (`data-lifted`), so nothing
  * around it moves. Closing plays the same keyframes in reverse and then shows the card again.
  * With reduced motion, or without `Element.animate`, the dialog simply opens and closes.
+ *
+ * The filter sheet uses the same motion from its "Filters" button (owner, 2026-12-17): the
+ * start corners are the button's, the end corners the panel's own, and the panel's content
+ * fades in after the box has started to grow (the button's text is not the panel's).
  */
 
 export const MORPH_MS = 380;
@@ -36,12 +40,21 @@ export interface MorphFrames {
   panel: Keyframe[];
 }
 
-/** The keyframes that carry the dialog from the card's box (`from`) to its own (`to`). */
-export function morphFrames(from: Box, to: Box): MorphFrames {
+/**
+ * The keyframes that carry the dialog from the card's box (`from`) to its own (`to`).
+ * `fromRadius` is the start element's corner radius in px (the card's by default); `toRadius`
+ * the panel's own `border-radius` (e.g. "20px 20px 0px 0px"), else the start radius.
+ */
+export function morphFrames(
+  from: Box,
+  to: Box,
+  fromRadius = CARD_RADIUS,
+  toRadius?: string,
+): MorphFrames {
   const scale = to.width > 0 ? from.width / to.width : 1;
   // How much of the panel's bottom to hide so the scaled panel is as tall as the card.
   const hidden = Math.max(0, to.height - from.height / scale);
-  const radius = CARD_RADIUS / scale;
+  const radius = Math.min(fromRadius, from.height / 2) / scale;
   return {
     dialog: [
       {
@@ -52,7 +65,7 @@ export function morphFrames(from: Box, to: Box): MorphFrames {
     ],
     panel: [
       { clipPath: `inset(0px 0px ${hidden}px 0px round ${radius}px)` },
-      { clipPath: `inset(0px 0px 0px 0px round ${radius}px)` },
+      { clipPath: `inset(0px 0px 0px 0px round ${toRadius ?? `${radius}px`})` },
     ],
   };
 }
@@ -79,6 +92,8 @@ export function playMorph(
   panel: HTMLElement,
   frames: MorphFrames,
   direction: "normal" | "reverse",
+  /** Content that fades in once the box has started to grow (and out first on close). */
+  fade?: HTMLElement | null,
 ): Promise<void> {
   const timing: KeyframeAnimationOptions = {
     duration: MORPH_MS,
@@ -87,10 +102,12 @@ export function playMorph(
     fill: "both",
   };
   const parts = [
-    // `transform-origin: top left` is set on `.cine-dialog` in globals.css.
+    // `transform-origin: top left` is set on `.cine-dialog` and `.sheet` in globals.css.
     dialog.animate(frames.dialog, timing),
     panel.animate(frames.panel, timing),
   ];
+  if (fade)
+    parts.push(fade.animate([{ opacity: 0 }, { opacity: 0, offset: 0.3 }, { opacity: 1 }], timing));
   try {
     // The dim backdrop fades with the move (`::backdrop`; skipped where unsupported).
     parts.push(
