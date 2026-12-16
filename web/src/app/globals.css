@@ -1704,7 +1704,7 @@ body {
 /*
  * Cinema page (figma-redesign-plan.md, PR 5): the header band and the programme's movie cards.
  * - The header is full width and up behind the floating nav, like the other page heads, on a
- *   quiet steel band (no monogram, no picture). Directions is the main action; the website
+ *   quiet steel band (no picture; the chain's logo above the name, owner 2026-12-16). Directions is the main action; the website
  *   and the phone are quieter. From 1024px the actions sit on the right.
  * - A movie card: poster, title and facts, then the time chips (beside them from 1024px).
  *   Movies past the poster limit keep the poster column empty, so the cards stay aligned.
@@ -1735,6 +1735,16 @@ body {
   gap: 10px;
   min-width: 0;
 }
+/* The chain's logo above the name (lib/chainLogos.ts): its own width at a fixed height. */
+.cinema-logo {
+  align-self: flex-start;
+  width: auto;
+  height: 44px;
+  max-width: 200px;
+  margin-bottom: 6px;
+  object-fit: contain;
+  object-position: left center;
+}
 .cinema-hero-address {
   display: flex;
   align-items: flex-start;
@@ -1756,6 +1766,10 @@ body {
 @media (min-width: 640px) {
   .cinema-hero {
     padding: calc(var(--nav-gap) + var(--bar-h) + 48px) 0 40px;
+  }
+  .cinema-logo {
+    height: 56px;
+    max-width: 240px;
   }
 }
 @media (min-width: 1024px) {

@@ -10,6 +10,7 @@ import { directionsUrl } from "../../../lib/maps";
 import { screeningEventsJsonLd, theaterJsonLd } from "../../../lib/seo";
 import { addDays, formatPktTime, nowMs, pktDate } from "../../../lib/time";
 import type { Cinema } from "../../../lib/types";
+import { chainLogo } from "../../../lib/chainLogos";
 import { MAIN_ID } from "../../../lib/site";
 
 /**
@@ -85,6 +86,7 @@ export default async function CinemaPage({ params }: PageProps<"/cinemas/[id]">)
   const tomorrows = todays?.data.movies.length === 0 ? await load(addDays(pktDate(), 1)) : null;
   const today = tomorrows && tomorrows.data.movies.length > 0 ? tomorrows : todays;
   const asOf = cinema.lastScrapedAt;
+  const logo = chainLogo(cinema.chain);
   return (
     <main id={MAIN_ID} tabIndex={-1} className="flex w-full flex-col pb-8">
       <JsonLdScript
@@ -95,6 +97,18 @@ export default async function CinemaPage({ params }: PageProps<"/cinemas/[id]">)
       <header className="cinema-hero">
         <div className="cinema-hero-inner">
           <div className="cinema-hero-copy">
+            {logo ? (
+              // The chain's logo (lib/chainLogos.ts): decorative, the name below says the chain.
+              // eslint-disable-next-line @next/next/no-img-element -- a small static file, no next/image
+              <img
+                src={logo.src}
+                width={logo.width}
+                height={logo.height}
+                alt=""
+                decoding="async"
+                className="cinema-logo"
+              />
+            ) : null}
             <h1 className="detail-title">{cinema.name}</h1>
             <p className="cinema-hero-address">
               <Icon d={PIN} />
