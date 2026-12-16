@@ -39,7 +39,8 @@ import type { Cinema, Movie } from "../lib/types";
  * Search is text-only and makes no request per keystroke (plan P3-09): it filters the
  * city's movie and cinema lists (the same cached requests as /search), loaded when search
  * starts; when nothing showing today or tomorrow matches, it asks the search API once typing
- * pauses. Enter goes to /search?q=. `/` opens it from anywhere but a text field. Without
+ * pauses. Enter goes to /search?q=, the page with every match (on that page the box opens
+ * with its query). `/` opens it from anywhere but a text field. Without
  * JavaScript the links work and both Search links go to the /search page.
  */
 
@@ -178,6 +179,8 @@ export function SiteNav() {
       return;
     }
     typeAhead.current ??= "";
+    // On the results page the box opens with that page's query in it, to change it.
+    if (pathname === "/search") setQ(new URLSearchParams(window.location.search).get("q") ?? "");
     setSearching(true);
   };
 
@@ -343,7 +346,8 @@ export function SiteNav() {
   });
   const ready = searchable(q);
   const showPanel = engaged && panel && ready;
-  const allHref = `/search?q=${encodeURIComponent(normalizeQuery(q))}`;
+  // The city the dropdown searched goes along, so the results page searches it too.
+  const allHref = `/search?q=${encodeURIComponent(normalizeQuery(q))}${cityParam(slug)}`;
   const toOption = (m: Pick<Movie, "slug" | "title" | "year" | "rating">): Option => ({
     href: `/movies/${m.slug}`,
     title: m.title,
@@ -407,14 +411,23 @@ export function SiteNav() {
     } else if (e.key === "Enter") {
       e.preventDefault();
       const chosen = showPanel && active >= 0 ? options[active] : null;
-      if (chosen) router.push(chosen.href);
-      else if (ready) router.push(allHref);
+      const href = chosen ? chosen.href : ready ? allHref : null;
+      if (!href) return;
+      router.push(href);
+      if (href === allHref) toResults();
     }
   };
 
-  /** The Search links open the field in place; on /search the page has its own box. */
+  /**
+   * Going to the results page closes search; on that page the path stays the same, so the
+   * "new page" reset above doesn't. The page moves focus to its heading.
+   */
+  const toResults = () => {
+    if (pathname === "/search") closeSearch(false);
+  };
+
+  /** The Search links open the field in place (on /search too, with the page's query). */
   const onSearchLink = (e: MouseEvent) => {
-    if (pathname === "/search") return;
     e.preventDefault();
     opener.current = e.currentTarget as HTMLElement;
     openSearch();
@@ -429,6 +442,7 @@ export function SiteNav() {
       aria-selected={i === active}
       className="nav-item"
       tabIndex={-1}
+      onClick={o.href === allHref ? toResults : undefined}
     >
       <span>{o.title}</span>
       {o.sub ? <span className="nav-sub">{o.sub}</span> : null}

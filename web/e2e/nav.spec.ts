@@ -144,7 +144,7 @@ test("`/` focuses search; results are text links to the city's movies", async ({
   await expect(page.getByRole("listbox", { name: "Search results" })).toBeVisible();
   await expect(page.getByRole("option", { name: "See all results" })).toHaveAttribute(
     "href",
-    "/search?q=zz",
+    "/search?q=zz&city=lahore",
   );
   await expect(page.getByRole("listbox", { name: "Search results" }).locator("img")).toHaveCount(0);
   await box(page).press("Escape");
@@ -226,6 +226,10 @@ test("without JavaScript the links work and Search goes to the search page", asy
     await expect(bar(page).getByRole("link", { name })).toBeVisible();
   await pill(page).click();
   await expect(page).toHaveURL(/\/search$/);
+  // The page's plain form works without JavaScript.
+  await page.getByRole("searchbox", { name: "Movie or cinema" }).fill("sanjog");
+  await page.getByRole("main").getByRole("button", { name: "Search" }).click();
+  await expect(page).toHaveURL(/\/search\?q=sanjog$/);
   await context.close();
 });
 

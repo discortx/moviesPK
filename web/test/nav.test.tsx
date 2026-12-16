@@ -319,10 +319,27 @@ describe("search", () => {
       expect(screen.getByRole("option", { name: /CineStar Township/ }).hidden).toBe(false),
     );
     expect(screen.getByRole("option", { name: "See all results" })?.getAttribute("href")).toBe(
-      "/search?q=cine",
+      "/search?q=cine&city=lahore",
     );
     fireEvent.keyDown(box(), { key: "Enter" });
-    expect(nav.push).toHaveBeenCalledWith("/search?q=cine");
+    expect(nav.push).toHaveBeenCalledWith("/search?q=cine&city=lahore");
+  });
+
+  it("on the results page, Search opens the box with that page's query; a new search closes it", async () => {
+    nav.path = "/search";
+    window.history.replaceState(null, "", "/search?q=cine");
+    try {
+      setup();
+      fireEvent.click(tabSearch());
+      expect(open()).toBe(true);
+      expect((box() as HTMLInputElement).value).toBe("cine");
+      fireEvent.change(box(), { target: { value: "sanjog" } });
+      fireEvent.keyDown(box(), { key: "Enter" });
+      expect(nav.push).toHaveBeenCalledWith("/search?q=sanjog");
+      await waitFor(() => expect(open()).toBe(false));
+    } finally {
+      window.history.replaceState(null, "", "/");
+    }
   });
 
   it("Escape hides the results, then closes search and returns focus to the Search tab", async () => {

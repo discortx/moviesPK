@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 /**
  * The inner pages' heading (figma-redesign-plan.md, PR 6, "page shell"): a small label, a
- * large title and one line of text. Used by Near me, Search, Status, About, Privacy and the
+ * large title and one line of text. Used by Near me, Status, About, Privacy and the
  * 404 and error pages, inside `<main className="page-shell">`.
  */
 export function PageHeader({

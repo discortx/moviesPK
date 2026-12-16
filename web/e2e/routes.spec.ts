@@ -211,25 +211,32 @@ test.describe("real data: cinema page and the cinema list", () => {
 test.describe("real data: search", () => {
   test.skip(!process.env.E2E_API_ORIGIN, "set E2E_API_ORIGIN to run against a real API");
 
-  test("typing filters today's matches; Search queries the API; a cinema is found", async ({
+  test("the nav's search: typing shows a few matches, Enter opens every match", async ({
     page,
   }) => {
     const searches: string[] = [];
     page.on("request", (r) => {
       if (r.url().includes("/api/v1/search")) searches.push(r.url());
     });
-    await page.goto("/search");
-    const box = page.getByLabel(/^Movie or cinema/); // "in Lahore", or ", in any city"
-    await box.fill("s");
-    await page.getByRole("button", { name: "Search" }).click();
-    await expect(page.getByText("Type at least 2 characters.")).toBeVisible();
+    await page.goto("/lahore");
+    await page.waitForLoadState("networkidle");
+    await page.locator("body").press("/");
+    const box = page.getByRole("combobox", { name: "Search movies or cinemas" });
     await box.fill("cinest");
-    await expect(page.getByRole("link", { name: "CineStar Township" })).toBeVisible();
-    expect(searches).toEqual([]); // nothing sent while typing or for 1 character
-    await page.getByRole("button", { name: "Search" }).click();
-    await expect(page).toHaveURL(/\/search\?q=cinest$/);
-    await expect(page.getByText(/results? for “cinest”/)).toBeVisible();
-    expect(searches.length).toBe(1);
+    await expect(page.getByRole("option", { name: /CineStar Township/ })).toBeVisible();
+    await box.press("Enter");
+    await expect(page).toHaveURL(/\/search\?q=cinest&city=lahore$/);
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Results for “cinest” in Lahore" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("main").getByRole("link", { name: "CineStar Township" }),
+    ).toBeVisible();
+    await expect(page.getByRole("main").getByRole("searchbox")).toHaveCount(0); // one box: the nav's
+    expect(searches.length).toBeGreaterThanOrEqual(1);
+    // On the results page, Search opens the nav's box with the query in it.
+    await page.locator("body").press("/");
+    await expect(box).toHaveValue("cinest");
   });
 });
 
