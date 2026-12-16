@@ -245,7 +245,7 @@ Each cinema has one adapter class plus a config entry. The framework owns everyt
 class CinemaAdapter(Protocol):
     adapter_id: str
     fetch_mode: Literal["json", "html", "browser"]
-    def list_showtimes(self, ctx, cinema, days=7) -> list[RawShowtime]: ...
+    def list_showtimes(self, ctx, cinema, days=7) -> list[RawShowtime]: ...  # the run passes 14
     def list_movies(self, ctx, cinema) -> list[RawMovie]: ...
     def fetch_seat_status(self, ctx, cinema, show) -> RawSeats | None: ...   # only if seats_allowed
 ```
@@ -273,7 +273,7 @@ Chains with many branches share one adapter, parameterized by branch.
 ### 5.3 Jobs and Scheduling
 | Job / workflow | Schedule (UTC; PKT = UTC+5) | Scope | Writes |
 |---|---|---|---|
-| `full` (`scrape-full.yml`) | `7 * * * *` (hourly at :07; was `7 2,14 * * *` until 2026-11-26, plan §10.5) | All enabled cinemas: movies, showtimes for the next 7 days, poster processing and upload | movies, showtimes, cinemas, scrape_runs, R2 |
+| `full` (`scrape-full.yml`) | `7 * * * *` (hourly at :07; was `7 2,14 * * *` until 2026-11-26, plan §10.5) | All enabled cinemas: movies, showtimes for the next 14 days (7 until 2026-12-16), poster processing and upload | movies, showtimes, cinemas, scrape_runs, R2 |
 | `seats` (`scrape-seats.yml`) | `37 */3 * * *` | Seat-enabled cinemas; showtimes starting in the next 48 h; seat status only | `showtimes.seats`, scrape_runs |
 | `canary` (`scrape-canary.yml`) | `23 */4 * * *` (every 4 h since 2026-11-29) | Robots/terms re-check, structural probe per adapter, count vs 7-run median, staleness, Atlas and R2 storage, digest, TMDB 6-month purge (daily), orphan-image cleanup (day 1 of each month) | scrape_runs, movies (purge), R2 (deletes), issues |
 | `cleanup` (inside `full`) | With `full` | Mark showtimes not seen for 2 full runs as `cancelled`. The TTL index deletes them 7 days after start. | showtimes |
@@ -646,11 +646,11 @@ Binding definition: `plan.md` §9.1. All parameters are validated with Zod, and 
 | GET | `/api/v1/cinemas` | `city?` (enum) | All enabled cinemas with `location`, `health`, `lastScrapedAt` (the website loads all once) |
 | GET | `/api/v1/cinemas/nearby` | `lat`, `lng` (at most 2 decimals, multiples of 0.05, inside Pakistan), `radiusKm` ∈ {5, 10, 25, 50}, `limit` ≤ 50 | Cinemas with `distanceKm`, sorted by distance (for API consumers; the website does not call it) |
 | GET | `/api/v1/cinemas/:id` | none | Cinema details |
-| GET | `/api/v1/cinemas/:id/showtimes` | `date` (YYYY-MM-DD, PKT, today…today+7) | Showtimes grouped by movie |
+| GET | `/api/v1/cinemas/:id/showtimes` | `date` (YYYY-MM-DD, PKT, today…today+14; +7 until 2026-12-16) | Showtimes grouped by movie |
 | GET | `/api/v1/movies` | `city` (optional: every city without it), `date` | Now-showing movies in the city on that date, with genres, languages, formats, cinema IDs, `nextStartsAt` (the earliest show in scope: the hero's tie-break) and `poster {key, width, height}`; filters run client-side. `languages` adds the day's shows' languages to the stored ones (the stored list comes only from title markers) |
 | GET | `/api/v1/movies/:slug` | none | Movie detail; `languages` adds those of every show still to come |
 | GET | `/api/v1/movies/:slug/showtimes` | `city` (optional: every city without it), `date` | Showtimes grouped by cinema; the client sorts by distance |
-| GET | `/api/v1/days` | `city?`, `movie?` (slug), `cinema?` (id) | The PKT dates from today to today+7 with a show still to come, each with `movies` and `cinemas` counts (design.md §0.6 M7: the day strip leaves out later days with nothing on). An unknown movie or cinema is an empty list. Edge 5 min |
+| GET | `/api/v1/days` | `city?`, `movie?` (slug), `cinema?` (id) | The PKT dates from today to today+14 (`MAX_DAYS_AHEAD`) with a show still to come, each with `movies` and `cinemas` counts (design.md §0.6 M7: the day strip leaves out later days with nothing on). An unknown movie or cinema is an empty list. Edge 5 min |
 | GET | `/api/v1/search` | `q` (2–40 chars), `city?` | Movies and cinemas matching `q` (at most 20) |
 | GET | `/api/v1/status` | none | Per-cinema scraper health and last-updated times |
 

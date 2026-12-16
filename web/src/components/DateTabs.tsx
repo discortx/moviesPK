@@ -4,19 +4,24 @@ import { useId, useRef, useState, type ReactNode } from "react";
 import { addDays, formatPktDay, formatPktShortDay, pktDate } from "../lib/time";
 
 /**
- * Day tabs (design.md §0.6, M7): Today, Tomorrow, then "Sat 12", up to the API's 7 days ahead
- * (plan §9.1), each with the day's name over its date. Today and Tomorrow keep those words as
- * their names (the date beside them is shown, not read). On a phone the row scrolls and snaps.
+ * Day tabs (design.md §0.6, M7): Today, Tomorrow, then "Sat 12", each with the day's name
+ * over its date. Today and Tomorrow keep those words as their names (the date beside them is
+ * shown, not read). On a phone the row scrolls and snaps.
  *
- * With `days` (the dates that have shows, from `/api/v1/days`), Today and Tomorrow always
- * show, later days only when they have shows, and a last "Choose date" opens every date in
- * the range, the empty ones marked "no shows listed yet", so no day is out of reach. A chosen
- * day that is otherwise left out is shown in the row. Without `days` every day shows.
- * `onChange(null)` means today (no `date` in the URL).
+ * The range is the API's: today to today + 14 (`DAYS_AHEAD`). The row covers the first week
+ * (to today + 7, `STRIP_DAYS`); a last "Choose date" opens every date in the range, so the
+ * second week is one tap away without a 15-pill row. With `days` (the dates that have shows,
+ * from `/api/v1/days`), Today and Tomorrow always show, later days of the week only when they
+ * have shows, and the list marks the dates without shows "no shows listed yet". Without
+ * `days` (it could not be loaded) the row shows the whole week and the list marks nothing.
+ * A chosen day that is otherwise left out is shown in the row. `onChange(null)` means today
+ * (no `date` in the URL).
  */
-export const DAYS_AHEAD = 7;
+export const DAYS_AHEAD = 14;
+/** The row's last day: today + 7. Later dates are reached through "Choose date". */
+export const STRIP_DAYS = 7;
 
-/** The `date` URL value if it is today…today+7 (PKT), else today. */
+/** The `date` URL value if it is today…today+14 (PKT), else today. */
 export function validDate(raw: string | null, today = pktDate()): string {
   return raw !== null && raw >= today && raw <= addDays(today, DAYS_AHEAD) ? raw : today;
 }
@@ -70,7 +75,9 @@ export function DateTabs({
   const chooser = useRef<HTMLButtonElement>(null);
   const all = Array.from({ length: DAYS_AHEAD + 1 }, (_, i) => addDays(today, i));
   const has = days ? new Set(days) : null;
-  const shown = has ? all.filter((d, i) => i < 2 || has.has(d) || d === value) : all;
+  const shown = all.filter(
+    (d, i) => d === value || (i <= STRIP_DAYS && (has === null || i < 2 || has.has(d))),
+  );
   const pick = (d: string) => onChange?.(d === today ? null : d);
 
   return (
@@ -99,20 +106,18 @@ export function DateTabs({
                 </li>
               );
             })}
-            {has ? (
-              <li className="shrink-0 snap-start">
-                <button
-                  ref={chooser}
-                  type="button"
-                  aria-expanded={open}
-                  aria-controls={`${id}-days`}
-                  onClick={() => setOpen((o) => !o)}
-                  className="day-tab day-tab-more"
-                >
-                  Choose date
-                </button>
-              </li>
-            ) : null}
+            <li className="shrink-0 snap-start">
+              <button
+                ref={chooser}
+                type="button"
+                aria-expanded={open}
+                aria-controls={`${id}-days`}
+                onClick={() => setOpen((o) => !o)}
+                className="day-tab day-tab-more"
+              >
+                Choose date
+              </button>
+            </li>
           </ul>
         </nav>
         {midnightNote || status ? (
@@ -122,40 +127,40 @@ export function DateTabs({
           </div>
         ) : null}
       </div>
-      {has ? (
-        <ul
-          id={`${id}-days`}
-          aria-label="Every date"
-          className="day-list"
-          hidden={!open}
-          onKeyDown={(e) => {
-            if (e.key !== "Escape") return;
-            e.preventDefault();
-            setOpen(false);
-            chooser.current?.focus();
-          }}
-        >
-          {all.map((d, i) => (
-            <li key={d}>
-              <button
-                type="button"
-                aria-pressed={d === value}
-                onClick={() => {
-                  pick(d);
-                  setOpen(false);
-                  chooser.current?.focus();
-                }}
-                className="day-list-item"
-              >
-                <span className="font-semibold">
-                  {i === 0 ? "Today" : i === 1 ? "Tomorrow" : formatPktDay(d)}
-                </span>
-                {has.has(d) ? null : <span className="text-muted">no shows listed yet</span>}
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : null}
+      <ul
+        id={`${id}-days`}
+        aria-label="Every date"
+        className="day-list"
+        hidden={!open}
+        onKeyDown={(e) => {
+          if (e.key !== "Escape") return;
+          e.preventDefault();
+          setOpen(false);
+          chooser.current?.focus();
+        }}
+      >
+        {all.map((d, i) => (
+          <li key={d}>
+            <button
+              type="button"
+              aria-pressed={d === value}
+              onClick={() => {
+                pick(d);
+                setOpen(false);
+                chooser.current?.focus();
+              }}
+              className="day-list-item"
+            >
+              <span className="font-semibold">
+                {i === 0 ? "Today" : i === 1 ? "Tomorrow" : formatPktDay(d)}
+              </span>
+              {has === null || has.has(d) ? null : (
+                <span className="text-muted">no shows listed yet</span>
+              )}
+            </button>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

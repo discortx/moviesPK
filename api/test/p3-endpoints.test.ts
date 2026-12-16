@@ -231,7 +231,7 @@ describe("GET /api/v1/cinemas/:id/showtimes", () => {
   });
 
   it("validates the date and the cinema", async () => {
-    const bad = `/api/v1/cinemas/cinestar-township-lahore/showtimes?date=${addDays(TODAY, 8)}`;
+    const bad = `/api/v1/cinemas/cinestar-township-lahore/showtimes?date=${addDays(TODAY, 15)}`;
     expect((await request(app).get(bad)).status).toBe(400);
     expect((await request(app).get("/api/v1/cinemas/closed-cinema/showtimes")).status).toBe(404);
   });

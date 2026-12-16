@@ -270,14 +270,14 @@ test("day strip: days with shows, then Choose date reaches an empty day and back
   await page.goto("/lahore");
   await page.waitForLoadState("networkidle");
   const strip = page.getByRole("navigation", { name: "Date" });
-  // The mock lists shows for today and the next 5 days; the last 2 of the range are empty.
+  // The mock lists shows for today and the next 5 days; the other 9 of the 15 are empty.
   await expect(strip.getByRole("button")).toHaveCount(7);
   const choose = strip.getByRole("button", { name: "Choose date" });
   await expect(choose).toHaveAttribute("aria-expanded", "false");
   await choose.click();
   const every = page.getByRole("list", { name: "Every date" }).getByRole("button");
-  await expect(every).toHaveCount(8);
-  await expect(every.filter({ hasText: "no shows listed yet" })).toHaveCount(2);
+  await expect(every).toHaveCount(15); // today to today + 14
+  await expect(every.filter({ hasText: "no shows listed yet" })).toHaveCount(9);
   await every.last().click();
   await expect(page).toHaveURL(/\/lahore\?date=\d{4}-\d{2}-\d{2}$/);
   await expect(choose).toBeFocused();

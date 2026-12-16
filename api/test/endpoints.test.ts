@@ -208,6 +208,22 @@ describe("GET /api/v1/days", () => {
     expect(await days("?cinema=emporium")).toEqual([{ date: D2, movies: 1, cinemas: 1 }]);
   });
 
+  it("reaches today + 14 (MAX_DAYS_AHEAD) and no further", async () => {
+    const d14 = addDays(TODAY, 14);
+    const far = [
+      show(BELKIS, "packages", pkt(d14, "20:00")),
+      show(BELKIS, "packages", pkt(addDays(TODAY, 15), "20:00")),
+    ] as { _id: string }[];
+    await db.collection("showtimes").insertMany(far as never[]);
+    try {
+      const dates = (await days("?city=lahore")).map((d) => d.date);
+      expect(dates.at(-1)).toBe(d14);
+      expect(dates).not.toContain(addDays(TODAY, 15));
+    } finally {
+      await db.collection("showtimes").deleteMany({ _id: { $in: far.map((s) => s._id) } as never });
+    }
+  });
+
   it("an unknown movie or a disabled cinema is an empty list; a bad slug is a 400", async () => {
     expect(await days("?movie=no-such-movie")).toEqual([]);
     expect(await days("?cinema=closed")).toEqual([]);
@@ -265,11 +281,12 @@ describe("GET /api/v1/movies", () => {
   });
 
   it.each([
-    [addDays(TODAY, 8), 400],
+    [addDays(TODAY, 15), 400],
     [addDays(TODAY, -2), 400],
     [addDays(TODAY, -1), 200], // a request that crossed midnight (see dateParam)
     ["2026-02-30", 400],
     [addDays(TODAY, 7), 200],
+    [addDays(TODAY, 14), 200], // the last day (MAX_DAYS_AHEAD)
   ])("date %s → %i", async (date, status) => {
     expect((await request(app).get(`/api/v1/movies?city=lahore&date=${date}`)).status).toBe(status);
   });

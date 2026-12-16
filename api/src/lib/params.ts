@@ -5,13 +5,17 @@ import { notFoundError } from "./errors.js";
 
 /** Query parameters shared by the endpoints (plan §9.1). All schemas are strict. */
 
-export const MAX_DAYS_AHEAD = 7;
+/**
+ * How far ahead a `date` may be: today + 14 (widened from 7 on 2026-12-16; the scraper's
+ * `SHOWTIME_DAYS` and the web's `DAYS_AHEAD` use the same number).
+ */
+export const MAX_DAYS_AHEAD = 14;
 
 const citySlugs = CITIES.map((c) => c.slug) as [string, ...string[]];
 export const CityParam = z.enum(citySlugs);
 
 /**
- * `date`: `YYYY-MM-DD` PKT, from yesterday to today + 7 (inclusive); defaults to today.
+ * `date`: `YYYY-MM-DD` PKT, from yesterday to today + 14 (inclusive); defaults to today.
  * Evaluated per request, so "today" is always the current PKT date.
  *
  * Yesterday is accepted for requests that cross midnight: the site puts the PKT date it

@@ -8,8 +8,9 @@ Sanitize first, then validate:
   outside 30-300 minutes is dropped from the movie (a listing typo should not drop the
   movie and all its shows), and so is a negative seat count.
 * **Validate** each showtime with Pydantic: a title, ``startsAt`` aware and within
-  ``now - 2 h .. now + 14 d``, ``endsAt > startsAt`` when present, known format and language,
-  an http(s) booking URL. Failing rows are dropped and counted by reason.
+  ``now - 2 h .. now + 16 d`` (the 14-day scrape range runs to the end of day 14, and its
+  after-midnight shows fall on day 15), ``endsAt > startsAt`` when present, known format
+  and language, an http(s) booking URL. Failing rows are dropped and counted by reason.
 * **Threshold:** when more than ``max_invalid_rate`` (default 20%) of the showtimes are
   invalid, the cinema run is ``failed`` (nothing of it is written).
 """
@@ -42,7 +43,7 @@ from .text import normalize_text
 
 MAX_INVALID_RATE = 0.20
 PAST_WINDOW = timedelta(hours=2)
-FUTURE_WINDOW = timedelta(days=14)
+FUTURE_WINDOW = timedelta(days=16)
 TITLE_MAX = 200
 SYNOPSIS_MAX = 2000
 HALL_MAX = 60
@@ -201,7 +202,7 @@ def validate(
             reasons[_reason(exc)] += 1
             continue
         if not earliest <= row.starts_at <= latest:
-            reasons["starts_at: outside now-2h..now+14d"] += 1
+            reasons["starts_at: outside now-2h..now+16d"] += 1
             continue
         valid.append(cleaned_show)
 

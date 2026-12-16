@@ -4,8 +4,9 @@ shape of real answers captured on 2026-12-05 (titles and times as published)."""
 from __future__ import annotations
 
 import json
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
+from urllib.parse import parse_qsl
 
 import httpx
 import pytest
@@ -180,8 +181,12 @@ def test_offline_fixtures_match_post_by_form(tmp_path: Path) -> None:
 
 import os  # noqa: E402
 
-from moviespk_scraper.adapters.base import RunContext  # noqa: E402
-from moviespk_scraper.adapters.schedules import SchedulesAdapter  # noqa: E402
+from moviespk_scraper.adapters.base import RawShowtime, RunContext  # noqa: E402
+from moviespk_scraper.adapters.schedules import (  # noqa: E402
+    EMPTY_DAYS_STOP,
+    FETCH_DAYS,
+    SchedulesAdapter,
+)
 from moviespk_scraper.core.circuit_breaker import CinemaBudget  # noqa: E402
 from moviespk_scraper.core.config import load_config  # noqa: E402
 from moviespk_scraper.core.logging import get_logger  # noqa: E402
@@ -211,7 +216,7 @@ def test_fixture_output_equals_snapshot(cinema_id: str) -> None:
         ctx = RunContext(
             http=http, job="full", now=now, log=get_logger(), budget=CinemaBudget(cinema_id)
         )
-        adapter = SchedulesAdapter()
+        adapter = SchedulesAdapter(fetch_days=7)  # the fixtures hold 7 days of answers
         shows = adapter.list_showtimes(ctx, cinema)
         movies = adapter.list_movies(ctx, cinema)
     posts = [u for u in transport.requested if u.endswith("/api/get_schedules")]
@@ -235,3 +240,50 @@ def test_fixture_output_equals_snapshot(cinema_id: str) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes((json.dumps(actual, indent=2, ensure_ascii=False) + "\n").encode())
     assert actual == json.loads(path.read_text(encoding="utf-8"))
+
+
+def _run_against(shows_on: set[str], days: int = 14) -> tuple[list[str], list[RawShowtime]]:
+    """Run the adapter against a site with shows on the given dates; return the dates asked
+    for and the showtimes listed."""
+    asked: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/robots.txt":
+            return httpx.Response(404)
+        day = dict(parse_qsl(request.content.decode()))["showDate"]
+        asked.append(day)
+        empty = answer("success", "No Schedule Available!")
+        return httpx.Response(200, text=ARENA if day in shows_on else empty)
+
+    cinema = load_config().cinema("arena-bahria-town-islamabad")
+    now = datetime(2026, 12, 16, 7, 0, tzinfo=UTC)  # 12:00 PKT
+    with ScraperHttpClient(UA, transport=httpx.MockTransport(handler), sleep=lambda _s: None) as h:
+        ctx = RunContext(
+            http=h, job="full", now=now, log=get_logger(), budget=CinemaBudget(cinema.id)
+        )
+        shows = SchedulesAdapter().list_showtimes(ctx, cinema, days=days)
+    return asked, shows
+
+
+def dec(day: int) -> str:
+    return f"2026-12-{day:02d}"
+
+
+def test_fetching_stops_after_three_empty_days() -> None:
+    """The Arena on 2026-12-16 published 16-24 Dec: 25, 26 and 27 are asked, then no more."""
+    asked, shows = _run_against({dec(d) for d in range(16, 25)})
+    assert EMPTY_DAYS_STOP == 3
+    assert asked == [dec(d) for d in range(16, 28)]
+    assert max(s.starts_at.date() for s in shows) >= date(2026, 12, 24)
+
+
+def test_a_gap_shorter_than_the_stop_is_crossed() -> None:
+    asked, shows = _run_against({dec(16), dec(17), dec(20)})  # 18 and 19 empty
+    assert asked == [dec(d) for d in range(16, 24)]  # 21, 22, 23 empty: stop
+    assert any(s.starts_at.date() == date(2026, 12, 20) for s in shows)
+
+
+def test_at_most_the_run_range_is_fetched_and_listed() -> None:
+    asked, shows = _run_against({dec(d) for d in range(16, 32)}, days=7)
+    assert len(asked) == FETCH_DAYS == 15  # today to today + 14
+    assert max(s.starts_at.date() for s in shows) <= date(2026, 12, 23)  # today + 7

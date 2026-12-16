@@ -405,7 +405,8 @@
   /* Every date in the range, under the strip (opened by "Choose date"). */
   .day-list {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+    /* 15 dates: two to a row on a phone (each label is short, "Wed, 24 Dec"). */
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr));
     gap: 4px 12px;
     margin: 0;
     padding: 8px;

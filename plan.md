@@ -620,7 +620,7 @@ Further fields: `cinemaId` · `movieId` · `startsAt` (UTC) · `endsAt?` · `hal
 | `GET /cinemas` | `city?` (enum) | 3600 s, SWR 86400 | All enabled cinemas with `location: {lat, lng}`, `health`, `lastScrapedAt` (and `phone` when present). The website loads all of them once (about 100 or fewer docs). |
 | `GET /cinemas/nearby` | `lat`, `lng`: decimals with at most 2 places, multiples of 0.05, inside the bounding box; `radiusKm` ∈ {5, 10, 25, 50}; `limit` ≤ 50 | 3600 s | `$geoNear` on `cinemas`; for API consumers (statement §5.2). The website does not use it. Each item: the `/cinemas` item fields plus `distanceKm`, with `location: {lat, lng}`. |
 | `GET /cinemas/:id` | id slug (≤80 chars, `[a-z0-9-]`) | 3600 s | |
-| `GET /cinemas/:id/showtimes` | `date` (YYYY-MM-DD PKT, yesterday…today+7; yesterday only for requests that cross midnight and is always empty, since past shows are hidden) | 300 s, SWR 600, stale-if-error 86400 | Grouped by movie |
+| `GET /cinemas/:id/showtimes` | `date` (YYYY-MM-DD PKT, yesterday…today+14 (today+7 until 2026-12-16); yesterday only for requests that cross midnight and is always empty, since past shows are hidden) | 300 s, SWR 600, stale-if-error 86400 | Grouped by movie |
 | `GET /movies` | `city` (enum, required), `date` (as above) | 300 s, SWR 600, SIE 86400 | Now-showing movies in the city on that date, each with genres, languages, formats, cinema IDs and `poster {key, width, height}`. Filters are applied client-side. |
 | `GET /movies/:slug` | slug | 3600 s | Movie detail |
 | `GET /movies/:slug/showtimes` | `city` (required), `date` | 300 s, SWR 600, SIE 86400 | Showtimes grouped by cinema (unsorted by distance; the client sorts) |
@@ -778,7 +778,7 @@ Adapters only parse. Fetching goes through `ctx.http`, which owns robots checks,
 
 | Workflow | Cron | Scope | `timeout-minutes` | Concurrency group |
 |---|---|---|---|---|
-| `scrape-full.yml` | `7 * * * *` (hourly at :07, off the hour to reduce cron congestion; **owner decisions 2026-11-26 and 2026-11-28**: was `7 2,14 * * *`, then `7 */3 * * *`; GitHub delivered only a fraction of scheduled slots for this repo, see `docs/runbook.md`) | all enabled cinemas, 7 days ahead, image step 5a | 60 | `scrape` (shared with seats, so they never overlap) |
+| `scrape-full.yml` | `7 * * * *` (hourly at :07, off the hour to reduce cron congestion; **owner decisions 2026-11-26 and 2026-11-28**: was `7 2,14 * * *`, then `7 */3 * * *`; GitHub delivered only a fraction of scheduled slots for this repo, see `docs/runbook.md`) | all enabled cinemas, 14 days ahead (7 until 2026-12-16), image step 5a | 60 | `scrape` (shared with seats, so they never overlap) |
 | `scrape-seats.yml` | `37 */3 * * *` | cinemas with `seatsEnabled`, shows in the next 48 h | 30 | `scrape` |
 | `scrape-canary.yml` | `23 */4 * * *` (every 4 h since 2026-11-29: GitHub dropped the daily slot, P2-09; also started by the cron Worker, ADR-0010) | robots/terms re-check, structural probe, staleness, storage (Atlas and R2), digest, **TMDB 6-month purge (daily) and orphan-image cleanup (day 1 of each month)** (§11.3.5) | 20 | `canary` |
 | `healthcheck.yml` | `17 * * * *` | GET site `/` and `/api/v1/health` (bypassing the cache with a `no-store` request), and **one current poster URL from the Worker** | 5 | `health` |

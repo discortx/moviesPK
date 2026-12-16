@@ -435,17 +435,24 @@ describe("city programme (design.md §0.6)", () => {
     expect(urls.size).toBeLessThanOrEqual(18);
   });
 
-  it("without the days list: 8 day pills, no Choose date, no midnight line", async () => {
+  it("without the days list: the week's 8 day pills, then Choose date; no midnight line", async () => {
     const today = pktDate();
     show(SAMPLE, today);
-    const pills = within(screen.getByRole("navigation", { name: "Date" })).getAllByRole("button");
-    expect(pills).toHaveLength(8);
+    const buttons = within(screen.getByRole("navigation", { name: "Date" })).getAllByRole("button");
+    expect(buttons).toHaveLength(9);
+    expect(buttons[8]?.textContent).toBe("Choose date");
+    const pills = buttons.slice(0, 8);
     expect(pills.slice(0, 2).map((b) => b.querySelector("span")?.textContent)).toEqual([
       "Today",
       "Tomorrow",
     ]);
     expect(pills[2]?.textContent).toMatch(/^[A-Z][a-z]{2} \d{1,2}$/);
-    expect(screen.queryByRole("button", { name: "Choose date" })).toBeNull();
+    // The list reaches the second week and marks nothing: the dates with shows are unknown.
+    fireEvent.click(screen.getByRole("button", { name: "Choose date" }));
+    const every = within(screen.getByRole("list", { name: "Every date" })).getAllByRole("button");
+    expect(every).toHaveLength(15);
+    expect(every.some((b) => b.textContent?.includes("no shows listed yet"))).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Choose date" }));
     expect(screen.queryByText(/listed under the next day/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Tomorrow" }));
     const tomorrow = nav.replace.mock.lastCall?.[0] as string;
@@ -475,7 +482,7 @@ describe("city programme (design.md §0.6)", () => {
     fireEvent.click(choose);
     expect(choose.getAttribute("aria-expanded")).toBe("true");
     const every = within(screen.getByRole("list", { name: "Every date" })).getAllByRole("button");
-    expect(every).toHaveLength(8);
+    expect(every).toHaveLength(15); // today to today + 14
     expect(every[0]?.textContent).toBe("Today");
     expect(every[1]?.textContent).toBe("Tomorrowno shows listed yet");
     expect(every[4]?.textContent).not.toContain("no shows listed yet");
@@ -488,6 +495,20 @@ describe("city programme (design.md §0.6)", () => {
     fireEvent.keyDown(screen.getByRole("list", { name: "Every date" }), { key: "Escape" });
     expect(choose.getAttribute("aria-expanded")).toBe("false");
     expect(document.activeElement).toBe(choose);
+  });
+
+  it("the strip covers the first week; second-week days with shows are in Choose date", () => {
+    const today = pktDate();
+    const d = (n: number) => addDays(today, n);
+    show(SAMPLE, today, { days: [today, d(1), d(7), d(8), d(14)] });
+    const strip = within(screen.getByRole("navigation", { name: "Date" }));
+    // Today, Tomorrow, today + 7, Choose date: + 8 and + 14 stay out of the row.
+    expect(strip.getAllByRole("button")).toHaveLength(4);
+    fireEvent.click(strip.getByRole("button", { name: "Choose date" }));
+    const every = within(screen.getByRole("list", { name: "Every date" })).getAllByRole("button");
+    expect(every[14]?.textContent).not.toContain("no shows listed yet");
+    fireEvent.click(every[14] as HTMLElement);
+    expect(nav.replace).toHaveBeenLastCalledWith(`/lahore?date=${d(14)}`);
   });
 
   it("a chosen day with no shows: the message and Back to today; the day stays in the strip", async () => {
@@ -617,7 +638,7 @@ describe("CityView (server) and the heading", () => {
     });
   });
 
-  it("no days list (an older API) → every day in the strip", async () => {
+  it("no days list (an older API) → the week in the strip, then Choose date", async () => {
     api((url) =>
       url.includes("/days")
         ? new Response("not found", { status: 404 })
@@ -629,7 +650,7 @@ describe("CityView (server) and the heading", () => {
     render(wrap(await CityView({ city: lahore, heading: "x" })));
     expect(
       within(screen.getByRole("navigation", { name: "Date" })).getAllByRole("button"),
-    ).toHaveLength(8);
+    ).toHaveLength(9); // today to today + 7, Choose date
   });
 
   it("API down → a message; empty city → a message", async () => {

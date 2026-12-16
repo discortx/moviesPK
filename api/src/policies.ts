@@ -1,6 +1,6 @@
 import type { RequestHandler } from "express";
 import { z } from "zod";
-import { CityParam, SLUG, dateParam } from "./lib/params.js";
+import { CityParam, MAX_DAYS_AHEAD, SLUG, dateParam } from "./lib/params.js";
 import { cacheHeaders, noStore, type CachePolicy } from "./middleware/cacheHeaders.js";
 import { etag } from "./middleware/etag.js";
 import { validateQuery } from "./middleware/validate.js";
@@ -89,7 +89,7 @@ export const POLICIES = {
   "/api/v1/movies": { schema: CityDateQuery, cache: SHOWTIMES, cap: 200 },
   "/api/v1/movies/:slug": { schema: Empty, cache: HOUR },
   "/api/v1/movies/:slug/showtimes": { schema: CityDateQuery, cache: SHOWTIMES, cap: 300 },
-  "/api/v1/days": { schema: DaysQuery, cache: SHOWTIMES, cap: 8 },
+  "/api/v1/days": { schema: DaysQuery, cache: SHOWTIMES, cap: MAX_DAYS_AHEAD + 1 },
   "/api/v1/search": { schema: SearchQuery, cache: { cdnTtl: 600 }, cap: 10 },
   "/api/v1/status": { schema: Empty, cache: { cdnTtl: 300 }, cap: 7 },
 } as const satisfies Record<string, RoutePolicy>;
