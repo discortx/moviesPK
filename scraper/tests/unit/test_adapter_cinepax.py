@@ -231,6 +231,7 @@ def test_payload_is_fetched_once_per_run(make_ctx: Run) -> None:
     adapter.list_movies(ctx, cinema)
     adapter.list_showtimes(ctx, cinema)
     assert sum("/api/movies" in u for u in transport.requested) == 1
+    assert sum("/api/advance-booking" in u for u in transport.requested) == 1
 
 
 def test_days_window(make_ctx: Run) -> None:
@@ -292,3 +293,112 @@ def test_cli_offline_dry_run_on_the_first_cinema(capsys: pytest.CaptureFixture[s
     )
     assert code == 0
     assert "[ok] cinepax-packages-mall: 8 movies" in capsys.readouterr().out
+
+
+# --- advance booking (2026-12-16): the second list Cinepax's home page loads -------------
+
+#: Packages Mall captured with both lists: /api/movies holds 10 films and 14 shows on 16-17
+#: Dec; /api/advance-booking holds 9 other films and 91 shows from 18 Dec to 1 Jan, 59 of
+#: them inside the default 7-day window (16-23 Dec; none on 22-23 Dec).
+ADVANCE = FIXTURES / "cinepax-packages-mall" / "2026-12-16"
+
+
+def _advance_ctx(
+    make_ctx: Run, fixture: Path = ADVANCE
+) -> tuple[CinepaxAdapter, RunContext, FixtureTransport]:
+    now = captured_at(ADVANCE)
+    assert now is not None
+    return make_ctx(fixture, now=now)
+
+
+def test_advance_fixture_output_equals_snapshot(make_ctx: Run) -> None:
+    adapter, ctx, _ = _advance_ctx(make_ctx)
+    actual = _snapshot(adapter, ctx, cinema_config("cinepax-packages-mall"))
+    path = SNAPSHOTS / "cinepax-packages-mall-advance.json"
+    if os.environ.get("UPDATE_SNAPSHOTS") == "1":
+        path.write_bytes((json.dumps(actual, indent=2, ensure_ascii=False) + "\n").encode())
+    assert actual == json.loads(path.read_text(encoding="utf-8"))
+
+
+def test_advance_shows_are_listed(make_ctx: Run) -> None:
+    adapter, ctx, _ = _advance_ctx(make_ctx)
+    cinema = cinema_config("cinepax-packages-mall")
+    assert len(adapter.list_movies(ctx, cinema)) == 10 + 9
+    shows = adapter.list_showtimes(ctx, cinema)
+    assert len(shows) == 14 + 59
+    assert max(s.starts_at.date() for s in shows) == date(2026, 12, 21)
+    later = [s for s in shows if s.starts_at.date() >= date(2026, 12, 18)]
+    assert later and all(s.booking_url and s.external_id for s in later)
+    assert all(isinstance(s.seats_available, int) for s in later)
+
+
+def test_advance_shows_beyond_the_window_are_left_out(make_ctx: Run) -> None:
+    adapter, ctx, _ = _advance_ctx(make_ctx)
+    shows = adapter.list_showtimes(ctx, cinema_config("cinepax-packages-mall"), days=30)
+    assert len(shows) == 14 + 91
+    assert max(s.starts_at.date() for s in shows) == date(2027, 1, 1)
+
+
+def _film(film_id: str, title: str, screens: dict[str, list[str]]) -> dict[str, Any]:
+    return {
+        "id": film_id,
+        "title": title,
+        "screens": {
+            name: {"type": "2D", "sessions": [{"sessionId": i} for i in ids]}
+            for name, ids in screens.items()
+        },
+    }
+
+
+def test_merge_joins_a_film_in_both_lists_and_keeps_each_session_once() -> None:
+    first = [_film("F1", "From movies", {"Screen 1": ["1", "2"]})]
+    second = [
+        _film("F1", "From advance", {"Screen 1": ["2", "3"], "Screen 2": ["4"]}),
+        _film("F2", "Only advance", {"Screen 3": ["5"]}),
+    ]
+    merged = CinepaxAdapter._merge(first, second)
+    assert [f["id"] for f in merged] == ["F1", "F2"]
+    f1 = merged[0]
+    assert f1["title"] == "From movies"
+    assert [s["sessionId"] for s in f1["screens"]["Screen 1"]["sessions"]] == ["1", "2", "3"]
+    assert [s["sessionId"] for s in f1["screens"]["Screen 2"]["sessions"]] == ["4"]
+    # the input lists are not changed
+    assert [s["sessionId"] for s in first[0]["screens"]["Screen 1"]["sessions"]] == ["1", "2"]
+
+
+def _advance_drift(tmp_path: Path, status: int | None, body: Any) -> Path:
+    dst = tmp_path / "advance-drift"
+    shutil.copytree(ADVANCE, dst)
+    if body is not None:
+        advance = next(dst.glob("003-api-advance-booking-*.json"))
+        advance.write_text(json.dumps(body), encoding="utf-8")
+    if status is not None:
+        manifest = dst / "manifest.json"
+        data = json.loads(manifest.read_text(encoding="utf-8"))
+        data["responses"][-1]["status"] = status
+        manifest.write_text(json.dumps(data), encoding="utf-8")
+    return dst
+
+
+@pytest.mark.parametrize(
+    ("status", "body", "match"),
+    [
+        (404, None, "advance-booking answered 404"),
+        (None, {"films": []}, "advance-booking is not a list"),
+        (None, [{"id": "F9", "title": "No screens"}], "missing key 'screens'"),
+        (
+            None,
+            [{"id": "F9", "title": "x", "cinemaId": "0000000002", "screens": {}}],
+            "belongs to branch",
+        ),
+    ],
+    ids=["status", "not-a-list", "screens", "other-branch"],
+)
+def test_advance_list_drift_fails_the_whole_cinema(
+    make_ctx: Run, tmp_path: Path, status: int | None, body: Any, match: str
+) -> None:
+    adapter, ctx, _ = _advance_ctx(make_ctx, _advance_drift(tmp_path, status, body))
+    with pytest.raises(SchemaDriftError, match=match):
+        adapter.list_showtimes(ctx, cinema_config("cinepax-packages-mall"))
+    saved = [p.name for p in (tmp_path / "debug" / "cinepax-packages-mall").iterdir()]
+    assert saved == ["api-advance-booking.json"]

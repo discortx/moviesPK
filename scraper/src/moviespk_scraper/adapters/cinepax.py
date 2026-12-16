@@ -1,8 +1,17 @@
 """Cinepax adapter: public JSON API (adapter group A; docs/cinema-investigation/cinepax.md).
 
-One request per branch per run: ``GET /api/movies?cinemaId=<branch>`` returns the branch's
-films, each with ``screens`` → ``sessions``. Both ``list_movies`` and ``list_showtimes``
-read the same payload, which is fetched once and kept on the run context.
+Two requests per branch per run, the two lists Cinepax's own home page loads:
+
+* ``GET /api/movies?cinemaId=<branch>``: today and the next day or two;
+* ``GET /api/advance-booking?cinemaId=<branch>``: the advance-booking shows after that
+  (weeks ahead for a big release). Without it those shows never reach the site.
+
+Both answer the same shape: the branch's films, each with ``screens`` → ``sessions``. They
+are checked alike and merged into one payload: a film in both lists keeps the
+``/api/movies`` entry and gains the other list's sessions; a session (``sessionId``) in
+both is kept once. ``list_movies`` and ``list_showtimes`` read that payload, which is
+fetched once and kept on the run context. Either list failing its check is drift for the
+whole cinema, as before: a run never publishes half the programme.
 
 Late-night shows: Cinepax files a show after midnight under the previous ``businessDate``
 with ``lateNight: true``; ``calendarDate`` is the real date. The start time is always
@@ -27,6 +36,12 @@ from ..core.errors import SchemaDriftError
 from .base import RawMovie, RawSeats, RawShowtime, RunContext, ShowRef, build_booking_url
 
 MOVIES_PATH = "/api/movies?cinemaId={branch}"
+ADVANCE_PATH = "/api/advance-booking?cinemaId={branch}"
+#: (path template, label in errors, debug file name), fetched in this order.
+_SOURCES = (
+    (MOVIES_PATH, "/api/movies", "api-movies"),
+    (ADVANCE_PATH, "/api/advance-booking", "api-advance-booking"),
+)
 _CACHE_KEY = "cinepax.movies"
 _RUNTIME = re.compile(r"^\s*(\d{1,3})\s*min", re.I)
 
@@ -69,28 +84,54 @@ class CinepaxAdapter:
             return cached  # type: ignore[return-value]
         if not cinema.branch:
             raise SchemaDriftError(f"cinepax: cinema {cinema.id} has no branch id")
-        url = cinema.base_url.rstrip("/") + MOVIES_PATH.format(branch=cinema.branch)
-        resp = ctx.fetch(cinema, url)
-        try:
-            payload = self._check(resp, cinema)
-        except SchemaDriftError:
-            ctx.save_debug(cinema, "api-movies", resp)
-            raise
+        lists = []
+        for path, label, debug_name in _SOURCES:
+            url = cinema.base_url.rstrip("/") + path.format(branch=cinema.branch)
+            resp = ctx.fetch(cinema, url)
+            try:
+                lists.append(self._check(resp, cinema, label))
+            except SchemaDriftError:
+                ctx.save_debug(cinema, debug_name, resp)
+                raise
+        payload = self._merge(*lists)
         ctx.extra[_CACHE_KEY] = payload
         return payload
 
     @staticmethod
-    def _check(resp: httpx.Response, cinema: CinemaConfig) -> list[dict[str, Any]]:
+    def _merge(*lists: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """One film list from several: the first list's film entry wins, sessions are
+        added per screen, and a ``sessionId`` already seen is skipped."""
+        films: dict[str, dict[str, Any]] = {}
+        seen: set[str] = set()
+        for data in lists:
+            for film in data:
+                merged = films.get(film["id"])
+                if merged is None:
+                    merged = films[film["id"]] = {**film, "screens": {}}
+                for name, screen in film["screens"].items():
+                    target = merged["screens"].get(name)
+                    if target is None:
+                        target = merged["screens"][name] = {**screen, "sessions": []}
+                    for session in screen["sessions"]:
+                        if session["sessionId"] not in seen:
+                            seen.add(session["sessionId"])
+                            target["sessions"].append(session)
+        return list(films.values())
+
+    @staticmethod
+    def _check(
+        resp: httpx.Response, cinema: CinemaConfig, label: str = "/api/movies"
+    ) -> list[dict[str, Any]]:
         if resp.status_code != 200:
-            raise SchemaDriftError(f"cinepax: /api/movies answered {resp.status_code}")
+            raise SchemaDriftError(f"cinepax: {label} answered {resp.status_code}")
         try:
             data = resp.json()
         except ValueError as exc:
-            raise SchemaDriftError("cinepax: /api/movies is not JSON") from exc
+            raise SchemaDriftError(f"cinepax: {label} is not JSON") from exc
         if not isinstance(data, list):
-            raise SchemaDriftError("cinepax: /api/movies is not a list")
+            raise SchemaDriftError(f"cinepax: {label} is not a list")
         for i, film in enumerate(data):
-            where = f"film[{i}]"
+            where = f"{label} film[{i}]"
             _require(film, "id", str, where)
             _require(film, "title", str, where)
             screens = _require(film, "screens", dict, where)

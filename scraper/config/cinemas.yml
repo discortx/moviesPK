@@ -36,6 +36,8 @@
         allowed: true
       - path: /api/movies
         allowed: true
+      - path: /api/advance-booking # added 2026-12-16 (owner): advance shows; robots.txt still 404
+        allowed: true
 
 - id: cinepax-world-trade-center
   chain: cinepax

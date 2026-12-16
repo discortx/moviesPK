@@ -1,0 +1,532 @@
+[
+  {
+    "id": "F000003188",
+    "filmCode": "F000003188",
+    "scheduledFilmId": "HO00002514",
+    "title": "18+Belkis (Turkish Urdu Dubbed)",
+    "genre": "Entertainment",
+    "cast": "",
+    "duration": "85 min",
+    "rating": "A",
+    "poster": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002514",
+    "backdrop": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002514",
+    "screens": {
+      "Screen 4": {
+        "times": [
+          "10:45 PM"
+        ],
+        "type": "2D",
+        "features": [
+          "2D"
+        ],
+        "sessions": [
+          {
+            "sessionId": "110775",
+            "showtime": "2026-12-16T22:45:00",
+            "displayTime": "10:45 PM",
+            "screenName": "Screen 4",
+            "screenNumber": 4,
+            "seatsAvailable": 87,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-16",
+            "calendarDate": "2026-12-16",
+            "lateNight": false
+          }
+        ]
+      },
+      "Screen 5": {
+        "times": [
+          "1:00 PM"
+        ],
+        "type": "2D",
+        "features": [
+          "2D"
+        ],
+        "sessions": [
+          {
+            "sessionId": "110790",
+            "showtime": "2026-12-17T13:00:00",
+            "displayTime": "1:00 PM",
+            "screenName": "Screen 5",
+            "screenNumber": 5,
+            "seatsAvailable": 104,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-17",
+            "calendarDate": "2026-12-17",
+            "lateNight": false
+          }
+        ]
+      },
+      "Platinum 2": {
+        "times": [
+          "4:30 PM"
+        ],
+        "type": "2D",
+        "features": [
+          "2D"
+        ],
+        "sessions": [
+          {
+            "sessionId": "110796",
+            "showtime": "2026-12-17T16:30:00",
+            "displayTime": "4:30 PM",
+            "screenName": "Platinum 2",
+            "screenNumber": 9,
+            "seatsAvailable": 46,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-17",
+            "calendarDate": "2026-12-17",
+            "lateNight": false
+          }
+        ]
+      }
+    },
+    "description": "Left homeless after a dark tragedy, three orphaned sisters seek shelter with a mysterious witch named Belkıs, only to bring a malevolent force into her home that threatens them all.",
+    "releaseDate": "2026-11-20",
+    "cinemaId": "0000000014",
+    "cinemaName": "CINEPAX PACKAGES MALL",
+    "hasFutureSessions": true,
+    "allowTicketSales": true
+  },
+  {
+    "id": "F000003229",
+    "filmCode": "F000003229",
+    "scheduledFilmId": "HO00002553",
+    "title": "18+Inherit (Thai English Subtitles)",
+    "genre": "Entertainment",
+    "cast": "",
+    "duration": "125 min",
+    "rating": "M",
+    "poster": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002553",
+    "backdrop": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002553",
+    "screens": {
+      "Platinum 2": {
+        "times": [
+          "2:00 PM"
+        ],
+        "type": "2D",
+        "features": [
+          "2D"
+        ],
+        "sessions": [
+          {
+            "sessionId": "110795",
+            "showtime": "2026-12-17T14:00:00",
+            "displayTime": "2:00 PM",
+            "screenName": "Platinum 2",
+            "screenNumber": 9,
+            "seatsAvailable": 44,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-17",
+            "calendarDate": "2026-12-17",
+            "lateNight": false
+          }
+        ]
+      }
+    },
+    "description": "Follows a wealthy family whose polished exterior begins to crack when an ancient centipede spirit infiltrates their bloodline.",
+    "releaseDate": "2026-12-04",
+    "cinemaId": "0000000014",
+    "cinemaName": "CINEPAX PACKAGES MALL",
+    "hasFutureSessions": false,
+    "allowTicketSales": true
+  },
+  {
+    "id": "F000003240",
+    "filmCode": "F000003240",
+    "scheduledFilmId": "HO00002559",
+    "title": "18+Inherit (Thai Urdu Dubbed)",
+    "genre": "Entertainment",
+    "cast": "",
+    "duration": "125 min",
+    "rating": "M",
+    "poster": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002559",
+    "backdrop": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002559",
+    "screens": {
+      "Screen 5": {
+        "times": [
+          "10:15 PM"
+        ],
+        "type": "2D",
+        "features": [
+          "2D"
+        ],
+        "sessions": [
+          {
+            "sessionId": "110805",
+            "showtime": "2026-12-16T22:15:00",
+            "displayTime": "10:15 PM",
+            "screenName": "Screen 5",
+            "screenNumber": 5,
+            "seatsAvailable": 100,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-16",
+            "calendarDate": "2026-12-16",
+            "lateNight": false
+          }
+        ]
+      }
+    },
+    "description": "Follows a wealthy family whose polished exterior begins to crack when an ancient centipede spirit infiltrates their bloodline.",
+    "releaseDate": "2026-12-04",
+    "cinemaId": "0000000014",
+    "cinemaName": "CINEPAX PACKAGES MALL",
+    "hasFutureSessions": true,
+    "allowTicketSales": true
+  },
+  {
+    "id": "F000003138",
+    "filmCode": "F000003138",
+    "scheduledFilmId": "HO00002469",
+    "title": "18+Victorian Psycho",
+    "genre": "Comedy",
+    "cast": "",
+    "duration": "100 min",
+    "rating": "M",
+    "poster": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002469",
+    "backdrop": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002469",
+    "screens": {
+      "Platinum 2": {
+        "times": [
+          "10:30 PM"
+        ],
+        "type": "2D",
+        "features": [
+          "2D"
+        ],
+        "sessions": [
+          {
+            "sessionId": "110799",
+            "showtime": "2026-12-17T22:30:00",
+            "displayTime": "10:30 PM",
+            "screenName": "Platinum 2",
+            "screenNumber": 9,
+            "seatsAvailable": 50,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-17",
+            "calendarDate": "2026-12-17",
+            "lateNight": false
+          }
+        ]
+      }
+    },
+    "description": "In 1858, an eccentric young governess, Winifred Notty, arrives at the remote gothic manor Ensor House. As Winifred assimilates, staff begin to inexplicably disappear, and the owners wonder if something is amiss about this new governess.",
+    "releaseDate": "2026-11-27",
+    "cinemaId": "0000000014",
+    "cinemaName": "CINEPAX PACKAGES MALL",
+    "hasFutureSessions": false,
+    "allowTicketSales": true
+  },
+  {
+    "id": "F000003065",
+    "filmCode": "F000003065",
+    "scheduledFilmId": "HO00002402",
+    "title": "Carry On Jatta 4",
+    "genre": "Comedy, Drama",
+    "cast": "",
+    "duration": "143 min",
+    "rating": "U",
+    "poster": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002402",
+    "backdrop": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002402",
+    "screens": {
+      "Screen 5": {
+        "times": [
+          "7:30 PM"
+        ],
+        "type": "2D",
+        "features": [
+          "2D"
+        ],
+        "sessions": [
+          {
+            "sessionId": "110793",
+            "showtime": "2026-12-17T19:30:00",
+            "displayTime": "7:30 PM",
+            "screenName": "Screen 5",
+            "screenNumber": 5,
+            "seatsAvailable": 107,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-17",
+            "calendarDate": "2026-12-17",
+            "lateNight": false
+          }
+        ]
+      }
+    },
+    "description": "The Dhillon family’s peaceful life spirals into chaos after the death of its patriarch and a second tragedy involving their beloved Chacha. To protect Chacha from heartbreak, the family pretends his son is still alive, leading to an ongoing web of lies and absurd situations. Meanwhile, Jass falls in love, but his girlfriend’s father demands a perfect family, forcing the Dhillons to stage an even bigger illusion. As confusion peaks, the late Dhillon Sahib’s presence returns as a guiding force, pushing the family toward truth. Blending comedy and emotion, the story celebrates love, family bonds, and the importance of honesty.",
+    "releaseDate": "2026-06-26",
+    "cinemaId": "0000000014",
+    "cinemaName": "CINEPAX PACKAGES MALL",
+    "hasFutureSessions": false,
+    "allowTicketSales": true
+  },
+  {
+    "id": "F000003220",
+    "filmCode": "F000003220",
+    "scheduledFilmId": "HO00002545",
+    "title": "Curse of Crom 2: Croms Fury",
+    "genre": "Entertainment",
+    "cast": "",
+    "duration": "100 min",
+    "rating": "A",
+    "poster": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002545",
+    "backdrop": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002545",
+    "screens": {
+      "Platinum 2": {
+        "times": [
+          "6:15 PM"
+        ],
+        "type": "2D",
+        "features": [
+          "2D"
+        ],
+        "sessions": [
+          {
+            "sessionId": "110797",
+            "showtime": "2026-12-17T18:15:00",
+            "displayTime": "6:15 PM",
+            "screenName": "Platinum 2",
+            "screenNumber": 9,
+            "seatsAvailable": 48,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-17",
+            "calendarDate": "2026-12-17",
+            "lateNight": false
+          }
+        ]
+      }
+    },
+    "description": "A man must save his step-daughter from an ancient Irish monster with the help of her deadbeat boyfriend, while battling an army of slimy creatures that are running amok",
+    "releaseDate": "2026-12-11",
+    "cinemaId": "0000000014",
+    "cinemaName": "CINEPAX PACKAGES MALL",
+    "hasFutureSessions": false,
+    "allowTicketSales": true
+  },
+  {
+    "id": "F000003216",
+    "filmCode": "F000003216",
+    "scheduledFilmId": "HO00002542",
+    "title": "Sanjog (Punjabi)",
+    "genre": "Comedy",
+    "cast": "",
+    "duration": "124 min",
+    "rating": "U",
+    "poster": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002542",
+    "backdrop": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002542",
+    "screens": {
+      "Screen 5": {
+        "times": [
+          "2:45 PM",
+          "5:00 PM"
+        ],
+        "type": "2D",
+        "features": [
+          "2D"
+        ],
+        "sessions": [
+          {
+            "sessionId": "110791",
+            "showtime": "2026-12-17T14:45:00",
+            "displayTime": "2:45 PM",
+            "screenName": "Screen 5",
+            "screenNumber": 5,
+            "seatsAvailable": 107,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-17",
+            "calendarDate": "2026-12-17",
+            "lateNight": false
+          },
+          {
+            "sessionId": "110792",
+            "showtime": "2026-12-17T17:00:00",
+            "displayTime": "5:00 PM",
+            "screenName": "Screen 5",
+            "screenNumber": 5,
+            "seatsAvailable": 107,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-17",
+            "calendarDate": "2026-12-17",
+            "lateNight": false
+          }
+        ]
+      }
+    },
+    "description": "Sanjog explores how destiny brings people together through unexpected circumstances, emotional bonds, and difficult choices. As love and relationships are tested, the characters must navigate life's twists and turns.",
+    "releaseDate": "2026-11-27",
+    "cinemaId": "0000000014",
+    "cinemaName": "CINEPAX PACKAGES MALL",
+    "hasFutureSessions": false,
+    "allowTicketSales": true
+  },
+  {
+    "id": "F000002892",
+    "filmCode": "F000002892",
+    "scheduledFilmId": "HO00002257",
+    "title": "Spider-Man: Brand New Day (2D Eng)",
+    "genre": "Action, Adventure",
+    "cast": "",
+    "duration": "150 min",
+    "rating": "U",
+    "poster": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002257",
+    "backdrop": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002257",
+    "screens": {
+      "Screen 4": {
+        "times": [
+          "4:45 PM"
+        ],
+        "type": "2D",
+        "features": [
+          "2D"
+        ],
+        "sessions": [
+          {
+            "sessionId": "110787",
+            "showtime": "2026-12-17T16:45:00",
+            "displayTime": "4:45 PM",
+            "screenName": "Screen 4",
+            "screenNumber": 4,
+            "seatsAvailable": 93,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-17",
+            "calendarDate": "2026-12-17",
+            "lateNight": false
+          }
+        ]
+      }
+    },
+    "description": "A forgotten Peter Parker lives alone as a full-time Spider-Man until mounting pressure triggers a dangerous change and a powerful new enemy emerges.",
+    "releaseDate": "2026-07-31",
+    "cinemaId": "0000000014",
+    "cinemaName": "CINEPAX PACKAGES MALL",
+    "hasFutureSessions": false,
+    "allowTicketSales": true
+  },
+  {
+    "id": "F000003199",
+    "filmCode": "F000003199",
+    "scheduledFilmId": "HO00002525",
+    "title": "The Hunger Games: Sunrise on the Reaping",
+    "genre": "Action, Adventure",
+    "cast": "",
+    "duration": "158 min",
+    "rating": "M",
+    "poster": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002525",
+    "backdrop": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002525",
+    "screens": {
+      "Screen 4": {
+        "times": [
+          "1:45 PM",
+          "7:45 PM"
+        ],
+        "type": "2D",
+        "features": [
+          "2D"
+        ],
+        "sessions": [
+          {
+            "sessionId": "110786",
+            "showtime": "2026-12-17T13:45:00",
+            "displayTime": "1:45 PM",
+            "screenName": "Screen 4",
+            "screenNumber": 4,
+            "seatsAvailable": 91,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-17",
+            "calendarDate": "2026-12-17",
+            "lateNight": false
+          },
+          {
+            "sessionId": "110788",
+            "showtime": "2026-12-17T19:45:00",
+            "displayTime": "7:45 PM",
+            "screenName": "Screen 4",
+            "screenNumber": 4,
+            "seatsAvailable": 93,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-17",
+            "calendarDate": "2026-12-17",
+            "lateNight": false
+          }
+        ]
+      }
+    },
+    "description": "Revisit the world of Panem 24 years before the events of The Hunger Games, starting on the morning of the reaping of the 50th Hunger Games, also known as the Second Quarter Quell.",
+    "releaseDate": "2026-11-20",
+    "cinemaId": "0000000014",
+    "cinemaName": "CINEPAX PACKAGES MALL",
+    "hasFutureSessions": false,
+    "allowTicketSales": true
+  },
+  {
+    "id": "F000003224",
+    "filmCode": "F000003224",
+    "scheduledFilmId": "HO00002549",
+    "title": "Violent Night 2",
+    "genre": "Action, Comedy",
+    "cast": "",
+    "duration": "110 min",
+    "rating": "M",
+    "poster": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002549",
+    "backdrop": "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002549",
+    "screens": {
+      "Platinum 2": {
+        "times": [
+          "8:15 PM"
+        ],
+        "type": "2D",
+        "features": [
+          "2D"
+        ],
+        "sessions": [
+          {
+            "sessionId": "110798",
+            "showtime": "2026-12-17T20:15:00",
+            "displayTime": "8:15 PM",
+            "screenName": "Platinum 2",
+            "screenNumber": 9,
+            "seatsAvailable": 47,
+            "attributes": [
+              "2D"
+            ],
+            "businessDate": "2026-12-17",
+            "calendarDate": "2026-12-17",
+            "lateNight": false
+          }
+        ]
+      }
+    },
+    "description": "Stranded in a crumbling New Jersey mall and cut off from the North Pole, Santa Claus is trapped dishing out violent justice to a ruthless Crime Lord and his henchmen overrunning the town's mall.",
+    "releaseDate": "2026-12-04",
+    "cinemaId": "0000000014",
+    "cinemaName": "CINEPAX PACKAGES MALL",
+    "hasFutureSessions": false,
+    "allowTicketSales": true
+  }
+]
