@@ -643,6 +643,66 @@ html {
   background: var(--current-fill);
   color: var(--foreground);
 }
+/*
+ * The current tab's fill slides between the tabs (owner, 2026-12-17). The nav stays mounted
+ * across pages, so one fill drawn behind the tabs (::before) moves when `aria-current` moves:
+ * CSS only, placed by the server's HTML (no jump on load), and still under reduced motion
+ * (the motion tokens are 1ms then). Top bar: Movies and Cinemas are equal columns, so the
+ * fill moves by one column; on Search neither is current and it fades out. Bottom tab bar:
+ * three equal columns. Without :has() the tab keeps its own fill (the rule above).
+ */
+.nav-tabs::before,
+.tabbar::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  border-radius: 999px;
+  background: var(--current-fill);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform var(--motion-slow) var(--motion-ease),
+    opacity var(--motion-base) var(--motion-ease);
+}
+.nav-tabs::before {
+  inset: 0 auto 0 0;
+  width: calc((100% - 4px) / 2);
+}
+.tabbar::before {
+  top: 6px;
+  bottom: calc(6px + env(safe-area-inset-bottom));
+  left: 6px;
+  width: calc((100% - 12px) / 3);
+  border-radius: 14px;
+}
+.nav-tabs > .nav-pill,
+.tabbar > .nav-pill {
+  position: relative;
+  z-index: 1;
+}
+@supports selector(:has(*)) {
+  .nav-tabs > .nav-pill[aria-current="page"],
+  .tabbar > .nav-pill[aria-current="page"] {
+    background: transparent;
+  }
+  .nav-tabs:has(> :nth-child(1)[aria-current="page"])::before,
+  .tabbar:has(> :nth-child(1)[aria-current="page"])::before {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  .nav-tabs:has(> :nth-child(2)[aria-current="page"])::before {
+    opacity: 1;
+    transform: translateX(calc(100% + 4px));
+  }
+  .tabbar:has(> :nth-child(2)[aria-current="page"])::before {
+    opacity: 1;
+    transform: translateX(100%);
+  }
+  .tabbar:has(> :nth-child(3)[aria-current="page"])::before {
+    opacity: 1;
+    transform: translateX(200%);
+  }
+}
 .nav-chevron {
   display: inline-flex;
   color: var(--muted);
@@ -660,6 +720,7 @@ html {
   display: none;
 }
 .nav-tabs {
+  position: relative;
   align-items: center;
   gap: 4px;
 }
@@ -828,9 +889,13 @@ body {
 }
 
 @media (min-width: 900px) {
-  .nav-tabs,
   .nav-search-pill {
     display: flex;
+  }
+  /* Two equal columns (the wider label sets both), so the fill slides by one column. */
+  .nav-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
   }
   .nav-zone {
     position: relative;
