@@ -649,7 +649,10 @@ describe("MovieShowtimes (client)", () => {
     expect(
       within(screen.getByRole("navigation", { name: "Date" })).getAllByRole("button"),
     ).toHaveLength(3);
-    expect(fetchMock).not.toHaveBeenCalled();
+    // Only the "More movies" row asks for anything: the showtimes and dates come from the server.
+    expect(
+      fetchMock.mock.calls.map((c) => c[0]).filter((u) => !u.startsWith("/api/v1/movies?")),
+    ).toEqual([]);
   });
 
   it("server data is for All cities only: a saved city loads its own showtimes", async () => {
@@ -667,18 +670,45 @@ describe("MovieShowtimes (client)", () => {
     expect(url).toBe(`/api/v1/movies/sanjog-2026/showtimes?city=lahore&date=${today}`);
   });
 
-  it("one link to the scope's movies on the day shown; no list of titles", async () => {
-    const { ui } = setup(payload);
+  it("ends with a row of the scope's other movies on the day shown, most cinemas first", async () => {
+    const { fetchMock, ui } = setup(payload);
+    const item = (slug: string, title: string, cinemaIds: string[]) => ({
+      id: slug,
+      slug,
+      title,
+      genres: [],
+      languages: [],
+      cinemaIds,
+      poster: null,
+    });
+    const list = [
+      item("sanjog-2026", "Sanjog", ["a", "b", "c"]),
+      item("dune-3", "Dune: Part Three", ["a"]),
+      item("superman-2025", "Superman", ["a", "b"]),
+    ];
+    fetchMock.mockImplementation((url) =>
+      Promise.resolve(
+        url.startsWith("/api/v1/days?")
+          ? new Response("not found", { status: 404 })
+          : url.startsWith("/api/v1/movies?")
+            ? Response.json({ data: list, meta: { generatedAt: "" } })
+            : Response.json(payload),
+      ),
+    );
+    const day = addDays(pktDate(), 2);
+    nav.search = `date=${day}`;
     render(ui(<MovieShowtimes slug="sanjog-2026" title="Sanjog" />));
-    const link = await screen.findByRole("link", { name: "All movies in Lahore" });
-    expect(link.getAttribute("href")).toBe("/lahore");
-    expect(screen.queryByRole("heading", { name: /Also showing/ })).toBeNull();
-    cleanup();
-    nav.search = `date=${addDays(pktDate(), 2)}`;
-    render(ui(<MovieShowtimes slug="sanjog-2026" title="Sanjog" />));
-    expect(
-      (await screen.findByRole("link", { name: "All movies in Lahore" })).getAttribute("href"),
-    ).toBe(`/lahore?date=${addDays(pktDate(), 2)}`);
+    const row = await screen.findByRole("region", { name: "More movies in Lahore" });
+    // The page's own movie is left out; the rest link to their pages in the same city.
+    const links = within(row).getAllByRole("link");
+    expect(links.map((l) => l.getAttribute("href"))).toEqual([
+      "/movies/superman-2025?city=lahore",
+      "/movies/dune-3?city=lahore",
+    ]);
+    expect(fetchMock.mock.calls.map((c) => c[0])).toContain(
+      `/api/v1/movies?city=lahore&date=${day}`,
+    );
+    expect(screen.queryByRole("link", { name: /All movies in/ })).toBeNull();
   });
 });
 

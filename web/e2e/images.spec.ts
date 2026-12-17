@@ -67,6 +67,20 @@ async function scrollToBottom(page: Page) {
 }
 
 const posters = (t: Traffic) => t.imageHost.filter((u) => u.startsWith(`${IMAGE_BASE}/movies/`));
+/** The images of mock movie n only (the movie page also shows other movies in its "More movies" row). */
+const own = (t: Traffic, n: number) =>
+  posters(t).filter((u) =>
+    u.startsWith(`${IMAGE_BASE}/movies/${n.toString(16).padStart(24, "0")}/`),
+  );
+/** The "More movies" row's posters load lazily, never ahead of the page's own images. */
+async function rowIsLazy(page: Page) {
+  const row = page.getByRole("region", { name: /^More movies/ });
+  await expect(row).toBeVisible();
+  const imgs = row.locator("img");
+  expect(await imgs.count()).toBeGreaterThan(0);
+  for (const loading of await imgs.evaluateAll((all) => all.map((i) => i.getAttribute("loading"))))
+    expect(loading).toBe("lazy");
+}
 
 for (const viewport of [
   { name: "desktop", width: 1280, height: 900, deviceScaleFactor: 1 },
@@ -99,7 +113,7 @@ for (const viewport of [
   }
 }
 
-test("/movies/[slug]: the poster and the sharp backdrop; the backdrop has fetchpriority=high", async ({
+test("/movies/[slug]: its own poster and sharp backdrop; the backdrop has fetchpriority=high", async ({
   page,
 }) => {
   const t = await watch(page);
@@ -112,7 +126,8 @@ test("/movies/[slug]: the poster and the sharp backdrop; the backdrop has fetchp
     .poll(() => poster.evaluate((img: HTMLImageElement) => img.naturalWidth))
     .toBeGreaterThan(0);
   await scrollToBottom(page);
-  const requests = posters(t);
+  await rowIsLazy(page);
+  const requests = own(t, 1);
   expect(requests).toHaveLength(2);
   expect(requests).toContainEqual(
     expect.stringMatching(new RegExp(`^${IMAGE_BASE}/${SANJOG_KEY}-w(342|780)\\.webp$`)),
@@ -179,7 +194,7 @@ test("/movies/[slug] (phone): the header's backdrop is the w640 phone copy", asy
   await context.close();
 });
 
-test("/movies/[slug] without a backdrop: one request; the poster has fetchpriority=high and its blurred copy reuses it", async ({
+test("/movies/[slug] without a backdrop: one request of its own; the poster has fetchpriority=high and its blurred copy reuses it", async ({
   page,
 }) => {
   const t = await watch(page);
@@ -189,8 +204,9 @@ test("/movies/[slug] without a backdrop: one request; the poster has fetchpriori
   await expect(high).toHaveAttribute("alt", "Poster: Fixture Film 05");
   await expect(page.locator("img.detail-ambience")).toHaveCount(1);
   await scrollToBottom(page);
-  expect(posters(t)).toHaveLength(1);
-  expect(await high.evaluate((img: HTMLImageElement) => img.currentSrc)).toBe(posters(t)[0]);
+  await rowIsLazy(page);
+  expect(own(t, 5)).toHaveLength(1);
+  expect(await high.evaluate((img: HTMLImageElement) => img.currentSrc)).toBe(own(t, 5)[0]);
 });
 
 for (const answer of ["404", "1027"] as const) {
@@ -205,7 +221,7 @@ for (const answer of ["404", "1027"] as const) {
     await expect(page.locator('img[alt="Poster: Sanjog"]')).toHaveCount(0);
     // One failed try of the poster, then no retry (the backdrop fails too, and leaves the
     // header's plain surface rather than asking for the poster again).
-    expect(posters(t).filter((u) => u.includes("/poster-"))).toHaveLength(1);
+    expect(own(t, 1).filter((u) => u.includes("/poster-"))).toHaveLength(1);
 
     // A list too: the first row's posters fall back one by one.
     await page.goto("/lahore");
