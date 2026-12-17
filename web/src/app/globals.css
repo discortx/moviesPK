@@ -394,6 +394,45 @@
     background: var(--foreground);
     color: var(--background);
   }
+  /*
+   * The chosen day's sliding fill (DateTabs, useDaySlide). The script sets its size and
+   * place; it shows, and the pressed pill drops its own fill, only once the strip has
+   * `data-slide`. The pills' text eases at the fill's pace so it never sits dark on dark.
+   */
+  .day-strip {
+    position: relative;
+  }
+  .day-strip > ul {
+    position: relative;
+    z-index: 1;
+  }
+  .day-slide {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 0;
+    border-radius: var(--radius-control);
+    background: var(--foreground);
+    opacity: 0;
+    pointer-events: none;
+  }
+  .day-strip[data-slide] .day-slide {
+    opacity: 1;
+    transition:
+      transform var(--motion-slow) var(--motion-ease),
+      width var(--motion-slow) var(--motion-ease),
+      box-shadow var(--motion-fast) var(--motion-ease);
+  }
+  .day-strip[data-slide] .day-tab[aria-pressed="true"] {
+    border-color: transparent;
+    background: transparent;
+  }
+  .day-strip[data-slide] .day-tab,
+  .day-strip[data-slide] .day-tab-date {
+    transition-property: color, background-color, border-color, box-shadow, transform;
+    transition-duration: var(--motion-slow);
+    transition-timing-function: var(--motion-ease);
+  }
   /* "Choose date": the strip's last item, plain text in the same frame. */
   /* The calendar button after Today and Tomorrow: an icon, as tall as the pills, square. */
   .day-tab-more {
@@ -2478,6 +2517,15 @@ body {
     box-shadow: var(--lift-shadow);
   }
   .day-tab[aria-pressed="true"]:hover {
+    box-shadow: var(--lift-glow);
+  }
+  /* With the sliding fill the pressed pill stays put (its text would leave the fill);
+     the fill glows instead. */
+  .day-strip[data-slide] .day-tab[aria-pressed="true"]:hover {
+    transform: none;
+    box-shadow: none;
+  }
+  .day-strip[data-slide]:has(.day-tab[aria-pressed="true"]:hover) .day-slide {
     box-shadow: var(--lift-glow);
   }
   /* Every date list: the label slides a little towards the pointer. */

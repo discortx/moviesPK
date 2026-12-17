@@ -1170,6 +1170,7 @@ Only these move. Everything animates `opacity`, `transform`, colours or `clip-pa
 | Press | `scale(0.98)` | `--motion-fast` |
 | Card and row hover | movie card poster rises 4px with a deep shadow; cinema-card poster rises 4px and scales 1.02; /cinemas row name and every-date list label slide 3–4px right; ↗ moves 2px up-right; title underlines fade in; footer link underlines grow from the left (background-size, the one non-transform exception) | `--motion-base`, posters `--motion-slow` |
 | Nav current-tab fill | one fill slides between the tabs (`::before`, `:has()` on `aria-current`) | `--motion-slow` |
+| Day strip chosen-day fill | one fill (`.day-slide`) slides and resizes to the pressed pill, Today, Tomorrow or a date picked in the calendar (DateTabs `useDaySlide`; the pills differ in width, so this one animates `width`). No slide on load: the server's pressed pill draws its own fill until the first measurement | `--motion-slow` |
 | Poster hover zoom | `scale(1.035)` inside the frame | `--motion-slow` (380ms) |
 | Nav search open (≥900px) | capsule and field `clip-path` from the pill outward; items slide sideways | 280ms open (`--motion-ease`), 220ms close (`--motion-ease-in-out`) |
 | Nav search open (<900px) | field grows over the capsule with `clip-path` | `--motion-base` (240ms) |
