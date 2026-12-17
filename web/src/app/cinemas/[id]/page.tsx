@@ -15,7 +15,7 @@ import { MAIN_ID } from "../../../lib/site";
 
 /**
  * Cinema page (plan §9.3, P3-08; ui.md §4.4; figma-redesign-plan.md, PR 5): ISR 300 s. A
- * full-width header with the name, full address, Directions (OpenStreetMap at the
+ * full-width header with the name, full address, Directions (Google Maps to the
  * cinema), the cinema's website and phone, and
  * a stale note when that is over 6 hours old (time rule only: ui.md §10, PR 2);
  * then the programme with the day pills (today in the HTML, other days in the browser).
