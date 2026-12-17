@@ -195,6 +195,59 @@ describe("sitemap and robots", () => {
     ]);
   });
 
+  it("just after 00:00 PKT, asks for the new PKT day by date and keeps its movies", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-18T00:02:00+05:00")); // 2026-12-17 19:02 UTC
+    vi.stubEnv("API_ORIGIN", "https://api.example.test");
+    // The API as at 00:02 on 2026-12-18: a URL without a date still gets the empty cached
+    // list of 23:5x; the new day's dated URL has the movies.
+    const fetchMock = vi.fn((url: string) =>
+      Promise.resolve(
+        Response.json(
+          url.endsWith("/cinemas")
+            ? { data: [TOWNSHIP], meta: {} }
+            : url.includes("city=lahore&date=2026-12-18")
+              ? { data: [{ slug: "sanjog-2026" }], meta: {} }
+              : { data: [], meta: {} },
+        ),
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      const urls = (await sitemap()).map((e) => e.url);
+      expect(urls.filter((u) => u.includes("/movies/"))).toEqual([`${SITE}/movies/sanjog-2026`]);
+      const asked = fetchMock.mock.calls.map(([u]) => u).filter((u) => u.includes("/movies?"));
+      expect(asked.every((u) => /&date=2026-12-1[89]$/.test(u))).toBe(true);
+      expect(asked).toHaveLength(CITIES.length * 2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("late in the evening, when today has no shows left, lists tomorrow's movies", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-17T23:55:00+05:00"));
+    vi.stubEnv("API_ORIGIN", "https://api.example.test");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string) =>
+        Promise.resolve(
+          Response.json(
+            url.includes("date=2026-12-18")
+              ? { data: [{ slug: "verity" }], meta: {} }
+              : { data: [], meta: {} },
+          ),
+        ),
+      ),
+    );
+    try {
+      const urls = (await sitemap()).map((e) => e.url);
+      expect(urls.filter((u) => u.includes("/movies/"))).toEqual([`${SITE}/movies/verity`]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("API down: the home page, the cities and the movie and cinema lists are still listed", async () => {
     vi.stubEnv("API_ORIGIN", "https://api.example.test");
     vi.stubGlobal(
