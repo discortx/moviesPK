@@ -2572,6 +2572,46 @@ body {
 .movie-card-poster {
   transition-duration: var(--motion-slow);
 }
+/* The movie page's "More movies" row: the grid's cards in one row that scrolls sideways and
+   snaps, running to the screen's edges with the page's side space kept as the snap inset.
+   The block padding leaves room for a card's hover lift, which the scroller would clip. */
+.more-movies-row {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 140px;
+  gap: 16px;
+  margin: -8px calc(-1 * var(--page-x)) 0;
+  padding: 8px var(--page-x) 12px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--page-x);
+  scrollbar-width: thin;
+  scrollbar-color: var(--night-600) transparent;
+}
+/* A finger swipes the row; a mouse needs the scrollbar. */
+@media (pointer: coarse) {
+  .more-movies-row {
+    scrollbar-width: none;
+  }
+  .more-movies-row::-webkit-scrollbar {
+    display: none;
+  }
+}
+.more-movies-row > li {
+  scroll-snap-align: start;
+}
+@media (min-width: 640px) {
+  .more-movies-row {
+    grid-auto-columns: 160px;
+  }
+}
+@media (min-width: 1024px) {
+  .more-movies-row {
+    grid-auto-columns: 184px;
+    gap: 20px;
+  }
+}
 .time-chip-arrow {
   transition:
     color var(--motion-fast) var(--motion-ease),
