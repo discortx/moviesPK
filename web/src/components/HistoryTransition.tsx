@@ -1,0 +1,122 @@
+"use client";
+
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useLayoutEffect } from "react";
+
+/**
+ * Back and Forward with the poster morph (globals.css, "shared-element poster morph").
+ *
+ * Link clicks run as View Transitions through React's <ViewTransition>. A move that starts
+ * inside the browser's own `popstate` event does not: React finishes it at once so that the
+ * browser can restore the scroll position (it checks `window.event`). So while a movie page
+ * shows, `HistoryHold` keeps the event from Next and, a moment later and outside it, moves
+ * Next to the page the browser is now on (`router.replace` of that URL, no scroll). React
+ * runs that as a View Transition and the poster shrinks back into its slot.
+ *
+ * Listeners on `window` run in the order they were added, so the hold must be added before
+ * Next's own. It is: `HistoryHold` sits in the root layout outside any Suspense boundary,
+ * and its effect runs before the router's (children's effects run first).
+ *
+ * Because no move happens inside `popstate` any more, the browser cannot restore the scroll
+ * position, so this keeps it for every Back and Forward, held or not: scroll restoration is
+ * manual, each page's position is noted as it scrolls, and after Back or Forward
+ * `HistoryScroll` puts the page back at its place in a layout effect, before a View
+ * Transition captures it.
+ *
+ * Nothing is held (Next gets the event at once, nothing morphs) when the browser has no View
+ * Transitions, motion is reduced, the browser has already animated the move itself (a swipe
+ * back, `hasUAVisualTransition`), or the page shown is not a movie page.
+ */
+
+/** Scroll positions by page (path and query). */
+const positions = new Map<string, number>();
+let shownKey = "";
+/** When the last Back or Forward happened (a commit within a second of it restores scroll). */
+let traversedAt = -Infinity;
+
+function holdForMorph(e: PopStateEvent): boolean {
+  return (
+    typeof document.startViewTransition === "function" &&
+    !matchMedia("(prefers-reduced-motion: reduce)").matches &&
+    !(e as PopStateEvent & { hasUAVisualTransition?: boolean }).hasUAVisualTransition &&
+    document.querySelector(".detail-poster") !== null
+  );
+}
+
+/** Holds Back and Forward from a movie page for the morph, and notes scroll positions. */
+export function HistoryHold() {
+  const router = useRouter();
+
+  useEffect(() => {
+    history.scrollRestoration = "manual";
+    let raf = 0;
+    const onScroll = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => positions.set(shownKey, window.scrollY));
+    };
+    const onPop = (e: PopStateEvent) => {
+      traversedAt = performance.now();
+      if (!holdForMorph(e)) return;
+      e.stopImmediatePropagation();
+      const href = location.pathname + location.search + location.hash;
+      setTimeout(() => router.replace(href, { scroll: false }), 0);
+    };
+    addEventListener("scroll", onScroll, { passive: true });
+    addEventListener("popstate", onPop);
+    return () => {
+      removeEventListener("scroll", onScroll);
+      removeEventListener("popstate", onPop);
+      cancelAnimationFrame(raf);
+      history.scrollRestoration = "auto";
+    };
+  }, [router]);
+
+  return null;
+}
+
+/** After Back or Forward, puts the page back where it was. Reads the query: needs Suspense. */
+export function HistoryScroll() {
+  const path = usePathname();
+  const query = useSearchParams().toString();
+  const key = query ? `${path}?${query}` : path;
+
+  // Instantly, before a View Transition captures the new page. Back from a movie page also
+  // puts focus back on that movie's card, as a keyboard user left it.
+  useLayoutEffect(() => {
+    const left = shownKey;
+    shownKey = key;
+    if (performance.now() - traversedAt > 1000) return;
+    traversedAt = -Infinity;
+    const top = positions.get(key) ?? 0;
+    window.scrollTo({ top, behavior: "instant" });
+    // Still too short to get there (content still coming in): follow it as it grows, for a
+    // second at most, unless the reader scrolls first.
+    let follow: ResizeObserver | undefined;
+    let until = 0;
+    if (Math.abs(window.scrollY - top) > 1) {
+      const stop = () => {
+        follow?.disconnect();
+        clearTimeout(until);
+        removeEventListener("wheel", stop);
+        removeEventListener("touchstart", stop);
+        removeEventListener("keydown", stop);
+      };
+      follow = new ResizeObserver(() => {
+        window.scrollTo({ top, behavior: "instant" });
+        if (Math.abs(window.scrollY - top) <= 1) stop();
+      });
+      follow.observe(document.body);
+      until = window.setTimeout(stop, 1000);
+      addEventListener("wheel", stop, { passive: true });
+      addEventListener("touchstart", stop, { passive: true });
+      addEventListener("keydown", stop);
+    }
+    const slug = /^\/movies\/([^/?]+)/.exec(left)?.[1];
+    if (slug)
+      document
+        .querySelector<HTMLElement>(`main li[data-slug="${CSS.escape(slug)}"] a`)
+        ?.focus({ preventScroll: true });
+  }, [key]);
+
+  return null;
+}

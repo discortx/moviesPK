@@ -1,10 +1,9 @@
 "use client";
 
-import { type MouseEvent, useLayoutEffect, useRef } from "react";
+import { useRef } from "react";
 import { moviePageQuery } from "../lib/cities";
 import type { MovieListItem } from "../lib/types";
 import { MovieCard } from "./MovieCard";
-import { flyBack, flyOut } from "./posterFlight";
 import { useReveal } from "./useReveal";
 
 /**
@@ -37,23 +36,10 @@ export function MovieGrid({
 }) {
   const grid = useRef<HTMLUListElement>(null);
   useReveal(grid, ":scope > li");
-  // A movie page that just left flies its poster back into its card (posterFlight.ts).
-  useLayoutEffect(() => {
-    if (grid.current) flyBack(grid.current);
-  }, []);
-  // A plain click that the link turned into a move: the poster flies to the movie page.
-  const onClick = (e: MouseEvent<HTMLUListElement>) => {
-    if (!e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)
-      return;
-    const li = (e.target as Element).closest<HTMLElement>("[data-grid] > li");
-    if (li?.dataset.slug && li.querySelector("a")?.contains(e.target as Node))
-      flyOut(li, li.dataset.slug);
-  };
   return (
     <div className="flex flex-col gap-6">
       <ul
         ref={grid}
-        onClick={onClick}
         data-grid
         className="grid grid-cols-2 gap-x-4 gap-y-6 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6"
       >
