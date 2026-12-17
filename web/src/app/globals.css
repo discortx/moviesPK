@@ -3429,41 +3429,35 @@ html[data-nav] {
       calc(var(--enter-at) + var(--card-d) + 120ms * var(--enter-k)) backwards;
   }
 
-  /* The movie page: the poster flips in, the backdrop settles, the facts follow the title,
-     each cinema's card slides up and its times cascade in. */
-  .detail-backdrop {
-    animation: enter-zoom calc(1500ms * var(--enter-k)) var(--motion-ease) var(--enter-at) backwards;
+  /* The movie page (owner's spec, 2026-12-17): the poster arrives by the shared-element
+     morph (View Transitions, below), the backdrop fades in, the title wipes in from the
+     left, then the facts, trailer, synopsis and showtimes section rise one after another,
+     55 ms apart. Fixed durations, held for the intro's iris like every entrance. */
+  .detail-backdrop,
+  .detail-ambience {
+    animation: enter-fade 350ms ease-out var(--enter-at) backwards;
   }
-  .detail-poster > * {
-    transform-origin: 0 50%;
-    animation: enter-flip calc(900ms * var(--enter-k)) var(--motion-ease) var(--enter-at) backwards;
+  .detail-title {
+    animation: enter-wipe-x 350ms var(--motion-ease) calc(var(--enter-at) + 80ms) backwards;
   }
-  /* The movie title rises word by word, then the facts, trailer and synopsis follow. */
-  .detail-word {
-    display: inline-block;
-    animation: enter-word calc(700ms * var(--enter-k)) var(--motion-ease)
-      calc(var(--enter-at) + (150ms + var(--i, 12) * 45ms) * var(--enter-k)) backwards;
-  }
+  .detail-original,
   .detail-facts {
-    animation: enter-up calc(600ms * var(--enter-k)) var(--motion-ease)
-      calc(var(--enter-at) + 380ms * var(--enter-k)) backwards;
+    animation: enter-rise 280ms ease-out calc(var(--enter-at) + 140ms) backwards;
   }
   .detail-trailer {
-    animation: enter-up calc(600ms * var(--enter-k)) var(--motion-ease)
-      calc(var(--enter-at) + 450ms * var(--enter-k)) backwards;
+    animation: enter-rise 280ms ease-out calc(var(--enter-at) + 195ms) backwards;
   }
   .detail-synopsis {
-    animation: enter-up calc(600ms * var(--enter-k)) var(--motion-ease)
-      calc(var(--enter-at) + 520ms * var(--enter-k)) backwards;
+    animation: enter-rise 280ms ease-out calc(var(--enter-at) + 250ms) backwards;
   }
-  li.showtime-card {
-    --card-d: calc((300ms + var(--i) * 70ms) * var(--enter-k));
-    animation: enter-slide calc(650ms * var(--enter-k)) var(--motion-ease)
-      calc(var(--enter-at) + var(--card-d)) backwards;
+  .detail-body {
+    animation: enter-rise 280ms ease-out calc(var(--enter-at) + 305ms) backwards;
   }
-  li.showtime-card:not([data-reveal="wait"]) .showtime-card-times > li {
-    animation: enter-chip calc(450ms * var(--enter-k)) var(--motion-ease)
-      calc(var(--enter-at) + var(--card-d) + (150ms + var(--i) * 40ms) * var(--enter-k)) backwards;
+
+  /* After the first move to another page the grid's cards come in with the page's
+     crossfade (and the shared poster's morph), not with their own wave. */
+  html[data-nav] [data-grid] > li {
+    animation: none;
   }
 
   /* The cinema list and search results slide in from the left. */
@@ -3474,90 +3468,69 @@ html[data-nav] {
   }
 
   /* Below the screen (useReveal.ts): wait hidden, then play as they scroll in. */
-  :is([data-grid] > li, .cine-cards > li, li.showtime-card)[data-reveal="wait"] {
+  :is([data-grid] > li, .cine-cards > li)[data-reveal="wait"] {
     opacity: 0;
     animation: none;
   }
-  :is([data-grid] > li, .cine-cards > li, li.showtime-card)[data-reveal="go"] {
+  :is([data-grid] > li, .cine-cards > li)[data-reveal="go"] {
     --card-d: calc(var(--reveal-i, 0) * 70ms * var(--enter-k));
     animation-delay: var(--card-d);
   }
 }
 
-@keyframes enter-word {
+@keyframes enter-wipe-x {
   from {
-    opacity: 0;
-    transform: translateY(0.45em);
+    clip-path: inset(-0.2em 100% -0.2em 0);
+  }
+  to {
+    clip-path: inset(-0.2em -0.2em -0.2em 0);
   }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .detail-title > .detail-word:nth-of-type(1) {
-    --i: 0;
-  }
-  .detail-title > .detail-word:nth-of-type(2) {
-    --i: 1;
-  }
-  .detail-title > .detail-word:nth-of-type(3) {
-    --i: 2;
-  }
-  .detail-title > .detail-word:nth-of-type(4) {
-    --i: 3;
-  }
-  .detail-title > .detail-word:nth-of-type(5) {
-    --i: 4;
-  }
-  .detail-title > .detail-word:nth-of-type(6) {
-    --i: 5;
-  }
-  .detail-title > .detail-word:nth-of-type(7) {
-    --i: 6;
-  }
-  .detail-title > .detail-word:nth-of-type(8) {
-    --i: 7;
-  }
-  .detail-title > .detail-word:nth-of-type(9) {
-    --i: 8;
-  }
-  .detail-title > .detail-word:nth-of-type(10) {
-    --i: 9;
-  }
-  .detail-title > .detail-word:nth-of-type(11) {
-    --i: 10;
-  }
-  .detail-title > .detail-word:nth-of-type(12) {
-    --i: 11;
+@keyframes enter-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
   }
 }
 
 /*
- * The poster flight (posterFlight.ts; design.md §0.6 M18). The flying copy sits in a fixed
- * layer over the page and never takes a click. While it flies, the card's own poster and the
- * movie page's poster are held hidden, and the entrances it would collide with are off.
+ * The shared-element poster morph (owner's spec, 2026-12-17; design.md §0.6 M18). A grid
+ * card's poster frame (MovieCard.tsx) and the movie page's poster share the name
+ * `movie-poster-{slug}` through React's <ViewTransition>, which runs the move between the
+ * pages as a View Transition: the poster flies and scales from its slot to the hero and back
+ * on Back, while the rest of the page crossfades. Browsers without View Transitions simply
+ * change page. Nothing moves with reduced motion.
  */
-.poster-flight {
-  position: fixed;
-  z-index: 70;
-  object-fit: cover;
-  transform-origin: 0 0;
-  pointer-events: none;
-  box-shadow: 0 24px 48px -12px color-mix(in srgb, black 70%, transparent);
-  will-change: transform;
+::view-transition-group(*) {
+  animation-duration: 360ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
-[data-flight-hold] .movie-card-poster {
-  visibility: hidden;
-}
-html[data-flight-land] .detail-poster > * {
-  visibility: hidden;
-  animation: none;
-}
-.detail-poster > [data-flown] {
-  animation: none;
-}
-html[data-flight-back] [data-grid] > li {
-  animation: none;
-}
-html[data-flight-back] [data-grid] > li:not([data-flight-hold]) {
+/* The card's hover line and lift stay out of the poster's snapshots (outranks .group:hover). */
+html:active-view-transition .group .movie-card-hover {
   opacity: 0;
+  transition: none;
+}
+html:active-view-transition .group .movie-card-poster {
+  transform: none;
+  box-shadow: none;
+  transition: none;
+}
+html:active-view-transition .group .movie-card-poster img {
+  scale: none;
+  transition: none;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 220ms;
+  animation-timing-function: ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-image-pair(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
 }
 
 /* The movie card's hover line: runtime and language over the poster's foot (MovieCard.tsx). */
