@@ -1,25 +1,27 @@
 "use client";
 
-import { useId, useRef, useState, type ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { addDays, formatPktDay, formatPktShortDay, pktDate } from "../lib/time";
+import { useMorphDialog } from "./useMorphDialog";
 
 /**
  * Day tabs (design.md §0.6, M7): Today, Tomorrow, then "Sat 12", each with the day's name
  * over its date. Today and Tomorrow keep those words as their names (the date beside them is
  * shown, not read). On a phone the row scrolls and snaps.
  *
- * The range is the API's: today to today + 14 (`DAYS_AHEAD`). The row covers the first week
- * (to today + 7, `STRIP_DAYS`); a last "Choose date" opens every date in the range, so the
- * second week is one tap away without a 15-pill row. With `days` (the dates that have shows,
- * from `/api/v1/days`), Today and Tomorrow always show, later days of the week only when they
- * have shows, and the list marks the dates without shows "no shows listed yet". Without
- * `days` (it could not be loaded) the row shows the whole week and the list marks nothing.
- * A chosen day that is otherwise left out is shown in the row. `onChange(null)` means today
+ * The range is the API's: today to today + 14 (`DAYS_AHEAD`). The row is minimal (owner,
+ * 2026-12-17): only Today and Tomorrow, then a calendar button ("More dates"), which opens a
+ * dialog with every date in the range, Today and Tomorrow included. The dialog grows out of
+ * the button and shrinks back into it, like the filter sheet (useMorphDialog); picking a date
+ * closes it. A later date chosen from that list is shown in the row
+ * too, pressed, so the page always says which day it shows. With `days` (the dates that have
+ * shows, from `/api/v1/days`) the list marks the dates without shows "no shows listed yet";
+ * without it (it could not be loaded) the list marks nothing. `onChange(null)` means today
  * (no `date` in the URL).
  */
 export const DAYS_AHEAD = 14;
-/** The row's last day: today + 7. Later dates are reached through "Choose date". */
-export const STRIP_DAYS = 7;
+/** The row's days: Today and Tomorrow. Later dates are in the calendar ("More dates"). */
+export const STRIP_DAYS = 2;
 
 /** The `date` URL value if it is today…today+14 (PKT), else today. */
 export function validDate(raw: string | null, today = pktDate()): string {
@@ -71,13 +73,10 @@ export function DateTabs({
   status?: ReactNode;
 }) {
   const id = useId();
-  const [open, setOpen] = useState(false);
-  const chooser = useRef<HTMLButtonElement>(null);
+  const { open: openPicker, close: closePicker, dialogProps, panel, content } = useMorphDialog();
   const all = Array.from({ length: DAYS_AHEAD + 1 }, (_, i) => addDays(today, i));
   const has = days ? new Set(days) : null;
-  const shown = all.filter(
-    (d, i) => d === value || (i <= STRIP_DAYS && (has === null || i < 2 || has.has(d))),
-  );
+  const shown = all.filter((d, i) => i < STRIP_DAYS || d === value);
   const pick = (d: string) => onChange?.(d === today ? null : d);
 
   return (
@@ -108,14 +107,27 @@ export function DateTabs({
             })}
             <li className="shrink-0 snap-start">
               <button
-                ref={chooser}
                 type="button"
-                aria-expanded={open}
-                aria-controls={`${id}-days`}
-                onClick={() => setOpen((o) => !o)}
+                aria-label="More dates"
+                aria-haspopup="dialog"
+                title="More dates"
+                onClick={(e) => openPicker(e.currentTarget)}
                 className="day-tab day-tab-more"
               >
-                Choose date
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <rect x="3" y="5" width="18" height="16" rx="2" />
+                  <path d="M3 10h18M8 3v4M16 3v4" />
+                </svg>
               </button>
             </li>
           </ul>
@@ -127,40 +139,45 @@ export function DateTabs({
           </div>
         ) : null}
       </div>
-      <ul
-        id={`${id}-days`}
-        aria-label="Every date"
-        className="day-list"
-        hidden={!open}
-        onKeyDown={(e) => {
-          if (e.key !== "Escape") return;
-          e.preventDefault();
-          setOpen(false);
-          chooser.current?.focus();
-        }}
-      >
-        {all.map((d, i) => (
-          <li key={d}>
-            <button
-              type="button"
-              aria-pressed={d === value}
-              onClick={() => {
-                pick(d);
-                setOpen(false);
-                chooser.current?.focus();
-              }}
-              className="day-list-item"
-            >
-              <span className="font-semibold">
-                {i === 0 ? "Today" : i === 1 ? "Tomorrow" : formatPktDay(d)}
-              </span>
-              {has === null || has.has(d) ? null : (
-                <span className="text-muted">no shows listed yet</span>
-              )}
-            </button>
-          </li>
-        ))}
-      </ul>
+      <dialog {...dialogProps} aria-labelledby={`${id}-title`}>
+        <div ref={panel} className="sheet-panel">
+          <div ref={content} className="sheet-content">
+            <div className="sheet-head">
+              <h2 id={`${id}-title`}>Choose a date</h2>
+            </div>
+            <div className="sheet-body">
+              <ul aria-label="Every date" className="day-list">
+                {all.map((d, i) => (
+                  <li key={d}>
+                    <button
+                      type="button"
+                      aria-pressed={d === value}
+                      onClick={() => {
+                        pick(d);
+                        closePicker();
+                      }}
+                      className="day-list-item"
+                    >
+                      <span className="font-semibold">
+                        {i === 0 ? "Today" : i === 1 ? "Tomorrow" : formatPktDay(d)}
+                      </span>
+                      {has === null || has.has(d) ? null : (
+                        <span className="text-muted">no shows listed yet</span>
+                      )}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="sheet-foot">
+              <span />
+              <button type="button" className="btn btn-primary" onClick={closePicker}>
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      </dialog>
     </div>
   );
 }

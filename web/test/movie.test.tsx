@@ -547,17 +547,17 @@ describe("MovieShowtimes (client)", () => {
     expect(screen.getByText(/^Times from each cinema/).textContent).toBe(
       "Times from each cinema's website · as of 7:08 PM PKT · confirm when you book",
     );
-    // No /days (an older API): the week in the strip (today to today + 7), then Choose date.
+    // No /days (an older API): Today, Tomorrow, then the calendar.
     expect(
       within(screen.getByRole("navigation", { name: "Date" })).getAllByRole("button"),
-    ).toHaveLength(9);
+    ).toHaveLength(3);
     fireEvent.click(screen.getByRole("button", { name: "Tomorrow" }));
     expect(nav.replace).toHaveBeenLastCalledWith(
       expect.stringMatching(/[?&]date=\d{4}-\d{2}-\d{2}/),
     );
   });
 
-  it("the day strip uses the movie's days in the scope; Choose date reaches the rest", async () => {
+  it("the day strip uses the movie's days in the scope; the calendar reaches the rest", async () => {
     const today = pktDate();
     const fetchMock = vi.fn<(url: string) => Promise<Response>>((url) =>
       Promise.resolve(
@@ -578,7 +578,7 @@ describe("MovieShowtimes (client)", () => {
       </QueryClientProvider>,
     );
     const strip = await screen.findByRole("navigation", { name: "Date" });
-    await screen.findByRole("button", { name: "Choose date" });
+    await screen.findByRole("button", { name: "More dates" });
     expect(within(strip).getAllByRole("button")).toHaveLength(3); // Today, Tomorrow, Choose
     expect(fetchMock.mock.calls.map((c) => c[0])).toContain(
       "/api/v1/days?movie=sanjog-2026&city=lahore",
@@ -645,7 +645,7 @@ describe("MovieShowtimes (client)", () => {
       "cinestar township lahore",
       "cinepax packages mall",
     ]);
-    // The strip from the server's dates: Today, Tomorrow, Choose date.
+    // The strip from the server's dates: Today, Tomorrow, the calendar.
     expect(
       within(screen.getByRole("navigation", { name: "Date" })).getAllByRole("button"),
     ).toHaveLength(3);

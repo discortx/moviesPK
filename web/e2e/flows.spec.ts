@@ -124,10 +124,9 @@ test("cinemas: no focus move on a plain visit, a saved location is used, counts 
     .getByRole("link")
     .filter({ has: page.getByRole("heading", { name: "Cinepax Packages Mall" }) });
   const today = await packages.getByText(/ · today$/).textContent();
-  await page
-    .getByRole("button", { name: /^Sat|^Sun|^Mon|^Tue|^Wed|^Thu|^Fri/ })
-    .first()
-    .click();
+  // A later day: the strip shows only Today and Tomorrow; the rest are in the calendar.
+  await page.getByRole("button", { name: "More dates" }).click();
+  await page.getByRole("list", { name: "Every date" }).getByRole("button").nth(3).click();
   await expect(page).toHaveURL(/[?&]date=\d{4}-\d{2}-\d{2}/);
   await expect(packages.getByText(/ · today$/)).toHaveCount(0);
   await expect(packages).toHaveAttribute("href", /\?date=\d{4}-\d{2}-\d{2}$/);

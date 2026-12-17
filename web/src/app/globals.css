@@ -395,24 +395,23 @@
     color: var(--background);
   }
   /* "Choose date": the strip's last item, plain text in the same frame. */
+  /* The calendar button after Today and Tomorrow: an icon, as tall as the pills, square. */
   .day-tab-more {
+    justify-content: center;
+    align-items: center;
+    width: 52px;
+    min-width: 52px;
+    padding: 0;
     color: var(--foreground);
-    font-size: 0.875rem;
   }
-  .day-tab-more[aria-expanded="true"] {
-    border-color: var(--foreground);
-  }
-  /* Every date in the range, under the strip (opened by "Choose date"). */
+  /* Every date in the range, in the date dialog (opened by the calendar button). */
   .day-list {
     display: grid;
     /* 15 dates: two to a row on a phone (each label is short, "Wed, 24 Dec"). */
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr));
     gap: 4px 12px;
     margin: 0;
-    padding: 8px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-card);
-    background: var(--surface);
+    padding: 0;
     list-style: none;
   }
   .day-list-item {
@@ -1377,13 +1376,14 @@ body {
 }
 
 /*
- * The filter sheet (FilterSheet): a modal <dialog>. A bottom sheet on a phone, a centred
+ * The filter sheet (FilterSheet) and the date dialog (DateTabs), useMorphDialog: a modal <dialog>. A bottom sheet on a phone, a centred
  * panel from 640px. Choices apply at once (each is a URL change); "Done" closes it. Like the
  * cinema card's dialog (`.cine-dialog`), the <dialog> is a transparent box with the shadow
  * and the panel inside it is the visible sheet, so opening can grow it out of the Filters
  * button (cardMorph.ts); the button is hidden while it is "in" the sheet.
  */
-.filters-btn[data-lifted] {
+.filters-btn[data-lifted],
+.day-tab-more[data-lifted] {
   visibility: hidden;
 }
 .sheet {
