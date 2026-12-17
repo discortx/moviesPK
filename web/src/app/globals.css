@@ -2382,3 +2382,141 @@ body {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+/*
+ * Hover motion (owner, 2026-12-17: "cool hover smooth transition and animation throughout the
+ * whole website, wherever there are buttons"). Every clickable thing answers the pointer the
+ * same way: it rises a little, casts a soft shadow, and its colours ease (the base layer's
+ * transition list). Rules:
+ * - Pointer devices only (`hover: hover` and `pointer: fine`), so a tap on a phone never
+ *   leaves a control stuck in its hover pose. Press feedback (`:active` scale) stays for all.
+ * - Transform, opacity, colour and shadow only, with the motion tokens, so reduced motion
+ *   makes all of it instant. Footer links are the one exception: their underline grows with
+ *   background-size (single-line text, too small to cost anything).
+ * - Never on the hero's "Showtimes" pill (a transform would shrink its card-sized target) or
+ *   on the cinema card itself (cardMorph.ts animates it), and not in the nav, whose Search
+ *   pill and items already move when search opens; disabled controls do not move.
+ */
+:root {
+  --lift-shadow: 0 10px 22px -12px color-mix(in srgb, black 80%, transparent);
+  --lift-glow: 0 8px 24px -10px color-mix(in srgb, var(--foreground) 45%, transparent);
+}
+
+/* Things that are not <a> or <button> but act like them ease too. */
+.sheet-option span,
+.movie-card-poster,
+.movie-card-title,
+.directory-name,
+.day-list-item > * {
+  transition-property:
+    color, background-color, border-color, text-decoration-color, box-shadow, transform;
+  transition-duration: var(--motion-base);
+  transition-timing-function: var(--motion-ease);
+}
+.movie-card-poster {
+  transition-duration: var(--motion-slow);
+}
+.time-chip-arrow {
+  transition:
+    color var(--motion-fast) var(--motion-ease),
+    transform var(--motion-base) var(--motion-ease);
+}
+
+/* Movie titles: the underline fades in instead of appearing at once. */
+.movie-card-title,
+.cine-card-title a {
+  text-decoration-line: underline;
+  text-decoration-color: transparent;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.group:hover .movie-card-title,
+.cine-card-title a:hover {
+  text-decoration-color: currentColor;
+}
+
+/* Footer links: an underline that grows from the left. */
+.footer-link {
+  background: linear-gradient(currentColor, currentColor) left bottom / 0 1px no-repeat;
+  transition:
+    color var(--motion-fast) var(--motion-ease),
+    background-size var(--motion-base) var(--motion-ease);
+}
+.footer-link:hover {
+  background-size: 100% 1px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  /* Buttons: rise 2px with a shadow; the light one glows. */
+  .btn:not(:disabled, [aria-disabled="true"], .hero-cta):hover {
+    transform: translateY(-2px);
+    box-shadow: var(--lift-shadow);
+  }
+  .btn-primary:not(:disabled, [aria-disabled="true"], .hero-cta):hover,
+  .hero:hover .hero-cta {
+    box-shadow: var(--lift-glow);
+  }
+
+  /* Genre chips, the Filters button and the sheet's options. */
+  .chip:hover,
+  .sheet-option:hover span {
+    transform: translateY(-1px);
+    box-shadow: var(--lift-shadow);
+  }
+  .sheet-option:hover span {
+    border-color: var(--foreground);
+  }
+  .chip[aria-pressed="true"]:hover,
+  .chip[aria-current]:not([aria-current="false"]):hover,
+  .sheet-option:hover input:checked + span {
+    box-shadow: var(--lift-glow);
+  }
+
+  /* Day pills: rise 2px; the chosen day glows. */
+  .day-tab:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--lift-shadow);
+  }
+  .day-tab[aria-pressed="true"]:hover {
+    box-shadow: var(--lift-glow);
+  }
+  /* Every date list: the label slides a little towards the pointer. */
+  .day-list-item:hover > * {
+    transform: translateX(3px);
+  }
+
+  /* Time pills: rise with a shadow; the ↗ moves the way it points. */
+  a.time-chip:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--lift-shadow);
+  }
+  .cine-card-times a.time-chip:hover {
+    box-shadow: var(--lift-glow);
+  }
+  a.time-chip:hover .time-chip-arrow {
+    transform: translate(2px, -2px);
+  }
+
+  /* Movie cards: the poster rises with a deep shadow (its image still zooms inside). */
+  .group:hover .movie-card-poster {
+    transform: translateY(-4px);
+    box-shadow: 0 18px 32px -14px color-mix(in srgb, black 85%, transparent);
+  }
+
+  /* Cinema page cards: pointing at the poster or the title lifts the poster. */
+  .cine-card-poster img,
+  .cine-card-poster [data-placeholder] {
+    transition: transform var(--motion-slow) var(--motion-ease);
+  }
+  .cine-card:has(.cine-card-poster:hover, .cine-card-title a:hover) .cine-card-poster img,
+  .cine-card:has(.cine-card-poster:hover, .cine-card-title a:hover)
+    .cine-card-poster
+    [data-placeholder] {
+    transform: translateY(-4px) scale(1.02);
+  }
+
+  /* /cinemas rows slide the cinema name towards the pointer. */
+  .directory-row:hover .directory-name {
+    transform: translateX(4px);
+  }
+}

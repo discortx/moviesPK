@@ -57,7 +57,7 @@ export function MovieCard({
         href={href}
         className="group flex flex-col gap-2 rounded-lg text-foreground no-underline"
       >
-        <span className="relative block overflow-hidden rounded-(--radius-poster) bg-surface [&_img]:transition-transform [&_img]:duration-(--motion-slow) group-hover:[&_img]:scale-[1.035]">
+        <span className="movie-card-poster relative block overflow-hidden rounded-(--radius-poster) bg-surface [&_img]:transition-transform [&_img]:duration-(--motion-slow) group-hover:[&_img]:scale-[1.035]">
           <Poster
             poster={movie.poster}
             title={movie.title}
@@ -72,7 +72,7 @@ export function MovieCard({
             </span>
           ) : null}
         </span>
-        <span className="pt-1 font-bold leading-snug tracking-tight group-hover:underline">
+        <span className="movie-card-title pt-1 font-bold leading-snug tracking-tight">
           {movie.title}
         </span>
         {meta ? <span className="text-sm text-muted">{meta}</span> : null}
