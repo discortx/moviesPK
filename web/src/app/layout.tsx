@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Manrope } from "next/font/google";
 import { preconnect } from "react-dom";
+import { Intro } from "../components/Intro";
 import { Providers } from "../components/Providers";
 import { SiteFooter } from "../components/SiteFooter";
 import { SiteHeader } from "../components/SiteHeader";
@@ -41,8 +42,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   const base = imageBase();
   if (imagesEnabled() && base !== null) preconnect(new URL(base).origin);
   return (
-    <html lang="en" className={`${manrope.variable} h-full antialiased`}>
+    // The intro's inline script may set `data-intro` on <html> before React hydrates it.
+    <html lang="en" className={`${manrope.variable} h-full antialiased`} suppressHydrationWarning>
       <body className="flex min-h-full flex-col">
+        {/* The opening animation, once per visit; it covers the page, never delays it. */}
+        <Intro />
         {/* The first stop for the keyboard (design.md §D.2); every page's <main> is the target. */}
         <a href={`#${MAIN_ID}`} className="skip-link btn btn-primary">
           Skip to main content
