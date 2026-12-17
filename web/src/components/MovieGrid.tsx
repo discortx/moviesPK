@@ -1,6 +1,10 @@
+"use client";
+
+import { useRef } from "react";
 import { moviePageQuery } from "../lib/cities";
 import type { MovieListItem } from "../lib/types";
 import { MovieCard } from "./MovieCard";
+import { useReveal } from "./useReveal";
 
 /**
  * The poster grid (ui.md §3.5): 2 columns on a phone, 3 at 768, 4 at 1024, 5 at 1280 and 6 at
@@ -30,9 +34,12 @@ export function MovieGrid({
   onMore: (() => void) | null;
   priorityFirst?: boolean;
 }) {
+  const grid = useRef<HTMLUListElement>(null);
+  useReveal(grid, ":scope > li");
   return (
     <div className="flex flex-col gap-6">
       <ul
+        ref={grid}
         data-grid
         className="grid grid-cols-2 gap-x-4 gap-y-6 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6"
       >

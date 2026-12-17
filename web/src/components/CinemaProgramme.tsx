@@ -9,6 +9,7 @@ import { runtimeLabel } from "./MovieCard";
 import { Poster } from "./Poster";
 import { canMorph, morphFrames, playMorph, stopMorph } from "./cardMorph";
 import { byVariant, ShowtimeGroups } from "./ShowtimeGroups";
+import { useReveal } from "./useReveal";
 
 /**
  * One cinema's movies with their shows, one card per movie (the cinema page; owner,
@@ -275,8 +276,10 @@ export function CinemaProgramme({
   cinemaName: string;
 }) {
   const Heading = `h${headingLevel}` as const;
+  const list = useRef<HTMLUListElement>(null);
+  useReveal(list, ":scope > li");
   return (
-    <ul className="cine-cards">
+    <ul ref={list} className="cine-cards">
       {groups.map(({ movie, showtimes }, i) => (
         <CinemaMovieCard
           key={movie.id}

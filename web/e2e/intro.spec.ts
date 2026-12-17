@@ -2,8 +2,9 @@ import { expect, test, type Page } from "@playwright/test";
 
 /**
  * The opening intro (components/Intro.tsx): marquee lights, then an iris that opens onto the
- * page. It plays once per visit (per tab), never for reduced motion, and never for automated
- * browsers, so other specs never wait for it. Here it is forced by hiding navigator.webdriver.
+ * page. It plays on every full page load (a refresh too), not on moves inside the site, never
+ * for reduced motion, and never for automated browsers, so other specs never wait for it.
+ * Here it is forced by hiding navigator.webdriver.
  * A tap or key press must not skip it (owner, 2026-12-17).
  */
 
@@ -21,6 +22,8 @@ test("plays on the first visit, ignores taps and keys, then reveals the page", a
   await expect(playing(page)).toHaveCount(1);
   await expect(intro(page)).toBeVisible();
   await expect(intro(page)).toHaveAttribute("aria-hidden", "true");
+  // The page's entrances wait for the iris (globals.css, "Entrances").
+  await expect(page.locator("html[data-enter-late]")).toHaveCount(1);
 
   await page.mouse.click(200, 200);
   await page.keyboard.press("Escape");
@@ -30,16 +33,22 @@ test("plays on the first visit, ignores taps and keys, then reveals the page", a
   await expect(playing(page)).toHaveCount(0, { timeout: 5_000 });
   await expect(intro(page)).toBeHidden();
   await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+  await expect(page.locator("html[data-enter-late]")).toHaveCount(0, { timeout: 5_000 });
 });
 
-test("plays once per visit: a reload in the same tab goes straight to the page", async ({
+test("plays again on a refresh, but not when moving to another page in the site", async ({
   page,
 }) => {
   await human(page);
-  await page.goto("/");
+  await page.goto("/lahore");
   await expect(playing(page)).toHaveCount(1);
   await expect(playing(page)).toHaveCount(0, { timeout: 5_000 });
   await page.reload();
+  await expect(playing(page)).toHaveCount(1);
+  await expect(intro(page)).toBeVisible();
+  await expect(playing(page)).toHaveCount(0, { timeout: 5_000 });
+  await page.locator("[data-grid] a").first().click();
+  await expect(page).toHaveURL(/\/movies\//);
   await expect(playing(page)).toHaveCount(0);
   await expect(intro(page)).toBeHidden();
 });

@@ -2601,7 +2601,7 @@ body {
 }
 
 /*
- * Intro (Intro.tsx; owner, 2026-12-17): the opening animation, once per visit. Shown only
+ * Intro (Intro.tsx; owner, 2026-12-17): the opening animation, on every full page load. Shown only
  * while <html> has `data-intro` (set by the intro's inline script before the first paint).
  * Timeline, about 1.9 s:
  *   0–0.2 s     the marquee's bulbs come on and start to chase (odd and even alternate);
@@ -2852,5 +2852,423 @@ html[data-intro] .intro {
 @media (prefers-reduced-motion: reduce) {
   html[data-intro] .intro {
     display: none;
+  }
+}
+
+/*
+ * Entrances (owner, 2026-12-17; design.md §0.6 M17). After the intro (or at once, when it does
+ * not play) the page's parts arrive: the hero opens like a lens, posters rise in a diagonal
+ * wave, headings wipe in, pills pop from the left, cards slide up. Only transform, clip-path
+ * and opacity move, never the hero's or the movie page's images' opacity (LCP). Every one is
+ * `backwards`-filled from its `from` state, so without the animation the page is simply there.
+ * `--enter-at` holds them until the iris opens (`data-enter-late`, Intro.tsx); `--enter-k`
+ * shortens them after the first move to another page (`data-nav`, EnterPace.tsx). Items of a
+ * long list that start below the screen wait and play as they scroll in (useReveal.ts).
+ * Nothing moves with reduced motion.
+ */
+:root {
+  --enter-at: 0ms;
+  --enter-k: 1;
+}
+html[data-enter-late] {
+  --enter-at: 1250ms;
+}
+html[data-nav] {
+  --enter-k: 0.55;
+}
+@keyframes enter-lens {
+  from {
+    clip-path: inset(8% 10% round 32px);
+    transform: scale(0.97);
+  }
+  to {
+    clip-path: inset(0 round 20px);
+    transform: none;
+  }
+}
+@keyframes enter-zoom {
+  from {
+    transform: scale(1.14);
+  }
+}
+@keyframes enter-wipe-up {
+  from {
+    clip-path: inset(0 -0.2em 100% -0.2em);
+    transform: translateY(0.5em);
+  }
+  to {
+    clip-path: inset(-0.2em -0.2em -0.2em -0.2em);
+    transform: none;
+  }
+}
+@keyframes enter-wipe-right {
+  from {
+    clip-path: inset(-0.2em 100% -0.2em -0.2em);
+    transform: translateX(-0.4em);
+  }
+  to {
+    clip-path: inset(-0.2em -0.2em -0.2em -0.2em);
+    transform: none;
+  }
+}
+@keyframes enter-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+@keyframes enter-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+@keyframes enter-card {
+  from {
+    opacity: 0;
+    transform: perspective(900px) translateY(40px) rotateX(24deg) scale(0.94);
+  }
+}
+@keyframes enter-slide {
+  from {
+    opacity: 0;
+    transform: translateY(32px);
+  }
+}
+@keyframes enter-lift {
+  from {
+    transform: translateY(20px) rotate(-6deg) scale(0.9);
+  }
+}
+@keyframes enter-flip {
+  from {
+    transform: perspective(900px) translateX(-24px) rotateY(-38deg);
+  }
+}
+@keyframes enter-left {
+  from {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+}
+@keyframes enter-pill {
+  from {
+    opacity: 0;
+    transform: translateX(-18px) scale(0.85);
+  }
+}
+@keyframes enter-chip {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.9);
+  }
+}
+@keyframes enter-fade {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* Each list item's place (0–11; later ones share the last delay). */
+  :is(
+      [data-grid],
+      .cine-cards,
+      ul:has(> li.showtime-card),
+      .showtime-card-times,
+      .directory-list,
+      .result-list,
+      nav.glide > ul,
+      .city-genres
+    )
+    > * {
+    --i: 12;
+  }
+  :is(
+      [data-grid],
+      .cine-cards,
+      ul:has(> li.showtime-card),
+      .showtime-card-times,
+      .directory-list,
+      .result-list,
+      nav.glide > ul,
+      .city-genres
+    )
+    > :nth-child(1) {
+    --i: 0;
+  }
+  :is(
+      [data-grid],
+      .cine-cards,
+      ul:has(> li.showtime-card),
+      .showtime-card-times,
+      .directory-list,
+      .result-list,
+      nav.glide > ul,
+      .city-genres
+    )
+    > :nth-child(2) {
+    --i: 1;
+  }
+  :is(
+      [data-grid],
+      .cine-cards,
+      ul:has(> li.showtime-card),
+      .showtime-card-times,
+      .directory-list,
+      .result-list,
+      nav.glide > ul,
+      .city-genres
+    )
+    > :nth-child(3) {
+    --i: 2;
+  }
+  :is(
+      [data-grid],
+      .cine-cards,
+      ul:has(> li.showtime-card),
+      .showtime-card-times,
+      .directory-list,
+      .result-list,
+      nav.glide > ul,
+      .city-genres
+    )
+    > :nth-child(4) {
+    --i: 3;
+  }
+  :is(
+      [data-grid],
+      .cine-cards,
+      ul:has(> li.showtime-card),
+      .showtime-card-times,
+      .directory-list,
+      .result-list,
+      nav.glide > ul,
+      .city-genres
+    )
+    > :nth-child(5) {
+    --i: 4;
+  }
+  :is(
+      [data-grid],
+      .cine-cards,
+      ul:has(> li.showtime-card),
+      .showtime-card-times,
+      .directory-list,
+      .result-list,
+      nav.glide > ul,
+      .city-genres
+    )
+    > :nth-child(6) {
+    --i: 5;
+  }
+  :is(
+      [data-grid],
+      .cine-cards,
+      ul:has(> li.showtime-card),
+      .showtime-card-times,
+      .directory-list,
+      .result-list,
+      nav.glide > ul,
+      .city-genres
+    )
+    > :nth-child(7) {
+    --i: 6;
+  }
+  :is(
+      [data-grid],
+      .cine-cards,
+      ul:has(> li.showtime-card),
+      .showtime-card-times,
+      .directory-list,
+      .result-list,
+      nav.glide > ul,
+      .city-genres
+    )
+    > :nth-child(8) {
+    --i: 7;
+  }
+  :is(
+      [data-grid],
+      .cine-cards,
+      ul:has(> li.showtime-card),
+      .showtime-card-times,
+      .directory-list,
+      .result-list,
+      nav.glide > ul,
+      .city-genres
+    )
+    > :nth-child(9) {
+    --i: 8;
+  }
+  :is(
+      [data-grid],
+      .cine-cards,
+      ul:has(> li.showtime-card),
+      .showtime-card-times,
+      .directory-list,
+      .result-list,
+      nav.glide > ul,
+      .city-genres
+    )
+    > :nth-child(10) {
+    --i: 9;
+  }
+  :is(
+      [data-grid],
+      .cine-cards,
+      ul:has(> li.showtime-card),
+      .showtime-card-times,
+      .directory-list,
+      .result-list,
+      nav.glide > ul,
+      .city-genres
+    )
+    > :nth-child(11) {
+    --i: 10;
+  }
+  :is(
+      [data-grid],
+      .cine-cards,
+      ul:has(> li.showtime-card),
+      .showtime-card-times,
+      .directory-list,
+      .result-list,
+      nav.glide > ul,
+      .city-genres
+    )
+    > :nth-child(12) {
+    --i: 11;
+  }
+
+  /* The home and city pages' hero: the card opens like a lens while its image settles. */
+  .hero {
+    animation: enter-lens calc(1000ms * var(--enter-k)) var(--motion-ease) var(--enter-at) backwards;
+  }
+  .hero-backdrop,
+  .hero-poster {
+    animation: enter-zoom calc(1500ms * var(--enter-k)) var(--motion-ease) var(--enter-at) backwards;
+  }
+  .hero-title {
+    animation: enter-wipe-up calc(800ms * var(--enter-k)) var(--motion-ease)
+      calc(var(--enter-at) + 250ms * var(--enter-k)) backwards;
+  }
+  .hero-meta {
+    animation: enter-up calc(600ms * var(--enter-k)) var(--motion-ease)
+      calc(var(--enter-at) + 420ms * var(--enter-k)) backwards;
+  }
+  .hero-synopsis {
+    animation: enter-up calc(600ms * var(--enter-k)) var(--motion-ease)
+      calc(var(--enter-at) + 500ms * var(--enter-k)) backwards;
+  }
+  .hero-cta {
+    animation: enter-pop calc(650ms * var(--enter-k)) var(--motion-ease)
+      calc(var(--enter-at) + 620ms * var(--enter-k)) backwards;
+  }
+
+  /* Headings wipe in from the left. */
+  .page-title,
+  .detail-title {
+    animation: enter-wipe-right calc(800ms * var(--enter-k)) var(--motion-ease)
+      calc(var(--enter-at) + 100ms * var(--enter-k)) backwards;
+  }
+
+  /* The day strip and the genre row: pills pop in from the left, one after another. */
+  nav.glide > ul > li,
+  .city-genres > :not(.glider) {
+    animation: enter-pill calc(500ms * var(--enter-k)) var(--motion-ease)
+      calc(var(--enter-at) + (300ms + var(--i) * 50ms) * var(--enter-k)) backwards;
+  }
+  nav.glide > .glider,
+  .city-genres > .glider {
+    animation: enter-fade calc(400ms * var(--enter-k)) var(--motion-ease)
+      calc(var(--enter-at) + 450ms * var(--enter-k)) backwards;
+  }
+
+  /* The poster grid: a diagonal wave, row + column, rising and tilting up. */
+  [data-grid] {
+    --cols: 2;
+  }
+  @media (min-width: 48rem) {
+    [data-grid] {
+      --cols: 3;
+    }
+  }
+  @media (min-width: 64rem) {
+    [data-grid] {
+      --cols: 4;
+    }
+  }
+  @media (min-width: 80rem) {
+    [data-grid] {
+      --cols: 5;
+    }
+  }
+  @media (min-width: 96rem) {
+    [data-grid] {
+      --cols: 6;
+    }
+  }
+  [data-grid] > li {
+    --wave: calc(round(down, var(--i) / var(--cols), 1) + mod(var(--i), var(--cols)));
+    transform-origin: 50% 100%;
+    animation: enter-card calc(750ms * var(--enter-k)) var(--motion-ease)
+      calc(var(--enter-at) + (350ms + var(--wave) * 55ms) * var(--enter-k)) backwards;
+  }
+
+  /* The cinema page's movie cards slide up; each poster lifts out with a slight turn. */
+  .cine-cards > li {
+    --card-d: calc((250ms + var(--i) * 80ms) * var(--enter-k));
+    animation: enter-slide calc(700ms * var(--enter-k)) var(--motion-ease)
+      calc(var(--enter-at) + var(--card-d)) backwards;
+  }
+  .cine-cards > li:not([data-reveal="wait"]) .cine-card-poster {
+    animation: enter-lift calc(800ms * var(--enter-k)) var(--motion-ease)
+      calc(var(--enter-at) + var(--card-d) + 120ms * var(--enter-k)) backwards;
+  }
+
+  /* The movie page: the poster flips in, the backdrop settles, the facts follow the title,
+     each cinema's card slides up and its times cascade in. */
+  .detail-backdrop {
+    animation: enter-zoom calc(1500ms * var(--enter-k)) var(--motion-ease) var(--enter-at) backwards;
+  }
+  .detail-poster > * {
+    transform-origin: 0 50%;
+    animation: enter-flip calc(900ms * var(--enter-k)) var(--motion-ease) var(--enter-at) backwards;
+  }
+  .detail-facts,
+  .detail-trailer,
+  .detail-synopsis {
+    animation: enter-up calc(600ms * var(--enter-k)) var(--motion-ease)
+      calc(var(--enter-at) + 350ms * var(--enter-k)) backwards;
+  }
+  li.showtime-card {
+    --card-d: calc((300ms + var(--i) * 70ms) * var(--enter-k));
+    animation: enter-slide calc(650ms * var(--enter-k)) var(--motion-ease)
+      calc(var(--enter-at) + var(--card-d)) backwards;
+  }
+  li.showtime-card:not([data-reveal="wait"]) .showtime-card-times > li {
+    animation: enter-chip calc(450ms * var(--enter-k)) var(--motion-ease)
+      calc(var(--enter-at) + var(--card-d) + (150ms + var(--i) * 40ms) * var(--enter-k)) backwards;
+  }
+
+  /* The cinema list and search results slide in from the left. */
+  .directory-list > li,
+  .result-list > li {
+    animation: enter-left calc(550ms * var(--enter-k)) var(--motion-ease)
+      calc(var(--enter-at) + (150ms + var(--i) * 40ms) * var(--enter-k)) backwards;
+  }
+
+  /* Below the screen (useReveal.ts): wait hidden, then play as they scroll in. */
+  :is([data-grid] > li, .cine-cards > li, li.showtime-card)[data-reveal="wait"] {
+    opacity: 0;
+    animation: none;
+  }
+  :is([data-grid] > li, .cine-cards > li, li.showtime-card)[data-reveal="go"] {
+    --card-d: calc(var(--reveal-i, 0) * 70ms * var(--enter-k));
+    animation-delay: var(--card-d);
   }
 }
