@@ -168,9 +168,9 @@ afterEach(() => {
 });
 
 describe("directions link", () => {
-  it("Google Maps directions to the cinema", () => {
-    expect(directionsUrl(PACKAGES.location)).toBe(
-      "https://www.google.com/maps/dir/?api=1&destination=31.471689,74.356921",
+  it("Google Maps directions to the cinema by name and address, not the stored pin", () => {
+    expect(directionsUrl(PACKAGES)).toBe(
+      "https://www.google.com/maps/dir/?api=1&destination=cinepax+packages+mall%2C+lahore+address",
     );
   });
 });
@@ -435,7 +435,7 @@ describe("cinema page", () => {
       screen.getByRole("heading", { level: 1, name: "cinestar township lahore" }),
     ).toBeTruthy();
     expect(screen.getByRole("link", { name: "Directions" }).getAttribute("href")).toBe(
-      directionsUrl(TOWNSHIP.location),
+      directionsUrl(TOWNSHIP),
     );
     expect(screen.getByRole("link", { name: "Cinema website" }).getAttribute("target")).toBe(
       "_blank",

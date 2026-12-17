@@ -181,7 +181,9 @@ test.describe("real data: cinema page and the cinema list", () => {
     const href = await page
       .getByRole("link", { name: "Directions", exact: true })
       .getAttribute("href");
-    expect(href).toBe("https://www.google.com/maps/dir/?api=1&destination=31.450403,74.310802");
+    expect(href).toBe(
+      "https://www.google.com/maps/dir/?api=1&destination=CineStar+Township%2C+Township%2C+Lahore",
+    );
     // The header keeps no "Showtimes as of" line (owner, 2026-12-16).
     await expect(page.getByText(/Showtimes as of|Showtimes not refreshed yet/)).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Tomorrow" })).toBeVisible();

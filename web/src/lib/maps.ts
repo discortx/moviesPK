@@ -1,12 +1,13 @@
-import type { LatLng } from "./types";
+import type { Cinema } from "./types";
 
 /**
  * "Directions" link (plan P3-08): Google Maps directions to the cinema (Maps URLs, no API key).
+ * The destination is the cinema's name and address, so Google Maps routes to its own listing
+ * for the cinema (the entrance it knows) rather than to our stored pin, which can be off.
  * The start is left to Google Maps (the user's own location there; the app opens on phones).
- * Coordinates are the cinema's (public data), never the user's.
+ * Only the cinema's public details are sent, never anything about the user.
  */
-export function directionsUrl({ lat, lng }: LatLng): string {
-  const la = Number(lat.toFixed(6));
-  const lo = Number(lng.toFixed(6));
-  return `https://www.google.com/maps/dir/?api=1&destination=${la},${lo}`;
+export function directionsUrl({ name, address }: Pick<Cinema, "name" | "address">): string {
+  const params = new URLSearchParams({ api: "1", destination: `${name}, ${address}` });
+  return `https://www.google.com/maps/dir/?${params}`;
 }

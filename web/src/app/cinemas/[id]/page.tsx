@@ -122,7 +122,7 @@ export default async function CinemaPage({ params }: PageProps<"/cinemas/[id]">)
           <ul className="cinema-hero-actions">
             <li>
               <a
-                href={directionsUrl(cinema.location)}
+                href={directionsUrl(cinema)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="btn btn-primary"
