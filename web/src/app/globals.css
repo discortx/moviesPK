@@ -2599,3 +2599,258 @@ body {
   ) {
   transition-delay: calc(var(--motion-slow) * 0.35), 0s, 0s, 0s, 0s;
 }
+
+/*
+ * Intro (Intro.tsx; owner, 2026-12-17): the opening animation, once per visit. Shown only
+ * while <html> has `data-intro` (set by the intro's inline script before the first paint).
+ * Timeline, about 1.9 s:
+ *   0–0.2 s     the marquee's bulbs come on and start to chase (odd and even alternate);
+ *   0.12–1.06 s the name's letters flicker on one by one (40 ms apart), with a warm glow;
+ *   0–1.3 s     a film-reel ring turns under the name;
+ *   0.85–1.41 s a gold shine runs through the letters, one after another (20 ms apart);
+ *   1.3–1.9 s   an iris opens from the centre onto the page (a hole in the overlay that
+ *               grows, `--iris`), its edge a glowing ring, while the name grows and fades.
+ * Transform, opacity and a mask only. The page paints underneath the whole time.
+ */
+@property --iris {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+.intro {
+  display: none;
+}
+html[data-intro] .intro {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: radial-gradient(
+    ellipse at center,
+    var(--night-800) 0%,
+    var(--night-900) 60%,
+    #060a13 100%
+  );
+  color: var(--foreground);
+  -webkit-mask-image: radial-gradient(
+    circle at 50% 50%,
+    transparent var(--iris),
+    #000 calc(var(--iris) + 1px)
+  );
+  mask-image: radial-gradient(
+    circle at 50% 50%,
+    transparent var(--iris),
+    #000 calc(var(--iris) + 1px)
+  );
+  animation: intro-iris 600ms cubic-bezier(0.65, 0, 0.35, 1) 1300ms both;
+}
+@keyframes intro-iris {
+  from {
+    --iris: 0px;
+  }
+  to {
+    --iris: 150vmax;
+  }
+}
+.intro-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 28px;
+  animation: intro-stage-out 500ms cubic-bezier(0.55, 0, 1, 0.45) 1250ms both;
+}
+@keyframes intro-stage-out {
+  to {
+    opacity: 0;
+    transform: scale(1.3);
+  }
+}
+.intro-marquee {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  padding: 18px clamp(18px, 4vw, 40px);
+  border: 1px solid color-mix(in srgb, #ffd27a 35%, transparent);
+  border-radius: 18px;
+  box-shadow:
+    0 0 40px -10px color-mix(in srgb, #ffb75e 45%, transparent),
+    inset 0 0 30px -12px color-mix(in srgb, #ffb75e 40%, transparent);
+}
+.intro-bulbs {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  gap: 8px;
+}
+.intro-bulb {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ffd27a;
+  box-shadow: 0 0 8px 2px color-mix(in srgb, #ffb75e 70%, transparent);
+  animation:
+    intro-bulb-on 200ms ease-out both,
+    intro-chase 260ms steps(1, end) 200ms infinite alternate;
+}
+.intro-bulb:nth-child(even) {
+  animation-delay: 0ms, 330ms;
+}
+@keyframes intro-bulb-on {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+@keyframes intro-chase {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.25;
+  }
+}
+.intro-word {
+  margin: 0;
+  font-size: clamp(2.1rem, 1rem + 5vw, 4.75rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+  color: var(--foreground);
+}
+/*
+ * Each letter flickers on (0.12 s + 40 ms a letter), then a shine runs through the name: each
+ * letter turns gold and glows for a moment (0.85 s + 20 ms a letter), like a marquee's chase.
+ */
+.intro-word > span {
+  display: inline-block;
+  text-shadow: 0 0 14px color-mix(in srgb, #ffb75e 40%, transparent);
+  animation:
+    intro-flicker 420ms linear both,
+    intro-shine 300ms ease-in-out both;
+}
+.intro-word > span:nth-child(1) {
+  animation-delay: 120ms, 850ms;
+}
+.intro-word > span:nth-child(2) {
+  animation-delay: 160ms, 870ms;
+}
+.intro-word > span:nth-child(3) {
+  animation-delay: 200ms, 890ms;
+}
+.intro-word > span:nth-child(4) {
+  animation-delay: 240ms, 910ms;
+}
+.intro-word > span:nth-child(5) {
+  animation-delay: 280ms, 930ms;
+}
+.intro-word > span:nth-child(6) {
+  animation-delay: 320ms, 950ms;
+}
+.intro-word > span:nth-child(7) {
+  animation-delay: 360ms, 970ms;
+}
+.intro-word > span:nth-child(8) {
+  animation-delay: 400ms, 990ms;
+}
+.intro-word > span:nth-child(9) {
+  animation-delay: 440ms, 1010ms;
+}
+.intro-word > span:nth-child(10) {
+  animation-delay: 480ms, 1030ms;
+}
+.intro-word > span:nth-child(11) {
+  animation-delay: 520ms, 1050ms;
+}
+.intro-word > span:nth-child(12) {
+  animation-delay: 560ms, 1070ms;
+}
+.intro-word > span:nth-child(13) {
+  animation-delay: 600ms, 1090ms;
+}
+.intro-word > span:nth-child(14) {
+  animation-delay: 640ms, 1110ms;
+}
+.intro-word > span:nth-child(n + 15) {
+  animation-delay: 680ms, 1130ms;
+}
+@keyframes intro-shine {
+  50% {
+    color: #ffd27a;
+    text-shadow:
+      0 0 10px color-mix(in srgb, #ffd27a 90%, transparent),
+      0 0 28px color-mix(in srgb, #ffb75e 70%, transparent);
+  }
+}
+@keyframes intro-flicker {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  25% {
+    opacity: 0.9;
+    transform: none;
+  }
+  38% {
+    opacity: 0.15;
+  }
+  55% {
+    opacity: 1;
+  }
+  68% {
+    opacity: 0.45;
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+.intro-reel {
+  width: 40px;
+  height: 40px;
+  border: 3px solid color-mix(in srgb, var(--foreground) 18%, transparent);
+  border-top-color: #ffd27a;
+  border-radius: 50%;
+  animation:
+    intro-spin 800ms linear infinite,
+    intro-bulb-on 300ms ease-out both;
+}
+@keyframes intro-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+/* The iris's edge: a glowing ring that sits on the hole's rim as it grows. */
+.intro-ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(var(--iris) * 2);
+  height: calc(var(--iris) * 2);
+  border-radius: 50%;
+  translate: -50% -50%;
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, #ffd27a 90%, transparent),
+    0 0 48px 10px color-mix(in srgb, #ffb75e 45%, transparent);
+  pointer-events: none;
+  animation: intro-ring 600ms linear 1300ms both;
+}
+@keyframes intro-ring {
+  0% {
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-intro] .intro {
+    display: none;
+  }
+}
