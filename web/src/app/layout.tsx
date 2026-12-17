@@ -44,7 +44,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   if (imagesEnabled() && base !== null) preconnect(new URL(base).origin);
   return (
     // The intro's inline script may set `data-intro` on <html> before React hydrates it.
-    <html lang="en" className={`${manrope.variable} h-full antialiased`} suppressHydrationWarning>
+    // `data-scroll-behavior`: Next turns the CSS smooth scrolling off while it scrolls for a
+    // route change, so a new page starts at its top at once (and the poster flight lands true).
+    <html
+      lang="en"
+      className={`${manrope.variable} h-full antialiased`}
+      data-scroll-behavior="smooth"
+      suppressHydrationWarning
+    >
       <body className="flex min-h-full flex-col">
         {/* The opening animation, on every full page load; it covers the page, never delays it. */}
         <Intro />

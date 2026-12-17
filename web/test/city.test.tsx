@@ -614,6 +614,11 @@ describe("city programme (design.md §0.6)", () => {
     const misc = within(grid).getByRole("link", { name: /^Misc/ }).textContent;
     expect(misc).toMatch(/Misc(Drama · 1 cinema)$/); // after the poster's placeholder
     const card = within(grid).getByRole("link", { name: /^Fresh/ });
+    // The hover line (runtime, language) is for mouse users only, hidden from the link's name.
+    const hover = card.querySelector(".movie-card-hover");
+    expect(hover?.getAttribute("aria-hidden")).toBe("true");
+    expect(hover?.textContent).toMatch(/^2h 10m/);
+    hover?.remove();
     expect(card.textContent).toMatch(/NewFreshAction · 3 cinemas$/);
     expect(within(grid).getByRole("link", { name: /^Old/ }).textContent).not.toContain("New");
   });
