@@ -168,9 +168,9 @@ afterEach(() => {
 });
 
 describe("directions link", () => {
-  it("OpenStreetMap at the cinema with a marker, zoom 17", () => {
+  it("Google Maps directions to the cinema", () => {
     expect(directionsUrl(PACKAGES.location)).toBe(
-      "https://www.openstreetmap.org/?mlat=31.471689&mlon=74.356921#map=17/31.471689/74.356921",
+      "https://www.google.com/maps/dir/?api=1&destination=31.471689,74.356921",
     );
   });
 });
