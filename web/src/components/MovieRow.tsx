@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { posterClick } from "./MovieGrid";
 import { useReveal } from "./useReveal";
 
 /**
@@ -80,7 +79,7 @@ export function MovieRow({ title, children }: { title: string; children: ReactNo
           </div>
         )}
       </div>
-      <ul ref={list} id={`${id}-list`} onClick={posterClick} data-grid className="movie-row-list">
+      <ul ref={list} id={`${id}-list`} data-grid className="movie-row-list">
         {children}
       </ul>
     </section>

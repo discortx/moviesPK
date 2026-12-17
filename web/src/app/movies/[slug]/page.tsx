@@ -1,16 +1,15 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Fragment, Suspense } from "react";
+import { Suspense, ViewTransition } from "react";
 import { DetailBackdrop } from "../../../components/DetailBackdrop";
 import { JsonLdScript } from "../../../components/JsonLdScript";
-import { MovieFlight } from "../../../components/MovieFlight";
 import {
   MovieShowtimes,
   MovieShowtimesStatic,
   type MovieShowtimesInitial,
   type MovieShowtimesPayload,
 } from "../../../components/MovieShowtimes";
-import { runtimeLabel } from "../../../components/MovieCard";
+import { posterTransitionName, runtimeLabel } from "../../../components/MovieCard";
 import { Poster } from "../../../components/Poster";
 import { LANGUAGE_NAMES, label, shownGenres } from "../../../features/movies/filters";
 import { hasSharpBackdrop } from "../../../features/movies/hero";
@@ -112,7 +111,6 @@ export default async function MoviePage({ params }: PageProps<"/movies/[slug]">)
           floating nav, over the TMDB backdrop when it is sharp, else a blurred copy of the
           poster (DetailBackdrop). The backdrop, when shown, is the high-priority image. */}
       <section aria-labelledby="movie-title" className="detail-hero">
-        <MovieFlight slug={movie.slug} />
         <DetailBackdrop
           backdrop={movie.backdrop}
           poster={movie.poster ?? undefined}
@@ -120,25 +118,21 @@ export default async function MoviePage({ params }: PageProps<"/movies/[slug]">)
         />
         <div className="detail-inner">
           <div className="detail-poster">
-            <Poster
-              poster={movie.poster}
-              title={movie.title}
-              set="hero"
-              sizes={HERO_POSTER_SIZES}
-              priority={!sharpBackdrop}
-              eager
-            />
+            {/* Shares its name with the grid card's poster: the move between them morphs. */}
+            <ViewTransition name={posterTransitionName(movie.slug)} share="auto" default="none">
+              <Poster
+                poster={movie.poster}
+                title={movie.title}
+                set="hero"
+                sizes={HERO_POSTER_SIZES}
+                priority={!sharpBackdrop}
+                eager
+              />
+            </ViewTransition>
           </div>
           <div className="detail-copy">
-            {/* One span per word, so the title rises word by word (globals.css,
-                "Entrances"); the spaces stay text, so it reads as one title. */}
             <h1 id="movie-title" className="detail-title">
-              {movie.title.split(/\s+/).map((word, i) => (
-                <Fragment key={i}>
-                  {i > 0 ? " " : null}
-                  <span className="detail-word">{word}</span>
-                </Fragment>
-              ))}
+              {movie.title}
             </h1>
             {movie.originalTitle && movie.originalTitle !== movie.title ? (
               <p className="detail-original" lang="und" dir="auto">

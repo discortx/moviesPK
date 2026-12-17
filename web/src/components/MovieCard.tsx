@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ViewTransition } from "react";
 import { label, shownGenres } from "../features/movies/filters";
 import { addDays } from "../lib/time";
 import type { MovieListItem } from "../lib/types";
@@ -11,10 +12,15 @@ import { Poster } from "./Poster";
  * for an unknown date). Certificate, runtime and formats are on the movie page; no score
  * (no ratings). With a mouse, hovering lifts the poster, zooms it a little inside its frame
  * and fades in its runtime and language over the poster's foot (owner, 2026-12-17; that line is
- * for sighted mouse users only, the movie page has it for everyone). `data-slug` lets the
- * poster fly back into its card (posterFlight.ts). `lcp`: the first card,
+ * for sighted mouse users only, the movie page has it for everyone). The poster frame shares
+ * the name `movie-poster-{slug}` with the movie page's poster, so moving between them morphs
+ * one into the other (View Transitions; globals.css). A name must be unique on the page, so
+ * where a movie has more than one card (the home rows), only the first has `morph`. `lcp`: the first card,
  * the page's likely LCP element when there is no hero, loads with high priority.
  */
+
+/** The poster's shared View Transition name; slugs are unique and start with a letter. */
+export const posterTransitionName = (slug: string) => `movie-poster-${slug}`;
 
 export function runtimeLabel(min: number | undefined): string | null {
   if (!min) return null;
@@ -36,6 +42,7 @@ export function MovieCard({
   href = `/movies/${movie.slug}`,
   eager = false,
   lcp = false,
+  morph = true,
 }: {
   movie: MovieListItem;
   /** The movie page, with the city page's `?city=` when there is one. */
@@ -44,6 +51,8 @@ export function MovieCard({
   day: string;
   eager?: boolean;
   lcp?: boolean;
+  /** Carries the poster's shared name (false for a movie's second card on the page). */
+  morph?: boolean;
 }) {
   const genre = shownGenres(movie.genres)[0];
   const cinemas = movie.cinemaIds.length;
@@ -60,32 +69,41 @@ export function MovieCard({
   ]
     .filter(Boolean)
     .join(" · ");
+  const frame = (
+    <span className="movie-card-poster relative block overflow-hidden rounded-(--radius-poster) bg-surface [&_img]:transition-transform [&_img]:duration-(--motion-slow) group-hover:[&_img]:scale-[1.06]">
+      <Poster
+        poster={movie.poster}
+        title={movie.title}
+        set="list"
+        sizes="(min-width: 1280px) 240px, (min-width: 1024px) 22vw, (min-width: 768px) 30vw, 45vw"
+        eager={eager}
+        priority={lcp}
+      />
+      {fresh ? (
+        <span className="absolute top-2 left-2 rounded bg-[var(--night-900)]/85 px-1.5 py-0.5 text-xs font-semibold text-[var(--night-50)]">
+          New
+        </span>
+      ) : null}
+      {hoverInfo ? (
+        <span aria-hidden="true" className="movie-card-hover">
+          {hoverInfo}
+        </span>
+      ) : null}
+    </span>
+  );
   return (
     <li data-slug={movie.slug}>
       <Link
         href={href}
         className="movie-card-link group flex flex-col gap-2 rounded-lg text-foreground no-underline"
       >
-        <span className="movie-card-poster relative block overflow-hidden rounded-(--radius-poster) bg-surface [&_img]:transition-transform [&_img]:duration-(--motion-slow) group-hover:[&_img]:scale-[1.06]">
-          <Poster
-            poster={movie.poster}
-            title={movie.title}
-            set="list"
-            sizes="(min-width: 1280px) 240px, (min-width: 1024px) 22vw, (min-width: 768px) 30vw, 45vw"
-            eager={eager}
-            priority={lcp}
-          />
-          {fresh ? (
-            <span className="absolute top-2 left-2 rounded bg-[var(--night-900)]/85 px-1.5 py-0.5 text-xs font-semibold text-[var(--night-50)]">
-              New
-            </span>
-          ) : null}
-          {hoverInfo ? (
-            <span aria-hidden="true" className="movie-card-hover">
-              {hoverInfo}
-            </span>
-          ) : null}
-        </span>
+        {morph ? (
+          <ViewTransition name={posterTransitionName(movie.slug)} share="auto" default="none">
+            {frame}
+          </ViewTransition>
+        ) : (
+          frame
+        )}
         <span className="movie-card-title pt-1 font-bold leading-snug tracking-tight">
           {movie.title}
         </span>

@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { useId, useLayoutEffect, useRef, type ReactNode } from "react";
+import { useId, useRef, type ReactNode } from "react";
 import { featuredPick } from "../features/movies/hero";
 import { nowShowing, themeRows, topCinemas } from "../features/movies/rows";
 import { usePktToday } from "../features/time/usePktToday";
@@ -14,9 +14,7 @@ import { addDays } from "../lib/time";
 import type { Cinema, MovieListItem } from "../lib/types";
 import { Hero } from "./Hero";
 import { MovieCard } from "./MovieCard";
-import { posterClick } from "./MovieGrid";
 import { MovieRow } from "./MovieRow";
-import { flyBack } from "./posterFlight";
 import { useReveal } from "./useReveal";
 
 interface Props {
@@ -80,11 +78,10 @@ export function HomeRows({
   const allMovies = `/movies${moviePageQuery(citySlug)}`;
   const allCinemas = `/cinemas${citySlug ? `?city=${citySlug}` : ""}`;
 
-  // A movie page left just now: its poster flies back into its first card on this page.
-  const rest = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    if (rest.current) flyBack(rest.current);
-  }, []);
+  // A movie's poster morphs to and from its movie page (View Transitions, M18) from its first
+  // card on the page only: the shared name must be unique.
+  const seen = new Set(now.map((m) => m.slug));
+  const morphs = (slug: string) => (seen.has(slug) ? false : (seen.add(slug), true));
   const nowGrid = useRef<HTMLUListElement>(null);
   useReveal(nowGrid, ":scope > li");
   const nowId = useId();
@@ -107,10 +104,7 @@ export function HomeRows({
           {header}
         </div>
       </div>
-      <div
-        ref={rest}
-        className="city-body city-rest mx-auto flex w-full max-w-(--container-max) flex-col gap-10 px-(--page-x) sm:gap-12"
-      >
+      <div className="city-body city-rest mx-auto flex w-full max-w-(--container-max) flex-col gap-10 px-(--page-x) sm:gap-12">
         <section aria-labelledby={nowId} className="flex flex-col gap-4">
           <h2 id={nowId} className="sr-only">
             Now showing
@@ -131,7 +125,7 @@ export function HomeRows({
             </p>
           ) : (
             <>
-              <ul ref={nowGrid} onClick={posterClick} data-grid className="now-grid">
+              <ul ref={nowGrid} data-grid className="now-grid">
                 {now.map((m) => (
                   <MovieCard key={m.id} movie={m} day={day} href={movieHref(m)} />
                 ))}
@@ -149,7 +143,13 @@ export function HomeRows({
         {rows.map((r) => (
           <MovieRow key={r.key} title={r.title}>
             {r.movies.map((m) => (
-              <MovieCard key={m.id} movie={m} day={day} href={movieHref(m)} />
+              <MovieCard
+                key={m.id}
+                movie={m}
+                day={day}
+                href={movieHref(m)}
+                morph={morphs(m.slug)}
+              />
             ))}
           </MovieRow>
         ))}

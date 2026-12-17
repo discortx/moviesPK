@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { Manrope } from "next/font/google";
+import { Suspense } from "react";
 import { preconnect } from "react-dom";
 import { EnterPace } from "../components/EnterPace";
+import { HistoryHold, HistoryScroll } from "../components/HistoryTransition";
 import { Intro } from "../components/Intro";
 import { Providers } from "../components/Providers";
 import { SiteFooter } from "../components/SiteFooter";
@@ -56,6 +58,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {/* The opening animation, on every full page load; it covers the page, never delays it. */}
         <Intro />
         <EnterPace />
+        {/* Outside any Suspense boundary, so its popstate listener comes before Next's. */}
+        <HistoryHold />
+        {/* Reads the query (useSearchParams): its own boundary, so pages stay static. */}
+        <Suspense fallback={null}>
+          <HistoryScroll />
+        </Suspense>
         {/* The first stop for the keyboard (design.md §D.2); every page's <main> is the target. */}
         <a href={`#${MAIN_ID}`} className="skip-link btn btn-primary">
           Skip to main content
