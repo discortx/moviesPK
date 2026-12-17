@@ -725,14 +725,17 @@ html {
   align-items: center;
   gap: 4px;
 }
+/* At rest: a quiet translucent pill with a hairline edge. */
 .nav-search-pill {
   width: var(--nav-search-w);
   margin-left: auto;
-  background: var(--night-700);
+  border: 1px solid color-mix(in srgb, var(--foreground) 10%, transparent);
+  background: color-mix(in srgb, var(--night-700) 72%, transparent);
   color: var(--muted);
 }
 .nav-search-pill:hover {
-  background: var(--night-650);
+  border-color: color-mix(in srgb, var(--foreground) 16%, transparent);
+  background: color-mix(in srgb, var(--night-650) 86%, transparent);
 }
 .nav-kbd {
   margin-left: auto;
@@ -979,11 +982,144 @@ body {
     transform: scale(0.98) translateY(-4px);
   }
 }
+/*
+ * The search dropdown (owner, 2026-12-17): under the open field, a frosted panel. It settles
+ * down into place (200ms) and lifts away (150ms). Inside, its height eases to the content
+ * (SiteNav.tsx sets it on the sizer) and each state fades in.
+ */
 .nav-results {
   left: 0;
   right: auto;
+  display: block;
   width: max(100%, 320px);
-  transform-origin: top left;
+  max-height: none;
+  overflow: hidden;
+  padding: 0;
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  -webkit-backdrop-filter: blur(16px) saturate(1.2);
+  backdrop-filter: blur(16px) saturate(1.2);
+  transform-origin: top center;
+  transition:
+    opacity 200ms var(--motion-ease),
+    transform 200ms var(--motion-ease),
+    display 200ms allow-discrete;
+}
+.nav-results[hidden] {
+  display: none;
+  opacity: 0;
+  transform: translateY(-4px);
+  transition:
+    opacity 150ms ease-out,
+    transform 150ms ease-out,
+    display 150ms allow-discrete;
+}
+@starting-style {
+  .nav-results:not([hidden]) {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+}
+.nav-results-sizer {
+  max-height: min(60svh, 480px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  transition: height 200ms ease-out;
+}
+.nav-results-body {
+  padding: 6px;
+}
+.nav-results-view,
+.nav-listbox {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.nav-results-view {
+  animation: nav-view-in 150ms ease-out;
+}
+@keyframes nav-view-in {
+  from {
+    opacity: 0;
+  }
+}
+.nav-results .nav-group {
+  padding: 10px 12px 4px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.nav-item.nav-item-movie {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  padding-block: 6px;
+}
+.nav-thumb {
+  flex: none;
+  width: 36px;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--night-700);
+}
+.nav-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.nav-item-text {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1px;
+}
+.nav-title {
+  font-weight: 700;
+}
+.nav-results .nav-sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Nothing matches: a centred note with suggestions that fill the box. */
+.nav-empty {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 20px 16px 16px;
+  text-align: center;
+}
+.nav-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--night-700);
+  color: var(--muted);
+}
+.nav-empty-title {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.nav-empty-help {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.nav-suggest {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+.nav-suggest .chip {
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 0.8125rem;
 }
 @media (max-width: 899px) {
   .nav-results {
@@ -1002,6 +1138,9 @@ body {
   font-size: 0.875rem;
   text-align: left;
   text-decoration: none;
+}
+.nav-item {
+  transition: background-color 150ms ease-out;
 }
 .nav-item:hover,
 .nav-item[aria-selected="true"] {
@@ -1028,6 +1167,21 @@ body {
   height: 1px;
   margin: 4px 6px;
   background: var(--border);
+}
+
+/* Reduced motion: search opens, closes and changes state at once. */
+@media (prefers-reduced-motion: reduce) {
+  .nav-search-pill,
+  .nav-search,
+  .nav-field,
+  .nav-field > *,
+  .nav-results,
+  .nav-results-sizer,
+  .nav-results-view,
+  .nav-item {
+    transition-duration: 0s !important;
+    animation: none !important;
+  }
 }
 
 /* Footer lines (design.md §0.6): inline links, spaced (no separators to strand on a wrap). */

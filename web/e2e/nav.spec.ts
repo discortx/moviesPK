@@ -96,10 +96,15 @@ test("wide: Search opens in the pill's place, wider, and nothing else moves; Esc
   await expect(bar(page)).toBeVisible(); // the tabs stay, where they were
   expect(await bar(page).boundingBox()).toEqual(tabBefore);
   expect(await city.boundingBox()).toEqual(cityBefore);
+  // Empty: the city's popular movies, in a panel as wide as the field, right under it.
+  await expect(page.getByRole("group", { name: "Popular in Lahore" })).toBeVisible();
+  const panel = (await page.locator(".nav-results").boundingBox())!;
+  expect(Math.abs(panel.x - field.x)).toBeLessThanOrEqual(1);
+  expect(Math.abs(panel.width - Math.max(field.width, 320))).toBeLessThanOrEqual(1);
+  expect(panel.y).toBeGreaterThan(field.y + field.height);
   await box(page).fill("sa");
   await expect(page.getByRole("option", { name: /Sanjog/ })).toBeVisible(); // not clipped
   await page.screenshot({ path: "test-results/screenshots/nav-search-1280.png" });
-  await box(page).press("Escape"); // hides the results
   await box(page).press("Escape"); // closes search
   await expect(box(page)).toBeHidden();
   await settled();
@@ -151,21 +156,33 @@ test("typing straight after `/` keeps every key (phone, where the box opens firs
   await expect(page.getByRole("option", { name: /Sanjog/ })).toBeVisible();
 });
 
-test("`/` focuses search; results are text links to the city's movies", async ({ page }) => {
+test("`/` focuses search; matches link to the city's movies with thumbnails; none, suggestions", async ({
+  page,
+}) => {
   await page.goto("/lahore");
   await page.waitForLoadState("networkidle");
   await page.locator("body").press("/");
   await expect(box(page)).toBeFocused();
-  await box(page).fill("zz");
-  await expect(page.getByRole("listbox", { name: "Search results" })).toBeVisible();
+  await box(page).fill("sa");
+  const results = page.getByRole("listbox", { name: "Search results" });
+  await expect(results).toBeVisible();
   await expect(page.getByRole("option", { name: "See all results" })).toHaveAttribute(
     "href",
-    "/search?q=zz&city=lahore",
+    "/search?q=sa&city=lahore",
   );
-  await expect(page.getByRole("listbox", { name: "Search results" }).locator("img")).toHaveCount(0);
+  await expect(page.getByRole("option", { name: /Sanjog/ }).locator("img")).toHaveCount(1);
+  // Nothing matches: a note, and suggestions that fill the box.
+  await box(page).fill("zzqx");
+  await expect(page.getByText("Nothing matches \u201czzqx\u201d")).toBeVisible();
+  await expect(results).toBeHidden();
+  const chip = page.getByRole("group", { name: "Suggestions" }).getByRole("button").first();
+  const word = (await chip.textContent())!;
+  await chip.click();
+  await expect(box(page)).toHaveValue(word);
+  await expect(box(page)).toBeFocused();
+  await expect(results).toBeVisible();
   await box(page).press("Escape");
-  await expect(page.getByRole("listbox", { name: "Search results" })).toBeHidden();
-  await box(page).press("Escape");
+  await expect(results).toBeHidden();
   await expect(box(page)).toBeHidden();
   await expect(page.locator('.site-header input[name="q"]')).toHaveValue("");
   await expect(pill(page)).toBeFocused();
