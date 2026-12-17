@@ -58,7 +58,8 @@ test("opening a movie and going Back both morph, and Back keeps the scroll", asy
   await expect.poll(() => transitions(page)).toBe(2);
   await expect(page.locator("html:active-view-transition")).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(y);
-  await expect(page.locator(`[data-grid] > li[data-slug="${slug}"] a`)).toBeFocused();
+  // Its first card on the page (a movie can also be in a row below).
+  await expect(page.locator(`[data-grid] > li[data-slug="${slug}"] a`).first()).toBeFocused();
 });
 
 test("no two posters share a transition name", async ({ page }) => {

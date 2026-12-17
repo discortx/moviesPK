@@ -103,17 +103,36 @@ test("the nav's city list: choosing a city goes to its page", async ({ page }) =
 test.describe("real data", () => {
   test.skip(!process.env.E2E_API_ORIGIN, "set E2E_API_ORIGIN to run against a real API");
 
-  test("Lahore shows movies; a filter updates the URL and the results; reload keeps it", async ({
+  test("/lahore: Now showing, the rows and a few cinema cards from the real API", async ({
     page,
   }) => {
     await page.goto("/lahore");
+    const now = page.locator(".now-grid > li");
+    await expect(now.first()).toBeVisible();
+    expect(await now.count()).toBeLessThanOrEqual(12);
+    await expect(page.getByRole("link", { name: "See all movies" })).toHaveAttribute(
+      "href",
+      "/movies?city=lahore",
+    );
+    // Each themed row shown has movies (an empty one is left out).
+    for (const list of await page.locator(".movie-row-list").all())
+      expect(await list.locator("> li").count()).toBeGreaterThan(0);
+    const cards = page.getByRole("region", { name: "Cinemas" }).locator(".cinema-card");
+    expect(await cards.count()).toBeGreaterThan(0);
+    expect(await cards.count()).toBeLessThanOrEqual(4);
+    await expect(cards.first()).toHaveAttribute("href", /^\/cinemas\/[a-z0-9-]+$/);
+  });
+
+  test("/movies?city=lahore lists movies; a filter updates the URL and the results; reload keeps it", async ({
+    page,
+  }) => {
+    await page.goto("/movies?city=lahore");
     const cards = page.locator("[data-grid] > li"); // the poster grid, not every list
     await expect(cards.first()).toBeVisible();
     const total = await cards.count();
     expect(total).toBeGreaterThan(0);
     expect(total).toBeLessThanOrEqual(18);
-    // The grid can start below the fold (the featured movie is above it): bring it in so its lazy
-    // posters are requested.
+    // Bring the grid in so its lazy posters are requested.
     await cards.first().scrollIntoViewIfNeeded();
 
     // Every poster ends as a loaded image or the placeholder, never a broken image: the test

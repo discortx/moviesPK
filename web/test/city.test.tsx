@@ -646,74 +646,82 @@ describe("CityView (server) and the heading", () => {
     return fetchMock;
   }
 
-  it("renders real-shaped data with the heading line; reads movies, cinemas and days", async () => {
+  it("renders the rows: Now showing, the themed rows that have movies, and the top cinemas", async () => {
     const today = pktDate();
     const fetchMock = api((url) =>
       url.includes("/movies")
         ? Response.json({ data: SAMPLE, meta: { generatedAt: "2026-11-30T14:00:00Z" } })
-        : url.includes("/days")
-          ? Response.json({
-              data: [
-                { date: today, movies: 3, cinemas: 1 },
-                { date: addDays(today, 4), movies: 1, cinemas: 1 },
-              ],
-              meta: { generatedAt: "2026-11-30T14:00:00Z" },
-            })
-          : Response.json({
-              data: [
-                { ...CINEMA, id: "cinepax-packages-mall", name: "Cinepax" },
-                { ...CINEMA, id: "other", name: "Other" },
-              ],
-              meta: { generatedAt: "2026-11-30T14:00:00Z", dataAsOf: "2026-11-30T14:08:00Z" },
-            }),
+        : Response.json({
+            data: [
+              { ...CINEMA, id: "cinepax-packages-mall", name: "Cinepax" },
+              { ...CINEMA, id: "other", name: "Other" },
+            ],
+            meta: { generatedAt: "2026-11-30T14:00:00Z", dataAsOf: "2026-11-30T14:08:00Z" },
+          }),
     );
     render(wrap(await CityView({ city: lahore, heading: "Now showing in Lahore" })));
     expect(screen.getByRole("heading", { level: 1, name: "Now showing in Lahore" })).toBeTruthy();
     // One of the two cinemas shows something today.
     expect(screen.getByText(/^1 cinema/).textContent).toBe("1 cinema · Updated 7:08 PM PKT");
-    expect(screen.getByRole("link", { name: "All 2 cinemas" })).toBeTruthy();
-    for (const title of ["Sanjog", "Hexed", "Resident Evil"])
-      expect(screen.getAllByText(title).length).toBeGreaterThan(0);
-    // The day strip: Today, Tomorrow, the calendar.
+    // Now showing: every movie, then the full list on /movies.
+    const now = screen.getByRole("region", { name: "Now showing" });
     expect(
-      within(screen.getByRole("navigation", { name: "Date" })).getAllByRole("button"),
+      within(now)
+        .getAllByRole("listitem")
+        .map((li) => li.dataset.slug),
     ).toHaveLength(3);
+    expect(within(now).getByRole("link", { name: "See all movies" }).getAttribute("href")).toBe(
+      "/movies?city=lahore",
+    );
+    // The themed rows with movies today; Action has none, so it is left out.
+    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
+      "Hexed", // the featured movie's title
+      "Now showing",
+      "In Urdu and Punjabi",
+      "Horror nights",
+      "Cinemas",
+    ]);
+    const local = screen.getByRole("region", { name: "In Urdu and Punjabi" });
+    expect(
+      within(local)
+        .getAllByRole("listitem")
+        .map((li) => li.dataset.slug),
+    ).toEqual(["film-2", "film-1"]); // tied on cinemas: A–Z (Hexed, Sanjog)
+    // The cinema cards: only cinemas with shows today; then all of them on /cinemas.
+    const cinemas = screen.getByRole("region", { name: "Cinemas" });
+    const cards = within(cinemas).getAllByRole("link");
+    expect(cards.map((a) => a.getAttribute("href"))).toEqual([
+      "/cinemas/cinepax-packages-mall",
+      "/cinemas?city=lahore",
+    ]);
+    expect(cards[0]?.textContent).toContain("3 movies today");
+    expect(cards[0]?.querySelector("img")?.getAttribute("src")).toBe("/logos/cinepax.webp");
+    expect(cards[1]?.textContent).toBe("All 2 cinemas →");
+    // No day strip or filters here: those are on /movies.
+    expect(screen.queryByRole("navigation", { name: "Date" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Filters/ })).toBeNull();
     // The PKT date is in the URL: each day has its own cache entry (the midnight fix).
     expect(fetchMock).toHaveBeenCalledWith(
       `https://api.example.test/api/v1/movies?city=lahore&date=${today}`,
       { next: { revalidate: 300 } },
     );
-    expect(fetchMock).toHaveBeenCalledWith("https://api.example.test/api/v1/days?city=lahore", {
-      next: { revalidate: 300 },
-    });
+    expect(fetchMock.mock.calls.some((c) => String(c[0]).includes("/days"))).toBe(false);
   });
 
-  it("no days list (an older API) → Today, Tomorrow, then the calendar", async () => {
-    api((url) =>
-      url.includes("/days")
-        ? new Response("not found", { status: 404 })
-        : Response.json({
-            data: url.includes("/movies") ? SAMPLE : [],
-            meta: { generatedAt: "x" },
-          }),
-    );
-    render(wrap(await CityView({ city: lahore, heading: "x" })));
-    expect(
-      within(screen.getByRole("navigation", { name: "Date" })).getAllByRole("button"),
-    ).toHaveLength(3); // Today, Tomorrow, the calendar
-  });
-
-  it("API down → a message; empty city → a message", async () => {
+  it("API down → a message; empty city → a message and tomorrow's movies", async () => {
     api(() => new Error("down"));
     render(wrap(await CityView({ city: lahore, heading: "x" })));
     expect(screen.getByText(/Showtimes are not available right now/)).toBeTruthy();
     cleanup();
     api(() => Response.json({ data: [], meta: { generatedAt: "2026-11-30T14:00:00Z" } }));
     render(wrap(await CityView({ city: lahore, heading: "x" })));
-    expect(screen.getByText(/^No more shows today in Lahore\. Try tomorrow/)).toBeTruthy();
+    expect(screen.getByText(/^No more shows today in Lahore\./)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "See tomorrow's movies" }).getAttribute("href")).toBe(
+      `/movies?city=lahore&date=${addDays(pktDate(), 1)}`,
+    );
   });
 
-  it("late evening, nothing left today: the page opens on tomorrow, featured movie included", async () => {
+  it("late evening, nothing left today: the page shows tomorrow, featured movie included", async () => {
     const tomorrow = addDays(pktDate(), 1);
     const fetchMock = api((url) =>
       url.includes(`/movies?city=lahore&date=${tomorrow}`)
@@ -722,11 +730,8 @@ describe("CityView (server) and the heading", () => {
     );
     render(wrap(await CityView({ city: lahore, heading: "x" })));
     expect(
-      screen.getByText("No more shows today in Lahore, so this is tomorrow's list."),
+      screen.getByText("No more shows today in Lahore, so these are tomorrow's."),
     ).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Tomorrow" }).getAttribute("aria-pressed")).toBe(
-      "true",
-    );
     expect(screen.getAllByText("Sanjog").length).toBeGreaterThan(0);
     expect(
       within(screen.getByRole("region", { name: "Featured movie" }))
@@ -901,5 +906,52 @@ describe("/movies (owner, 2026-12-17)", () => {
     const page = await import("../src/app/movies/page");
     expect(page.revalidate).toBe(300);
     expect(page.metadata.alternates?.canonical).toBe("/movies");
+  });
+});
+
+describe("home rows (design.md M19)", () => {
+  it("Now showing: most cinemas first, at most 12", async () => {
+    const { nowShowing, NOW_SHOWING_MAX } = await import("../src/features/movies/rows");
+    const many = Array.from({ length: 20 }, (_, i) =>
+      movie(i + 1, { cinemaIds: Array.from({ length: (i % 5) + 1 }, (_, j) => `c${j}`) }),
+    );
+    const shown = nowShowing(many);
+    expect(shown).toHaveLength(NOW_SHOWING_MAX);
+    expect(shown[0]?.cinemaIds).toHaveLength(5);
+  });
+
+  it("themed rows: Urdu or Punjabi, horror, action; empty ones left out; a movie can be in two", async () => {
+    const { themeRows } = await import("../src/features/movies/rows");
+    const list = [
+      movie(1, { languages: ["ur"], genres: ["action"] }),
+      movie(2, { languages: ["pa"], genres: ["comedy"] }),
+      movie(3, { languages: ["en"], genres: ["horror", "action"], cinemaIds: ["a", "b"] }),
+      movie(4, { languages: ["en"], genres: ["drama"] }),
+    ];
+    expect(themeRows(list).map((r) => [r.title, r.movies.map((m) => m.slug)])).toEqual([
+      ["In Urdu and Punjabi", ["film-1", "film-2"]],
+      ["Horror nights", ["film-3"]],
+      ["Action", ["film-3", "film-1"]],
+    ]);
+    expect(themeRows([movie(4, { languages: ["en"], genres: ["drama"] })])).toEqual([]);
+  });
+
+  it("cinema cards: most movies that day first, then A–Z; at most 4; none without shows", async () => {
+    const { topCinemas } = await import("../src/features/movies/rows");
+    const c = (id: string, name: string) =>
+      ({ id, name, chain: "x", city: "lahore", address: "" }) as never;
+    const cinemas = ["a", "b", "c", "d", "e", "f"].map((id) => c(id, id.toUpperCase()));
+    const list = [
+      movie(1, { cinemaIds: ["b", "c", "d", "e", "f"] }),
+      movie(2, { cinemaIds: ["c"] }),
+      movie(3, { cinemaIds: ["f"] }),
+    ];
+    expect(topCinemas(cinemas, list).map((x) => [x.cinema.id, x.count])).toEqual([
+      ["c", 2],
+      ["f", 2],
+      ["b", 1],
+      ["d", 1],
+    ]);
+    expect(topCinemas(cinemas, null)).toEqual([]);
   });
 });
