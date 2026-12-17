@@ -9,7 +9,10 @@ import { Poster } from "./Poster";
  * w342 only), the title and one muted line, "Drama · 7 cinemas" (top genre and how many
  * cinemas show it that day). The one flag is "New", for a release in the last 7 days (never
  * for an unknown date). Certificate, runtime and formats are on the movie page; no score
- * (no ratings). On hover the poster zooms a little inside its frame. `lcp`: the first card,
+ * (no ratings). With a mouse, hovering lifts the poster, zooms it a little inside its frame
+ * and fades in its runtime and language over the poster's foot (owner, 2026-12-17; that line is
+ * for sighted mouse users only, the movie page has it for everyone). `data-slug` lets the
+ * poster fly back into its card (posterFlight.ts). `lcp`: the first card,
  * the page's likely LCP element when there is no hero, loads with high priority.
  */
 
@@ -51,13 +54,19 @@ export function MovieCard({
     .filter(Boolean)
     .join(" · ");
   const fresh = isNew(movie.releaseDate, day);
+  const hoverInfo = [
+    runtimeLabel(movie.runtimeMin),
+    ...movie.languages.slice(0, 2).map((l) => label("lang", l)),
+  ]
+    .filter(Boolean)
+    .join(" · ");
   return (
-    <li>
+    <li data-slug={movie.slug}>
       <Link
         href={href}
-        className="group flex flex-col gap-2 rounded-lg text-foreground no-underline"
+        className="movie-card-link group flex flex-col gap-2 rounded-lg text-foreground no-underline"
       >
-        <span className="movie-card-poster relative block overflow-hidden rounded-(--radius-poster) bg-surface [&_img]:transition-transform [&_img]:duration-(--motion-slow) group-hover:[&_img]:scale-[1.035]">
+        <span className="movie-card-poster relative block overflow-hidden rounded-(--radius-poster) bg-surface [&_img]:transition-transform [&_img]:duration-(--motion-slow) group-hover:[&_img]:scale-[1.06]">
           <Poster
             poster={movie.poster}
             title={movie.title}
@@ -69,6 +78,11 @@ export function MovieCard({
           {fresh ? (
             <span className="absolute top-2 left-2 rounded bg-[var(--night-900)]/85 px-1.5 py-0.5 text-xs font-semibold text-[var(--night-50)]">
               New
+            </span>
+          ) : null}
+          {hoverInfo ? (
+            <span aria-hidden="true" className="movie-card-hover">
+              {hoverInfo}
             </span>
           ) : null}
         </span>

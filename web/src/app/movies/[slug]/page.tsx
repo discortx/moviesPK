@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
+import { Fragment, Suspense } from "react";
 import { DetailBackdrop } from "../../../components/DetailBackdrop";
 import { JsonLdScript } from "../../../components/JsonLdScript";
+import { MovieFlight } from "../../../components/MovieFlight";
 import {
   MovieShowtimes,
   MovieShowtimesStatic,
@@ -111,6 +112,7 @@ export default async function MoviePage({ params }: PageProps<"/movies/[slug]">)
           floating nav, over the TMDB backdrop when it is sharp, else a blurred copy of the
           poster (DetailBackdrop). The backdrop, when shown, is the high-priority image. */}
       <section aria-labelledby="movie-title" className="detail-hero">
+        <MovieFlight slug={movie.slug} />
         <DetailBackdrop
           backdrop={movie.backdrop}
           poster={movie.poster ?? undefined}
@@ -128,8 +130,15 @@ export default async function MoviePage({ params }: PageProps<"/movies/[slug]">)
             />
           </div>
           <div className="detail-copy">
+            {/* One span per word, so the title rises word by word (globals.css,
+                "Entrances"); the spaces stay text, so it reads as one title. */}
             <h1 id="movie-title" className="detail-title">
-              {movie.title}
+              {movie.title.split(/\s+/).map((word, i) => (
+                <Fragment key={i}>
+                  {i > 0 ? " " : null}
+                  <span className="detail-word">{word}</span>
+                </Fragment>
+              ))}
             </h1>
             {movie.originalTitle && movie.originalTitle !== movie.title ? (
               <p className="detail-original" lang="und" dir="auto">

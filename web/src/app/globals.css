@@ -172,8 +172,10 @@
     -webkit-tap-highlight-color: transparent;
   }
 
+  /* Smooth scrolling for in-page jumps, but never for Back and Forward: the browser's own
+     scroll restore must land at once (EnterPace.tsx sets data-history). */
   @media (prefers-reduced-motion: no-preference) {
-    html {
+    html:not([data-history]) {
       scroll-behavior: smooth;
     }
   }
@@ -2499,8 +2501,12 @@ body {
 
   /* Movie cards: the poster rises with a deep shadow (its image still zooms inside). */
   .group:hover .movie-card-poster {
-    transform: translateY(-4px);
+    transform: translateY(-6px) scale(1.03);
     box-shadow: 0 18px 32px -14px color-mix(in srgb, black 85%, transparent);
+  }
+  .group:hover .movie-card-hover {
+    opacity: 1;
+    transform: none;
   }
 
   /* Cinema page cards: pointing at the poster or the title lifts the poster. */
@@ -3170,8 +3176,7 @@ html[data-nav] {
   }
 
   /* Headings wipe in from the left. */
-  .page-title,
-  .detail-title {
+  .page-title {
     animation: enter-wipe-right calc(800ms * var(--enter-k)) var(--motion-ease)
       calc(var(--enter-at) + 100ms * var(--enter-k)) backwards;
   }
@@ -3239,11 +3244,23 @@ html[data-nav] {
     transform-origin: 0 50%;
     animation: enter-flip calc(900ms * var(--enter-k)) var(--motion-ease) var(--enter-at) backwards;
   }
-  .detail-facts,
-  .detail-trailer,
+  /* The movie title rises word by word, then the facts, trailer and synopsis follow. */
+  .detail-word {
+    display: inline-block;
+    animation: enter-word calc(700ms * var(--enter-k)) var(--motion-ease)
+      calc(var(--enter-at) + (150ms + var(--i, 12) * 45ms) * var(--enter-k)) backwards;
+  }
+  .detail-facts {
+    animation: enter-up calc(600ms * var(--enter-k)) var(--motion-ease)
+      calc(var(--enter-at) + 380ms * var(--enter-k)) backwards;
+  }
+  .detail-trailer {
+    animation: enter-up calc(600ms * var(--enter-k)) var(--motion-ease)
+      calc(var(--enter-at) + 450ms * var(--enter-k)) backwards;
+  }
   .detail-synopsis {
     animation: enter-up calc(600ms * var(--enter-k)) var(--motion-ease)
-      calc(var(--enter-at) + 350ms * var(--enter-k)) backwards;
+      calc(var(--enter-at) + 520ms * var(--enter-k)) backwards;
   }
   li.showtime-card {
     --card-d: calc((300ms + var(--i) * 70ms) * var(--enter-k));
@@ -3271,4 +3288,98 @@ html[data-nav] {
     --card-d: calc(var(--reveal-i, 0) * 70ms * var(--enter-k));
     animation-delay: var(--card-d);
   }
+}
+
+@keyframes enter-word {
+  from {
+    opacity: 0;
+    transform: translateY(0.45em);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .detail-title > .detail-word:nth-of-type(1) {
+    --i: 0;
+  }
+  .detail-title > .detail-word:nth-of-type(2) {
+    --i: 1;
+  }
+  .detail-title > .detail-word:nth-of-type(3) {
+    --i: 2;
+  }
+  .detail-title > .detail-word:nth-of-type(4) {
+    --i: 3;
+  }
+  .detail-title > .detail-word:nth-of-type(5) {
+    --i: 4;
+  }
+  .detail-title > .detail-word:nth-of-type(6) {
+    --i: 5;
+  }
+  .detail-title > .detail-word:nth-of-type(7) {
+    --i: 6;
+  }
+  .detail-title > .detail-word:nth-of-type(8) {
+    --i: 7;
+  }
+  .detail-title > .detail-word:nth-of-type(9) {
+    --i: 8;
+  }
+  .detail-title > .detail-word:nth-of-type(10) {
+    --i: 9;
+  }
+  .detail-title > .detail-word:nth-of-type(11) {
+    --i: 10;
+  }
+  .detail-title > .detail-word:nth-of-type(12) {
+    --i: 11;
+  }
+}
+
+/*
+ * The poster flight (posterFlight.ts; design.md §0.6 M18). The flying copy sits in a fixed
+ * layer over the page and never takes a click. While it flies, the card's own poster and the
+ * movie page's poster are held hidden, and the entrances it would collide with are off.
+ */
+.poster-flight {
+  position: fixed;
+  z-index: 70;
+  object-fit: cover;
+  transform-origin: 0 0;
+  pointer-events: none;
+  box-shadow: 0 24px 48px -12px color-mix(in srgb, black 70%, transparent);
+  will-change: transform;
+}
+[data-flight-hold] .movie-card-poster {
+  visibility: hidden;
+}
+html[data-flight-land] .detail-poster > * {
+  visibility: hidden;
+  animation: none;
+}
+.detail-poster > [data-flown] {
+  animation: none;
+}
+html[data-flight-back] [data-grid] > li {
+  animation: none;
+}
+html[data-flight-back] [data-grid] > li:not([data-flight-hold]) {
+  opacity: 0;
+}
+
+/* The movie card's hover line: runtime and language over the poster's foot (MovieCard.tsx). */
+.movie-card-hover {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 40px 10px 10px;
+  background: linear-gradient(to top, color-mix(in srgb, black 85%, transparent), transparent);
+  color: var(--night-50);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+  opacity: 0;
+  transform: translateY(6px);
+  transition:
+    opacity var(--motion-base) var(--motion-ease),
+    transform var(--motion-base) var(--motion-ease);
+  pointer-events: none;
 }
