@@ -268,25 +268,34 @@ test("featured movie follows the day strip", async ({ page }) => {
   );
 });
 
-test("day strip: days with shows, then Choose date reaches an empty day and back", async ({
+test("day strip: Today and Tomorrow, then the calendar's dialog reaches an empty day and back", async ({
   page,
 }) => {
   await page.goto("/lahore");
   await page.waitForLoadState("networkidle");
   const strip = page.getByRole("navigation", { name: "Date" });
-  // The mock lists shows for today and the next 5 days; the other 9 of the 15 are empty.
-  await expect(strip.getByRole("button")).toHaveCount(7);
-  const choose = strip.getByRole("button", { name: "Choose date" });
-  await expect(choose).toHaveAttribute("aria-expanded", "false");
+  // Only Today and Tomorrow, then the calendar. The mock lists shows for today and the next 5
+  // days; the other 9 of the 15 are empty.
+  await expect(strip.getByRole("button")).toHaveCount(3);
+  const choose = strip.getByRole("button", { name: "More dates" });
+  const dialog = page.getByRole("dialog", { name: "Choose a date" });
+  await expect(dialog).toBeHidden();
+  // Escape closes it (after the motion) and focus returns to the calendar.
   await choose.click();
-  const every = page.getByRole("list", { name: "Every date" }).getByRole("button");
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(choose).toBeFocused();
+  await choose.click();
+  const every = dialog.getByRole("list", { name: "Every date" }).getByRole("button");
   await expect(every).toHaveCount(15); // today to today + 14
   await expect(every.filter({ hasText: "no shows listed yet" })).toHaveCount(9);
   await every.last().click();
   await expect(page).toHaveURL(/\/lahore\?date=\d{4}-\d{2}-\d{2}$/);
+  await expect(dialog).toBeHidden();
   await expect(choose).toBeFocused();
   await expect(page.getByText(/^No showtimes are listed for .+ yet\./)).toBeVisible();
-  await expect(strip.getByRole("button")).toHaveCount(8); // the chosen day joins the strip
+  await expect(strip.getByRole("button")).toHaveCount(4); // the chosen day joins the strip
   await page.getByRole("button", { name: "Back to today" }).click();
   await expect(page).toHaveURL(/\/lahore$/);
   await expect(page.locator("[data-grid] > li")).toHaveCount(12);
