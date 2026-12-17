@@ -833,7 +833,7 @@ Each component lists only what differs from the shared rules in §B and §I. Nam
 
 ### F.4 Search field and results
 
-- **Nav search:** text-only results panel: up to 5 movies and 3 cinemas, grouped with headings, plus "See all results for "{q}"". Arrow keys move through results (`aria-activedescendant`), Enter opens; Escape clears, then closes. Results never include posters (so the nav adds no image requests).
+- **Nav search:** placeholder "Movies, genres or cinemas". A frosted panel under the field, at least as wide as the field (320px minimum), in three states. With an empty box it shows "Popular in {city}": the 5 movies on at the most cinemas. With matches it shows up to 5 movies (titles first, then genre matches) with a 36px poster thumbnail, bold title and "year · genres", then up to 3 cinemas with name and address, then "See all results". With no matches it shows `Nothing matches "{q}"`, "Check the spelling, or try a genre or a cinema." and chips (two genres, a cinema) that fill the box. Arrow keys move through results (`aria-activedescendant`) and Enter opens one. Escape closes and clears in one press. × clears first, then closes. A click outside or blur closes. Thumbnails are w185 images that load lazily (owner, 2026-12-17; replaces the text-only panel).
 - **Search page field:** §E.6.
 - **States:** empty, typing (local results), searching (submitted), results, no results, error.
 - **Input:** `type="search"`, `enterkeyhint="search"`, `autocomplete="off"`, `spellcheck="false"`, visible label on the page, `aria-label` in the nav.
@@ -1175,7 +1175,7 @@ Only these move. Everything animates `opacity`, `transform`, colours or `clip-pa
 | Card and row hover | movie card poster rises 4px with a deep shadow; cinema-card poster rises 4px and scales 1.02; /cinemas row name and every-date list label slide 3–4px right; ↗ moves 2px up-right; title underlines fade in; footer link underlines grow from the left (background-size, the one non-transform exception) | `--motion-base`, posters `--motion-slow` |
 | Nav current-tab fill | one fill slides between the tabs (`::before`, `:has()` on `aria-current`) | `--motion-slow` |
 | Poster hover zoom | `scale(1.035)` inside the frame | `--motion-slow` (380ms) |
-| Nav search open (≥900px) | capsule and field `clip-path` from the pill outward; items slide sideways | 280ms open (`--motion-ease`), 220ms close (`--motion-ease-in-out`) |
+| Nav search open (≥900px) | capsule and field `clip-path` from the pill outward; items slide sideways | 280ms open (`--motion-ease`), 200ms close (ease-out). Panel: 200ms in (opacity, translateY(-6px) scale(.98)), 150ms out (translateY(-4px)); its height eases over 200ms and the content crossfades over 150ms |
 | Nav search open (<900px) | field grows over the capsule with `clip-path` | `--motion-base` (240ms) |
 | Popover / sheet open | opacity 0→1 and `translateY(4px)`→0 (sheet: from 100%) | `--motion-base` |
 | Hero slide change | cross-fade | `--motion-slow` |
@@ -1287,7 +1287,7 @@ Never shown: `meta.generatedAt` (the API's build time, not data age).
 ### L.4 Responsive rules
 
 - Mobile-first Tailwind breakpoints (`sm`, `md`, `lg`, `xl`, `2xl`) plus the 900px nav query in CSS.
-- Use container-independent media queries only; no JavaScript layout measurement except the existing nav search animation.
+- Use container-independent media queries only; no JavaScript layout measurement except the nav search animation and the search panel height.
 - Touch targets: `min-height: var(--touch-min)` on buttons, chips, selects, tabs and menu rows.
 
 ### L.5 Images

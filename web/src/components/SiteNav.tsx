@@ -17,6 +17,8 @@ import { useCityMenuOpener, usePageScope } from "../features/location/PageScope"
 import { useLocation } from "../features/location/useLocation";
 import { normalizeQuery, searchable, wordPrefixMatch } from "../features/search/match";
 import { useSearchableMovies } from "../features/movies/useSearchableMovies";
+import { label, shownGenres } from "../features/movies/filters";
+import { posterUrl } from "../lib/images";
 import { browserGet } from "../lib/api";
 import { ALL_CITIES, CITIES, cityParam } from "../lib/cities";
 import { SITE_NAME } from "../lib/site";
@@ -36,10 +38,13 @@ import type { Cinema, Movie } from "../lib/types";
  * - About, Privacy, Status and Contact are in the footer only (design.md §0.6: no More menu).
  *   Near me is part of Cinemas: "Use my location" is in the city menu and on /cinemas.
  *
- * Search is text-only and makes no request per keystroke (plan P3-09): it filters the
- * city's movie and cinema lists (the same cached requests as /search), loaded when search
- * starts; when nothing showing today or tomorrow matches, it asks the search API once typing
- * pauses. Enter goes to /search?q=, the page with every match (on that page the box opens
+ * Search makes no request per keystroke (plan P3-09): it filters the city's movie and cinema
+ * lists (the same cached requests as /search), loaded when search starts, by title and by
+ * genre; when nothing showing today or tomorrow matches, it asks the search API once typing
+ * pauses. The dropdown (owner, 2026-12-17) has three states that crossfade while its height
+ * eases: the city's most-shown movies while the box is empty ("Popular in …"), grouped
+ * matches with small poster thumbnails (w185) and cinema addresses, and "Nothing matches"
+ * with suggestions that fill the box. Enter goes to /search?q=, the page with every match (on that page the box opens
  * with its query). `/` opens it from anywhere but a text field. Without
  * JavaScript the links work and both Search links go to the /search page.
  */
@@ -55,7 +60,14 @@ interface Option {
   href: string;
   title: string;
   sub?: string;
+  /** Movies only: the w185 poster, or null when there is none (an empty frame). */
+  thumb?: string | null;
 }
+
+/** What the dropdown shows; "none" keeps it closed. */
+type PanelMode = "none" | "loading" | "popular" | "results" | "empty";
+
+const MAX_POPULAR = 5;
 
 // Skips items hidden by the breakpoint rules.
 const visible = (el: Element) => el.checkVisibility?.() ?? true;
@@ -63,7 +75,6 @@ const media = (q: string) => typeof matchMedia === "function" && matchMedia(q).m
 /** The width from which search opens in place of the pill (globals.css, "Site nav"). */
 const WIDE = "(min-width: 900px)";
 const EASE = "cubic-bezier(0.22, 1, 0.36, 1)"; // --motion-ease
-const EASE_IN_OUT = "cubic-bezier(0.65, 0, 0.35, 1)"; // --motion-ease-in-out
 
 function Icon({ d, size = 15, fill }: { d: ReactNode; size?: number; fill?: boolean }) {
   return (
@@ -255,17 +266,13 @@ export function SiteNav() {
     return () => document.removeEventListener("keydown", onKey);
   }, []);
 
-  // A click outside closes the open menu and hides the results; an empty search closes too.
-  const empty = q === "";
+  // A click outside closes the open menu, and collapses search back into the pill.
   useEffect(() => {
     if (!pop && !engaged) return;
     const onDown = (e: PointerEvent) => {
       const t = e.target as Element;
       if (pop && !t.closest(`[data-pop="${pop}"]`)) setPop(null);
-      if (engaged && !t.closest(".nav-search, .nav-search-link")) {
-        setPanel(false);
-        if (empty) closeSearch(false);
-      }
+      if (engaged && !t.closest(".nav-search, .nav-search-link")) closeSearch(false);
     };
     document.addEventListener("pointerdown", onDown);
     return () => document.removeEventListener("pointerdown", onDown);
@@ -346,17 +353,32 @@ export function SiteNav() {
     enabled: engaged,
   });
   const ready = searchable(q);
-  const showPanel = engaged && panel && ready;
   // The city the dropdown searched goes along, so the results page searches it too.
   const allHref = `/search?q=${encodeURIComponent(normalizeQuery(q))}${cityParam(slug)}`;
-  const toOption = (m: Pick<Movie, "slug" | "title" | "year" | "rating">): Option => ({
+  const toOption = (m: Pick<Movie, "slug" | "title" | "year" | "genres" | "poster">): Option => ({
     href: `/movies/${m.slug}`,
     title: m.title,
-    sub: [m.year, m.rating.certification].filter(Boolean).join(", ") || undefined,
+    sub:
+      [
+        m.year,
+        shownGenres(m.genres)
+          .slice(0, 2)
+          .map((g) => label("genre", g))
+          .join(", "),
+      ]
+        .filter(Boolean)
+        .join(" · ") || undefined,
+    thumb: m.poster ? posterUrl(m.poster.key, 185) : null,
   });
+  // Titles first, then movies whose genre matches ("hor" finds the horror films).
+  const byTitle = (m: Movie) => wordPrefixMatch(m.title, q) || wordPrefixMatch(m.originalTitle, q);
+  const byGenre = (m: Movie) =>
+    shownGenres(m.genres).some((g) => wordPrefixMatch(label("genre", g), q));
   const localMovies: Option[] = ready
-    ? moviesQ.movies
-        .filter((m) => wordPrefixMatch(m.title, q) || wordPrefixMatch(m.originalTitle, q))
+    ? [
+        ...moviesQ.movies.filter(byTitle),
+        ...moviesQ.movies.filter((m) => !byTitle(m) && byGenre(m)),
+      ]
         .slice(0, MAX_MOVIES)
         .map(toOption)
     : [];
@@ -387,25 +409,88 @@ export function SiteNav() {
     ? (cinemasQ.data?.data ?? [])
         .filter((c) => wordPrefixMatch(c.name, q))
         .slice(0, MAX_CINEMAS)
-        .map((c) => ({
-          href: `/cinemas/${c.id}`,
-          title: c.name,
-          sub: CITIES.find((x) => x.slug === c.city)?.name,
-        }))
+        .map((c) => ({ href: `/cinemas/${c.id}`, title: c.name, sub: c.address }))
     : [];
-  const options: Option[] = [...movies, ...cinemas, { href: allHref, title: "See all results" }];
   const loading =
     moviesQ.isPending ||
     cinemasQ.isPending ||
     (localMovies.length === 0 && (settled !== term || (askApi && apiQ.isPending)));
+  // An empty box: the movies on at the most cinemas.
+  const popular: Option[] = ready
+    ? []
+    : [...moviesQ.movies]
+        .sort((a, b) => b.cinemaIds.length - a.cinemaIds.length)
+        .slice(0, MAX_POPULAR)
+        .map(toOption);
+  const found = movies.length + cinemas.length > 0;
+  const mode: PanelMode = !ready
+    ? moviesQ.isPending
+      ? "loading"
+      : popular.length > 0
+        ? "popular"
+        : "none"
+    : found
+      ? "results"
+      : loading
+        ? "loading"
+        : "empty";
+  const showPanel = engaged && panel && mode !== "none";
+  const options: Option[] =
+    mode === "popular"
+      ? popular
+      : mode === "results"
+        ? [...movies, ...cinemas, { href: allHref, title: "See all results" }]
+        : [];
+  // "Nothing matches": the day's two biggest genres and a cinema chain, to try instead.
+  const suggestions = (() => {
+    const count = new Map<string, number>();
+    for (const m of moviesQ.movies)
+      for (const g of shownGenres(m.genres)) count.set(g, (count.get(g) ?? 0) + 1);
+    const genres = [...count.entries()]
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+      .slice(0, 2)
+      .map(([g]) => label("genre", g));
+    const chain = cinemasQ.data?.data[0]?.name.split(" ")[0];
+    return [...new Set([...genres, ...(chain ? [chain] : [])])].filter(
+      (s) => s.toLowerCase() !== term,
+    );
+  })();
+  const suggest = (s: string) => {
+    setQ(s);
+    setActive(-1);
+    setPanel(true);
+    input.current?.focus();
+  };
+
+  // The dropdown's height follows its content (the states differ in size), eased in CSS.
+  // Shown again after being closed, it takes its height at once.
+  const sizer = useRef<HTMLDivElement>(null);
+  const body = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const box = sizer.current;
+    const inner = body.current;
+    if (!showPanel || !box || !inner) return;
+    const fit = (instant: boolean) => {
+      if (instant) box.style.transition = "none";
+      box.style.height = `${inner.offsetHeight}px`;
+      if (instant) {
+        void box.offsetHeight;
+        box.style.transition = "";
+      }
+    };
+    fit(true);
+    if (typeof ResizeObserver === "undefined") return;
+    const watch = new ResizeObserver(() => fit(false));
+    watch.observe(inner);
+    return () => watch.disconnect();
+  }, [showPanel]);
   const optId = (i: number) => `${id}-opt-${i}`;
 
   const onSearchKey = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Escape") {
       e.preventDefault();
-      if (showPanel) setPanel(false);
-      else closeSearch();
-    } else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && showPanel) {
+      closeSearch();
+    } else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && showPanel && options.length > 0) {
       e.preventDefault();
       const n = options.length;
       setActive((a) => (e.key === "ArrowDown" ? (a + 1) % n : (a - 1 + n) % n));
@@ -441,12 +526,22 @@ export function SiteNav() {
       href={o.href}
       role="option"
       aria-selected={i === active}
-      className="nav-item"
+      className={o.thumb === undefined ? "nav-item" : "nav-item nav-item-movie"}
       tabIndex={-1}
       onClick={o.href === allHref ? toResults : undefined}
     >
-      <span>{o.title}</span>
-      {o.sub ? <span className="nav-sub">{o.sub}</span> : null}
+      {o.thumb === undefined ? null : (
+        <span className="nav-thumb" aria-hidden="true">
+          {o.thumb ? (
+            // eslint-disable-next-line @next/next/no-img-element -- plan §11.3: never next/image
+            <img src={o.thumb} alt="" width={185} height={278} loading="lazy" decoding="async" />
+          ) : null}
+        </span>
+      )}
+      <span className="nav-item-text">
+        <span className="nav-title">{o.title}</span>
+        {o.sub ? <span className="nav-sub">{o.sub}</span> : null}
+      </span>
     </Link>
   );
 
@@ -501,7 +596,14 @@ export function SiteNav() {
               </kbd>
             </Link>
 
-            <div className="nav-search" inert={!searching}>
+            <div
+              className="nav-search"
+              inert={!searching}
+              onBlur={(e) => {
+                const to = e.relatedTarget as Node | null;
+                if (to && !e.currentTarget.contains(to) && media(WIDE)) closeSearch(false);
+              }}
+            >
               <form
                 role="search"
                 action="/search"
@@ -525,7 +627,7 @@ export function SiteNav() {
                   name="q"
                   role="combobox"
                   aria-label="Search movies or cinemas"
-                  placeholder="Search movies or cinemas"
+                  placeholder="Movies, genres or cinemas"
                   autoComplete="off"
                   spellCheck={false}
                   aria-autocomplete="list"
@@ -554,41 +656,85 @@ export function SiteNav() {
                   <Icon d={<path d="M18 6L6 18M6 6l12 12" />} size={14} />
                 </button>
               </form>
-              <div
-                id={`${id}-results`}
-                role="listbox"
-                aria-label="Search results"
-                className="nav-pop nav-results"
-                hidden={!showPanel}
-              >
-                {loading ? (
-                  <p className="nav-note" role="status">
-                    Searching {city ? city.name : "all cities"}…
-                  </p>
-                ) : movies.length + cinemas.length === 0 ? (
-                  <p className="nav-note" role="status">
-                    No movies or cinemas {city ? `in ${city.name}` : "in any city"} match &ldquo;
-                    {term}&rdquo;.
-                  </p>
-                ) : null}
-                {movies.length > 0 ? (
-                  <div role="group" aria-labelledby={`${id}-gm`}>
-                    <p id={`${id}-gm`} className="nav-group">
-                      Movies
-                    </p>
-                    {movies.map((o, i) => option(o, i))}
+              <div className="nav-pop nav-results" hidden={!showPanel}>
+                <div ref={sizer} className="nav-results-sizer">
+                  <div ref={body} className="nav-results-body">
+                    <div key={mode} className="nav-results-view">
+                      {mode === "loading" ? (
+                        <p className="nav-note" role="status">
+                          Searching {city ? city.name : "all cities"}…
+                        </p>
+                      ) : null}
+                      {mode === "empty" ? (
+                        <div className="nav-empty">
+                          <span className="nav-empty-icon">
+                            <Icon d={glass} size={20} />
+                          </span>
+                          <div role="status">
+                            <p className="nav-empty-title">
+                              Nothing matches &ldquo;{q.trim()}&rdquo;
+                            </p>
+                            <p className="nav-empty-help">
+                              Check the spelling, or try a genre or a cinema.
+                            </p>
+                          </div>
+                          {suggestions.length > 0 ? (
+                            <div className="nav-suggest" aria-label="Suggestions" role="group">
+                              {suggestions.map((s) => (
+                                <button
+                                  key={s}
+                                  type="button"
+                                  className="chip"
+                                  onClick={() => suggest(s)}
+                                >
+                                  {s}
+                                </button>
+                              ))}
+                            </div>
+                          ) : null}
+                        </div>
+                      ) : null}
+                      <div
+                        id={`${id}-results`}
+                        role="listbox"
+                        aria-label="Search results"
+                        className="nav-listbox"
+                        hidden={options.length === 0}
+                      >
+                        {mode === "popular" ? (
+                          <div role="group" aria-labelledby={`${id}-gp`}>
+                            <p id={`${id}-gp`} className="nav-group">
+                              Popular in {city ? city.name : "all cities"}
+                            </p>
+                            {popular.map((o, i) => option(o, i))}
+                          </div>
+                        ) : null}
+                        {mode === "results" && movies.length > 0 ? (
+                          <div role="group" aria-labelledby={`${id}-gm`}>
+                            <p id={`${id}-gm`} className="nav-group">
+                              Movies
+                            </p>
+                            {movies.map((o, i) => option(o, i))}
+                          </div>
+                        ) : null}
+                        {mode === "results" && cinemas.length > 0 ? (
+                          <div role="group" aria-labelledby={`${id}-gc`}>
+                            <p id={`${id}-gc`} className="nav-group">
+                              Cinemas
+                            </p>
+                            {cinemas.map((o, i) => option(o, movies.length + i))}
+                          </div>
+                        ) : null}
+                        {mode === "results" ? (
+                          <>
+                            <div className="nav-divider" aria-hidden="true" />
+                            {option(options[options.length - 1]!, options.length - 1)}
+                          </>
+                        ) : null}
+                      </div>
+                    </div>
                   </div>
-                ) : null}
-                {cinemas.length > 0 ? (
-                  <div role="group" aria-labelledby={`${id}-gc`}>
-                    <p id={`${id}-gc`} className="nav-group">
-                      Cinemas
-                    </p>
-                    {cinemas.map((o, i) => option(o, movies.length + i))}
-                  </div>
-                ) : null}
-                <div className="nav-divider" aria-hidden="true" />
-                {option(options[options.length - 1]!, options.length - 1)}
+                </div>
               </div>
             </div>
           </div>
@@ -715,8 +861,8 @@ function slide(h: HTMLElement, opening: boolean): Animation[] {
   const d = Math.max(0, search.offsetWidth - pill);
   if (d === 0) return [];
   const timing: KeyframeAnimationOptions = {
-    duration: opening ? 280 : 220,
-    easing: opening ? EASE : EASE_IN_OUT,
+    duration: opening ? 280 : 200,
+    easing: opening ? EASE : "ease-out",
     // Close: the end is held until the closed layout is drawn.
     fill: opening ? "backwards" : "forwards",
   };

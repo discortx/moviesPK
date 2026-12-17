@@ -23,19 +23,25 @@ const { PageScopeProvider, useOpenCityMenu, useRegisterPageScope } =
 const { useLocation } = await import("../src/features/location/useLocation");
 const { addDays, pktDate } = await import("../src/lib/time");
 
-const movie = (id: string, title: string, year?: number) => ({
+const movie = (
+  id: string,
+  title: string,
+  year?: number,
+  genres: string[] = [],
+  cinemaIds: string[] = [],
+) => ({
   id: id.padStart(24, "0"),
   slug: title.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
   title,
   year,
-  genres: [],
+  genres,
   languages: [],
   rating: { certification: "PG" },
   poster: null,
   matchStatus: "matched",
   nowShowing: true,
   formats: ["2D"],
-  cinemaIds: [],
+  cinemaIds,
 });
 
 let fetchMock: ReturnType<typeof vi.fn<(url: string) => Promise<Response>>>;
@@ -47,7 +53,13 @@ beforeEach(() => {
   fetchMock = vi.fn<(url: string) => Promise<Response>>((url) => {
     if (url.startsWith("/api/v1/movies"))
       return Promise.resolve(
-        Response.json({ data: [movie("1", "Sanjog", 2025), movie("2", "Superman")], meta: {} }),
+        Response.json({
+          data: [
+            movie("1", "Superman", undefined, ["action"], ["a"]),
+            movie("2", "Sanjog", 2025, ["romance", "comedy"], ["a", "b"]),
+          ],
+          meta: {},
+        }),
       );
     if (url.startsWith("/api/v1/cinemas"))
       return Promise.resolve(
@@ -271,11 +283,19 @@ describe("search", () => {
     slash();
     expect(open()).toBe(true);
     expect(document.activeElement).toBe(box());
+    // Too short to search: the city's most-shown movies.
     fireEvent.change(box(), { target: { value: "s" } });
-    expect(screen.queryByRole("listbox", { name: "Search results" })).toBeNull();
+    const popular = await screen.findByRole("group", { name: "Popular in Lahore" });
+    expect(
+      within(popular)
+        .getAllByRole("option")
+        .map((o) => o.textContent),
+    ).toEqual(["Sanjog2025 · Romance, Comedy", "SupermanAction"]);
     fireEvent.change(box(), { target: { value: "sa" } });
-    await waitFor(() => expect(screen.getByRole("option", { name: /Sanjog/ }).hidden).toBe(false));
-    expect(screen.getByRole("option", { name: /Sanjog/ })?.textContent).toContain("2025, PG");
+    await waitFor(() => expect(screen.getByRole("group", { name: "Movies" })).toBeTruthy());
+    expect(screen.getByRole("option", { name: /Sanjog/ })?.textContent).toContain(
+      "2025 · Romance, Comedy",
+    );
     expect(screen.queryByRole("option", { name: /Superman/ })).toBeNull();
     // Only the city's lists were loaded (movies today and tomorrow, cinemas): nothing per
     // keystroke while something local matches.
@@ -306,7 +326,7 @@ describe("search", () => {
     expect(document.activeElement).toBe(link);
   });
 
-  it("a click outside closes an empty search, and keeps one with text in it", async () => {
+  it("a click outside collapses search, empty or not", async () => {
     setup();
     fireEvent.click(pill());
     fireEvent.pointerDown(document.body);
@@ -314,8 +334,58 @@ describe("search", () => {
     fireEvent.click(pill());
     fireEvent.change(box(), { target: { value: "sa" } });
     fireEvent.pointerDown(document.body);
+    expect(open()).toBe(false);
+    expect(box()).toHaveProperty("value", "");
+  });
+
+  it("an empty box shows Popular in the city; × clears first, then closes", async () => {
+    setup();
+    fireEvent.click(pill());
+    expect(box().getAttribute("placeholder")).toBe("Movies, genres or cinemas");
+    await screen.findByRole("group", { name: "Popular in Lahore" });
+    expect(box().getAttribute("aria-expanded")).toBe("true");
+    fireEvent.change(box(), { target: { value: "sa" } });
+    await screen.findByRole("group", { name: "Movies" });
+    fireEvent.click(screen.getByRole("button", { name: "Clear search" }));
+    expect(box()).toHaveProperty("value", "");
     expect(open()).toBe(true);
-    expect(box()).toHaveProperty("value", "sa");
+    await screen.findByRole("group", { name: "Popular in Lahore" });
+    fireEvent.click(screen.getAllByRole("button", { name: "Close search" }).at(-1)!);
+    expect(open()).toBe(false);
+  });
+
+  it("a genre finds its movies (after title matches), with no request", async () => {
+    setup();
+    fireEvent.click(pill());
+    fireEvent.change(box(), { target: { value: "act" } });
+    const group = await screen.findByRole("group", { name: "Movies" });
+    expect(
+      within(group)
+        .getAllByRole("option")
+        .map((o) => o.textContent),
+    ).toEqual(["SupermanAction"]);
+    expect(fetchMock.mock.calls.some(([u]) => u.startsWith("/api/v1/search"))).toBe(false);
+  });
+
+  it("nothing matches: a note and suggestions that fill the box", async () => {
+    const base = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation((url) =>
+      url.startsWith("/api/v1/search")
+        ? Promise.resolve(Response.json({ data: { movies: [], cinemas: [] }, meta: {} }))
+        : base(url),
+    );
+    setup();
+    fireEvent.click(pill());
+    fireEvent.change(box(), { target: { value: "zzz" } });
+    expect(await screen.findByText("Nothing matches \u201czzz\u201d")).toBeTruthy();
+    expect(screen.getByText("Check the spelling, or try a genre or a cinema.")).toBeTruthy();
+    expect(screen.queryByRole("listbox", { name: "Search results" })).toBeNull();
+    const chips = within(screen.getByRole("group", { name: "Suggestions" })).getAllByRole("button");
+    expect(chips.map((c) => c.textContent)).toEqual(["Action", "Comedy", "CineStar"]);
+    fireEvent.click(chips[0]!);
+    expect(box()).toHaveProperty("value", "Action");
+    expect(document.activeElement).toBe(box());
+    await waitFor(() => expect(screen.getByRole("option", { name: /Superman/ })).toBeTruthy());
   });
 
   it("the tab bar's Search opens search; Enter with nothing chosen goes to /search", async () => {
@@ -350,15 +420,14 @@ describe("search", () => {
     }
   });
 
-  it("Escape hides the results, then closes search and returns focus to the Search tab", async () => {
+  it("Escape closes search at once, clears it, and returns focus to the Search tab", async () => {
     setup();
     fireEvent.click(tabSearch());
     fireEvent.change(box(), { target: { value: "sa" } });
     await waitFor(() => expect(box().getAttribute("aria-expanded")).toBe("true"));
     fireEvent.keyDown(box(), { key: "Escape" });
-    expect(box().getAttribute("aria-expanded")).toBe("false");
-    fireEvent.keyDown(box(), { key: "Escape" });
     expect(open()).toBe(false);
+    expect(box().getAttribute("aria-expanded")).toBe("false");
     expect(box()).toHaveProperty("value", "");
     expect(document.activeElement).toBe(tabSearch());
   });
