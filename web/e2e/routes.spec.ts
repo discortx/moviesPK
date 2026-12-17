@@ -42,13 +42,28 @@ test("/lahore renders the city page", async ({ page }) => {
   await expect(page.getByRole("button", { name: /Change city/ })).toHaveCount(0);
 });
 
+test("/movies lists every movie with the toolbar; ?city= narrows it and the nav follows", async ({
+  page,
+}) => {
+  const res = await page.goto("/movies");
+  expect(res?.status()).toBe(200);
+  await expect(page.getByRole("heading", { level: 1, name: "Movies" })).toBeVisible();
+  await expect(page.locator(".hero")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Filters" })).toBeVisible();
+  await expect(page.locator("[data-grid] a").first()).toBeVisible();
+  await page.goto("/movies?city=lahore");
+  await expect(page.getByRole("heading", { level: 1, name: "Movies in Lahore" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "City: Lahore" })).toBeVisible();
+  await expect(page.locator("[data-grid] a").first()).toBeVisible();
+});
+
 test("the city page's programme hydrates from the server HTML, not rebuilt in the browser", async ({
   request,
 }) => {
   // A Suspense boundary that `useSearchParams` makes Next skip on the server is marked
   // `<!--$!-->`; the browser then builds its contents from scratch (useUrlQuery.tsx). Only
   // the empty URL reader may sit in one; the day tabs, grid and cinemas must not.
-  for (const path of ["/", "/lahore"]) {
+  for (const path of ["/", "/lahore", "/movies"]) {
     const html = await (await request.get(path)).text();
     expect(html, path).toMatch(/data-grid/);
     const skipped = html.match(/<!--\$!-->[\s\S]*?<!--\/\$-->/g) ?? [];

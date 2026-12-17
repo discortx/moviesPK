@@ -849,3 +849,57 @@ describe("CityProgramme: a new PKT day after the page was built", () => {
     expect((await screen.findAllByText("Sanjog")).length).toBeGreaterThan(0);
   });
 });
+
+describe("/movies (owner, 2026-12-17)", () => {
+  const envelope = (data: unknown) => Response.json({ data, meta: { generatedAt: "x" } });
+
+  const browser = async () => {
+    const { MoviesBrowser } = await import("../src/components/MoviesBrowser");
+    const today = pktDate();
+    return wrap(
+      <MoviesBrowser movies={SAMPLE} serverDate={today} serverToday={today} days={null} />,
+    );
+  };
+
+  it("all cities: the server's list with the toolbar, no featured movie, no request", async () => {
+    nav.path = "/movies";
+    const fetchMock = vi.fn(() => Promise.resolve(envelope([])));
+    vi.stubGlobal("fetch", fetchMock);
+    const ui = await browser();
+    await act(async () => {
+      render(ui);
+    });
+    expect(screen.getByRole("heading", { level: 1, name: "Movies" })).toBeTruthy();
+    expect(screen.getAllByText("Resident Evil").length).toBeGreaterThan(0);
+    expect(screen.getByRole("button", { name: "Filters" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Today" })).toBeTruthy();
+    expect(document.querySelector(".hero")).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("?city=: that city's list and days load in the browser", async () => {
+    nav.path = "/movies";
+    nav.search = "city=lahore";
+    const lahore = [movie(9, { title: "Only In Lahore" })];
+    const fetchMock = vi.fn((url: string) =>
+      Promise.resolve(envelope(url.includes("/days") ? [] : lahore)),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const ui = await browser();
+    await act(async () => {
+      render(ui);
+    });
+    expect(screen.getByRole("heading", { level: 1, name: "Movies in Lahore" })).toBeTruthy();
+    expect((await screen.findAllByText("Only In Lahore")).length).toBeGreaterThan(0);
+    expect(screen.queryByText("Resident Evil")).toBeNull();
+    const urls = fetchMock.mock.calls.map((c) => String(c[0]));
+    expect(urls).toContain(`/api/v1/movies?city=lahore&date=${pktDate()}`);
+    expect(urls).toContain("/api/v1/days?city=lahore");
+  });
+
+  it("is ISR with one canonical", async () => {
+    const page = await import("../src/app/movies/page");
+    expect(page.revalidate).toBe(300);
+    expect(page.metadata.alternates?.canonical).toBe("/movies");
+  });
+});

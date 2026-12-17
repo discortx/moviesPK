@@ -671,14 +671,14 @@ describe("MovieShowtimes (client)", () => {
     const { ui } = setup(payload);
     render(ui(<MovieShowtimes slug="sanjog-2026" title="Sanjog" />));
     const link = await screen.findByRole("link", { name: "All movies in Lahore" });
-    expect(link.getAttribute("href")).toBe("/lahore");
+    expect(link.getAttribute("href")).toBe("/movies?city=lahore");
     expect(screen.queryByRole("heading", { name: /Also showing/ })).toBeNull();
     cleanup();
     nav.search = `date=${addDays(pktDate(), 2)}`;
     render(ui(<MovieShowtimes slug="sanjog-2026" title="Sanjog" />));
     expect(
       (await screen.findByRole("link", { name: "All movies in Lahore" })).getAttribute("href"),
-    ).toBe(`/lahore?date=${addDays(pktDate(), 2)}`);
+    ).toBe(`/movies?city=lahore&date=${addDays(pktDate(), 2)}`);
   });
 });
 
