@@ -43,7 +43,9 @@ export function MoreMovies({
   const heading = cityName ? `More movies in ${cityName}` : "More movies showing";
   return (
     <section aria-labelledby={id} className="more-movies flex flex-col gap-3 pt-4">
-      <h3 id={id} className="text-xl font-bold tracking-tight">{heading}</h3>
+      <h3 id={id} className="text-xl font-bold tracking-tight">
+        {heading}
+      </h3>
       <ul className="more-movies-row">
         {movies.map((m) => (
           <MovieCard
