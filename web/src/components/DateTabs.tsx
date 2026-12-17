@@ -87,7 +87,7 @@ export function DateTabs({
       >
         <nav
           aria-label="Date"
-          className="-mx-(--page-x) scroll-px-(--page-x) overflow-x-auto px-(--page-x) pb-1 [scrollbar-width:none]"
+          className="-mx-(--page-x) -my-1 scroll-px-(--page-x) overflow-x-auto px-(--page-x) pt-1 pb-2 [scrollbar-width:none]"
         >
           <ul className="flex snap-x gap-2">
             {shown.map((d) => {

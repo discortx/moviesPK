@@ -1166,7 +1166,10 @@ Only these move. Everything animates `opacity`, `transform`, colours or `clip-pa
 | What | How | Duration / easing |
 |---|---|---|
 | Control colour changes (hover) | colour, border colour | `--motion-fast` (160ms), `--motion-ease` |
-| Button and chip lift / press | `translateY(-1px)` / `scale(0.98)` | `--motion-fast` |
+| Hover lift (pointer devices only, owner 2026-12-17) | buttons, day pills and time pills `translateY(-2px)`, chips `-1px`, with a soft shadow (`--lift-shadow`); the light/current ones glow (`--lift-glow`). Never the hero's Showtimes pill, the nav (search opening moves it) or a disabled control | `--motion-fast` |
+| Press | `scale(0.98)` | `--motion-fast` |
+| Card and row hover | movie card poster rises 4px with a deep shadow; cinema-card poster rises 4px and scales 1.02; /cinemas row name and every-date list label slide 3–4px right; ↗ moves 2px up-right; title underlines fade in; footer link underlines grow from the left (background-size, the one non-transform exception) | `--motion-base`, posters `--motion-slow` |
+| Nav current-tab fill | one fill slides between the tabs (`::before`, `:has()` on `aria-current`) | `--motion-slow` |
 | Poster hover zoom | `scale(1.035)` inside the frame | `--motion-slow` (380ms) |
 | Nav search open (≥900px) | capsule and field `clip-path` from the pill outward; items slide sideways | 280ms open (`--motion-ease`), 220ms close (`--motion-ease-in-out`) |
 | Nav search open (<900px) | field grows over the capsule with `clip-path` | `--motion-base` (240ms) |

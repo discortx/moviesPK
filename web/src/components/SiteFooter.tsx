@@ -21,7 +21,7 @@ const SITE_LINKS = [
   { href: "/status", text: "Status" },
 ];
 
-const LINK = "text-muted no-underline hover:text-foreground";
+const LINK = "footer-link text-muted no-underline hover:text-foreground";
 
 export function SiteFooter() {
   return (
