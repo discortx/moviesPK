@@ -2520,3 +2520,82 @@ body {
     transform: translateX(4px);
   }
 }
+
+/*
+ * Pill groups with a sliding fill (useGlide; owner, 2026-12-17): the day strip, the genre
+ * row, the filter sheet's groups and the date list. One shape (`.glider`) behind the pills
+ * slides to the chosen one and takes its size and corners; the chosen pill hands its own fill
+ * to it only once the glider is placed (`data-glide-on`), so the server's HTML and a page
+ * without JavaScript still show the fill on the pill. The first placement is without motion
+ * (`data-glide-ready` comes a frame later). The pill's text colour changes with its usual
+ * transition while the fill arrives.
+ */
+.glide {
+  position: relative;
+}
+.glide > :not(.glider) {
+  position: relative;
+  z-index: 1;
+}
+.glider {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  width: 0;
+  height: 0;
+  background: var(--foreground);
+  opacity: 0;
+  pointer-events: none;
+}
+.glide[data-glide-on] > .glider {
+  opacity: 1;
+}
+.glide[data-glide-ready] > .glider {
+  transition:
+    transform var(--motion-slow) var(--motion-ease),
+    width var(--motion-slow) var(--motion-ease),
+    height var(--motion-slow) var(--motion-ease),
+    border-radius var(--motion-slow) var(--motion-ease),
+    opacity var(--motion-base) var(--motion-ease);
+}
+.glide[data-glide-on] .day-tab[aria-pressed="true"],
+.glide[data-glide-on] .chip[aria-pressed="true"],
+.glide[data-glide-on] .sheet-option input:checked + span {
+  border-color: transparent;
+  background: transparent;
+}
+.glide[data-glide-on] .day-list-item[aria-pressed="true"] {
+  background: transparent;
+}
+/* The chosen pill stays put on hover: its fill is the glider, which does not rise. */
+.glide[data-glide-on] .day-tab[aria-pressed="true"]:hover,
+.glide[data-glide-on] .chip[aria-pressed="true"]:hover,
+.glide[data-glide-on] .sheet-option:hover input:checked + span {
+  transform: none;
+  box-shadow: none;
+}
+.glide[data-glide-on] .day-list-item[aria-pressed="true"]:hover > * {
+  transform: none;
+}
+/*
+ * The text of the newly chosen pill turns dark as the fill reaches it, not before: its colour
+ * change waits about a third of the slide. The pill left behind turns light at once.
+ */
+.glide[data-glide-ready]
+  :is(.chip, .day-tab, .day-tab-date, .sheet-option span, .day-list-item > *) {
+  transition-property: color, background-color, border-color, box-shadow, transform;
+  transition-duration: var(--motion-base);
+  transition-timing-function: var(--motion-ease);
+  transition-delay: 0s;
+}
+.glide[data-glide-ready]
+  :is(
+    .chip[aria-pressed="true"],
+    .day-tab[aria-pressed="true"],
+    .day-tab[aria-pressed="true"] .day-tab-date,
+    .sheet-option input:checked + span,
+    .day-list-item[aria-pressed="true"] > *
+  ) {
+  transition-delay: calc(var(--motion-slow) * 0.35), 0s, 0s, 0s, 0s;
+}

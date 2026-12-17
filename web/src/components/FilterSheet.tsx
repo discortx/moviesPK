@@ -1,6 +1,7 @@
 "use client";
 
-import { forwardRef, useId, useImperativeHandle } from "react";
+import { forwardRef, useId, useImperativeHandle, type ReactNode } from "react";
+import { useGlide } from "./useGlide";
 import { useMorphDialog } from "./useMorphDialog";
 
 /**
@@ -59,7 +60,7 @@ export const FilterSheet = forwardRef<
               .map((g) => (
                 <fieldset key={g.key} data-group={g.key}>
                   <legend>{g.legend}</legend>
-                  <div className="sheet-options">
+                  <SheetOptions>
                     {g.choices.map(([value, text]) => (
                       <label key={value} className="sheet-option">
                         <input
@@ -72,7 +73,7 @@ export const FilterSheet = forwardRef<
                         <span>{text}</span>
                       </label>
                     ))}
-                  </div>
+                  </SheetOptions>
                 </fieldset>
               ))}
           </div>
@@ -87,3 +88,14 @@ export const FilterSheet = forwardRef<
     </dialog>
   );
 });
+
+/** One group's choices; the chosen one's fill slides between them (useGlide). */
+function SheetOptions({ children }: { children: ReactNode }) {
+  const group = useGlide<HTMLDivElement>("input:checked + span");
+  return (
+    <div ref={group} className="sheet-options glide">
+      <span className="glider" aria-hidden="true" />
+      {children}
+    </div>
+  );
+}

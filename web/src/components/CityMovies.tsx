@@ -26,6 +26,7 @@ import { addDays, formatPktShortDay } from "../lib/time";
 import type { MovieListItem } from "../lib/types";
 import { DateTabs, dayPhrase, validDate } from "./DateTabs";
 import { FilterSheet, type FilterSheetHandle } from "./FilterSheet";
+import { useGlide } from "./useGlide";
 import { Hero } from "./Hero";
 import { FIRST_PAGE, MORE_PAGE, MovieGrid } from "./MovieGrid";
 
@@ -100,6 +101,8 @@ function Programme({
   const pathname = usePathname();
   const params = new URLSearchParams(query);
   const sheet = useRef<FilterSheetHandle>(null);
+  // The chosen genre's fill slides along the row (useGlide).
+  const genreRow = useGlide<HTMLDivElement>('.chip[aria-pressed="true"]');
 
   const clientToday = usePktToday(serverToday);
   const today = clientToday === addDays(serverToday, 1) ? clientToday : serverToday;
@@ -205,7 +208,8 @@ function Programme({
             {(list?.length ?? 0) > 0 ? (
               <div className="city-filters">
                 {topGenres.length > 1 ? (
-                  <div role="group" aria-label="Genre" className="city-genres">
+                  <div ref={genreRow} role="group" aria-label="Genre" className="city-genres glide">
+                    <span className="glider" aria-hidden="true" />
                     {genreChip(null, "All")}
                     {topGenres.map((g) => genreChip(g, label("genre", g)))}
                   </div>
