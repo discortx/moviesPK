@@ -1,18 +1,18 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useId, useMemo, useRef } from "react";
 import { sortByDistance } from "../features/location/distance";
 import { useRegisterPageScope } from "../features/location/PageScope";
 import { useLocation } from "../features/location/useLocation";
 import { browserGet } from "../lib/api";
-import { CITIES, cityAnd, cityParam, moviePageQuery, type City } from "../lib/cities";
+import { CITIES, cityAnd, cityParam, type City } from "../lib/cities";
 import { addDays, formatPktTime, pktDate } from "../lib/time";
 import type { Cinema, DayInfo, Envelope, Movie, Showtime } from "../lib/types";
 import { CinemaShowtimeList, type CinemaShows } from "./CinemaShowtimeList";
 import { DateTabs, dayPhrase, validDate } from "./DateTabs";
+import { MoreMovies } from "./MoreMovies";
 import { ShowtimesSkeleton } from "./Skeleton";
 
 /**
@@ -29,7 +29,7 @@ import { ShowtimesSkeleton } from "./Skeleton";
  * `/api/v1/days`), one note line ("Times from each cinema's website · as of 7:08 PM PKT ·
  * confirm when you book"), then one row per cinema, nearest first when the user's point is
  * known, else earliest show first. No filters: the times are grouped by variant inside each
- * cinema. The section ends with one link to the scope's other movies.
+ * cinema. The section ends with a row of the scope's other movies (MoreMovies).
  */
 
 /** The groups split by city, in the bundled city order (Lahore, Karachi, ...). */
@@ -179,8 +179,6 @@ function ShowtimesView({ slug, title, initial, params }: Props & { params: Query
   const asOf = newestScrape(groups.map((g) => g.cinema));
 
   const when = dayPhrase(date, today);
-  // The full list with its day strip and filters (`/movies`, owner 2026-12-17).
-  const moviesHref = `/movies${moviePageQuery(citySlug, date === today ? null : date)}`;
 
   return (
     <section
@@ -249,12 +247,7 @@ function ShowtimesView({ slug, title, initial, params }: Props & { params: Query
         ))
       )}
 
-      <p className="m-0">
-        <Link href={moviesHref} className="font-semibold">
-          {city ? `All movies in ${city.name}` : "All movies in all cities"}
-          <span aria-hidden="true"> →</span>
-        </Link>
-      </p>
+      <MoreMovies slug={slug} citySlug={citySlug} cityName={city?.name ?? null} date={date} />
     </section>
   );
 }
