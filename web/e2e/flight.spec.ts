@@ -50,8 +50,9 @@ test("a poster flies to the movie page, then back into its card", async ({ page 
   await expect(copy).toHaveCount(1);
   await expect(copy).toHaveCount(0, { timeout: 3_000 });
   await expect(page.locator("html[data-flight-back]")).toHaveCount(0, { timeout: 3_000 });
-  // Focus is back on the card that was opened, and every card is fully shown.
-  await expect(page.locator(`[data-grid] > li[data-slug="${slug}"] a`)).toBeFocused();
+  // Focus is back on the card that was opened (its first card on the page, in Now showing;
+  // the movie can be in a row too), and every card is fully shown.
+  await expect(page.locator(`[data-grid] > li[data-slug="${slug}"] a`).first()).toBeFocused();
   await expect(page.locator("[data-flight-hold]")).toHaveCount(0);
   const opacities = await page
     .locator("[data-grid] > li:not([data-reveal])")

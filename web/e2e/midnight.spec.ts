@@ -22,11 +22,12 @@ test("a page built today, opened at 00:05 PKT tomorrow, shows tomorrow's movies"
   await page.route("https://img.e2e.invalid/**", (route) => route.abort());
 
   await page.goto("/lahore"); // the server's copy is for today: 22 movies
-  const grid = page.locator("[data-grid]");
+  const grid = page.locator(".now-grid");
   await expect(grid.locator("> li")).toHaveCount(3);
   for (const title of ["Sanjog", "Hexed", "Fixture Film 03"])
     await expect(grid.getByText(title, { exact: true })).toBeVisible();
   await expect(page.getByText("Fixture Film 04", { exact: true })).toHaveCount(0);
+  await expect(page.getByText(/so these are tomorrow's/)).toHaveCount(0); // today, not rolled
   expect(requests.filter((u) => u.includes("/api/v1/movies?"))).toEqual([
     expect.stringContaining(`/api/v1/movies?city=lahore&date=${tomorrow}`),
   ]);
@@ -37,7 +38,7 @@ test("the same day: the server's list, no browser request for it", async ({ page
   page.on("request", (r) => requests.push(r.url()));
   await page.route("https://img.e2e.invalid/**", (route) => route.abort());
   await page.goto("/lahore");
-  await expect(page.locator("[data-grid] > li")).toHaveCount(12);
+  await expect(page.locator(".now-grid > li")).toHaveCount(12); // Now showing's 12
   await page.waitForTimeout(500);
   expect(requests.filter((u) => u.includes("/api/v1/movies?"))).toEqual([]);
 });

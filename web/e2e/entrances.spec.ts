@@ -19,6 +19,8 @@ test("the hero, title and pills have their entrances", async ({ page }) => {
   expect(await animationName(page, ".hero")).toBe("enter-lens");
   expect(await animationName(page, ".hero-title")).toBe("enter-wipe-up");
   expect(await animationName(page, ".hero-cta")).toBe("enter-pop");
+  // The day strip's pills are on /movies (design.md M19).
+  await page.goto("/movies?city=lahore");
   expect(await animationName(page, "nav.glide > ul > li")).toBe("enter-pill");
 });
 

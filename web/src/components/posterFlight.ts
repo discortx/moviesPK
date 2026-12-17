@@ -310,16 +310,17 @@ function returnOthers(li: HTMLElement): Animation[] {
 }
 
 /**
- * A poster grid has mounted. If a movie page left just now and its movie is in this grid,
- * its poster flies back into the card. Returns false when there is nothing to fly.
+ * A poster grid (or the home page's rows, `grid` being their container) has mounted. If a
+ * movie page left just now and its movie is in it, its poster flies back into the first card
+ * for it. Returns false when there is nothing to fly.
  */
 export function flyBack(grid: HTMLElement): boolean {
   const m = lastPoster;
   if (!m || m.leftAt === null || performance.now() - m.leftAt > BACK_WINDOW_MS || still())
     return false;
   lastPoster = null;
-  const li = Array.from(grid.children).find(
-    (el): el is HTMLElement => el instanceof HTMLElement && el.dataset.slug === m.slug,
+  const li = Array.from(grid.querySelectorAll<HTMLElement>("li[data-slug]")).find(
+    (el) => el.dataset.slug === m.slug,
   );
   if (!li) return false;
   const root = document.documentElement;

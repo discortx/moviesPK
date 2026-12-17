@@ -206,7 +206,8 @@ test("flow 2: deny → pick a city → open a movie → its showtimes", async ({
 
 test("flow 3: filters update the URL and the results; reload keeps them", async ({ page }) => {
   const traffic = await watch(page);
-  await page.goto("/lahore");
+  // The full list and its filters are on /movies (design.md M19).
+  await page.goto("/movies?city=lahore");
   const cards = page.locator("[data-grid] > li");
   await expect(cards).toHaveCount(12); // 22 movies: the first 12, then "Show more"
   // The programme is in the server HTML, so its buttons show before they work: wait for
@@ -219,7 +220,7 @@ test("flow 3: filters update the URL and the results; reload keeps them", async 
   const genres = page.getByRole("group", { name: "Genre" });
   await expect(genres.getByRole("button")).toHaveText(["All", "Comedy", "Horror", "Action"]);
   await genres.getByRole("button", { name: "Comedy" }).click();
-  await expect(page).toHaveURL(/\/lahore\?genre=comedy$/);
+  await expect(page).toHaveURL(/\/movies\?city=lahore&genre=comedy$/);
   await expect(page.getByText("5 of 22 movies match")).toBeAttached();
   await expect(cards).toHaveCount(5);
 
@@ -236,14 +237,14 @@ test("flow 3: filters update the URL and the results; reload keeps them", async 
   const sheet = page.getByRole("dialog", { name: "Filters" });
   await expect(sheet).toBeVisible();
   await sheet.getByRole("group", { name: "Language" }).getByText("Urdu").click();
-  await expect(page).toHaveURL(/\/lahore\?genre=comedy&lang=ur$/);
+  await expect(page).toHaveURL(/\/movies\?city=lahore&genre=comedy&lang=ur$/);
   await sheet.getByRole("button", { name: "Done" }).click();
   await expect(sheet).toBeHidden();
   await expect(page.getByRole("button", { name: /^Filters/ })).toBeFocused();
   await expect(cards).toHaveCount(2);
   const active = page.getByRole("group", { name: "Active filters" });
   await active.getByRole("button", { name: "Remove Urdu" }).click();
-  await expect(page).toHaveURL(/\/lahore\?genre=comedy$/);
+  await expect(page).toHaveURL(/\/movies\?city=lahore&genre=comedy$/);
 
   // A genre off the toolbar, from the sheet, becomes a chip too.
   await page.getByRole("button", { name: "Filters" }).click();
@@ -252,7 +253,7 @@ test("flow 3: filters update the URL and the results; reload keeps them", async 
   await expect(sheet).toBeHidden();
   await expect(active.getByRole("button", { name: "Remove Drama" })).toBeVisible();
   await active.getByRole("button", { name: "Clear all" }).click();
-  await expect(page).toHaveURL(/\/lahore$/);
+  await expect(page).toHaveURL(/\/movies\?city=lahore$/);
   await page.getByRole("button", { name: /Show more \(10 more\)/ }).click();
   await expect(cards).toHaveCount(22);
 

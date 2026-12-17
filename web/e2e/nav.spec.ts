@@ -210,9 +210,12 @@ test("home is All cities: every city's movies, a link to all cinemas; a city and
   const cityButton = header(page).getByRole("button", { name: "City: All cities" });
   await expect(cityButton).toBeVisible();
   await expect(cityButton).toContainText("All cities");
-  // No cinema list on the page (design.md M9): one link to /cinemas.
-  await expect(page.getByRole("region", { name: "Cinemas" })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: /^All \d+ cinemas$/ })).toHaveAttribute(
+  // A few cinema cards (design.md M19), then one link to every cinema on /cinemas.
+  const cinemas = page.getByRole("region", { name: "Cinemas" });
+  const cards = cinemas.locator(".cinema-card");
+  expect(await cards.count()).toBeGreaterThan(0);
+  expect(await cards.count()).toBeLessThanOrEqual(4);
+  await expect(cinemas.getByRole("link", { name: /^All \d+ cinemas$/ })).toHaveAttribute(
     "href",
     "/cinemas",
   );
@@ -290,22 +293,45 @@ test("featured movie: one card, one link, one high-priority image; no slideshow"
   await expect(page).toHaveURL(/\/movies\/fixture-film-03\?city=lahore#showtimes$/);
 });
 
-test("featured movie follows the day strip", async ({ page }) => {
+test("home rows: Now showing is two lines; a themed row slides with its arrows", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 800, height: 900 });
   await page.goto("/lahore");
   await page.waitForLoadState("networkidle");
-  const hero = page.getByRole("region", { name: "Featured movie" });
-  await page.getByRole("button", { name: "Tomorrow" }).click();
-  await expect(page).toHaveURL(/\?date=\d{4}-\d{2}-\d{2}$/);
-  await expect(hero.getByRole("link")).toHaveAttribute(
+  // Two lines of 4 at this width; the rest are on /movies.
+  const now = page.locator(".now-grid > li");
+  await expect(now.filter({ visible: true })).toHaveCount(8);
+  await expect(page.getByRole("link", { name: "See all movies" })).toHaveAttribute(
     "href",
-    /^\/movies\/fixture-film-03\?city=lahore&date=\d{4}-\d{2}-\d{2}#showtimes$/,
+    "/movies?city=lahore",
   );
+  const row = page.getByRole("region", { name: "Horror nights" });
+  const list = row.getByRole("list");
+  const back = row.getByRole("button", { name: "Horror nights: back" });
+  const more = row.getByRole("button", { name: "Horror nights: more" });
+  await expect(back).toBeDisabled();
+  await expect(more).toBeEnabled();
+  await more.click();
+  await expect.poll(() => list.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+  await expect(back).toBeEnabled();
+  await list.evaluate((el) => el.scrollTo({ left: el.scrollWidth }));
+  await expect(more).toBeDisabled();
+  await back.click();
+  await expect(more).toBeEnabled();
+
+  // A phone swipes: no arrows, and Now showing is two lines of 3.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(more).toBeHidden();
+  await expect(now.filter({ visible: true })).toHaveCount(6);
 });
 
 test("day strip: Today and Tomorrow, then the calendar's dialog reaches an empty day and back", async ({
   page,
 }) => {
-  await page.goto("/lahore");
+  // The day strip is on /movies (design.md M19).
+  await page.goto("/movies?city=lahore");
   await page.waitForLoadState("networkidle");
   const strip = page.getByRole("navigation", { name: "Date" });
   // Only Today and Tomorrow, then the calendar. The mock lists shows for today and the next 5
@@ -325,13 +351,13 @@ test("day strip: Today and Tomorrow, then the calendar's dialog reaches an empty
   await expect(every).toHaveCount(15); // today to today + 14
   await expect(every.filter({ hasText: "no shows listed yet" })).toHaveCount(9);
   await every.last().click();
-  await expect(page).toHaveURL(/\/lahore\?date=\d{4}-\d{2}-\d{2}$/);
+  await expect(page).toHaveURL(/\/movies\?city=lahore&date=\d{4}-\d{2}-\d{2}$/);
   await expect(dialog).toBeHidden();
   await expect(choose).toBeFocused();
   await expect(page.getByText(/^No showtimes are listed for .+ yet\./)).toBeVisible();
   await expect(strip.getByRole("button")).toHaveCount(4); // the chosen day joins the strip
   await page.getByRole("button", { name: "Back to today" }).click();
-  await expect(page).toHaveURL(/\/lahore$/);
+  await expect(page).toHaveURL(/\/movies\?city=lahore$/);
   await expect(page.locator("[data-grid] > li")).toHaveCount(12);
 });
 
@@ -340,7 +366,7 @@ test("toolbar and the open filter sheet: no axe violations; Escape returns focus
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 375, height: 800 });
-  await page.goto("/lahore");
+  await page.goto("/movies?city=lahore");
   await page.waitForLoadState("networkidle");
   const filtersButton = page.getByRole("button", { name: "Filters" });
   await filtersButton.click();
@@ -358,7 +384,9 @@ test("phone: the genre chips and Filters share one row; the chips scroll, Filter
   page,
 }) => {
   await page.setViewportSize({ width: 360, height: 800 });
-  await page.goto("/lahore");
+  await page.goto("/movies?city=lahore");
+  // Lahore's list loads in the browser (the HTML is all cities): measure once it is in.
+  await page.waitForLoadState("networkidle");
   const filtersButton = page.getByRole("button", { name: "Filters" });
   const genres = page.getByRole("group", { name: "Genre" });
   const f = (await filtersButton.boundingBox())!;

@@ -19,6 +19,18 @@ export const FIRST_PAGE = 12;
 export const MORE_PAGE = 18;
 const EAGER = 2;
 
+/**
+ * A click in a list of poster cards (the grid, or a home row): on a plain click on a card's
+ * link, its poster flies to the movie page (posterFlight.ts).
+ */
+export function posterClick(e: MouseEvent<HTMLElement>) {
+  if (!e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)
+    return;
+  const li = (e.target as Element).closest<HTMLElement>("li[data-slug]");
+  if (li?.dataset.slug && li.querySelector("a")?.contains(e.target as Node))
+    flyOut(li, li.dataset.slug);
+}
+
 export function MovieGrid({
   movies,
   limit,
@@ -42,18 +54,11 @@ export function MovieGrid({
     if (grid.current) flyBack(grid.current);
   }, []);
   // A plain click that the link turned into a move: the poster flies to the movie page.
-  const onClick = (e: MouseEvent<HTMLUListElement>) => {
-    if (!e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)
-      return;
-    const li = (e.target as Element).closest<HTMLElement>("[data-grid] > li");
-    if (li?.dataset.slug && li.querySelector("a")?.contains(e.target as Node))
-      flyOut(li, li.dataset.slug);
-  };
   return (
     <div className="flex flex-col gap-6">
       <ul
         ref={grid}
-        onClick={onClick}
+        onClick={posterClick}
         data-grid
         className="grid grid-cols-2 gap-x-4 gap-y-6 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6"
       >
