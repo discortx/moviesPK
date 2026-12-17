@@ -50,6 +50,11 @@ interface Props {
   serverToday?: string;
   /** The server's list for `serverDate`; null when the API could not be reached. */
   movies: readonly MovieListItem[] | null;
+  /** The city the server's list is for, when it differs from `citySlug` (`/movies`: the
+   * server renders all cities, and a city chosen in the browser loads its own list). */
+  serverCity?: string | null;
+  /** Draw the featured movie above the heading (home and city pages); `/movies` has none. */
+  hero?: boolean;
   /** The dates with shows in this scope (`/api/v1/days`); null shows every day. */
   days: readonly string[] | null;
   /** How many cinemas the scope lists (the link to /cinemas). */
@@ -86,12 +91,14 @@ export function CityProgramme(props: Props) {
   );
 }
 
-function Programme({
+export function Programme({
   citySlug,
   cityName,
   serverDate,
   serverToday = serverDate,
   movies,
+  serverCity = citySlug,
+  hero = true,
   days,
   cinemaCount,
   header,
@@ -112,7 +119,7 @@ function Programme({
   const picked = params.get("date");
   const day = picked === null ? defaultDay : validDate(picked, today);
   const rolled = picked === null && day !== today;
-  const fromServer = day === serverDate;
+  const fromServer = day === serverDate && citySlug === serverCity;
   const inPlace = citySlug ? `in ${cityName}` : "in any city";
   const dayQuery = useQuery({
     queryKey: ["city-movies", citySlug, day],
@@ -125,7 +132,7 @@ function Programme({
     ? movies
     : dayQuery.isSuccess
       ? dayQuery.data.data
-      : dayQuery.isError && picked === null
+      : dayQuery.isError && picked === null && citySlug === serverCity
         ? movies // today's list failed after midnight: keep the server's
         : null;
   const when = dayPhrase(day, today);
@@ -133,7 +140,7 @@ function Programme({
   // The featured movie follows the day; while another day loads, the last one stays.
   const [lastList, setLastList] = useState(list);
   if (list !== null && list !== lastList) setLastList(list);
-  const featured = featuredPick(list ?? lastList ?? []);
+  const featured = hero ? featuredPick(list ?? lastList ?? []) : null;
 
   const options = filterOptions(list ?? []);
   const filters = parseFilters(params, options);

@@ -26,7 +26,7 @@ test("wide: a full-width bar with tabs, Search and city, that stays on scroll", 
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto("/lahore");
+  await page.goto("/movies?city=lahore");
   await expect(bar(page).getByRole("link", { name: "Movies" })).toHaveAttribute(
     "aria-current",
     "page",

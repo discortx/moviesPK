@@ -28,7 +28,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "hourly" as const,
       priority: 0.9,
     })),
-    // One entry: `?city=`, `?date=` and `?near=1` only narrow it, and name it as canonical.
+    // One entry each: `?city=`, `?date=` and the filters only narrow them (canonical).
+    { url: absoluteUrl("/movies"), changeFrequency: "hourly", priority: 0.8 },
     { url: absoluteUrl("/cinemas"), changeFrequency: "hourly", priority: 0.8 },
     ...(cinemas?.data ?? []).map((c) => ({
       url: absoluteUrl(`/cinemas/${c.id}`),

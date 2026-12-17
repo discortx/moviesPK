@@ -133,9 +133,10 @@ export function SiteNav() {
       : (pageCity ?? (scope ? (CITIES.find((c) => c.slug === scope.city) ?? null) : loc.city));
   const slug = city?.slug ?? null;
   const place = city?.name ?? ALL_CITIES;
-  const base = city ? `/${city.slug}` : "/";
+  // Movies is the full list (`/movies`, owner 2026-12-17); the home and city pages, reached
+  // by the name or the city menu, light no tab.
   const current =
-    pathname === "/" || pageCity || pathname.startsWith("/movies/")
+    pathname === "/movies" || pathname.startsWith("/movies/")
       ? "movies"
       : pathname === "/cinemas" || pathname.startsWith("/cinemas/")
         ? "cinemas"
@@ -143,7 +144,7 @@ export function SiteNav() {
           ? "search"
           : null;
   const tabs = [
-    { key: "movies", label: "Movies", href: base },
+    { key: "movies", label: "Movies", href: city ? `/movies?city=${city.slug}` : "/movies" },
     { key: "cinemas", label: "Cinemas", href: city ? `/cinemas?city=${city.slug}` : "/cinemas" },
   ];
 
