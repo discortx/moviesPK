@@ -10,6 +10,10 @@ import { posterSources, type PosterRef, type PosterSet } from "../lib/images";
  * largest image. A failed load falls back to the placeholder once (`onError`).
  * `priority` (eager, `fetchpriority="high"`) is for the one poster that is the page's LCP
  * element: the hero on `/movies/[slug]` and the first card of the city grid.
+ *
+ * Every poster is drawn in a 2:3 frame (`object-cover`), like the placeholder, so cards in a
+ * row line up even when TMDB's file is a little wider (Inherit is 780x1092): such a poster
+ * loses a thin strip at each side instead of coming out shorter (owner, 2026-12-17).
  */
 export interface PosterProps {
   poster: PosterRef | null;
@@ -46,7 +50,8 @@ export function Poster({
   const common = {
     width,
     height,
-    className: `h-auto w-full rounded-md bg-surface ${className ?? ""}`.trim(),
+    className:
+      `aspect-[2/3] h-auto w-full rounded-md bg-surface object-cover ${className ?? ""}`.trim(),
   };
   if (sources === null) {
     return (

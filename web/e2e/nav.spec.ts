@@ -38,11 +38,22 @@ test("wide: a full-width bar with tabs, Search and city, that stays on scroll", 
   expect(head?.x).toBe(0);
   expect(head?.width).toBe(1280); // edge to edge
   expect(head?.height).toBe(64);
-  // The current tab is a filled pill.
+  // The current tab sits on a filled pill: the bar's sliding fill, under that tab.
   const current = bar(page).getByRole("link", { name: "Movies" });
-  expect(await current.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe(
-    "rgba(0, 0, 0, 0)",
-  );
+  const tabBox = await current.boundingBox();
+  await expect
+    .poll(() =>
+      bar(page).evaluate((nav) => {
+        const fill = getComputedStyle(nav, "::before");
+        const left = nav.getBoundingClientRect().left + new DOMMatrix(fill.transform).m41;
+        return { opacity: fill.opacity, bg: fill.backgroundColor, left: Math.round(left) };
+      }),
+    )
+    .toEqual({
+      opacity: "1",
+      bg: expect.not.stringMatching(/^rgba\(0, 0, 0, 0\)$/),
+      left: Math.round(tabBox!.x),
+    });
 
   await page.mouse.wheel(0, 1500);
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(500);
