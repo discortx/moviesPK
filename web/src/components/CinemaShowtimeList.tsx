@@ -9,6 +9,7 @@ import { DistanceLabel } from "./DistanceLabel";
 import { SeatLine } from "./SeatLine";
 import { ShowtimeGroups } from "./ShowtimeGroups";
 import { StaleFlag } from "./StaleNote";
+import { useReveal } from "./useReveal";
 
 /**
  * A movie's showtimes, one row per cinema (design.md §0.6, M11): the cinema's name (a link to
@@ -40,6 +41,7 @@ export function CinemaShowtimeList({
   const [all, setAll] = useState(false);
   const list = useRef<HTMLUListElement>(null);
   const moved = useRef(false);
+  useReveal(list, ":scope > li");
   useEffect(() => {
     if (!all || moved.current) return;
     moved.current = true;

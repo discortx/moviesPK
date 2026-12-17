@@ -16,6 +16,11 @@ const bar = (page: Page) => page.getByRole("navigation", { name: "Primary" });
 const tabbar = (page: Page) => page.getByRole("navigation", { name: "Sections" });
 const box = (page: Page) => page.getByRole("combobox", { name: "Search movies or cinemas" });
 const pill = (page: Page) => header(page).getByRole("link", { name: "Search" });
+/** Waits for the hero's entrance (globals.css, "Entrances") to end before measuring or clicking it. */
+const settled = (page: Page) =>
+  page
+    .locator(".hero")
+    .evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
 
 test("wide: a full-width bar with tabs, Search and city, that stays on scroll", async ({
   page,
@@ -262,6 +267,7 @@ test("featured movie: one card, one link, one high-priority image; no slideshow"
   expect(await page.locator('img[fetchpriority="high"]').count()).toBe(1);
   await expect(page.locator("img.hero-backdrop")).toHaveAttribute("fetchpriority", "high");
   // The whole card is the link: a click on the backdrop opens the movie.
+  await settled(page);
   const card = (await hero.boundingBox())!;
   await page.mouse.click(card.x + card.width * 0.75, card.y + 20);
   await expect(page).toHaveURL(/\/movies\/fixture-film-03\?city=lahore#showtimes$/);
@@ -361,6 +367,7 @@ for (const [width, height] of [
   test(`${width}×${height}: the featured movie's card fills the first screen`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await page.goto("/lahore");
+    await settled(page);
     const card = (await page.getByRole("region", { name: "Featured movie" }).boundingBox())!;
     const tabbar = page.getByRole("navigation", { name: "Sections" });
     const bottom = (await tabbar.isVisible()) ? (await tabbar.boundingBox())!.y : height;
