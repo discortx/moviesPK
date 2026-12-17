@@ -195,14 +195,15 @@ describe("sitemap and robots", () => {
     ]);
   });
 
-  it("API down: the home page, the cities and the cinema list are still listed", async () => {
+  it("API down: the home page, the cities and the movie and cinema lists are still listed", async () => {
     vi.stubEnv("API_ORIGIN", "https://api.example.test");
     vi.stubGlobal(
       "fetch",
       vi.fn(() => Promise.reject(new Error("down"))),
     );
     const urls = (await sitemap()).map((e) => e.url);
-    expect(urls).toHaveLength(2 + CITIES.length);
+    expect(urls).toHaveLength(3 + CITIES.length);
+    expect(urls).toContain(`${SITE}/movies`);
     expect(urls).toContain(`${SITE}/cinemas`);
   });
 

@@ -114,7 +114,7 @@ describe("bar", () => {
     expect(fetchMock).not.toHaveBeenCalled(); // lists load only once search starts
   });
 
-  it("Movies and Cinemas follow the page's city, with the current page marked", () => {
+  it("Movies and Cinemas follow the page's city; a city page marks neither", () => {
     nav.path = "/karachi";
     setup();
     for (const name of ["Primary", "Sections"]) {
@@ -122,15 +122,15 @@ describe("bar", () => {
         screen.getByRole("navigation", { name }).querySelectorAll("a"),
       ).slice(0, 2);
       expect(links.map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
-        ["Movies", "/karachi"],
+        ["Movies", "/movies?city=karachi"],
         ["Cinemas", "/cinemas?city=karachi"],
       ]);
-      expect(links[0]?.getAttribute("aria-current")).toBe("page");
+      expect(links.map((a) => a.getAttribute("aria-current"))).toEqual([null, null]);
     }
     expect(screen.getByRole("button", { name: /City: Karachi/ })).toBeTruthy();
   });
 
-  it("marks Cinemas on /cinemas and a cinema page, and Search on /search", () => {
+  it("marks Cinemas on /cinemas and a cinema page, Search on /search, Movies on /movies and a movie page", () => {
     const marked = () =>
       Array.from(document.querySelectorAll('[aria-current="page"]')).map((a) => a.textContent);
     nav.path = "/cinemas/cinestar-township-lahore";
@@ -142,8 +142,16 @@ describe("bar", () => {
     expect(marked()).toEqual(["Cinemas", "Cinemas"]);
     second.unmount();
     nav.path = "/search";
-    setup();
+    const third = setup();
     expect(marked()).toEqual(["Search/", "Search"]); // the capsule's pill and the tab bar's
+    third.unmount();
+    nav.path = "/movies";
+    const fourth = setup();
+    expect(marked()).toEqual(["Movies", "Movies"]);
+    fourth.unmount();
+    nav.path = "/movies/sanjog-2026";
+    setup();
+    expect(marked()).toEqual(["Movies", "Movies"]);
   });
 
   it("has no More menu and no Near me tab: those live in the footer and on /cinemas", () => {
@@ -230,7 +238,7 @@ describe("city picker", () => {
     const tabs = Array.from(
       screen.getByRole("navigation", { name: "Primary" }).querySelectorAll("a"),
     ).map((a) => a.getAttribute("href"));
-    expect(tabs).toEqual(["/", "/cinemas"]);
+    expect(tabs).toEqual(["/movies", "/cinemas"]);
     home.unmount();
 
     nav.path = "/movies/sanjog";

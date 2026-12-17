@@ -8,7 +8,7 @@ import { sortByDistance } from "../features/location/distance";
 import { useRegisterPageScope } from "../features/location/PageScope";
 import { useLocation } from "../features/location/useLocation";
 import { browserGet } from "../lib/api";
-import { CITIES, cityAnd, cityParam, type City } from "../lib/cities";
+import { CITIES, cityAnd, cityParam, moviePageQuery, type City } from "../lib/cities";
 import { addDays, formatPktTime, pktDate } from "../lib/time";
 import type { Cinema, DayInfo, Envelope, Movie, Showtime } from "../lib/types";
 import { CinemaShowtimeList, type CinemaShows } from "./CinemaShowtimeList";
@@ -179,7 +179,8 @@ function ShowtimesView({ slug, title, initial, params }: Props & { params: Query
   const asOf = newestScrape(groups.map((g) => g.cinema));
 
   const when = dayPhrase(date, today);
-  const moviesHref = `/${citySlug ?? ""}${date === today ? "" : `?date=${date}`}`;
+  // The full list with its day strip and filters (`/movies`, owner 2026-12-17).
+  const moviesHref = `/movies${moviePageQuery(citySlug, date === today ? null : date)}`;
 
   return (
     <section
