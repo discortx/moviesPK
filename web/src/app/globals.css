@@ -2453,6 +2453,9 @@ body {
   display: block;
   align-self: start;
 }
+.cine-card-poster-frame {
+  display: block;
+}
 .cine-card-poster img,
 .cine-card-poster [data-placeholder] {
   border-radius: 14px;
@@ -3791,6 +3794,13 @@ html[data-nav] {
   .cine-cards > li:not([data-reveal="wait"]) .cine-card-poster {
     animation: enter-lift calc(800ms * var(--enter-k)) var(--motion-ease)
       calc(var(--enter-at) + var(--card-d) + 120ms * var(--enter-k)) backwards;
+  }
+
+  /* Cards that came back around a flying poster do not also play their entrance (cardMotion.ts,
+     `data-returned`): the clicked card, whose poster lands in it, and the ones around it. */
+  :is([data-grid] > li, .cine-cards > li)[data-returned],
+  .cine-cards > li[data-returned]:not([data-reveal="wait"]) .cine-card-poster {
+    animation: none;
   }
 
   /* The movie page (design.md §0.6 M20; the owner's design preview): the poster arrives by
