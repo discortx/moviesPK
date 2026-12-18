@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useLayoutEffect } from "react";
-import { armReturn } from "./cardMotion";
+import { armReturn, returnCard } from "./cardMotion";
 
 /**
  * Back and Forward with the poster morph (globals.css, "shared-element poster morph").
@@ -117,11 +117,10 @@ export function HistoryScroll() {
     addEventListener("wheel", stop, { passive: true });
     addEventListener("touchstart", stop, { passive: true });
     addEventListener("keydown", stop);
+    // The card that was clicked, not another card of the same movie (cardMotion.ts).
     const slug = /^\/movies\/([^/?]+)/.exec(left)?.[1];
     if (slug)
-      document
-        .querySelector<HTMLElement>(`main li[data-slug="${CSS.escape(slug)}"] a`)
-        ?.focus({ preventScroll: true });
+      returnCard(decodeURIComponent(slug))?.querySelector("a")?.focus({ preventScroll: true });
   }, [key]);
 
   return null;

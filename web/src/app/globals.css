@@ -579,6 +579,27 @@ html {
     backdrop-filter: blur(18px) saturate(140%);
   }
 }
+/*
+ * At the very top of the page the bar has no surface: the page shows through (SiteNav.tsx sets
+ * `data-top` while scrollY is at the top). Scrolling fades its surface and blur back in; the
+ * open search keeps it solid, since its results hang from the bar.
+ */
+.site-header {
+  transition:
+    background-color var(--motion-slow) var(--motion-ease),
+    backdrop-filter var(--motion-slow) var(--motion-ease),
+    -webkit-backdrop-filter var(--motion-slow) var(--motion-ease);
+}
+.site-header[data-top]:not([data-search]) {
+  background-color: color-mix(in srgb, var(--night-900) 0%, transparent);
+}
+@supports (backdrop-filter: blur(1px)) {
+  .site-header[data-top]:not([data-search]) {
+    background: color-mix(in srgb, var(--night-900) 0%, transparent);
+    -webkit-backdrop-filter: blur(0) saturate(100%);
+    backdrop-filter: blur(0) saturate(100%);
+  }
+}
 .site-bar {
   position: relative;
   display: flex;
@@ -4163,12 +4184,14 @@ html[data-nav] {
 }
 
 /*
- * The poster flight (design.md §0.6 M18; the owner's design preview). A card's poster frame
- * (MovieCard.tsx) and the movie page's poster share the name `movie-poster-{slug}` through
- * React's <ViewTransition>, so the move between the pages is a View Transition: the poster
- * flies and grows from its slot to the movie page (0.56 s, the preview's curve), above
- * everything, and shrinks back into its slot on Back. The other cards on screen step away
- * and come back around it (cardMotion.ts names them for the move and sets each one's step). The rest of the page fades out, the new one fades in under the flight.
+ * The poster flight (design.md §0.6 M18; the owner's design preview). The clicked card's
+ * poster frame and the movie page's poster share the name `movie-poster-{slug}` through
+ * React's <ViewTransition> (only the card last clicked for a movie carries it, never the
+ * movie's other cards on the page; MovieCard.tsx, cardMotion.ts), so the poster flies and grows from its slot to the movie page (0.56 s, the
+ * preview's curve), above everything (the class `poster-flight`), and shrinks back into
+ * that same card on Back. The other cards on screen step away and come back around it
+ * (cardMotion.ts names them for the move and sets each one's step). The rest of the page
+ * fades out, the new one fades in under the flight.
  * Browsers without View Transitions simply change page. Nothing moves with reduced motion.
  */
 ::view-transition-group(*) {
