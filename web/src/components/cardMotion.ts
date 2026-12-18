@@ -1,0 +1,193 @@
+/**
+ * The cards around a poster as it opens or comes back (design.md §0.6 M18; the owner's design
+ * preview). Opening a movie from a card (MovieCard.tsx calls `armRecede` on the click), the
+ * other cards on screen step away from it: each moves 36 px straight away from the clicked
+ * card, shrinks a little and fades, the nearer ones first, while its poster flies to the movie
+ * page. Back from a movie page (`armReturn`, HistoryTransition.tsx) plays it in reverse: the
+ * cards come back to their places around the poster as it flies home.
+ *
+ * It rides on the View Transition React starts for the move: when one starts right after a
+ * click or a held Back, the cards on screen get their own transition names (the old page's
+ * just before the browser takes its picture, the new page's once React has put it in place),
+ * then their pictures are moved through the Web Animations API on
+ * `::view-transition-old(...)` or `-new(...)`, and the names come off when it ends. Names are
+ * set through the CSSOM (`style-src 'self'` allows that). Nothing moves with reduced motion,
+ * and nothing changes in a browser without View Transitions.
+ */
+
+const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
+/** How far a card steps away, and the most its start waits (the farthest cards). */
+const STEP = 36;
+const MAX_DELAY = 120;
+/** A click or a Back counts for this long (a slow network can delay the page change); the
+ * next transition uses it up either way. */
+const FRESH_MS = 10_000;
+
+type Step = { dx: number; dy: number; delay: number };
+type Named = { el: HTMLElement; name: string; step: Step };
+type Click = {
+  button: number;
+  metaKey: boolean;
+  ctrlKey: boolean;
+  shiftKey: boolean;
+  altKey: boolean;
+};
+
+let recede: { at: number; from: HTMLElement } | null = null;
+let returning: { at: number; slug: string } | null = null;
+
+const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const fresh = (at: number) => performance.now() - at < FRESH_MS;
+
+function center(el: Element) {
+  const r = el.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2, r };
+}
+const onScreen = (r: DOMRect) =>
+  r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth && r.width > 0;
+
+/** Away from `origin`: a {@link STEP} px move and a start that waits with the distance. */
+function stepFrom(origin: { x: number; y: number }, li: Element): Step | null {
+  const c = center(li);
+  if (!onScreen(c.r)) return null;
+  const dx = c.x - origin.x;
+  const dy = c.y - origin.y;
+  const dist = Math.hypot(dx, dy) || 1;
+  return { dx: (dx / dist) * STEP, dy: (dy / dist) * STEP, delay: Math.min(dist / 12, MAX_DELAY) };
+}
+
+/** Names every card on screen but `home`, each with its step away from `home`. */
+function nameCards(home: Element, prefix: string, owner: symbol): Named[] {
+  const origin = center(home);
+  const named: Named[] = [];
+  document.querySelectorAll<HTMLElement>("main li[data-slug]").forEach((li) => {
+    if (li === home) return;
+    const step = stepFrom(origin, li);
+    if (!step) return;
+    const name = `${prefix}-${named.length}`;
+    li.style.setProperty("view-transition-name", name);
+    owners.set(li, owner);
+    named.push({ el: li, name, step });
+  });
+  return named;
+}
+/** Takes the names off, unless a later transition has named the card since. */
+function unname(named: Named[], owner: symbol) {
+  named.forEach(({ el }) => {
+    if (owners.get(el) !== owner) return;
+    el.style.removeProperty("view-transition-name");
+    owners.delete(el);
+  });
+}
+/** Which transition named each card. */
+const owners = new WeakMap<HTMLElement, symbol>();
+
+/** A card was clicked (a plain click): its neighbours step away on the move that follows. */
+export function armRecede(li: HTMLElement | null, click?: Click) {
+  if (!li || still()) return;
+  if (
+    click &&
+    (click.button !== 0 || click.metaKey || click.ctrlKey || click.shiftKey || click.altKey)
+  )
+    return;
+  recede = { at: performance.now(), from: li };
+  returning = null;
+}
+
+/** Back from this movie's page is about to show the cards again. */
+export function armReturn(slug: string) {
+  if (still()) return;
+  returning = { at: performance.now(), slug };
+  recede = null;
+}
+
+function animate(pseudo: string, keyframes: Keyframe[], options: KeyframeAnimationOptions) {
+  document.documentElement.animate(keyframes, { ...options, pseudoElement: pseudo });
+}
+
+type StartArg = Parameters<Document["startViewTransition"]>[0];
+
+/** Wraps `document.startViewTransition` once, so the moves above join React's transition. */
+function hook() {
+  if (typeof document === "undefined" || typeof document.startViewTransition !== "function") return;
+  const start = document.startViewTransition.bind(document);
+  document.startViewTransition = ((arg?: StartArg) => {
+    const armed = recede && fresh(recede.at) && recede.from.isConnected ? recede : null;
+    const coming = returning && fresh(returning.at) ? returning : null;
+    recede = null;
+    returning = null;
+    if (!armed && !coming) return start(arg);
+
+    const owner = Symbol();
+    // The old page's cards: named now, before the browser takes its picture.
+    const leaving = armed ? nameCards(armed.from, "card-away", owner) : [];
+    let arriving: Named[] = [];
+    let moved = false;
+    const update = typeof arg === "function" ? arg : arg?.update;
+    const wrapped = async () => {
+      await update?.();
+      if (armed) {
+        // A transition that did not change the page (a link's pending state, say) keeps the
+        // cards where they are (named in both pictures, they stay put) and leaves the click
+        // armed for the move that follows.
+        moved = !armed.from.isConnected;
+        if (!moved) recede = armed;
+      }
+      if (coming) {
+        // The new page is in place (and back at its scroll position): name its cards.
+        const home = document.querySelector(`main li[data-slug="${CSS.escape(coming.slug)}"]`);
+        if (home && !document.querySelector("[data-movie]")) {
+          arriving = nameCards(home, "card-back", owner);
+        } else if (document.querySelector("[data-movie]")) {
+          returning = coming; // still on the movie page: wait for the move
+        }
+      }
+    };
+    const transition = start(
+      typeof arg === "function" || arg === undefined ? wrapped : { ...arg, update: wrapped },
+    );
+    transition.ready
+      .then(() => {
+        if (moved)
+          leaving.forEach(({ name, step }) =>
+            animate(
+              `::view-transition-old(${name})`,
+              [
+                { opacity: 1, transform: "none", offset: 0 },
+                { opacity: 0, offset: 0.7 },
+                {
+                  opacity: 0,
+                  transform: `translate(${step.dx}px, ${step.dy}px) scale(0.92)`,
+                  offset: 1,
+                },
+              ],
+              { duration: 520, delay: step.delay, easing: EASE, fill: "both" },
+            ),
+          );
+        arriving.forEach(({ name, step }) =>
+          animate(
+            `::view-transition-new(${name})`,
+            [
+              {
+                opacity: 0,
+                transform: `translate(${step.dx}px, ${step.dy}px) scale(0.92)`,
+                offset: 0,
+              },
+              { opacity: 1, offset: 0.6 },
+              { opacity: 1, transform: "none", offset: 1 },
+            ],
+            { duration: 560, delay: 60 + step.delay, easing: EASE, fill: "both" },
+          ),
+        );
+      })
+      .catch(() => {});
+    transition.finished
+      .catch(() => {})
+      .finally(() => {
+        unname(leaving, owner);
+        unname(arriving, owner);
+      });
+    return transition;
+  }) as Document["startViewTransition"];
+}
+hook();

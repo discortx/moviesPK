@@ -2,6 +2,7 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useLayoutEffect } from "react";
+import { armReturn } from "./cardMotion";
 
 /**
  * Back and Forward with the poster morph (globals.css, "shared-element poster morph").
@@ -31,8 +32,10 @@ import { useEffect, useLayoutEffect } from "react";
 /** Scroll positions by page (path and query). */
 const positions = new Map<string, number>();
 let shownKey = "";
-/** When the last Back or Forward happened (a commit within a second of it restores scroll). */
-let traversedAt = -Infinity;
+/** The page the last Back or Forward went to, and when: its commit restores the scroll. */
+let traversed: { key: string; at: number } | null = null;
+/** Page key as HistoryScroll builds it (path, and the query as URLSearchParams prints it). */
+const pageKey = (path: string, query: string) => (query ? `${path}?${query}` : path);
 
 function holdForMorph(e: PopStateEvent): boolean {
   return (
@@ -55,10 +58,18 @@ export function HistoryHold() {
       raf = requestAnimationFrame(() => positions.set(shownKey, window.scrollY));
     };
     const onPop = (e: PopStateEvent) => {
-      traversedAt = performance.now();
+      // Its commit can come late (a slow phone, or the page still to fetch): wait for that
+      // page rather than a fixed time, for 10 seconds at most.
+      traversed = {
+        key: pageKey(location.pathname, new URLSearchParams(location.search).toString()),
+        at: performance.now(),
+      };
       if (!holdForMorph(e)) return;
       e.stopImmediatePropagation();
       const href = location.pathname + location.search + location.hash;
+      const leaving = document.querySelector<HTMLElement>("[data-movie]")?.dataset.movie;
+      if (leaving) armReturn(leaving);
+      // The cards come back around the poster as it flies home (cardMotion.ts).
       setTimeout(() => router.replace(href, { scroll: false }), 0);
     };
     addEventListener("scroll", onScroll, { passive: true });
@@ -78,39 +89,34 @@ export function HistoryHold() {
 export function HistoryScroll() {
   const path = usePathname();
   const query = useSearchParams().toString();
-  const key = query ? `${path}?${query}` : path;
+  const key = pageKey(path, query);
 
   // Instantly, before a View Transition captures the new page. Back from a movie page also
   // puts focus back on that movie's card, as a keyboard user left it.
   useLayoutEffect(() => {
     const left = shownKey;
     shownKey = key;
-    if (performance.now() - traversedAt > 1000) return;
-    traversedAt = -Infinity;
+    const back = traversed;
+    traversed = null; // the first page shown after Back or Forward, whichever it is
+    if (!back || back.key !== key || performance.now() - back.at > 10_000) return;
     const top = positions.get(key) ?? 0;
     window.scrollTo({ top, behavior: "instant" });
-    // Still too short to get there (content still coming in): follow it as it grows, for a
-    // second at most, unless the reader scrolls first.
-    let follow: ResizeObserver | undefined;
-    let until = 0;
-    if (Math.abs(window.scrollY - top) > 1) {
-      const stop = () => {
-        follow?.disconnect();
-        clearTimeout(until);
-        removeEventListener("wheel", stop);
-        removeEventListener("touchstart", stop);
-        removeEventListener("keydown", stop);
-      };
-      follow = new ResizeObserver(() => {
-        window.scrollTo({ top, behavior: "instant" });
-        if (Math.abs(window.scrollY - top) <= 1) stop();
-      });
-      follow.observe(document.body);
-      until = window.setTimeout(stop, 1000);
-      addEventListener("wheel", stop, { passive: true });
-      addEventListener("touchstart", stop, { passive: true });
-      addEventListener("keydown", stop);
-    }
+    // Hold it while the page settles, for a second at most, unless the reader scrolls first:
+    // content may still be coming in (too short to get there yet), or something above may
+    // still change size, which would move the page under the reader.
+    const stop = () => {
+      follow.disconnect();
+      clearTimeout(until);
+      removeEventListener("wheel", stop);
+      removeEventListener("touchstart", stop);
+      removeEventListener("keydown", stop);
+    };
+    const follow = new ResizeObserver(() => window.scrollTo({ top, behavior: "instant" }));
+    follow.observe(document.body);
+    const until = window.setTimeout(stop, 1000);
+    addEventListener("wheel", stop, { passive: true });
+    addEventListener("touchstart", stop, { passive: true });
+    addEventListener("keydown", stop);
     const slug = /^\/movies\/([^/?]+)/.exec(left)?.[1];
     if (slug)
       document

@@ -3,6 +3,7 @@ import { ViewTransition } from "react";
 import { label, shownGenres } from "../features/movies/filters";
 import { addDays } from "../lib/time";
 import type { MovieListItem } from "../lib/types";
+import { armRecede } from "./cardMotion";
 import { Poster } from "./Poster";
 
 /**
@@ -13,9 +14,10 @@ import { Poster } from "./Poster";
  * (no ratings). With a mouse, hovering lifts the poster, zooms it a little inside its frame
  * and fades in its runtime and language over the poster's foot (owner, 2026-12-17; that line is
  * for sighted mouse users only, the movie page has it for everyone). The poster frame shares
- * the name `movie-poster-{slug}` with the movie page's poster, so moving between them morphs
- * one into the other (View Transitions; globals.css). A name must be unique on the page, so
- * where a movie has more than one card (the home rows), only the first has `morph`. `lcp`: the first card,
+ * the name `movie-poster-{slug}` with the movie page's poster, so moving between them flies
+ * one into the other (View Transitions; globals.css), and the other cards on screen step away
+ * and come back around it (cardMotion.ts). A name must be unique on the page, so where a
+ * movie has more than one card (the home rows), only the first has `morph`. `lcp`: the first card,
  * the page's likely LCP element when there is no hero, loads with high priority.
  */
 
@@ -95,10 +97,15 @@ export function MovieCard({
     <li data-slug={movie.slug}>
       <Link
         href={href}
+        onClick={(e) => armRecede(e.currentTarget.closest("li"), e)}
         className="movie-card-link group flex flex-col gap-2 rounded-lg text-foreground no-underline"
       >
         {morph ? (
-          <ViewTransition name={posterTransitionName(movie.slug)} share="auto" default="none">
+          <ViewTransition
+            name={posterTransitionName(movie.slug)}
+            share="poster-flight"
+            default="none"
+          >
             {frame}
           </ViewTransition>
         ) : (
