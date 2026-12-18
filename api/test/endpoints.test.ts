@@ -190,7 +190,11 @@ describe("GET /api/v1/days", () => {
       { date: D1, movies: 2, cinemas: 1 },
       { date: D2, movies: 1, cinemas: 1 }, // the 00:15 show belongs to the next PKT date
     ]);
+    // At noon: a request without a date is cut to end at 00:00 PKT, so pin the clock.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(pkt(TODAY, "12:00"));
     const res = await request(app).get("/api/v1/days?city=lahore");
+    vi.useRealTimers();
     expect(res.headers["vercel-cdn-cache-control"]).toBe(
       "max-age=300, stale-while-revalidate=600, stale-if-error=86400",
     );
@@ -411,5 +415,57 @@ describe("showtimeWindow: never before now", () => {
   it("yesterday is an empty window", () => {
     const w = showtimeWindow("2026-11-30", now);
     expect(w.$gte >= w.$lt).toBe(true);
+  });
+});
+
+describe("around 00:00 PKT, a request without a date (the 2026-12-18 empty sitemap)", () => {
+  const clock = (at: Date) => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(at);
+  };
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("just after midnight, lists the new day's movies", async () => {
+    clock(pkt(D2, "00:02"));
+    const res = await request(app).get("/api/v1/movies?city=lahore");
+    expect(res.status).toBe(200);
+    const items = res.body.data as z.infer<typeof MovieItem>[];
+    expect(items.map((m) => [m.slug, m.cinemaIds])).toEqual([["belkis", ["emporium"]]]);
+  });
+
+  it("just before midnight, an empty day is not cached past 00:00", async () => {
+    clock(pkt(D1, "23:58"));
+    const res = await request(app).get("/api/v1/movies?city=lahore");
+    expect(res.status).toBe(200);
+    expect(res.body.data).toEqual([]); // the 23:30 show is over
+    // 120 s to midnight: no edge TTL or stale-while-revalidate beyond it.
+    expect(res.headers["vercel-cdn-cache-control"]).toBe(
+      "max-age=120, stale-while-revalidate=0, stale-if-error=86400",
+    );
+    expect(res.headers["cache-control"]).toBe("public, max-age=60");
+    clock(pkt(D1, "23:59"));
+    const last = await request(app).get("/api/v1/movies/belkis/showtimes?city=lahore");
+    expect(last.headers["vercel-cdn-cache-control"]).toMatch(
+      /^max-age=60, stale-while-revalidate=0,/,
+    );
+    expect(last.headers["cache-control"]).toBe("public, max-age=60");
+  });
+
+  it("with a date, the URL is that day's own cache key: the full policy", async () => {
+    clock(pkt(D1, "23:58"));
+    const res = await request(app).get(`/api/v1/movies?city=lahore&date=${D2}`);
+    expect(res.headers["vercel-cdn-cache-control"]).toBe(
+      "max-age=300, stale-while-revalidate=600, stale-if-error=86400",
+    );
+  });
+
+  it("at noon, a request without a date keeps the full policy", async () => {
+    clock(pkt(D1, "12:00"));
+    const res = await request(app).get("/api/v1/movies?city=lahore");
+    expect(res.headers["vercel-cdn-cache-control"]).toBe(
+      "max-age=300, stale-while-revalidate=600, stale-if-error=86400",
+    );
   });
 });

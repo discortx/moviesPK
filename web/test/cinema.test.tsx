@@ -391,6 +391,28 @@ describe("chain logos (owner, 2026-12-16)", () => {
     expect(chainLogo("x")).toBeNull();
   });
 
+  it("a logo is drawn at about the same area as every other, in its own proportions, within a cap", async () => {
+    const { CHAIN_LOGOS, logoDrawSize } = await import("../src/lib/chainLogos");
+    const areas: number[] = [];
+    for (const [chain, logo] of Object.entries(CHAIN_LOGOS)) {
+      const { width, height } = logoDrawSize(logo);
+      expect(width, chain).toBeLessThanOrEqual(117);
+      expect(height, chain).toBeLessThanOrEqual(50);
+      expect(
+        Math.abs(width / height - logo.width / logo.height) / (logo.width / logo.height),
+        chain,
+      ).toBeLessThan(0.03);
+      areas.push(width * height);
+    }
+    // The widest mark (CineGold) is held by the width cap, so it is the smallest; the rest agree.
+    const wide = logoDrawSize(CHAIN_LOGOS.cinegold!);
+    const square = logoDrawSize(CHAIN_LOGOS.arena!);
+    expect(Math.abs(wide.width * wide.height - square.width * square.height)).toBeLessThan(
+      0.5 * wide.width * wide.height,
+    );
+    expect(Math.max(...areas)).toBeLessThanOrEqual(3650 * 1.03);
+  });
+
   it("the cinema page shows its chain's logo above the name, as decoration", async () => {
     const today = pktDate();
     const township = { ...TOWNSHIP, chain: "cinestar" };
@@ -595,6 +617,54 @@ describe("/cinemas (browse and near me)", () => {
     expect(screen.getByText(/stays on this device/)).toBeTruthy();
     expect(document.activeElement).toBe(document.body);
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("each cinema is a ticket: logo, name and area, the count as a numeral and as one sentence", () => {
+    render(
+      providers()(
+        <PageScopeProvider>
+          <CinemasDirectory
+            cinemas={[{ ...TOWNSHIP, chain: "cinestar" }, PACKAGES]}
+            movies={listAt(TOWNSHIP.id, TOWNSHIP.id)}
+            serverToday={pktDate()}
+          />
+        </PageScopeProvider>,
+      ),
+    );
+    const ticket = (id: string) =>
+      rows().find((l) => l.getAttribute("href") === `/cinemas/${id}`) as HTMLElement;
+    const town = ticket("cinestar-township-lahore");
+    // The chain's logo: decorative, at its own proportions, with a width for the ticket.
+    const img = town.querySelector("img") as HTMLImageElement;
+    expect(img.getAttribute("src")).toBe("/logos/cinestar.webp");
+    expect(img.getAttribute("alt")).toBe("");
+    // The size is in the width and height attributes (the CSP refuses an inline style), in the
+    // file's own 314:98 proportions.
+    expect(img.getAttribute("style")).toBeNull();
+    const [w, h] = [Number(img.getAttribute("width")), Number(img.getAttribute("height"))];
+    expect(w).toBeLessThanOrEqual(117);
+    expect(Math.abs(w / h - 314 / 98) / (314 / 98)).toBeLessThan(0.03);
+    expect(within(town).getByRole("heading", { name: /township/i })).toBeTruthy();
+    // The numeral is for the eye; the sentence is what a screen reader gets.
+    expect(town.querySelector(".ticket-num")?.textContent).toBe("2");
+    expect(town.querySelector(".ticket-num")?.getAttribute("aria-hidden")).toBe("true");
+    expect(town.querySelector(".ticket-count .sr-only")?.textContent).toBe("2 movies · today");
+    expect(within(town).getByText("View showtimes")).toBeTruthy();
+    // A chain without a logo file gets the building icon, and no movies is a dash, not a 0.
+    const packages = ticket("cinepax-packages-mall");
+    expect(packages.querySelector("img")).toBeNull();
+    expect(packages.querySelector(".ticket-logo svg")).toBeTruthy();
+    expect(packages.querySelector(".ticket-num")?.textContent).toBe("–");
+    expect(packages.querySelector(".ticket-count .sr-only")?.textContent).toBe(
+      "No shows listed · today",
+    );
+  });
+
+  it("while the day's list has not loaded, a ticket shows no count, only its action", () => {
+    render(directory({ movies: null }));
+    expect(document.querySelector(".ticket-count")).toBeNull();
+    expect(rows()).toHaveLength(4);
+    for (const r of rows()) expect(within(r).getByText("View showtimes")).toBeTruthy();
   });
 
   it("?near=1 with no saved location focuses Use my location, without asking for it", async () => {
