@@ -24,3 +24,23 @@ export const CHAIN_LOGOS: Readonly<Record<string, ChainLogo>> = {
 export function chainLogo(chain: string): ChainLogo | null {
   return Object.hasOwn(CHAIN_LOGOS, chain) ? (CHAIN_LOGOS[chain] ?? null) : null;
 }
+
+/**
+ * The size, in px, to draw a chain's logo at in a ticket (/cinemas): every logo is drawn at the
+ * same area, so a wide mark (CineGold, 3.3:1) and a squarish one (The Arena, 1.1:1) weigh the
+ * same. The proportions are the file's own; the files are about 3x this size, so they are sharp.
+ * Capped so no mark is wider than 117 or taller than 50. Used as the `<img>` width and height
+ * attributes: the site's CSP (`style-src 'self'`) refuses inline `style`, and attributes also
+ * reserve the box, so nothing shifts as the logos load.
+ */
+const LOGO_AREA = 3650;
+const LOGO_MAX_W = 117;
+const LOGO_MAX_H = 50;
+
+export function logoDrawSize(logo: ChainLogo): { width: number; height: number } {
+  const ratio = logo.width / logo.height;
+  const w = Math.sqrt(LOGO_AREA * ratio);
+  const h = w / ratio;
+  const k = Math.min(1, LOGO_MAX_W / w, LOGO_MAX_H / h);
+  return { width: Math.round(w * k), height: Math.round(h * k) };
+}
