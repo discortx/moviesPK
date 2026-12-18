@@ -48,6 +48,15 @@ test("opening a movie and going Back both morph, and Back keeps the scroll", asy
   expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);
   const slug = await card.getAttribute("data-slug");
   const cardTop = () => card.evaluate((el) => Math.round(el.getBoundingClientRect().top));
+  // Its entrance (a rise, still playing as it scrolled into view) ends first.
+  await card.evaluate((el) =>
+    Promise.all(
+      el
+        .getAnimations({ subtree: true })
+        .filter((a) => a.effect?.getComputedTiming().endTime !== Infinity)
+        .map((a) => a.finished.catch(() => {})),
+    ),
+  );
   const seenAt = await cardTop();
 
   // A real pointer click where the card is (Playwright's own click may scroll it first).
