@@ -2,6 +2,7 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useLayoutEffect } from "react";
+import { armReturn } from "./cardMotion";
 
 /**
  * Back and Forward with the poster morph (globals.css, "shared-element poster morph").
@@ -59,6 +60,9 @@ export function HistoryHold() {
       if (!holdForMorph(e)) return;
       e.stopImmediatePropagation();
       const href = location.pathname + location.search + location.hash;
+      const leaving = document.querySelector<HTMLElement>("[data-movie]")?.dataset.movie;
+      if (leaving) armReturn(leaving);
+      // The cards come back around the poster as it flies home (cardMotion.ts).
       setTimeout(() => router.replace(href, { scroll: false }), 0);
     };
     addEventListener("scroll", onScroll, { passive: true });
@@ -89,28 +93,22 @@ export function HistoryScroll() {
     traversedAt = -Infinity;
     const top = positions.get(key) ?? 0;
     window.scrollTo({ top, behavior: "instant" });
-    // Still too short to get there (content still coming in): follow it as it grows, for a
-    // second at most, unless the reader scrolls first.
-    let follow: ResizeObserver | undefined;
-    let until = 0;
-    if (Math.abs(window.scrollY - top) > 1) {
-      const stop = () => {
-        follow?.disconnect();
-        clearTimeout(until);
-        removeEventListener("wheel", stop);
-        removeEventListener("touchstart", stop);
-        removeEventListener("keydown", stop);
-      };
-      follow = new ResizeObserver(() => {
-        window.scrollTo({ top, behavior: "instant" });
-        if (Math.abs(window.scrollY - top) <= 1) stop();
-      });
-      follow.observe(document.body);
-      until = window.setTimeout(stop, 1000);
-      addEventListener("wheel", stop, { passive: true });
-      addEventListener("touchstart", stop, { passive: true });
-      addEventListener("keydown", stop);
-    }
+    // Hold it while the page settles, for a second at most, unless the reader scrolls first:
+    // content may still be coming in (too short to get there yet), or something above may
+    // still change size, which would move the page under the reader.
+    const stop = () => {
+      follow.disconnect();
+      clearTimeout(until);
+      removeEventListener("wheel", stop);
+      removeEventListener("touchstart", stop);
+      removeEventListener("keydown", stop);
+    };
+    const follow = new ResizeObserver(() => window.scrollTo({ top, behavior: "instant" }));
+    follow.observe(document.body);
+    const until = window.setTimeout(stop, 1000);
+    addEventListener("wheel", stop, { passive: true });
+    addEventListener("touchstart", stop, { passive: true });
+    addEventListener("keydown", stop);
     const slug = /^\/movies\/([^/?]+)/.exec(left)?.[1];
     if (slug)
       document

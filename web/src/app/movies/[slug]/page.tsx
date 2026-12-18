@@ -10,6 +10,7 @@ import {
   type MovieShowtimesPayload,
 } from "../../../components/MovieShowtimes";
 import { posterTransitionName, runtimeLabel } from "../../../components/MovieCard";
+import { BackLink, ShareButton } from "../../../components/MovieHeroActions";
 import { Poster } from "../../../components/Poster";
 import { LANGUAGE_NAMES, label, shownGenres } from "../../../features/movies/filters";
 import { hasSharpBackdrop } from "../../../features/movies/hero";
@@ -21,11 +22,14 @@ import type { DayInfo, Envelope, Movie } from "../../../lib/types";
 import { MAIN_ID } from "../../../lib/site";
 
 /**
- * Movie details (plan §9.3, P3-07; design.md §0.6, M10): ISR 300 s. A full-width header over
- * the movie's TMDB backdrop (or a blurred copy of its poster), with the hero poster
- * (w342/w780), the title, one facts line (runtime · language · genres · certificate · year),
- * the synopsis cut to 2 lines with "More", and the trailer as a text link; the showtimes follow
- * at once. One image has `fetchpriority="high"`: the backdrop when it is shown, else the poster.
+ * Movie details (plan §9.3, P3-07; design.md §0.6, M10 and M20): ISR 300 s. A cinematic
+ * header (the owner's design preview): the TMDB backdrop (or a blurred copy of its poster)
+ * full width from behind the nav down past the buttons, fading into the page at the left and
+ * the bottom; "← Back" at the top; the poster (300 px from 768 px) low on the left; beside it
+ * the title (word by word as it arrives), the original title, pills (certificate, runtime,
+ * year, genres, languages), the synopsis cut to 3 lines with "More", and Showtimes, Trailer
+ * and Share. The showtimes follow. One image has `fetchpriority="high"`: the backdrop when it
+ * is shown, else the poster.
  * Today's showtimes in all cities (tomorrow's when none are left today) are in the HTML, so
  * search engines see them and the cinema links (plan_seo.md SEO-05: they cannot load them
  * from `/api/`, which robots.txt disallows); the user's city and other days load in the
@@ -36,7 +40,7 @@ import { MAIN_ID } from "../../../lib/site";
 export const revalidate = 300;
 
 /** The header poster's width on screen (and so the file the browser picks for it). */
-const HERO_POSTER_SIZES = "(min-width: 1024px) 220px, (min-width: 640px) 200px, 112px";
+const HERO_POSTER_SIZES = "(min-width: 768px) 300px, 116px";
 
 async function loadMovie(slug: string): Promise<Movie> {
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) || slug.length > 80) notFound();
@@ -82,44 +86,64 @@ async function loadShowtimes(slug: string): Promise<MovieShowtimesInitial> {
   return { days, dates: Array.isArray(dates?.data) ? dates.data.map((d) => d.date) : null };
 }
 
-/** A synopsis longer than this gets "More" (about two lines on a phone). */
-const SYNOPSIS_FOLD = 110;
+/** A synopsis longer than this gets "More" (about three lines on a phone). */
+const SYNOPSIS_FOLD = 160;
+
+/** The header's line icons. */
+const ICON = {
+  width: 18,
+  height: 18,
+  viewBox: "0 0 24 24",
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: 2,
+  strokeLinecap: "round",
+  strokeLinejoin: "round",
+  "aria-hidden": true,
+} as const;
 
 export default async function MoviePage({ params }: PageProps<"/movies/[slug]">) {
   const movie = await loadMovie((await params).slug);
   const initial = await loadShowtimes(movie.slug);
-  const languages = movie.languages
-    .filter((l) => l !== "other")
-    .map((l) => LANGUAGE_NAMES[l] ?? l)
-    .join(", ");
-  const facts = [
+  const languages = movie.languages.filter((l) => l !== "other").map((l) => LANGUAGE_NAMES[l] ?? l);
+  const pills = [
     runtimeLabel(movie.runtimeMin),
-    languages || null,
-    shownGenres(movie.genres)
-      .map((g) => label("genre", g))
-      .join(", ") || null,
-    movie.rating.certification ? `Rated ${movie.rating.certification}` : null,
     movie.year ? String(movie.year) : null,
+    ...shownGenres(movie.genres)
+      .slice(0, 3)
+      .map((g) => label("genre", g)),
+    ...languages,
   ].filter((f): f is string => f !== null);
+  const certificate = movie.rating.certification;
+  // The title word by word (CSS staggers them; spaces stay text, so it reads as one line).
+  const words = movie.title.split(/(\s+)/).filter(Boolean);
 
   const sharpBackdrop = hasSharpBackdrop(movie.backdrop);
 
   return (
     <main id={MAIN_ID} tabIndex={-1} className="flex w-full flex-col pb-8">
       <JsonLdScript data={movieJsonLd(movie)} />
-      {/* The detail header (figma-redesign-plan.md, PR 4): full width and up behind the
-          floating nav, over the TMDB backdrop when it is sharp, else a blurred copy of the
-          poster (DetailBackdrop). The backdrop, when shown, is the high-priority image. */}
-      <section aria-labelledby="movie-title" className="detail-hero">
-        <DetailBackdrop
-          backdrop={movie.backdrop}
-          poster={movie.poster ?? undefined}
-          posterSizes={HERO_POSTER_SIZES}
-        />
+      {/* The cinematic header (design.md §0.6 M20): up behind the floating nav; the picture
+          fills its top (DetailBackdrop: the backdrop when sharp, else the blurred poster). */}
+      <section aria-labelledby="movie-title" className="detail-hero" data-movie={movie.slug}>
+        <div className="detail-art" aria-hidden="true">
+          <DetailBackdrop
+            backdrop={movie.backdrop}
+            poster={movie.poster ?? undefined}
+            posterSizes={HERO_POSTER_SIZES}
+          />
+        </div>
+        <div className="detail-top">
+          <BackLink />
+        </div>
         <div className="detail-inner">
           <div className="detail-poster">
-            {/* Shares its name with the grid card's poster: the move between them morphs. */}
-            <ViewTransition name={posterTransitionName(movie.slug)} share="auto" default="none">
+            {/* Shares its name with the grid card's poster: the move between them flies. */}
+            <ViewTransition
+              name={posterTransitionName(movie.slug)}
+              share="poster-flight"
+              default="none"
+            >
               <Poster
                 poster={movie.poster}
                 title={movie.title}
@@ -131,43 +155,77 @@ export default async function MoviePage({ params }: PageProps<"/movies/[slug]">)
             </ViewTransition>
           </div>
           <div className="detail-copy">
-            <h1 id="movie-title" className="detail-title">
-              {movie.title}
-            </h1>
-            {movie.originalTitle && movie.originalTitle !== movie.title ? (
-              <p className="detail-original" lang="und" dir="auto">
-                {movie.originalTitle}
-              </p>
+            <div className="detail-head">
+              <h1 id="movie-title" className="detail-title">
+                {words.map((w, i) =>
+                  /^\s+$/.test(w) ? (
+                    w
+                  ) : (
+                    <span key={i} className="detail-word">
+                      {w}
+                    </span>
+                  ),
+                )}
+              </h1>
+              {movie.originalTitle && movie.originalTitle !== movie.title ? (
+                <p className="detail-original" lang="und" dir="auto">
+                  {movie.originalTitle}
+                </p>
+              ) : null}
+            </div>
+            {certificate || pills.length > 0 ? (
+              <ul className="detail-pills" aria-label="Details">
+                {certificate ? (
+                  <li className="detail-pill-cert">
+                    <span className="sr-only">Rated </span>
+                    {certificate}
+                  </li>
+                ) : null}
+                {pills.map((p, i) => (
+                  <li key={`${i}-${p}`}>{p}</li>
+                ))}
+              </ul>
             ) : null}
-            {facts.length > 0 ? <p className="detail-facts">{facts.join(" · ")}</p> : null}
-            {movie.trailerUrl ? (
-              <p className="m-0">
+            {movie.synopsis ? (
+              <div className="detail-synopsis">
+                <p>{movie.synopsis}</p>
+                {movie.synopsis.length > SYNOPSIS_FOLD ? (
+                  // CSS unclamps the text above while this is open (no script needed).
+                  <details>
+                    <summary>
+                      <span className="synopsis-more">More</span>
+                      <span className="synopsis-less">Less</span>
+                    </summary>
+                  </details>
+                ) : null}
+              </div>
+            ) : null}
+            <div className="detail-actions">
+              <a href="#showtimes" className="detail-btn detail-btn-light">
+                <svg {...ICON}>
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 7v5l3 2" />
+                </svg>
+                Showtimes
+              </a>
+              {movie.trailerUrl ? (
                 <a
                   href={movie.trailerUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="detail-trailer"
+                  className="detail-btn detail-btn-glass"
                 >
-                  Watch the trailer<span className="sr-only"> (opens in a new tab)</span>
-                  <span aria-hidden="true"> ↗</span>
+                  <span className="detail-play" aria-hidden="true">
+                    <svg viewBox="0 0 10 12" width="10" height="10">
+                      <path d="M0 0l10 6-10 6z" fill="currentColor" />
+                    </svg>
+                  </span>
+                  Trailer<span className="sr-only"> (opens in a new tab)</span>
                 </a>
-              </p>
-            ) : null}
-          </div>
-          {movie.synopsis ? (
-            <div className="detail-synopsis">
-              <p>{movie.synopsis}</p>
-              {movie.synopsis.length > SYNOPSIS_FOLD ? (
-                // CSS unclamps the text above while this is open (no script needed).
-                <details>
-                  <summary>
-                    <span className="synopsis-more">More</span>
-                    <span className="synopsis-less">Less</span>
-                  </summary>
-                </details>
               ) : null}
+              <ShareButton title={movie.title} />
             </div>
-          ) : null}
+          </div>
         </div>
       </section>
 
