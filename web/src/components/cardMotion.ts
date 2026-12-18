@@ -13,6 +13,12 @@
  * `::view-transition-old(...)` or `-new(...)`, and the names come off when it ends. Names are
  * set through the CSSOM (`style-src 'self'` allows that). Nothing moves with reduced motion,
  * and nothing changes in a browser without View Transitions.
+ *
+ * Which card the poster flies from and back to: a movie can have several cards on a page (the
+ * top grid and the rows), and only the one the reader clicked may carry the poster's shared
+ * name. Each card says where it sits (`data-place`: the grid, a row); a click notes the movie
+ * and that place (`flies`; FlightPoster.tsx), so the name is on that one card when the movie page opens and
+ * again when Back brings the page back (`returnCard` finds it, scrolled as it was left).
  */
 
 const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
@@ -35,6 +41,49 @@ type Click = {
 
 let recede: { at: number; from: HTMLElement } | null = null;
 let returning: { at: number; slug: string } | null = null;
+
+/** Per movie, the place of its card last clicked, and where on screen that card sat. */
+const clicked = new Map<string, { place: string; left: number }>();
+const listeners = new Set<() => void>();
+/** For `useSyncExternalStore`: a click moved some movie's flight to another card. */
+export const subscribeFlies = (cb: () => void) => {
+  listeners.add(cb);
+  return () => {
+    listeners.delete(cb);
+  };
+};
+
+/** Notes the card clicked (any plain click, reduced motion too: Back's focus uses it). */
+function noteCard(li: HTMLElement) {
+  const slug = li.dataset.slug;
+  const place = li.dataset.place;
+  if (!slug || !place) return;
+  const was = clicked.get(slug)?.place;
+  clicked.set(slug, { place, left: li.getBoundingClientRect().left });
+  if (was !== place) listeners.forEach((cb) => cb());
+}
+
+/** Whether this card is the one its poster flies from and back to (the last one clicked). */
+export const flies = (slug: string, place: string) =>
+  clicked.get(slug)?.place === place && !still(); // reduced motion: nothing flies
+
+/**
+ * Back on a page with this movie's cards: the one that was clicked (else its first card), with
+ * its row scrolled back so the card is where the reader left it.
+ */
+export function returnCard(slug: string): HTMLElement | null {
+  const cards = [...document.querySelectorAll<HTMLElement>("main li[data-slug]")].filter(
+    (li) => li.dataset.slug === slug,
+  );
+  const noted = clicked.get(slug);
+  const li = cards.find((c) => c.dataset.place === noted?.place) ?? cards[0] ?? null;
+  const row = li?.parentElement; // its list: a row scrolls sideways
+  if (li && noted && row && row.scrollWidth > row.clientWidth) {
+    const shift = li.getBoundingClientRect().left - noted.left;
+    if (Math.abs(shift) > 1) row.scrollLeft += shift;
+  }
+  return li;
+}
 
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const fresh = (at: number) => performance.now() - at < FRESH_MS;
@@ -84,12 +133,14 @@ const owners = new WeakMap<HTMLElement, symbol>();
 
 /** A card was clicked (a plain click): its neighbours step away on the move that follows. */
 export function armRecede(li: HTMLElement | null, click?: Click) {
-  if (!li || still()) return;
+  if (!li) return;
   if (
     click &&
     (click.button !== 0 || click.metaKey || click.ctrlKey || click.shiftKey || click.altKey)
   )
     return;
+  noteCard(li);
+  if (still()) return;
   recede = { at: performance.now(), from: li };
   returning = null;
 }
@@ -135,7 +186,7 @@ function hook() {
       }
       if (coming) {
         // The new page is in place (and back at its scroll position): name its cards.
-        const home = document.querySelector(`main li[data-slug="${CSS.escape(coming.slug)}"]`);
+        const home = returnCard(coming.slug);
         if (home && !document.querySelector("[data-movie]")) {
           arriving = nameCards(home, "card-back", owner);
         } else if (document.querySelector("[data-movie]")) {

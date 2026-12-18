@@ -78,10 +78,6 @@ export function HomeRows({
   const allMovies = `/movies${moviePageQuery(citySlug)}`;
   const allCinemas = `/cinemas${citySlug ? `?city=${citySlug}` : ""}`;
 
-  // A movie's poster morphs to and from its movie page (View Transitions, M18) from its first
-  // card on the page only: the shared name must be unique.
-  const seen = new Set(now.map((m) => m.slug));
-  const morphs = (slug: string) => (seen.has(slug) ? false : (seen.add(slug), true));
   const nowGrid = useRef<HTMLUListElement>(null);
   useReveal(nowGrid, ":scope > li");
   const nowId = useId();
@@ -127,7 +123,7 @@ export function HomeRows({
             <>
               <ul ref={nowGrid} data-grid className="now-grid">
                 {now.map((m) => (
-                  <MovieCard key={m.id} movie={m} day={day} href={movieHref(m)} />
+                  <MovieCard key={m.id} movie={m} day={day} href={movieHref(m)} place="now" />
                 ))}
               </ul>
               <p className="m-0">
@@ -143,13 +139,7 @@ export function HomeRows({
         {rows.map((r) => (
           <MovieRow key={r.key} title={r.title}>
             {r.movies.map((m) => (
-              <MovieCard
-                key={m.id}
-                movie={m}
-                day={day}
-                href={movieHref(m)}
-                morph={morphs(m.slug)}
-              />
+              <MovieCard key={m.id} movie={m} day={day} href={movieHref(m)} place={r.key} />
             ))}
           </MovieRow>
         ))}

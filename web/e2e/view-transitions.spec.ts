@@ -75,8 +75,100 @@ test("opening a movie and going Back both morph, and Back keeps the scroll", asy
   // itself: content above settling after the restore moves it, and the browser's scroll
   // anchoring keeps what is on screen in place.)
   await expect.poll(async () => Math.abs((await cardTop()) - seenAt)).toBeLessThanOrEqual(2);
-  // Its first card on the page (a movie can also be in a row below).
-  await expect(page.locator(`[data-grid] > li[data-slug="${slug}"] a`).first()).toBeFocused();
+  // The card that was clicked.
+  await expect(card.locator("a")).toBeFocused();
+});
+
+test("a movie with cards in two places flies from, and back to, the card that was clicked", async ({
+  page,
+}) => {
+  // Each transition: which elements carry a poster name in the old picture (when it starts)
+  // and in the new one (once the page is in place). A card is "card N" (its place among the
+  // page's cards); the movie page's poster is "page".
+  await page.addInitScript(() => {
+    const w = window as unknown as { __flights: { old: string[]; new: string[] }[] };
+    w.__flights = [];
+    const named = () =>
+      [...document.querySelectorAll<HTMLElement>("*")]
+        .filter((el) =>
+          el.style.getPropertyValue("view-transition-name").startsWith("movie-poster-"),
+        )
+        .map((el) => {
+          const li = el.closest("main li[data-slug]");
+          if (!li) return el.closest(".detail-poster") ? "page" : "other";
+          return `card ${[...document.querySelectorAll("main li[data-slug]")].indexOf(li)}`;
+        });
+    const start = document.startViewTransition?.bind(document);
+    if (start)
+      document.startViewTransition = ((
+        arg?: ViewTransitionUpdateCallback | { update?: ViewTransitionUpdateCallback },
+      ) => {
+        const entry = { old: named(), new: [] as string[] };
+        w.__flights.push(entry);
+        const update = typeof arg === "function" ? arg : arg?.update;
+        const wrapped = async () => {
+          await update?.();
+          entry.new = named();
+        };
+        return start(typeof arg === "function" || !arg ? wrapped : { ...arg, update: wrapped });
+      }) as typeof document.startViewTransition;
+  });
+  await page.goto("/lahore");
+  await hydrated(page);
+  // A movie in a row below that is also in the top grid.
+  const index = await page.evaluate(() => {
+    const cards = [...document.querySelectorAll<HTMLElement>("main li[data-slug]")];
+    const top = new Set(
+      [...document.querySelectorAll<HTMLElement>(".now-grid > li")].map((li) => li.dataset.slug),
+    );
+    return cards.findIndex((li) => li.closest(".movie-row") && top.has(li.dataset.slug));
+  });
+  expect(index).toBeGreaterThan(-1);
+  const card = page.locator("main li[data-slug]").nth(index);
+  const slug = (await card.getAttribute("data-slug"))!;
+  const first = await page.evaluate(
+    (s) =>
+      [...document.querySelectorAll<HTMLElement>("main li[data-slug]")].findIndex(
+        (li) => li.dataset.slug === s,
+      ),
+    slug,
+  );
+  expect(first).toBeLessThan(index); // its first card is another one, higher up
+  await card.evaluate((el) =>
+    el.scrollIntoView({ block: "center", inline: "center", behavior: "instant" }),
+  );
+  await page.waitForTimeout(300);
+  const box = (await card.locator(".movie-card-poster").boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(page).toHaveURL(new RegExp(`/movies/${slug}`));
+  await expect(page.locator("html:active-view-transition")).toHaveCount(0);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/lahore$/);
+  await expect(page.locator("html:active-view-transition")).toHaveCount(0);
+  await expect(card.locator("a")).toBeFocused();
+
+  const flights = await page.evaluate(
+    () => (window as unknown as { __flights: { old: string[]; new: string[] }[] }).__flights,
+  );
+  const out = flights.find((f) => f.new.includes("page"));
+  const back = flights.find((f) => f.old.includes("page"));
+  expect(out?.old).toEqual([`card ${index}`]);
+  expect(back?.new).toEqual([`card ${index}`]);
+  // Never two at once, and none left afterwards.
+  for (const f of flights) {
+    expect(f.old.length).toBeLessThanOrEqual(1);
+    expect(f.new.length).toBeLessThanOrEqual(1);
+  }
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          [...document.querySelectorAll<HTMLElement>("*")].filter((el) =>
+            el.style.getPropertyValue("view-transition-name"),
+          ).length,
+      ),
+    )
+    .toBe(0);
 });
 
 test("no two posters share a transition name", async ({ page }) => {

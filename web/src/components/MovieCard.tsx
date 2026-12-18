@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { ViewTransition } from "react";
 import { label, shownGenres } from "../features/movies/filters";
 import { addDays } from "../lib/time";
 import type { MovieListItem } from "../lib/types";
 import { armRecede } from "./cardMotion";
+import { FlightPoster } from "./FlightPoster";
 import { Poster } from "./Poster";
 
 /**
@@ -16,9 +16,11 @@ import { Poster } from "./Poster";
  * for sighted mouse users only, the movie page has it for everyone). The poster frame shares
  * the name `movie-poster-{slug}` with the movie page's poster, so moving between them flies
  * one into the other (View Transitions; globals.css), and the other cards on screen step away
- * and come back around it (cardMotion.ts). A name must be unique on the page, so where a
- * movie has more than one card (the home rows), only the first has `morph`. `lcp`: the first card,
- * the page's likely LCP element when there is no hero, loads with high priority.
+ * and come back around it (cardMotion.ts). A movie can have more than one card on a page (the
+ * home grid and rows), and a name must be unique: `place` says where this card sits, and only
+ * the card last clicked for the movie carries the name, so the poster leaves from and comes
+ * back to that card. `lcp`: the first card, the page's likely LCP element when there is no
+ * hero, loads with high priority.
  */
 
 /** The poster's shared View Transition name; slugs are unique and start with a letter. */
@@ -44,7 +46,7 @@ export function MovieCard({
   href = `/movies/${movie.slug}`,
   eager = false,
   lcp = false,
-  morph = true,
+  place = "grid",
 }: {
   movie: MovieListItem;
   /** The movie page, with the city page's `?city=` when there is one. */
@@ -53,8 +55,8 @@ export function MovieCard({
   day: string;
   eager?: boolean;
   lcp?: boolean;
-  /** Carries the poster's shared name (false for a movie's second card on the page). */
-  morph?: boolean;
+  /** Where the card sits on the page (the grid, a row's key): one card per movie per place. */
+  place?: string;
 }) {
   const genre = shownGenres(movie.genres)[0];
   const cinemas = movie.cinemaIds.length;
@@ -94,23 +96,15 @@ export function MovieCard({
     </span>
   );
   return (
-    <li data-slug={movie.slug}>
+    <li data-slug={movie.slug} data-place={place}>
       <Link
         href={href}
         onClick={(e) => armRecede(e.currentTarget.closest("li"), e)}
         className="movie-card-link group flex flex-col gap-2 rounded-lg text-foreground no-underline"
       >
-        {morph ? (
-          <ViewTransition
-            name={posterTransitionName(movie.slug)}
-            share="poster-flight"
-            default="none"
-          >
-            {frame}
-          </ViewTransition>
-        ) : (
-          frame
-        )}
+        <FlightPoster slug={movie.slug} place={place}>
+          {frame}
+        </FlightPoster>
         <span className="movie-card-title pt-1 font-bold leading-snug tracking-tight">
           {movie.title}
         </span>

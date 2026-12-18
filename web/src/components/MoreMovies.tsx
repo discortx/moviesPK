@@ -53,6 +53,7 @@ export function MoreMovies({
             movie={m}
             day={date}
             href={`/movies/${m.slug}${moviePageQuery(citySlug)}`}
+            place="more"
           />
         ))}
       </ul>
