@@ -170,6 +170,7 @@ export function SiteNav() {
   const searchPill = useRef<HTMLAnchorElement>(null);
   const cityBtn = useRef<HTMLButtonElement>(null);
   const bar = useRef<HTMLDivElement>(null);
+  const header = useRef<HTMLElement>(null);
   /** The running open or close animation, kept until the new layout is drawn. */
   const motion = useRef<Animation[]>([]);
   const closing = useRef(false);
@@ -218,6 +219,21 @@ export function SiteNav() {
     motion.current = anims;
     void Promise.all(anims.map((a) => a.finished)).then(finish, finish);
   };
+
+  // At the very top of the page the bar is see-through (globals.css, `data-top`); once the page
+  // moves it takes its surface back. Set on the element, not through state: a scroll never
+  // re-renders the nav.
+  useLayoutEffect(() => {
+    const el = header.current;
+    if (!el) return;
+    const sync = () => {
+      if (window.scrollY <= 4) el.setAttribute("data-top", "");
+      else el.removeAttribute("data-top");
+    };
+    sync();
+    window.addEventListener("scroll", sync, { passive: true });
+    return () => window.removeEventListener("scroll", sync);
+  }, []);
 
   // The search box takes focus once it is drawn, with any keys typed meanwhile; on close,
   // the Search link that opened it gets focus back.
@@ -558,7 +574,12 @@ export function SiteNav() {
 
   return (
     <>
-      <header className="site-header" data-search={searching ? "" : undefined}>
+      <header
+        ref={header}
+        className="site-header"
+        data-top=""
+        data-search={searching ? "" : undefined}
+      >
         <div ref={bar} className="site-bar">
           <Link href="/" className="site-brand" translate="no" aria-label={`${SITE_NAME}, home`}>
             {/* The logo goes here once there is one (brand is temporary). */}
