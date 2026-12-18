@@ -106,7 +106,11 @@ function expectedCdn(p: RoutePolicy): string | undefined {
 describe("cache headers of every route (plan §9.1)", () => {
   it.each(Object.keys(POLICIES) as RouteKey[])("%s", async (route) => {
     const p: RoutePolicy = POLICIES[route];
+    // At noon PKT: without a date, `today` routes cut their TTL to end at 00:00 PKT.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(`${pktDate(new Date())}T12:00:00+05:00`));
     const res = await request(app).get(SAMPLE[route]);
+    vi.useRealTimers();
     expect(res.status).toBe(200);
     if (p.cache === "no-store") {
       expect(res.headers["cache-control"]).toBe("no-store");

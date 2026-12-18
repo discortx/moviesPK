@@ -35,3 +35,9 @@ export function pktDayRange(date: string): { start: Date; end: Date } {
   const start = new Date(Date.parse(`${date}T00:00:00Z`) - PKT_OFFSET_MS);
   return { start, end: new Date(start.getTime() + DAY_MS) };
 }
+
+/** Whole seconds from `now` to the next 00:00 PKT (1 to 86400). */
+export function secondsToPktMidnight(now: Date): number {
+  const next = pktDayRange(addDays(pktDate(now), 1)).start;
+  return Math.max(1, Math.ceil((next.getTime() - now.getTime()) / 1000));
+}

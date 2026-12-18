@@ -77,7 +77,8 @@ export const SearchQuery = z.strictObject({
 
 const HOUR: CachePolicy = { cdnTtl: 3600 };
 const LIST: CachePolicy = { cdnTtl: 3600, swr: 86400 };
-const SHOWTIMES: CachePolicy = { cdnTtl: 300, swr: 600, sie: 86400 };
+/** Routes whose answer without `date` is today's: cut to end at 00:00 PKT (see `today`). */
+const SHOWTIMES: CachePolicy = { cdnTtl: 300, swr: 600, sie: 86400, today: true };
 
 export const POLICIES = {
   "/api/v1/health": { schema: Empty, cache: "no-store" },
