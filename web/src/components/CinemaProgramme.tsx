@@ -1,13 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useRef } from "react";
+import { useId, useRef, type MouseEvent } from "react";
 import { label, LANGUAGE_NAMES, shownGenres } from "../features/movies/filters";
 import type { PosterSet } from "../lib/images";
 import type { Movie, Showtime } from "../lib/types";
 import { runtimeLabel } from "./MovieCard";
 import { Poster } from "./Poster";
 import { canMorph, morphFrames, playMorph, stopMorph } from "./cardMorph";
+import { armRecede } from "./cardMotion";
+import { FlightPoster } from "./FlightPoster";
 import { byVariant, ShowtimeGroups } from "./ShowtimeGroups";
 import { useReveal } from "./useReveal";
 
@@ -25,7 +27,15 @@ import { useReveal } from "./useReveal";
  * Posters are limited per page view (§11.3.4: 12 on `/cinemas/[id]`); movies past the limit
  * show no poster, so no extra image is ever requested. The dialog's poster is the same file,
  * and a closed dialog loads nothing.
+ *
+ * Opening a movie from a card flies its poster to the movie page and Back flies it home, as on
+ * the poster grids (design.md M18; cardMotion.ts, FlightPoster.tsx). The card's place is
+ * {@link PLACE}: a cinema has one card per movie. Only the card carries the poster's shared
+ * name, never the copy of the head in the dialog (a name is on the page once).
  */
+/** Where these cards sit on the page, for the card the poster flies from and back to. */
+const PLACE = "cinema";
+
 export interface MovieShows {
   movie: Movie;
   showtimes: Showtime[];
@@ -64,6 +74,7 @@ function CardHead({
   posterSet,
   Heading,
   headingId,
+  morph = false,
 }: {
   movie: Movie;
   shows: readonly Showtime[];
@@ -71,27 +82,55 @@ function CardHead({
   posterSet: PosterSet;
   Heading: "h2" | "h3" | "h4";
   headingId?: string;
+  /** The card (not the dialog's copy): its links start the poster's flight. */
+  morph?: boolean;
 }) {
   const { formats, languages } = variantsOf(shows);
   const meta = facts(movie);
   const href = `/movies/${movie.slug}`;
+  // A plain click on either link notes this card as the one the poster leaves from.
+  const arm = morph
+    ? (e: MouseEvent<HTMLAnchorElement>) => armRecede(e.currentTarget.closest("li"), e)
+    : undefined;
+  // The frame is what flies, not the link around it: the cinema page's entrance (the poster
+  // lifts out with a turn, globals.css) plays on the link, and a named element's picture would
+  // carry it into the flight.
+  const frame = (
+    <span className="cine-card-poster-frame">
+      <Poster
+        poster={movie.poster}
+        title={movie.title}
+        set={posterSet}
+        sizes="(min-width: 640px) 150px, 112px"
+      />
+    </span>
+  );
   return (
     <>
       {poster ? (
         // The title is the movie's link for keyboards and screen readers; the poster is the
         // same link for a pointer only.
-        <Link href={href} tabIndex={-1} aria-hidden="true" className="cine-card-poster">
-          <Poster
-            poster={movie.poster}
-            title={movie.title}
-            set={posterSet}
-            sizes="(min-width: 640px) 150px, 112px"
-          />
+        <Link
+          href={href}
+          tabIndex={-1}
+          aria-hidden="true"
+          className="cine-card-poster"
+          onClick={arm}
+        >
+          {morph ? (
+            <FlightPoster slug={movie.slug} place={PLACE}>
+              {frame}
+            </FlightPoster>
+          ) : (
+            frame
+          )}
         </Link>
       ) : null}
       <div className="cine-card-info">
         <Heading id={headingId} className="cine-card-title">
-          <Link href={href}>{movie.title}</Link>
+          <Link href={href} onClick={arm}>
+            {movie.title}
+          </Link>
         </Heading>
         {formats.length > 0 ? (
           <ul aria-label="Formats" className="cine-card-badges">
@@ -183,13 +222,20 @@ function CinemaMovieCard({
   };
 
   return (
-    <li ref={card} className="cine-card" data-poster={poster || undefined}>
+    <li
+      ref={card}
+      className="cine-card"
+      data-poster={poster || undefined}
+      data-slug={movie.slug}
+      data-place={PLACE}
+    >
       <CardHead
         movie={movie}
         shows={sorted}
         poster={poster}
         posterSet={posterSet}
         Heading={Heading}
+        morph
       />
       <div className="cine-card-times">
         <ShowtimeGroups

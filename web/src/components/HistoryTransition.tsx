@@ -120,7 +120,9 @@ export function HistoryScroll() {
     // The card that was clicked, not another card of the same movie (cardMotion.ts).
     const slug = /^\/movies\/([^/?]+)/.exec(left)?.[1];
     if (slug)
-      returnCard(decodeURIComponent(slug))?.querySelector("a")?.focus({ preventScroll: true });
+      returnCard(decodeURIComponent(slug))
+        ?.querySelector<HTMLElement>('a:not([aria-hidden="true"])') // a cinema card's poster link is hidden
+        ?.focus({ preventScroll: true });
   }, [key]);
 
   return null;

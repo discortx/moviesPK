@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 /**
  * The shared-element poster morph (globals.css; design.md Â§0.6 M18): opening a movie from
@@ -34,6 +34,46 @@ const posterNames = (page: Page) =>
       (el) => getComputedStyle(el).viewTransitionName,
     ),
   );
+
+type Flight = { old: string[]; new: string[] };
+
+/**
+ * Records, for each View Transition, which elements carry a poster name in the old picture
+ * (when it starts) and in the new one (once the page is in place). A card is "card N" (its
+ * place among the page's `main li[data-slug]` cards); the movie page's poster is "page".
+ */
+async function trackFlights(page: Page) {
+  await page.addInitScript(() => {
+    const w = window as unknown as { __flights: { old: string[]; new: string[] }[] };
+    w.__flights = [];
+    const named = () =>
+      [...document.querySelectorAll<HTMLElement>("*")]
+        .filter((el) =>
+          el.style.getPropertyValue("view-transition-name").startsWith("movie-poster-"),
+        )
+        .map((el) => {
+          const li = el.closest("main li[data-slug]");
+          if (!li) return el.closest(".detail-poster") ? "page" : "other";
+          return `card ${[...document.querySelectorAll("main li[data-slug]")].indexOf(li)}`;
+        });
+    const start = document.startViewTransition?.bind(document);
+    if (start)
+      document.startViewTransition = ((
+        arg?: ViewTransitionUpdateCallback | { update?: ViewTransitionUpdateCallback },
+      ) => {
+        const entry = { old: named(), new: [] as string[] };
+        w.__flights.push(entry);
+        const update = typeof arg === "function" ? arg : arg?.update;
+        const wrapped = async () => {
+          await update?.();
+          entry.new = named();
+        };
+        return start(typeof arg === "function" || !arg ? wrapped : { ...arg, update: wrapped });
+      }) as typeof document.startViewTransition;
+  });
+}
+const flightsOf = (page: Page) =>
+  page.evaluate(() => (window as unknown as { __flights: Flight[] }).__flights);
 
 test("opening a movie and going Back both morph, and Back keeps the scroll", async ({ page }) => {
   await countTransitions(page);
@@ -82,37 +122,7 @@ test("opening a movie and going Back both morph, and Back keeps the scroll", asy
 test("a movie with cards in two places flies from, and back to, the card that was clicked", async ({
   page,
 }) => {
-  // Each transition: which elements carry a poster name in the old picture (when it starts)
-  // and in the new one (once the page is in place). A card is "card N" (its place among the
-  // page's cards); the movie page's poster is "page".
-  await page.addInitScript(() => {
-    const w = window as unknown as { __flights: { old: string[]; new: string[] }[] };
-    w.__flights = [];
-    const named = () =>
-      [...document.querySelectorAll<HTMLElement>("*")]
-        .filter((el) =>
-          el.style.getPropertyValue("view-transition-name").startsWith("movie-poster-"),
-        )
-        .map((el) => {
-          const li = el.closest("main li[data-slug]");
-          if (!li) return el.closest(".detail-poster") ? "page" : "other";
-          return `card ${[...document.querySelectorAll("main li[data-slug]")].indexOf(li)}`;
-        });
-    const start = document.startViewTransition?.bind(document);
-    if (start)
-      document.startViewTransition = ((
-        arg?: ViewTransitionUpdateCallback | { update?: ViewTransitionUpdateCallback },
-      ) => {
-        const entry = { old: named(), new: [] as string[] };
-        w.__flights.push(entry);
-        const update = typeof arg === "function" ? arg : arg?.update;
-        const wrapped = async () => {
-          await update?.();
-          entry.new = named();
-        };
-        return start(typeof arg === "function" || !arg ? wrapped : { ...arg, update: wrapped });
-      }) as typeof document.startViewTransition;
-  });
+  await trackFlights(page);
   await page.goto("/lahore");
   await hydrated(page);
   // A movie in a row below that is also in the top grid.
@@ -147,9 +157,7 @@ test("a movie with cards in two places flies from, and back to, the card that wa
   await expect(page.locator("html:active-view-transition")).toHaveCount(0);
   await expect(card.locator("a")).toBeFocused();
 
-  const flights = await page.evaluate(
-    () => (window as unknown as { __flights: { old: string[]; new: string[] }[] }).__flights,
-  );
+  const flights = await flightsOf(page);
   const out = flights.find((f) => f.new.includes("page"));
   const back = flights.find((f) => f.old.includes("page"));
   expect(out?.old).toEqual([`card ${index}`]);
@@ -169,6 +177,141 @@ test("a movie with cards in two places flies from, and back to, the card that wa
       ),
     )
     .toBe(0);
+});
+
+/**
+ * The card's entrance (it rises as it scrolls into view) has played, so it is where it stays:
+ * first it is let in (`data-reveal` leaves "wait"; an observer does that a moment after the
+ * scroll), then its animations end.
+ */
+const entranceEnds = async (card: Locator) => {
+  await expect(card).not.toHaveAttribute("data-reveal", "wait");
+  await card.evaluate((el) =>
+    Promise.all(
+      el
+        .getAnimations({ subtree: true })
+        .filter((a) => a.effect?.getComputedTiming().endTime !== Infinity)
+        .map((a) => a.finished.catch(() => {})),
+    ),
+  );
+};
+
+/** No element is left carrying a view-transition-name once the move has ended. */
+const noNamesLeft = (page: Page) =>
+  expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          [...document.querySelectorAll<HTMLElement>("*")].filter((el) =>
+            el.style.getPropertyValue("view-transition-name"),
+          ).length,
+      ),
+    )
+    .toBe(0);
+
+test("a row's sideways scroll is put back on Back, and its card flies home and has focus", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 800, height: 900 });
+  await trackFlights(page);
+  await page.goto("/lahore");
+  await hydrated(page);
+  // The widest row, slid to its far end: its last card is off to the right at first.
+  const row = page.locator(".movie-row-list").first();
+  await expect(row).toBeVisible();
+  expect(await row.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeGreaterThan(200);
+  await row.evaluate((el) => {
+    el.scrollIntoView({ block: "center", behavior: "instant" });
+    el.scrollTo({ left: el.scrollWidth, behavior: "instant" });
+  });
+  await page.waitForTimeout(400);
+  const card = row.locator("> li").last();
+  const slug = (await card.getAttribute("data-slug"))!;
+  await entranceEnds(card); // it rose in as it scrolled into view: measure where it stays
+  const left = () => card.evaluate((el) => Math.round(el.getBoundingClientRect().left));
+  const seenAt = await left();
+  const scrolled = await row.evaluate((el) => el.scrollLeft);
+  expect(scrolled).toBeGreaterThan(0);
+  const box = (await card.locator(".movie-card-poster").boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(page).toHaveURL(new RegExp(`/movies/${slug}`));
+  await expect(page.locator("html:active-view-transition")).toHaveCount(0);
+
+  await page.goBack();
+  await expect(page).toHaveURL(/\/lahore$/);
+  await expect(page.locator("html:active-view-transition")).toHaveCount(0);
+  // The row is where it was left: the card is where the reader saw it, and is focused.
+  await expect.poll(async () => Math.abs((await left()) - seenAt)).toBeLessThanOrEqual(2);
+  await expect(card.locator("a")).toBeFocused();
+  const index = await card.evaluate((el) =>
+    [...document.querySelectorAll("main li[data-slug]")].indexOf(el),
+  );
+  const flights = await flightsOf(page);
+  expect(flights.find((f) => f.old.includes("page"))?.new).toEqual([`card ${index}`]);
+  await noNamesLeft(page);
+});
+
+test("the cinema page: the poster flies from the card clicked and back to it, which has focus", async ({
+  page,
+}) => {
+  await trackFlights(page);
+  await page.goto("/cinemas/cinestar-township-lahore");
+  await hydrated(page);
+  const card = page.locator("li.cine-card[data-poster]").nth(2);
+  const slug = (await card.getAttribute("data-slug"))!;
+  const title = (await card.getByRole("heading").first().textContent())!.trim();
+  await card.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  await entranceEnds(card);
+  const top = () => card.evaluate((el) => Math.round(el.getBoundingClientRect().top));
+  const seenAt = await top();
+  const index = await card.evaluate((el) =>
+    [...document.querySelectorAll("main li[data-slug]")].indexOf(el),
+  );
+  expect(index).toBeGreaterThan(-1);
+  const poster = (await card.locator(".cine-card-poster").boundingBox())!;
+  await page.mouse.click(poster.x + poster.width / 2, poster.y + poster.height / 2);
+  await expect(page).toHaveURL(new RegExp(`/movies/${slug}`));
+  await expect(page.locator("html:active-view-transition")).toHaveCount(0);
+
+  await page.goBack();
+  await expect(page).toHaveURL(/\/cinemas\/cinestar-township-lahore$/);
+  await expect(page.locator("html:active-view-transition")).toHaveCount(0);
+  await expect.poll(async () => Math.abs((await top()) - seenAt)).toBeLessThanOrEqual(2);
+  // It came back around the flying poster, so it does not also play its own entrance (that
+  // would hide it for half the flight and land the poster tilted).
+  await expect(card).toHaveAttribute("data-returned", "");
+  await expect(card).toHaveCSS("animation-name", "none");
+  await expect(card.locator(".cine-card-poster")).toHaveCSS("animation-name", "none");
+  // Focus is on the title's link: the poster's link is hidden from keyboards and readers.
+  await expect(card.getByRole("link", { name: title })).toBeFocused();
+
+  const flights = await flightsOf(page);
+  const out = flights.find((f) => f.new.includes("page"));
+  const back = flights.find((f) => f.old.includes("page"));
+  expect(out?.old).toEqual([`card ${index}`]);
+  expect(back?.new).toEqual([`card ${index}`]);
+  await noNamesLeft(page);
+});
+
+test("the cinema page: a click on the title (not the poster) flies the same poster", async ({
+  page,
+}) => {
+  await trackFlights(page);
+  await page.goto("/cinemas/cinestar-township-lahore");
+  await hydrated(page);
+  const card = page.locator("li.cine-card[data-poster]").nth(1);
+  const slug = (await card.getAttribute("data-slug"))!;
+  const index = await card.evaluate((el) =>
+    [...document.querySelectorAll("main li[data-slug]")].indexOf(el),
+  );
+  await card.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  await page.waitForTimeout(1500);
+  await card.getByRole("heading").first().getByRole("link").click();
+  await expect(page).toHaveURL(new RegExp(`/movies/${slug}`));
+  await expect(page.locator("html:active-view-transition")).toHaveCount(0);
+  const out = (await flightsOf(page)).find((f) => f.new.includes("page"));
+  expect(out?.old).toEqual([`card ${index}`]);
+  await noNamesLeft(page);
 });
 
 test("no two posters share a transition name", async ({ page }) => {
