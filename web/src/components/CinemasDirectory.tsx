@@ -212,6 +212,7 @@ function Directory({
                       chain={c.chain}
                       heading={Name}
                       name={c.name}
+                      access={c.accessNote}
                       place={`${areaLabel(c.address, city)}${scopeSlug === null && gps ? ` · ${city}` : ""}`}
                       km={km}
                       movies={list === null ? null : n}

@@ -76,6 +76,8 @@ const cinemaBase = {
   city: Slug,
   address: text(300),
   phone: text(40).optional(),
+  /** Who may enter a cinema that is not open to the public; absent for public cinemas. */
+  accessNote: text(60).optional(),
   websiteUrl: Url,
   bookingUrlTemplate: Url.optional(),
   facilities: z.array(text(60)),

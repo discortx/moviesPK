@@ -34,6 +34,7 @@ const { CinemaProgramme } = await import("../src/components/CinemaProgramme");
 const { CinemaShowtimes } = await import("../src/components/CinemaShowtimes");
 const { MIDNIGHT_NOTE } = await import("../src/components/DateTabs");
 const { CinemasDirectory } = await import("../src/components/CinemasDirectory");
+const { CinemaShowtimeList } = await import("../src/components/CinemaShowtimeList");
 const { PageScopeProvider, useCityMenuOpener } = await import("../src/features/location/PageScope");
 const { useLocation } = await import("../src/features/location/useLocation");
 
@@ -771,5 +772,71 @@ describe("/cinemas (browse and near me)", () => {
     await waitFor(() =>
       expect(screen.getByText(/Location permission was denied\. Choose a city/)).toBeTruthy(),
     );
+  });
+});
+
+describe("restricted access (accessNote)", () => {
+  const CLUB: Cinema = {
+    ...cinema("example-club-cinema", 31.5, 74.35),
+    name: "Example Club Cinema",
+    accessNote: "Members and their guests only",
+  };
+  const programme = (c: Cinema) => ({
+    data: { cinema: c, date: pktDate(), movies: [{ movie: movie(1), showtimes: [show()] }] },
+    meta: {},
+  });
+
+  it("a restricted cinema's ticket says who may enter; public tickets are unchanged", () => {
+    nav.path = "/cinemas";
+    render(directory());
+    expect(document.querySelector("[data-access]")).toBeNull(); // no public cinema has one
+    cleanup();
+    render(
+      providers()(
+        <PageScopeProvider>
+          <CinemasDirectory
+            cinemas={[CLUB, TOWNSHIP]}
+            movies={listAt(CLUB.id)}
+            serverToday={pktDate()}
+          />
+        </PageScopeProvider>,
+      ),
+    );
+    const link = (id: string) =>
+      screen.getAllByRole("link").find((l) => l.getAttribute("href") === `/cinemas/${id}`)!;
+    expect(within(link(CLUB.id)).getByText("Members and their guests only.")).toBeTruthy();
+    expect(link(TOWNSHIP.id).querySelector("[data-access]")).toBeNull();
+  });
+
+  it("its programme opens with the note, and the booking reminder is not shown", () => {
+    render(providers()(<CinemaShowtimes cinema={CLUB} today={programme(CLUB) as never} />));
+    const note = screen.getByRole("note");
+    expect(note.textContent).toBe(
+      "Members and their guests only. This cinema is not open to the public.",
+    );
+    expect(screen.queryByText(/Confirm when you book/)).toBeNull();
+  });
+
+  it("a public cinema's programme keeps the booking reminder and has no access note", () => {
+    render(providers()(<CinemaShowtimes cinema={TOWNSHIP} today={programme(TOWNSHIP) as never} />));
+    expect(screen.queryByRole("note")).toBeNull();
+    expect(screen.getByText(/Confirm when you book/)).toBeTruthy();
+  });
+
+  it("a movie's list of cinemas marks the restricted one only", () => {
+    render(
+      providers()(
+        <CinemaShowtimeList
+          groups={[
+            { cinema: CLUB, showtimes: [show()] },
+            { cinema: TOWNSHIP, showtimes: [show()] },
+          ]}
+          cityName="Lahore"
+        />,
+      ),
+    );
+    const rows = screen.getAllByRole("listitem").filter((li) => li.className === "showtime-card");
+    expect(within(rows[0]!).getByText("Members and their guests only.")).toBeTruthy();
+    expect(rows[1]!.querySelector("[data-access]")).toBeNull();
   });
 });

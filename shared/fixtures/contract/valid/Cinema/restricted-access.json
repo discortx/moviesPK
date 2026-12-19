@@ -1,0 +1,27 @@
+{
+  "_id": "example-club-cinema",
+  "chain": "Example Club",
+  "name": "Example Club Cinema",
+  "city": "lahore",
+  "address": "Example Club, Lahore",
+  "location": {
+    "type": "Point",
+    "coordinates": [
+      74.3527,
+      31.471
+    ]
+  },
+  "websiteUrl": "https://web.cinepax.com/",
+  "facilities": [
+    "3D",
+    "Dolby Atmos"
+  ],
+  "enabled": true,
+  "seatsEnabled": true,
+  "health": {
+    "status": "unknown"
+  },
+  "createdAt": "2026-11-20T00:00:00.000Z",
+  "updatedAt": "2026-11-24T02:09:13.000Z",
+  "accessNote": "Members and their guests only"
+}

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { chainLogo, logoDrawSize } from "../lib/chainLogos";
+import { AccessLine } from "./AccessNote";
 import { CinemaFlight } from "./CinemaFlight";
 import { DistanceLabel } from "./DistanceLabel";
 
@@ -20,6 +21,7 @@ export function Ticket({
   km,
   movies,
   dayLabel,
+  access,
 }: {
   id: string;
   href: string;
@@ -30,6 +32,8 @@ export function Ticket({
   km: number | null;
   movies: number | null;
   dayLabel: string;
+  /** The cinema's `accessNote`, for one that is not open to the public. */
+  access?: string;
 }) {
   const logo = chainLogo(chain);
   const size = logo ? logoDrawSize(logo) : null;
@@ -91,6 +95,7 @@ export function Ticket({
             </svg>
             <span>{place}</span>
           </span>
+          {access ? <AccessLine note={access} className="ticket-place" /> : null}
           {km !== null ? <DistanceLabel km={km} /> : null}
         </span>
         <span className="ticket-stub">

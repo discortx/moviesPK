@@ -158,6 +158,8 @@ class _CinemaBase(ContractModel):
     city: Slug
     address: Text300
     phone: Text40 | None = None
+    #: Who may enter, for a cinema not open to the public; absent for public cinemas.
+    access_note: Text60 | None = Field(default=None, alias="accessNote")
     website_url: Url = Field(alias="websiteUrl")
     booking_url_template: Url | None = Field(default=None, alias="bookingUrlTemplate")
     facilities: list[Text60]

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { AccessLine } from "./AccessNote";
 import { CinemaFlight } from "./CinemaFlight";
 import { useEffect, useRef, useState } from "react";
 import { areaLabel } from "../lib/area";
@@ -63,6 +64,11 @@ export function CinemaShowtimeList({
               <p className="text-sm text-muted">
                 {areaLabel(cinema.address, cityNameOf(cinema.city) ?? cityName)}
               </p>
+              {cinema.accessNote ? (
+                <p className="m-0 text-sm font-semibold">
+                  <AccessLine note={cinema.accessNote} className="inline-flex items-center gap-1" />
+                </p>
+              ) : null}
               {distanceKm !== undefined ? <DistanceLabel km={distanceKm} /> : null}
               <SeatLine seatsEnabled={cinema.seatsEnabled} showtimes={showtimes} />
             </div>

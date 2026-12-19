@@ -70,6 +70,7 @@ HttpUrl = Annotated[str, StringConstraints(pattern=r"^https?://[^\s/]+(/\S*)?$",
 Sha256 = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 Phone = Annotated[str, StringConstraints(pattern=r"^\+?[0-9][0-9 ()-]{5,30}$")]
+AccessNote = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]
 
 
 class ConfigError(ValueError):
@@ -142,6 +143,9 @@ class CinemaConfig(_Model):
     city: Slug
     location: tuple[float, float]
     phone: Phone | None = None
+    #: Who may enter, for a cinema not open to the public (e.g. "Members and their guests
+    #: only"). Shown wherever the cinema is listed. Omit for public cinemas.
+    access_note: AccessNote | None = None
     booking_url_template: HttpUrl | None = None
     min_delay_ms: int = MIN_DELAY_FLOOR_MS
     max_concurrency: Literal[1] = 1
@@ -179,6 +183,11 @@ class CinemaConfig(_Model):
     def _cross_field_rules(self) -> CinemaConfig:
         if self.robots_policy == "permission_granted" and not (self.permission_ref or "").strip():
             raise ValueError("robots_policy 'permission_granted' requires permission_ref")
+        if self.access_note and self.booking_url_template:
+            raise ValueError(
+                "a cinema with access_note cannot have booking_url_template: a booking link "
+                "would suggest that the public can buy tickets"
+            )
         allowed = {e.path for e in self.evidence.endpoints if e.allowed}
         if self.seats_allowed:
             if not self.seat_path:
