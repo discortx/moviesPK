@@ -1234,7 +1234,8 @@ body {
   display: flex;
   align-items: flex-end;
   overflow: hidden;
-  width: calc(100% - 2 * var(--page-x));
+  /* The page's column, like the rows below it: at most --container-max less its side gaps. */
+  width: min(calc(100% - 2 * var(--page-x)), calc(var(--container-max) - 2 * var(--page-x)));
   min-height: 300px;
   margin: 8px auto 0;
   padding: 72px var(--hero-x) 28px;
