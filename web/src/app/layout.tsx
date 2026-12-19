@@ -55,7 +55,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
     >
       <body className="flex min-h-full flex-col">
-        {/* The opening animation, on every full page load; it covers the page, never delays it. */}
+        {/* The opening animation, on a tab's first load; it covers the page, never delays it. */}
         <Intro />
         <EnterPace />
         {/* Outside any Suspense boundary, so its popstate listener comes before Next's. */}

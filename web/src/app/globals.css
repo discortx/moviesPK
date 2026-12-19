@@ -1651,59 +1651,6 @@ body {
   }
 }
 
-/* The cinema cards: equal size, 2 to a line on a phone and 4 from 768px. */
-.cinema-cards {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-@media (min-width: 768px) {
-  .cinema-cards {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 16px;
-  }
-}
-.cinema-card {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  height: 100%;
-  padding: 16px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-card);
-  background: var(--surface);
-  color: inherit;
-  text-decoration: none;
-  transition:
-    transform var(--motion-fast) var(--motion-ease),
-    background-color var(--motion-fast) var(--motion-ease);
-}
-.cinema-card:hover {
-  background: var(--raised);
-  transform: translateY(-2px);
-}
-.cinema-card-logo {
-  display: flex;
-  align-items: center;
-  height: 40px;
-  margin-bottom: 8px;
-}
-.cinema-card-logo img {
-  width: auto;
-  max-width: 100%;
-  height: auto;
-  max-height: 40px;
-  object-fit: contain;
-}
-.cinema-card-name {
-  font-weight: 700;
-  line-height: 1.3;
-}
-.cinema-card-meta {
-  color: var(--muted);
-  font-size: 0.875rem;
-}
-
 /* The page's heading under the featured movie (LocationBar): the h1 and one muted line. */
 .locbar-title {
   margin: 0;
@@ -1924,28 +1871,6 @@ body {
 .section-head p {
   margin: 6px 0 0;
   color: var(--muted);
-}
-
-/* Cinema cards: no monogram block; name, distance, area, today's count, two actions. */
-.cinema-card {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-width: 0;
-  padding: 20px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-card);
-  background: var(--surface);
-}
-.cinema-card:hover {
-  border-color: var(--control);
-}
-.cinema-actions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin-top: auto;
-  padding-top: 6px;
 }
 
 /*
@@ -2357,34 +2282,36 @@ body {
  * - A movie card: poster, title and facts, then the time chips (beside them from 1024px).
  *   Movies past the poster limit keep the poster column empty, so the cards stay aligned.
  */
+/*
+ * The cinema header is a ticket (owner, 2026-12-19): the ticket's shape, notches and tear-off
+ * line (`.ticket`, `.ticket-shape`, `.ticket-main`, `.ticket-stub`, further down), with the
+ * logo, the name and the address in the main part and the actions on the stub. It is wider and
+ * roomier than a ticket in a list, and it is not a link, so it does not lift or press.
+ */
 .cinema-hero {
-  --cinema-x: 20px;
   width: calc(100% - 2 * var(--page-x));
   max-width: calc(var(--container-max) - 2 * var(--page-x));
   margin: 8px auto 0;
-  padding: 28px 0;
-  border: 1px solid var(--border);
+}
+.ticket.cinema-hero {
+  --ticket-stub: 200px;
+  --ticket-stub-h: 128px;
+  flex: none;
   border-radius: 20px;
-  background:
-    radial-gradient(
-      120% 140% at 0% 0%,
-      color-mix(in srgb, var(--night-600) 35%, transparent),
-      transparent 60%
-    ),
-    linear-gradient(180deg, var(--surface), var(--background));
-  box-shadow: 0 32px 64px -32px color-mix(in srgb, black 70%, transparent);
 }
-.cinema-hero-inner {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  padding-inline: var(--cinema-x);
+.ticket.cinema-hero[data-actions="3"] {
+  --ticket-stub-h: 180px;
 }
-.cinema-hero-copy {
-  display: flex;
-  flex-direction: column;
+.cinema-hero .ticket-shape {
+  border-radius: 20px;
+}
+.cinema-hero .ticket-main {
   gap: 10px;
-  min-width: 0;
+  padding: 28px 24px;
+}
+.cinema-hero .ticket-stub {
+  justify-content: center;
+  padding: 24px;
 }
 /* The chain's logo above the name (lib/chainLogos.ts): its own width at a fixed height. */
 .cinema-logo {
@@ -2408,27 +2335,49 @@ body {
 }
 .cinema-hero-actions {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   gap: 8px;
+  width: 100%;
   margin: 0;
   padding: 0;
   list-style: none;
 }
+.cinema-hero-actions .btn {
+  width: 100%;
+  justify-content: center;
+}
 @media (min-width: 640px) {
-  .cinema-hero {
-    --cinema-x: 40px;
-    padding: 44px 0 40px;
+  .ticket.cinema-hero,
+  .cinema-hero .ticket-shape {
     border-radius: 24px;
+  }
+  .cinema-hero .ticket-main {
+    padding: 44px 40px;
   }
   .cinema-logo {
     height: 56px;
     max-width: 240px;
   }
 }
+@media (min-width: 768px) {
+  .ticket.cinema-hero {
+    --ticket-stub: 240px;
+  }
+}
 @media (min-width: 1024px) {
-  .cinema-hero {
-    --cinema-x: 56px;
-    padding: 56px 0 48px;
+  .cinema-hero .ticket-main {
+    padding: 56px;
+  }
+  .cinema-hero .ticket-stub {
+    padding: 32px;
+  }
+}
+/* Under 560px the stub drops below (the ticket's own rule) and holds the actions in a column. */
+@media (max-width: 559px) {
+  .cinema-hero .ticket-stub {
+    flex-direction: column;
+    justify-content: center;
+    padding: 16px;
   }
 }
 
@@ -2473,6 +2422,9 @@ body {
   grid-area: poster;
   display: block;
   align-self: start;
+}
+.cine-card-poster-frame {
+  display: block;
 }
 .cine-card-poster img,
 .cine-card-poster [data-placeholder] {
@@ -2888,6 +2840,12 @@ body {
   display: flex;
   min-width: 0;
 }
+/* The home page's Cinemas row: six tickets, a phone shows the first four. */
+@media (max-width: 767px) {
+  .home-tickets > li:nth-child(n + 5) {
+    display: none;
+  }
+}
 .directory-list[aria-busy="true"] .ticket {
   opacity: 0.5;
 }
@@ -3131,46 +3089,46 @@ body {
 }
 
 /* Pointer or keyboard: the edge brightens, the surface lifts, the logo and the arrow move. */
-.ticket:focus-visible {
+a.ticket:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 3px;
 }
-.ticket:focus-visible,
-.ticket:active {
+a.ticket:focus-visible,
+a.ticket:active {
   --ticket-edge: var(--control);
 }
-.ticket:focus-visible .ticket-shape {
+a.ticket:focus-visible .ticket-shape {
   background-color: color-mix(in srgb, var(--surface) 78%, var(--night-700));
 }
-.ticket:focus-visible .ticket-logo img {
+a.ticket:focus-visible .ticket-logo img {
   opacity: 1;
   transform: scale(1.04);
 }
-.ticket:focus-visible .ticket-go {
+a.ticket:focus-visible .ticket-go {
   color: var(--foreground);
 }
-.ticket:focus-visible .ticket-go svg {
+a.ticket:focus-visible .ticket-go svg {
   transform: translateX(3px);
 }
-.ticket:active {
+a.ticket:active {
   transform: scale(0.99);
 }
 @media (hover: hover) and (pointer: fine) {
-  .ticket:hover {
+  a.ticket:hover {
     --ticket-edge: var(--control);
     transform: translateY(-3px);
   }
-  .ticket:hover .ticket-shape {
+  a.ticket:hover .ticket-shape {
     background-color: color-mix(in srgb, var(--surface) 78%, var(--night-700));
   }
-  .ticket:hover .ticket-logo img {
+  a.ticket:hover .ticket-logo img {
     opacity: 1;
     transform: scale(1.04);
   }
-  .ticket:hover .ticket-go {
+  a.ticket:hover .ticket-go {
     color: var(--foreground);
   }
-  .ticket:hover .ticket-go svg {
+  a.ticket:hover .ticket-go svg {
     transform: translateX(3px);
   }
 }
@@ -3441,7 +3399,7 @@ body {
 }
 
 /*
- * Intro (Intro.tsx; owner, 2026-12-17): the opening animation, on every full page load. Shown only
+ * Intro (Intro.tsx; owner, 2026-12-17): the opening animation, on a tab's first load. Shown only
  * while <html> has `data-intro` (set by the intro's inline script before the first paint).
  * Timeline, about 1.9 s:
  *   0–0.2 s     the marquee's bulbs come on and start to chase (odd and even alternate);
@@ -4069,6 +4027,13 @@ html[data-nav] {
       calc(var(--enter-at) + var(--card-d) + 120ms * var(--enter-k)) backwards;
   }
 
+  /* Cards that came back around a flying poster do not also play their entrance (cardMotion.ts,
+     `data-returned`): the clicked card, whose poster lands in it, and the ones around it. */
+  :is([data-grid] > li, .cine-cards > li)[data-returned],
+  .cine-cards > li[data-returned]:not([data-reveal="wait"]) .cine-card-poster {
+    animation: none;
+  }
+
   /* The movie page (design.md §0.6 M20; the owner's design preview): the poster arrives by
      its flight (View Transitions, below); the picture fades in while it slowly settles from
      108% (1.4 s); "Back" rises, the title comes in word by word (45 ms apart), then the
@@ -4215,6 +4180,22 @@ html:active-view-transition .group .movie-card-poster img {
   scale: none;
   transition: none;
 }
+/* A cinema's logo and name fly between its ticket and its page (CinemaFlight.tsx): the ticket's
+   hover lift and the logo's zoom stay out of their pictures, and the name's box hugs its text,
+   so what flies is the text and not the empty width of the ticket or the header around it. */
+html:active-view-transition .ticket .ticket-logo img {
+  opacity: 1;
+  transform: none;
+  transition: none;
+}
+.ticket-name,
+.cinema-hero .detail-title {
+  width: fit-content;
+  max-width: 100%;
+}
+.showtime-card-name a {
+  display: inline-block;
+}
 ::view-transition-old(root) {
   animation-duration: 260ms;
   animation-timing-function: var(--motion-ease);
@@ -4248,4 +4229,36 @@ html:active-view-transition .group .movie-card-poster img {
     opacity var(--motion-base) var(--motion-ease),
     transform var(--motion-base) var(--motion-ease);
   pointer-events: none;
+}
+
+/*
+ * Cinema flights (design.md §0.6 M18; CinemaFlight.tsx). A cinema's card and the cinema page's
+ * header are the same four named pieces, so opening the page grows the card into the header and
+ * Back shrinks it home. The surface (fill and border) is stretched to the box as it grows; the
+ * body (the text left over) is not: its pictures keep their own size, pinned to the box's top
+ * left and clipped to it, so no text is ever squashed. The name and the logo fly on top.
+ */
+::view-transition-group(.card-surface-flight) {
+  z-index: 1;
+}
+::view-transition-group(.card-body-flight) {
+  z-index: 2;
+}
+::view-transition-group(.card-mark-flight) {
+  z-index: 3;
+}
+::view-transition-old(.card-surface-flight),
+::view-transition-new(.card-surface-flight) {
+  width: 100%;
+  height: 100%;
+}
+::view-transition-image-pair(.card-body-flight) {
+  overflow: clip;
+}
+::view-transition-old(.card-body-flight),
+::view-transition-new(.card-body-flight) {
+  width: 100%;
+  height: 100%;
+  object-fit: none;
+  object-position: left top;
 }

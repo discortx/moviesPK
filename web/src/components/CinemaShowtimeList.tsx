@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { CinemaFlight } from "./CinemaFlight";
 import { useEffect, useRef, useState } from "react";
 import { areaLabel } from "../lib/area";
 import { cityNameOf } from "../lib/cities";
@@ -54,7 +55,9 @@ export function CinemaShowtimeList({
           <li key={cinema.id} className="showtime-card">
             <div className="showtime-card-info">
               <Name className="showtime-card-name">
-                <Link href={`/cinemas/${cinema.id}`}>{cinema.name}</Link>
+                <CinemaFlight id={cinema.id} part="name">
+                  <Link href={`/cinemas/${cinema.id}`}>{cinema.name}</Link>
+                </CinemaFlight>
                 <StaleFlag lastScrapedAt={cinema.lastScrapedAt} />
               </Name>
               <p className="text-sm text-muted">

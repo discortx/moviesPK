@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CinemaShowtimes, type CinemaShowtimesPayload } from "../../../components/CinemaShowtimes";
 import { JsonLdScript } from "../../../components/JsonLdScript";
+import { CinemaFlight } from "../../../components/CinemaFlight";
 import { ShowtimesSkeleton } from "../../../components/Skeleton";
 import { StaleNote } from "../../../components/StaleNote";
 import { serverGet, serverGetOrNull } from "../../../lib/api";
@@ -92,25 +93,33 @@ export default async function CinemaPage({ params }: PageProps<"/cinemas/[id]">)
       <JsonLdScript
         data={[theaterJsonLd(cinema), ...screeningEventsJsonLd(cinema, today?.data.movies ?? [])]}
       />
-      {/* The cinema header (owner, 2026-12-16): a rounded card with a shadow in the page
-          column, like the home page's featured card; the logo, the name, the address, then
-          Directions and the website under them. */}
-      <header className="cinema-hero">
-        <div className="cinema-hero-inner">
-          <div className="cinema-hero-copy">
+      {/* The cinema header (owner, 2026-12-19): a ticket, like the cinema's card it grew from:
+          the logo, the name and the address, and on the stub Directions, the website and the
+          phone. */}
+      <CinemaFlight id={cinema.id} part="body">
+        <header className="ticket cinema-hero" data-actions={cinema.phone ? 3 : 2}>
+          <CinemaFlight id={cinema.id} part="surface">
+            <span className="ticket-shape" aria-hidden="true" />
+          </CinemaFlight>
+          <div className="ticket-main cinema-hero-copy">
             {logo ? (
-              // The chain's logo (lib/chainLogos.ts): decorative, the name below says the chain.
-              // eslint-disable-next-line @next/next/no-img-element -- a small static file, no next/image
-              <img
-                src={logo.src}
-                width={logo.width}
-                height={logo.height}
-                alt=""
-                decoding="async"
-                className="cinema-logo"
-              />
+              // The chain's logo (lib/chainLogos.ts): decorative, the name below says the chain. The
+              // logo and the name are where the cinema's card flew to (CinemaFlight.tsx).
+              <CinemaFlight id={cinema.id} part="logo">
+                {/* eslint-disable-next-line @next/next/no-img-element -- a small static file, no next/image */}
+                <img
+                  src={logo.src}
+                  width={logo.width}
+                  height={logo.height}
+                  alt=""
+                  decoding="async"
+                  className="cinema-logo"
+                />
+              </CinemaFlight>
             ) : null}
-            <h1 className="detail-title">{cinema.name}</h1>
+            <CinemaFlight id={cinema.id} part="name">
+              <h1 className="detail-title">{cinema.name}</h1>
+            </CinemaFlight>
             <p className="cinema-hero-address">
               <Icon d={PIN} />
               {cinema.address}
@@ -119,40 +128,42 @@ export default async function CinemaPage({ params }: PageProps<"/cinemas/[id]">)
                 this cinema's times are over 6 hours old. */}
             <StaleNote lastScrapedAt={asOf} renderedAt={nowMs()} />
           </div>
-          <ul className="cinema-hero-actions">
-            <li>
-              <a
-                href={directionsUrl(cinema)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn btn-primary"
-              >
-                Directions
-                <Icon d={EXTERNAL} />
-              </a>
-            </li>
-            <li>
-              <a
-                href={cinema.websiteUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn btn-ghost"
-              >
-                Cinema website
-                <Icon d={EXTERNAL} />
-              </a>
-            </li>
-            {cinema.phone ? (
+          <div className="ticket-stub">
+            <ul className="cinema-hero-actions">
               <li>
-                <a href={`tel:${cinema.phone.replace(/[^\d+]/g, "")}`} className="btn btn-ghost">
-                  <Icon d={PHONE} />
-                  {cinema.phone}
+                <a
+                  href={directionsUrl(cinema)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn-primary"
+                >
+                  Directions
+                  <Icon d={EXTERNAL} />
                 </a>
               </li>
-            ) : null}
-          </ul>
-        </div>
-      </header>
+              <li>
+                <a
+                  href={cinema.websiteUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn-ghost"
+                >
+                  Cinema website
+                  <Icon d={EXTERNAL} />
+                </a>
+              </li>
+              {cinema.phone ? (
+                <li>
+                  <a href={`tel:${cinema.phone.replace(/[^\d+]/g, "")}`} className="btn btn-ghost">
+                    <Icon d={PHONE} />
+                    {cinema.phone}
+                  </a>
+                </li>
+              ) : null}
+            </ul>
+          </div>
+        </header>
+      </CinemaFlight>
 
       <div className="detail-body mx-auto flex w-full max-w-(--container-max) flex-col gap-12 px-(--page-x)">
         <Suspense fallback={<ShowtimesSkeleton />}>

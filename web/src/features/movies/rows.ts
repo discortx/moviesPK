@@ -9,8 +9,8 @@ import { sortMovies } from "./filters";
 /** "Now showing": two lines of posters; at most this many (two lines of the widest grid). */
 export const NOW_SHOWING_MAX = 12;
 
-/** How many cinema cards the page shows; the rest are on /cinemas. */
-export const CINEMA_CARDS = 4;
+/** How many cinema tickets the page shows (six: two lines of three; a phone shows the first four, globals.css); the rest are on /cinemas. */
+export const CINEMA_CARDS = 6;
 
 export interface ThemeRow {
   key: string;

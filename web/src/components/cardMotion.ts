@@ -14,6 +14,12 @@
  * set through the CSSOM (`style-src 'self'` allows that). Nothing moves with reduced motion,
  * and nothing changes in a browser without View Transitions.
  *
+ * Back lands on a page that has just been mounted, and a mounted page plays its entrances
+ * (globals.css, "Entrances"). A card that comes back around the poster must not also play its
+ * own, or the two fade-ins multiply and the page stays empty for half the flight, and the
+ * poster arrives tilted by its card's entrance. So the cards of the return (the clicked card and
+ * its neighbours) are marked `data-returned`, which turns their entrance off for good.
+ *
  * Which card the poster flies from and back to: a movie can have several cards on a page (the
  * top grid and the rows), and only the one the reader clicked may carry the poster's shared
  * name. Each card says where it sits (`data-place`: the grid, a row); a click notes the movie
@@ -106,6 +112,9 @@ function stepFrom(origin: { x: number; y: number }, li: Element): Step | null {
   return { dx: (dx / dist) * STEP, dy: (dy / dist) * STEP, delay: Math.min(dist / 12, MAX_DELAY) };
 }
 
+/** The card is back on screen around a flying poster: it skips its own entrance (globals.css). */
+const settle = (li: Element) => li.setAttribute("data-returned", "");
+
 /**
  * Names every card on screen, each with its step away from `home`. `home` (the clicked card)
  * is named too, so its caption is its own picture and fades with the poster's flight; left in
@@ -123,6 +132,7 @@ function nameCards(home: HTMLElement, prefix: string, owner: symbol): Named[] {
     if (!step) return;
     const name = `${prefix}-${named.length - 1}`;
     li.style.setProperty("view-transition-name", name);
+    if (prefix === "card-back") settle(li);
     owners.set(li, owner);
     named.push({ el: li, name, step });
   });
@@ -196,6 +206,7 @@ function hook() {
         // The new page is in place (and back at its scroll position): name its cards.
         const home = returnCard(coming.slug);
         if (home && !document.querySelector("[data-movie]")) {
+          settle(home);
           arriving = nameCards(home, "card-back", owner);
         } else if (document.querySelector("[data-movie]")) {
           returning = coming; // still on the movie page: wait for the move
