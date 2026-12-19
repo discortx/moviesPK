@@ -24,6 +24,13 @@ import { armReturn, returnCard } from "./cardMotion";
  * `HistoryScroll` puts the page back at its place in a layout effect, before a View
  * Transition captures it.
  *
+ * A new page opened by a link starts at its top. Next puts it there when it commits, but a
+ * scroll gesture still running at that moment (the wheel or a touchpad's glide, which the old
+ * page, still on screen while the new one is fetched, goes on receiving) would carry on into
+ * the new page and, being short, leave it at its very bottom. So when a gesture was running at
+ * the commit, `holdTop` keeps the page at its top until that gesture ends; the next gesture is
+ * the reader's and scrolls as usual.
+ *
  * Nothing is held (Next gets the event at once, nothing morphs) when the browser has no View
  * Transitions, motion is reduced, the browser has already animated the move itself (a swipe
  * back, `hasUAVisualTransition`), or the page shown is not a movie page.
@@ -36,6 +43,36 @@ let shownKey = "";
 let traversed: { key: string; at: number } | null = null;
 /** Page key as HistoryScroll builds it (path, and the query as URLSearchParams prints it). */
 const pageKey = (path: string, query: string) => (query ? `${path}?${query}` : path);
+
+/** The last wheel or touch move, and a count of scroll gestures (a pause starts a new one). */
+let lastGestureAt = -Infinity;
+let gesture = 0;
+/** Longer than the gap between a wheel's notches or a touchpad's glide events; shorter than a pause. */
+const GESTURE_GAP_MS = 150;
+/** How long a page is held at its top against the gesture that was running when it opened. */
+const HOLD_TOP_MS = 1500;
+
+function noteGesture() {
+  const now = performance.now();
+  if (now - lastGestureAt > GESTURE_GAP_MS) gesture += 1;
+  lastGestureAt = now;
+}
+
+/** Keeps the page that has just opened at its top while the gesture running now goes on. */
+function holdTop() {
+  if (performance.now() - lastGestureAt > GESTURE_GAP_MS) return; // nothing is scrolling
+  const mine = gesture;
+  const stop = () => {
+    removeEventListener("scroll", onScroll);
+    clearTimeout(until);
+  };
+  const onScroll = () => {
+    if (gesture !== mine) return stop(); // the reader has started again
+    if (window.scrollY > 0) window.scrollTo({ top: 0, behavior: "instant" });
+  };
+  const until = window.setTimeout(stop, HOLD_TOP_MS);
+  addEventListener("scroll", onScroll, { passive: true });
+}
 
 function holdForMorph(e: PopStateEvent): boolean {
   return (
@@ -73,9 +110,13 @@ export function HistoryHold() {
       setTimeout(() => router.replace(href, { scroll: false }), 0);
     };
     addEventListener("scroll", onScroll, { passive: true });
+    addEventListener("wheel", noteGesture, { passive: true });
+    addEventListener("touchmove", noteGesture, { passive: true });
     addEventListener("popstate", onPop);
     return () => {
       removeEventListener("scroll", onScroll);
+      removeEventListener("wheel", noteGesture);
+      removeEventListener("touchmove", noteGesture);
       removeEventListener("popstate", onPop);
       cancelAnimationFrame(raf);
       history.scrollRestoration = "auto";
@@ -98,7 +139,12 @@ export function HistoryScroll() {
     shownKey = key;
     const back = traversed;
     traversed = null; // the first page shown after Back or Forward, whichever it is
-    if (!back || back.key !== key || performance.now() - back.at > 10_000) return;
+    if (!back || back.key !== key || performance.now() - back.at > 10_000) {
+      // A new page opened by a link (not the same page with another query, which keeps its
+      // place on purpose, nor a jump to an anchor): it is at its top; hold it there.
+      if (left !== "" && left.split("?")[0] !== path && !location.hash) holdTop();
+      return;
+    }
     const top = positions.get(key) ?? 0;
     window.scrollTo({ top, behavior: "instant" });
     // Hold it while the page settles, for a second at most, unless the reader scrolls first:
@@ -123,7 +169,7 @@ export function HistoryScroll() {
       returnCard(decodeURIComponent(slug))
         ?.querySelector<HTMLElement>('a:not([aria-hidden="true"])') // a cinema card's poster link is hidden
         ?.focus({ preventScroll: true });
-  }, [key]);
+  }, [key, path]);
 
   return null;
 }
