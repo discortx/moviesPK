@@ -380,6 +380,15 @@ test("toolbar and the open filter sheet: no axe violations; Escape returns focus
   const r = await new AxeBuilder({ page }).include(".city-toolbar").include(".sheet").analyze();
   expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" ")}`)).toEqual([]);
   await page.screenshot({ path: "test-results/screenshots/filter-sheet-375.png" });
+  const first = sheet.getByRole("radio").first();
+  await first.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(first).not.toBeChecked();
+  await page.keyboard.press("Shift+Tab");
+  await expect(sheet.getByRole("button", { name: "Clear all" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(first).toBeChecked();
+  await expect(first).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
   await expect(filtersButton).toBeFocused();

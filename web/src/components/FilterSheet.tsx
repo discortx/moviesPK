@@ -1,8 +1,7 @@
 "use client";
 
-import { forwardRef, useId, useImperativeHandle, type ReactNode } from "react";
-import { useGlide } from "./useGlide";
-import { useMorphDialog } from "./useMorphDialog";
+import { forwardRef, useId, useImperativeHandle } from "react";
+import { useSheetDialog } from "./useSheetDialog";
 
 /**
  * The filter sheet (design.md §0.6, M6): every genre, then Language, Format and Sort, as
@@ -10,10 +9,6 @@ import { useMorphDialog } from "./useMorphDialog";
  * 640px). Each choice applies at once through `onChange` (a URL change); "Done" or Escape
  * closes it, and focus returns to the button that opened it. A group with one
  * value or fewer is left out: there is nothing to choose.
- *
- * Opening grows the panel out of the "Filters" button and closing shrinks it back, the same
- * container transform as the cinema card's "All showtimes" (useMorphDialog, cardMorph.ts;
- * owner 2026-12-17). Escape and a click outside close with the same motion.
  */
 export interface SheetGroup {
   /** The URL key (`genre`, `lang`, `format`, `sort`). */
@@ -25,7 +20,7 @@ export interface SheetGroup {
 }
 
 export interface FilterSheetHandle {
-  /** Opens the sheet, growing it out of `from` (the button that opened it) when given. */
+  /** Remembers the trigger for focus restoration. */
   open: (from?: HTMLElement | null) => void;
 }
 
@@ -39,17 +34,27 @@ export const FilterSheet = forwardRef<
   }
 >(function FilterSheet({ groups, onChange, onClear }, ref) {
   const id = useId();
-  const { open, close, dialogProps, panel, content } = useMorphDialog();
+  const { open, close, dialogProps } = useSheetDialog();
   useImperativeHandle(ref, () => ({ open }));
 
   return (
     <dialog {...dialogProps} aria-labelledby={`${id}-title`}>
-      <div ref={panel} className="sheet-panel">
-        <div ref={content} className="sheet-content">
+      <div className="sheet-panel">
+        <div className="sheet-content">
           <div className="sheet-head">
             <h2 id={`${id}-title`}>Filters</h2>
             {onClear ? (
-              <button type="button" className="min-h-11 px-2 text-sm underline" onClick={onClear}>
+              <button
+                type="button"
+                className="sheet-clear min-h-11 px-2 text-sm underline"
+                onClick={() => {
+                  // Clear disappears after reset. Keep focus inside the sheet.
+                  dialogProps.ref.current
+                    ?.querySelector<HTMLElement>('input[value=""], .sheet-foot button')
+                    ?.focus();
+                  onClear();
+                }}
+              >
                 Clear all
               </button>
             ) : null}
@@ -60,7 +65,7 @@ export const FilterSheet = forwardRef<
               .map((g) => (
                 <fieldset key={g.key} data-group={g.key}>
                   <legend>{g.legend}</legend>
-                  <SheetOptions>
+                  <div className="sheet-options">
                     {g.choices.map(([value, text]) => (
                       <label key={value} className="sheet-option">
                         <input
@@ -73,7 +78,7 @@ export const FilterSheet = forwardRef<
                         <span>{text}</span>
                       </label>
                     ))}
-                  </SheetOptions>
+                  </div>
                 </fieldset>
               ))}
           </div>
@@ -88,14 +93,3 @@ export const FilterSheet = forwardRef<
     </dialog>
   );
 });
-
-/** One group's choices; the chosen one's fill slides between them (useGlide). */
-function SheetOptions({ children }: { children: ReactNode }) {
-  const group = useGlide<HTMLDivElement>("input:checked + span");
-  return (
-    <div ref={group} className="sheet-options glide">
-      <span className="glider" aria-hidden="true" />
-      {children}
-    </div>
-  );
-}

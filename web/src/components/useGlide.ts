@@ -5,14 +5,11 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 /**
  * The sliding fill of a pill group (owner, 2026-12-17): instead of each chosen pill drawing
  * its own fill, one shape (`.glider`, the group's first child) sits behind the pills and
- * slides to the chosen one, taking its size and corners: the day strip, the genre row, the
- * filter sheet's groups and the date list. The nav's tabs do the same in CSS alone (equal
- * columns); these pills differ in width and wrap, so their place is measured here.
+ * slides to the chosen one, taking its size and corners in the genre row. The nav uses CSS alone
+ * for equal columns. Genre pills differ in width, so their place is measured here.
  *
- * Geometry comes from `offsetLeft`/`offsetTop` (layout, not the screen), so it is right
- * inside a dialog that is still scaled by its opening motion, and inside a row that scrolls
- * (the glider scrolls with the pills). It is measured after every render and whenever the
- * group changes size (a dialog opening, a font loading, the window resizing); only the
+ * Layout offsets keep the glider aligned inside the scrolling row. It is measured
+ * after every render and when the group changes size (fonts, viewport). Only the
  * first placement is without motion. Until it is placed, and without JavaScript, the chosen
  * pill keeps its own fill: the CSS hands the fill to the glider only under `[data-glide]`.
  * Reduced motion makes the slide instant (the motion tokens are 1ms then).
