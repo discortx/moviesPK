@@ -2276,9 +2276,10 @@ body {
   align-items: flex-start;
   gap: 6px;
   margin: 0;
-  color: var(--night-200);
+  color: var(--ticket-secondary);
 }
 .cinema-hero-address svg {
+  flex: none;
   margin-top: 4px;
 }
 .cinema-hero-actions {
@@ -2293,6 +2294,37 @@ body {
 .cinema-hero-actions .btn {
   width: 100%;
   justify-content: center;
+  border-color: var(--ticket-secondary);
+  color: var(--ticket-ink);
+  background-color: transparent;
+  transform: none;
+  transition:
+    background-color var(--motion-fast) var(--motion-ease),
+    border-color var(--motion-fast) var(--motion-ease);
+}
+.cinema-hero-actions .btn-primary {
+  color: var(--ticket-fill);
+  background-color: var(--ticket-ink);
+  border-color: transparent;
+}
+.cinema-hero-actions .btn:focus-visible {
+  outline: 2px solid var(--ticket-ink);
+  outline-offset: 2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .cinema-hero-actions .btn-primary:hover {
+    background-color: var(--background);
+  }
+  .cinema-hero-actions .btn-ghost:hover {
+    background-color: color-mix(in srgb, var(--ticket-ink) 10%, transparent);
+    border-color: var(--ticket-ink);
+  }
+}
+.cinema-hero-actions .btn-primary:active {
+  background-color: var(--ticket-secondary);
+}
+.cinema-hero-actions .btn-ghost:active {
+  background-color: color-mix(in srgb, var(--ticket-ink) 16%, transparent);
 }
 @media (min-width: 640px) {
   .ticket.cinema-hero,
@@ -2798,7 +2830,7 @@ body {
 }
 
 /*
- * The ticket. `.ticket-shape` is the card itself: its border, its fill (the stub's darker fill
+ * The ticket. `.ticket-shape` is the card itself: its border, its fill (the stub's lighter fill
  * is part of it) and two notches cut out of it with a mask, so the page's gradient shows
  * through them. A mask clips everything outside the box, which would hide the keyboard focus
  * ring, so the mask is on this inner layer and the link around it keeps the outline. The two
@@ -2807,17 +2839,20 @@ body {
 .ticket {
   --ticket-stub: 132px;
   --ticket-stub-h: 56px;
-  --ticket-well: var(--background);
-  --ticket-fill: var(--surface);
-  --ticket-edge: var(--border);
+  --ticket-fill: var(--dark-olive);
+  --ticket-well: #454e38;
+  --ticket-ink: var(--surface);
+  --ticket-secondary: #d0d5c3;
+  --ticket-perforation: #a5ae93;
+  --ticket-edge: var(--ticket-fill);
   position: relative;
   display: flex;
   flex: 1;
   min-width: 0;
   border-radius: 12px;
-  color: inherit;
+  color: var(--ticket-ink);
   text-decoration: none;
-  transition: transform var(--motion-base) var(--motion-ease);
+  transition: none;
 }
 .ticket-shape {
   position: absolute;
@@ -2825,10 +2860,6 @@ body {
   border: 1px solid var(--ticket-edge);
   border-radius: 12px;
   background-color: var(--ticket-fill);
-  background-image:
-    linear-gradient(90deg, transparent calc(100% - var(--ticket-stub)), var(--ticket-well) 0),
-    linear-gradient(180deg, color-mix(in srgb, var(--foreground) 3%, transparent), transparent 45%);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--foreground) 5%, transparent);
   -webkit-mask:
     radial-gradient(
       circle 8px at calc(100% - var(--ticket-stub)) 0,
@@ -2853,18 +2884,19 @@ body {
       var(--background) 8px
     );
   mask-composite: intersect;
-  transition:
-    background-color var(--motion-base) var(--motion-ease),
-    border-color var(--motion-base) var(--motion-ease);
 }
-/* The perforation. */
+/* The stub and the perforation share a layer inside the notch mask. */
 .ticket-shape::before {
   content: "";
   position: absolute;
-  top: 0;
-  bottom: 0;
-  right: calc(var(--ticket-stub) - 1px);
-  border-left: 1px dashed var(--ticket-edge);
+  inset: 0 0 0 auto;
+  width: calc(var(--ticket-stub) - 1px);
+  border-left: 1px dashed var(--ticket-perforation);
+  background-color: var(--ticket-well);
+}
+.ticket-shape,
+.ticket-shape::before {
+  transition: background-color var(--motion-fast) var(--motion-ease);
 }
 .ticket::before,
 .ticket::after {
@@ -2878,7 +2910,6 @@ body {
   border: 1px solid var(--ticket-edge);
   border-radius: 50%;
   pointer-events: none;
-  transition: border-color var(--motion-base) var(--motion-ease);
 }
 .ticket::before {
   top: -8px;
@@ -2904,18 +2935,13 @@ body {
   justify-content: flex-start;
   min-height: 42px;
   margin-bottom: 8px;
-  color: var(--muted);
+  color: var(--ticket-secondary);
 }
 /* Drawn at the size the width and height attributes give (logoDrawSize); never stretched. */
 .ticket-logo img {
   display: block;
   max-width: 100%;
   height: auto;
-  opacity: 0.94;
-  transform-origin: left center;
-  transition:
-    transform var(--motion-base) var(--motion-ease),
-    opacity var(--motion-base) var(--motion-ease);
 }
 .ticket-name {
   margin: 0;
@@ -2925,11 +2951,18 @@ body {
   letter-spacing: -0.012em;
   overflow-wrap: anywhere;
 }
+/* DistanceLabel uses the same text utilities on light surfaces elsewhere. */
+.ticket-main .text-muted {
+  color: var(--ticket-secondary);
+}
+.ticket-main .text-foreground {
+  color: var(--ticket-ink);
+}
 .ticket-place {
   display: flex;
   align-items: flex-start;
   gap: 6px;
-  color: var(--muted);
+  color: var(--ticket-secondary);
   font-size: 0.875rem;
   line-height: 1.4;
   overflow-wrap: anywhere;
@@ -2962,11 +2995,11 @@ body {
   font-variant-numeric: tabular-nums;
 }
 .ticket-num[data-none] {
-  color: var(--muted);
+  color: var(--ticket-secondary);
   font-weight: 600;
 }
 .ticket-label {
-  color: var(--muted);
+  color: var(--ticket-secondary);
   font-size: 0.75rem;
   font-weight: 600;
   line-height: 1.25;
@@ -2978,15 +3011,12 @@ body {
   gap: 6px;
   width: 100%;
   margin-top: auto;
-  color: var(--link);
   font-size: 0.8125rem;
   font-weight: 700;
   line-height: 1.2;
-  transition: color var(--motion-base) var(--motion-ease);
 }
 .ticket-go svg {
   flex: none;
-  transition: transform var(--motion-base) var(--motion-ease);
 }
 
 /* Under 560px the stub drops below the main part and the perforation turns horizontal. */
@@ -2995,13 +3025,6 @@ body {
     flex-direction: column;
   }
   .ticket-shape {
-    background-image:
-      linear-gradient(180deg, transparent calc(100% - var(--ticket-stub-h)), var(--ticket-well) 0),
-      linear-gradient(
-        180deg,
-        color-mix(in srgb, var(--foreground) 3%, transparent),
-        transparent 45%
-      );
     -webkit-mask:
       radial-gradient(
         circle 8px at 0 calc(100% - var(--ticket-stub-h)),
@@ -3028,11 +3051,10 @@ body {
     mask-composite: intersect;
   }
   .ticket-shape::before {
-    top: auto;
-    right: 0;
-    bottom: calc(var(--ticket-stub-h) - 1px);
-    left: 0;
-    border-top: 1px dashed var(--ticket-edge);
+    inset: auto 0 0;
+    width: auto;
+    height: calc(var(--ticket-stub-h) - 1px);
+    border-top: 1px dashed var(--ticket-perforation);
     border-left: 0;
   }
   .ticket::before,
@@ -3071,49 +3093,20 @@ body {
   }
 }
 
-/* Pointer or keyboard: the edge brightens, the surface lifts, the logo and the arrow move. */
+/* Tint both halves without moving the ticket or its logo. */
 a.ticket:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 3px;
 }
-a.ticket:focus-visible,
-a.ticket:active {
-  --ticket-edge: var(--control);
-}
-a.ticket:focus-visible .ticket-shape {
-  background-color: var(--raised);
-}
-a.ticket:focus-visible .ticket-logo img {
-  opacity: 1;
-  transform: scale(1.04);
-}
-a.ticket:focus-visible .ticket-go {
-  color: var(--foreground);
-}
-a.ticket:focus-visible .ticket-go svg {
-  transform: translateX(3px);
-}
-a.ticket:active {
-  transform: scale(0.99);
-}
 @media (hover: hover) and (pointer: fine) {
   a.ticket:hover {
-    --ticket-edge: var(--control);
-    transform: translateY(-3px);
+    --ticket-fill: #3e4534;
+    --ticket-well: #505a42;
   }
-  a.ticket:hover .ticket-shape {
-    background-color: var(--raised);
-  }
-  a.ticket:hover .ticket-logo img {
-    opacity: 1;
-    transform: scale(1.04);
-  }
-  a.ticket:hover .ticket-go {
-    color: var(--foreground);
-  }
-  a.ticket:hover .ticket-go svg {
-    transform: translateX(3px);
-  }
+}
+a.ticket:active {
+  --ticket-fill: #2b3024;
+  --ticket-well: #3b432f;
 }
 @media (min-width: 768px) {
   .directory-list {
@@ -3230,11 +3223,11 @@ a.ticket:active {
 
 @media (hover: hover) and (pointer: fine) {
   /* Buttons: rise 2px with a shadow; the light one glows. */
-  .btn:not(:disabled, [aria-disabled="true"], .hero-cta):hover {
+  .btn:not(:disabled, [aria-disabled="true"], .hero-cta, .ticket *):hover {
     transform: translateY(-2px);
     box-shadow: var(--lift-shadow);
   }
-  .btn-primary:not(:disabled, [aria-disabled="true"], .hero-cta):hover,
+  .btn-primary:not(:disabled, [aria-disabled="true"], .hero-cta, .ticket *):hover,
   .hero:hover .hero-cta {
     box-shadow: var(--lift-glow);
   }
@@ -4185,14 +4178,7 @@ html:active-view-transition .group .movie-card-poster img {
   scale: none;
   transition: none;
 }
-/* A cinema's logo and name fly between its ticket and its page (CinemaFlight.tsx): the ticket's
-   hover lift and the logo's zoom stay out of their pictures, and the name's box hugs its text,
-   so what flies is the text and not the empty width of the ticket or the header around it. */
-html:active-view-transition .ticket .ticket-logo img {
-  opacity: 1;
-  transform: none;
-  transition: none;
-}
+/* Keep the cinema name flight tight to its text. */
 .ticket-name,
 .cinema-hero .detail-title {
   width: fit-content;
@@ -4285,13 +4271,7 @@ mark[class] {
 .cine-card-times a.time-chip :is(.bg-status-available, .bg-status-filling) {
   background-color: currentColor;
 }
-.ticket-num:not([data-none]),
-.ticket-go svg,
 .row-arrow:enabled:hover,
 a.time-chip:hover .time-chip-arrow {
   color: var(--accent);
-}
-.ticket-logo img,
-.cinema-logo {
-  background-color: var(--foreground);
 }
