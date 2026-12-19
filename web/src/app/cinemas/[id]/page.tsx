@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CinemaShowtimes, type CinemaShowtimesPayload } from "../../../components/CinemaShowtimes";
 import { JsonLdScript } from "../../../components/JsonLdScript";
+import { CinemaFlight } from "../../../components/CinemaFlight";
 import { ShowtimesSkeleton } from "../../../components/Skeleton";
 import { StaleNote } from "../../../components/StaleNote";
 import { serverGet, serverGetOrNull } from "../../../lib/api";
@@ -99,18 +100,23 @@ export default async function CinemaPage({ params }: PageProps<"/cinemas/[id]">)
         <div className="cinema-hero-inner">
           <div className="cinema-hero-copy">
             {logo ? (
-              // The chain's logo (lib/chainLogos.ts): decorative, the name below says the chain.
-              // eslint-disable-next-line @next/next/no-img-element -- a small static file, no next/image
-              <img
-                src={logo.src}
-                width={logo.width}
-                height={logo.height}
-                alt=""
-                decoding="async"
-                className="cinema-logo"
-              />
+              // The chain's logo (lib/chainLogos.ts): decorative, the name below says the chain. The
+              // logo and the name are where the cinema's card flew to (CinemaFlight.tsx).
+              <CinemaFlight id={cinema.id} part="logo">
+                {/* eslint-disable-next-line @next/next/no-img-element -- a small static file, no next/image */}
+                <img
+                  src={logo.src}
+                  width={logo.width}
+                  height={logo.height}
+                  alt=""
+                  decoding="async"
+                  className="cinema-logo"
+                />
+              </CinemaFlight>
             ) : null}
-            <h1 className="detail-title">{cinema.name}</h1>
+            <CinemaFlight id={cinema.id} part="name">
+              <h1 className="detail-title">{cinema.name}</h1>
+            </CinemaFlight>
             <p className="cinema-hero-address">
               <Icon d={PIN} />
               {cinema.address}

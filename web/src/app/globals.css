@@ -4225,6 +4225,24 @@ html:active-view-transition .group .movie-card-poster img {
   scale: none;
   transition: none;
 }
+/* A cinema's logo and name fly between its card and its page (CinemaFlight.tsx): the card's
+   hover lift and the logo's zoom stay out of their pictures, and the name's box hugs its text,
+   so what flies is the text and not the empty width of the card or the header around it. */
+html:active-view-transition .ticket .ticket-logo img,
+html:active-view-transition .cinema-card .cinema-card-logo img {
+  opacity: 1;
+  transform: none;
+  transition: none;
+}
+.ticket-name,
+.cinema-card-name,
+.cinema-hero .detail-title {
+  width: fit-content;
+  max-width: 100%;
+}
+.showtime-card-name a {
+  display: inline-block;
+}
 ::view-transition-old(root) {
   animation-duration: 260ms;
   animation-timing-function: var(--motion-ease);

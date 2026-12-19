@@ -15,6 +15,7 @@ import { chainLogo, logoDrawSize } from "../lib/chainLogos";
 import { CITIES, cityNameOf } from "../lib/cities";
 import { addDays, formatPktShortDay } from "../lib/time";
 import type { Cinema, MovieListItem } from "../lib/types";
+import { CinemaFlight } from "./CinemaFlight";
 import { DateTabs, validDate } from "./DateTabs";
 import { DistanceLabel } from "./DistanceLabel";
 
@@ -209,6 +210,7 @@ function Directory({
                 return (
                   <li key={c.id}>
                     <Ticket
+                      id={c.id}
                       href={dateHref(c.id)}
                       chain={c.chain}
                       heading={Name}
@@ -237,6 +239,7 @@ function Directory({
  * has not loaded, and then the stub shows only the action.
  */
 function Ticket({
+  id,
   href,
   chain,
   heading: Heading,
@@ -246,6 +249,7 @@ function Ticket({
   movies,
   dayLabel,
 }: {
+  id: string;
   href: string;
   chain: string;
   heading: "h2" | "h3";
@@ -263,16 +267,19 @@ function Ticket({
       <span className="ticket-main">
         <span className="ticket-logo">
           {logo && size ? (
-            // The chain's logo (lib/chainLogos.ts): decorative, the name says the chain.
-            // eslint-disable-next-line @next/next/no-img-element -- a small static file, no next/image
-            <img
-              src={logo.src}
-              width={size.width}
-              height={size.height}
-              alt=""
-              loading="lazy"
-              decoding="async"
-            />
+            // The chain's logo (lib/chainLogos.ts): decorative, the name says the chain. It and the
+            // name fly into the cinema page's header (CinemaFlight.tsx).
+            <CinemaFlight id={id} part="logo">
+              {/* eslint-disable-next-line @next/next/no-img-element -- a small static file, no next/image */}
+              <img
+                src={logo.src}
+                width={size.width}
+                height={size.height}
+                alt=""
+                loading="lazy"
+                decoding="async"
+              />
+            </CinemaFlight>
           ) : (
             <svg
               width="34"
@@ -289,7 +296,9 @@ function Ticket({
             </svg>
           )}
         </span>
-        <Heading className="ticket-name">{name}</Heading>
+        <CinemaFlight id={id} part="name">
+          <Heading className="ticket-name">{name}</Heading>
+        </CinemaFlight>
         <span className="ticket-place">
           <svg
             width="14"

@@ -49,9 +49,12 @@ async function trackFlights(page: Page) {
     const named = () =>
       [...document.querySelectorAll<HTMLElement>("*")]
         .filter((el) =>
-          el.style.getPropertyValue("view-transition-name").startsWith("movie-poster-"),
+          /^(movie-poster-|cinema-)/.test(el.style.getPropertyValue("view-transition-name")),
         )
         .map((el) => {
+          // A cinema's logo or name is its own name ("cinema-logo-{id}", "cinema-name-{id}").
+          const own = el.style.getPropertyValue("view-transition-name");
+          if (own.startsWith("cinema-")) return own;
           const li = el.closest("main li[data-slug]");
           if (!li) return el.closest(".detail-poster") ? "page" : "other";
           return `card ${[...document.querySelectorAll("main li[data-slug]")].indexOf(li)}`;
@@ -313,6 +316,174 @@ test("the cinema page: a click on the title (not the poster) flies the same post
   expect(out?.old).toEqual([`card ${index}`]);
   await noNamesLeft(page);
 });
+
+/**
+ * Opens a cinema from `start` by clicking `link`, then goes Back. The cinema's logo and name
+ * fly from where they were clicked into the page's header and home again, never two
+ * with one name, and focus is back on the link that was used.
+ */
+async function cinemaFlight(
+  page: Page,
+  start: string,
+  link: (page: Page) => Locator,
+  parts: ("logo" | "name")[],
+) {
+  await trackFlights(page);
+  await page.goto(start);
+  await hydrated(page);
+  const target = link(page);
+  const href = (await target.getAttribute("href"))!;
+  const id = /^\/cinemas\/([^/?]+)/.exec(href)![1]!;
+  await target.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  await page.waitForTimeout(1500); // entrances end
+  const box = (await target.boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(page).toHaveURL(new RegExp(`/cinemas/${id}`));
+  await expect(page.locator("html:active-view-transition")).toHaveCount(0);
+  await page.goBack();
+  await expect(page).toHaveURL((u) => u.pathname + u.search === start);
+  await expect(page.locator("html:active-view-transition")).toHaveCount(0);
+  await expect(
+    page.locator(`main :is(a[href="/cinemas/${id}"], a[href^="/cinemas/${id}?"])`).first(),
+  ).toBeFocused();
+
+  const want = parts.map((p) => `cinema-${p}-${id}`).sort();
+  const flights = await flightsOf(page);
+  const out = flights.find((f) => f.new.some((n) => n.startsWith("cinema-")));
+  const back = flights.find((f) => f.old.some((n) => n.startsWith("cinema-")) && f !== out);
+  expect([...(out?.old ?? [])].sort()).toEqual(want);
+  expect([...(out?.new ?? [])].sort()).toEqual(want);
+  expect([...(back?.old ?? [])].sort()).toEqual(want);
+  expect([...(back?.new ?? [])].sort()).toEqual(want);
+  await noNamesLeft(page);
+}
+
+test("the home page's cinema card: its logo and name fly into the cinema page and home again", async ({
+  page,
+}) => {
+  await cinemaFlight(
+    page,
+    "/lahore",
+    (p) => p.locator('a.cinema-card[href="/cinemas/cinestar-township-lahore"]'),
+    ["logo", "name"],
+  );
+});
+
+test("a ticket on /cinemas: its logo and name fly into the cinema page and home again", async ({
+  page,
+}) => {
+  await cinemaFlight(
+    page,
+    "/cinemas",
+    (p) => p.locator('a.ticket[href^="/cinemas/cinestar-township-lahore"]'),
+    ["logo", "name"],
+  );
+});
+
+test("a cinema row on a movie page: its name flies into the cinema page and back", async ({
+  page,
+}) => {
+  await cinemaFlight(
+    page,
+    "/movies/hexed?city=lahore",
+    (p) => p.locator('.showtime-card-name a[href="/cinemas/cinestar-township-lahore"]'),
+    ["name"],
+  );
+});
+
+test("search results: a cinema's name and a movie's poster fly from the row clicked", async ({
+  page,
+}) => {
+  await cinemaFlight(
+    page,
+    "/search?q=township",
+    (p) => p.locator('.result-row a[href="/cinemas/cinestar-township-lahore"]'),
+    ["name"],
+  );
+  // A movie row: its thumbnail's poster, to the movie page and back.
+  const page2 = page;
+  await page2.goto("/search?q=sanjog");
+  await hydrated(page2);
+  const row = page2.locator("li.result-row[data-slug]").first();
+  const slug = (await row.getAttribute("data-slug"))!;
+  const index = await row.evaluate((el) =>
+    [...document.querySelectorAll("main li[data-slug]")].indexOf(el),
+  );
+  await row.getByRole("link").first().click();
+  await expect(page2).toHaveURL(new RegExp(`/movies/${slug}`));
+  await expect(page2.locator("html:active-view-transition")).toHaveCount(0);
+  await page2.goBack();
+  await expect(page2).toHaveURL(/\/search\?q=sanjog/);
+  await expect(page2.locator("html:active-view-transition")).toHaveCount(0);
+  await expect(row.getByRole("link").first()).toBeFocused();
+  const flights = await flightsOf(page2);
+  const out = flights.find(
+    (f) => f.new.includes("page") && !f.new.some((n) => n.startsWith("cinema-")),
+  );
+  expect(out?.old).toEqual([`card ${index}`]);
+  await noNamesLeft(page2);
+});
+
+/**
+ * The Filters sheet and the date calendar are containers that grow out of their buttons and
+ * shrink back into them (useMorphDialog.ts, cardMorph.ts): the dialog's first frame is the
+ * button's own box, the button is hidden while it is "in" the dialog, Escape plays the motion
+ * in reverse, and focus returns to the button.
+ */
+for (const [width, height, where] of [
+  [1280, 800, "wide"],
+  [390, 844, "phone"],
+] as const) {
+  for (const [name, button] of [
+    ["the Filters sheet", ".filters-btn"],
+    ["the date calendar", ".day-tab-more"],
+  ] as const) {
+    test(`${name} grows out of its button and shrinks back into it (${where})`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto("/movies?city=lahore");
+      await hydrated(page);
+      await page.waitForLoadState("networkidle");
+      // By class: the button is hidden (and so out of the accessibility tree) while it is "in" the dialog.
+      const trigger = page.locator(button);
+      const from = (await trigger.boundingBox())!;
+
+      // Opening, in the click's own task: the dialog's motion has started from the button.
+      const opened = await trigger.evaluate((el: HTMLElement) => {
+        el.click();
+        const dialog = document.querySelector<HTMLDialogElement>("dialog[open]");
+        const a = dialog?.getAnimations().find((x) => x instanceof CSSAnimation === false);
+        const frames = (a?.effect as KeyframeEffect | undefined)?.getKeyframes() ?? [];
+        return {
+          open: !!dialog,
+          lifted: el.hasAttribute("data-lifted"),
+          running: dialog ? dialog.getAnimations().length : 0,
+          first: String(frames[0]?.transform ?? ""),
+        };
+      });
+      expect(opened.open).toBe(true);
+      expect(opened.lifted).toBe(true);
+      expect(opened.running).toBeGreaterThan(0);
+      // The start is the button's place, much smaller than the dialog: translated, scaled down.
+      expect(opened.first).toMatch(/translate\(.*\) scale\(0\.\d+/);
+      const dialog = page.locator("dialog[open]");
+      await expect(dialog).toBeVisible();
+      await expect.poll(() => dialog.evaluate((d) => d.getAnimations().length)).toBe(0);
+      await expect(trigger).toHaveAttribute("data-lifted", "");
+
+      // The panel ends where it rests, not at the button.
+      const rest = (await dialog.locator(".sheet-panel").boundingBox())!;
+      expect(rest.width).toBeGreaterThan(from.width);
+
+      // Escape plays it back into the button, and focus returns there.
+      await page.keyboard.press("Escape");
+      await expect(dialog).toBeHidden();
+      await expect(trigger).not.toHaveAttribute("data-lifted", "");
+      await expect(trigger).toBeFocused();
+    });
+  }
+}
 
 test("no two posters share a transition name", async ({ page }) => {
   await page.goto("/lahore");
