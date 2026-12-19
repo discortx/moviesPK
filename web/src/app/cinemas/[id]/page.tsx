@@ -93,42 +93,42 @@ export default async function CinemaPage({ params }: PageProps<"/cinemas/[id]">)
       <JsonLdScript
         data={[theaterJsonLd(cinema), ...screeningEventsJsonLd(cinema, today?.data.movies ?? [])]}
       />
-      {/* The cinema header (owner, 2026-12-16): a rounded card with a shadow in the page
-          column, like the home page's featured card; the logo, the name, the address, then
-          Directions and the website under them. */}
+      {/* The cinema header (owner, 2026-12-19): a ticket, like the cinema's card it grew from:
+          the logo, the name and the address, and on the stub Directions, the website and the
+          phone. */}
       <CinemaFlight id={cinema.id} part="body">
-        <header className="cinema-hero">
+        <header className="ticket cinema-hero" data-actions={cinema.phone ? 3 : 2}>
           <CinemaFlight id={cinema.id} part="surface">
-            <span className="cinema-hero-shape" aria-hidden="true" />
+            <span className="ticket-shape" aria-hidden="true" />
           </CinemaFlight>
-          <div className="cinema-hero-inner">
-            <div className="cinema-hero-copy">
-              {logo ? (
-                // The chain's logo (lib/chainLogos.ts): decorative, the name below says the chain. The
-                // logo and the name are where the cinema's card flew to (CinemaFlight.tsx).
-                <CinemaFlight id={cinema.id} part="logo">
-                  {/* eslint-disable-next-line @next/next/no-img-element -- a small static file, no next/image */}
-                  <img
-                    src={logo.src}
-                    width={logo.width}
-                    height={logo.height}
-                    alt=""
-                    decoding="async"
-                    className="cinema-logo"
-                  />
-                </CinemaFlight>
-              ) : null}
-              <CinemaFlight id={cinema.id} part="name">
-                <h1 className="detail-title">{cinema.name}</h1>
+          <div className="ticket-main cinema-hero-copy">
+            {logo ? (
+              // The chain's logo (lib/chainLogos.ts): decorative, the name below says the chain. The
+              // logo and the name are where the cinema's card flew to (CinemaFlight.tsx).
+              <CinemaFlight id={cinema.id} part="logo">
+                {/* eslint-disable-next-line @next/next/no-img-element -- a small static file, no next/image */}
+                <img
+                  src={logo.src}
+                  width={logo.width}
+                  height={logo.height}
+                  alt=""
+                  decoding="async"
+                  className="cinema-logo"
+                />
               </CinemaFlight>
-              <p className="cinema-hero-address">
-                <Icon d={PIN} />
-                {cinema.address}
-              </p>
-              {/* No "Showtimes as of" line (owner, 2026-12-16): the stale note still shows when
+            ) : null}
+            <CinemaFlight id={cinema.id} part="name">
+              <h1 className="detail-title">{cinema.name}</h1>
+            </CinemaFlight>
+            <p className="cinema-hero-address">
+              <Icon d={PIN} />
+              {cinema.address}
+            </p>
+            {/* No "Showtimes as of" line (owner, 2026-12-16): the stale note still shows when
                 this cinema's times are over 6 hours old. */}
-              <StaleNote lastScrapedAt={asOf} renderedAt={nowMs()} />
-            </div>
+            <StaleNote lastScrapedAt={asOf} renderedAt={nowMs()} />
+          </div>
+          <div className="ticket-stub">
             <ul className="cinema-hero-actions">
               <li>
                 <a
