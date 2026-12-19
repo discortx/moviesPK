@@ -359,13 +359,13 @@ async function cinemaFlight(
   await noNamesLeft(page);
 }
 
-test("the home page's cinema card grows into the cinema page's header and shrinks home again", async ({
+test("the home page's cinema ticket grows into the cinema page's header and shrinks home again", async ({
   page,
 }) => {
   await cinemaFlight(
     page,
     "/lahore",
-    (p) => p.locator('a.cinema-card[href="/cinemas/cinestar-township-lahore"]'),
+    (p) => p.locator('.home-tickets a.ticket[href="/cinemas/cinestar-township-lahore"]'),
     ["surface", "body", "logo", "name"],
   );
 });

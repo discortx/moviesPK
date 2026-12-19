@@ -687,14 +687,15 @@ describe("CityView (server) and the heading", () => {
         .getAllByRole("listitem")
         .map((li) => li.dataset.slug),
     ).toEqual(["film-2", "film-1"]); // tied on cinemas: A–Z (Hexed, Sanjog)
-    // The cinema cards: only cinemas with shows today; then all of them on /cinemas.
+    // The cinema tickets: only cinemas with shows today; then all of them on /cinemas.
     const cinemas = screen.getByRole("region", { name: "Cinemas" });
     const cards = within(cinemas).getAllByRole("link");
     expect(cards.map((a) => a.getAttribute("href"))).toEqual([
       "/cinemas/cinepax-packages-mall",
       "/cinemas?city=lahore",
     ]);
-    expect(cards[0]?.textContent).toContain("3 movies today");
+    expect(cards[0]?.textContent).toContain("3 movies · today"); // the count, read out
+    expect(cards[0]?.classList.contains("ticket")).toBe(true);
     expect(cards[0]?.querySelector("img")?.getAttribute("src")).toBe("/logos/cinepax.webp");
     expect(cards[1]?.textContent).toBe("All 2 cinemas →");
     // No day strip or filters here: those are on /movies.
@@ -936,7 +937,7 @@ describe("home rows (design.md M19)", () => {
     expect(themeRows([movie(4, { languages: ["en"], genres: ["drama"] })])).toEqual([]);
   });
 
-  it("cinema cards: most movies that day first, then A–Z; at most 4; none without shows", async () => {
+  it("cinema tickets: most movies that day first, then A–Z; at most 6; none without shows", async () => {
     const { topCinemas } = await import("../src/features/movies/rows");
     const c = (id: string, name: string) =>
       ({ id, name, chain: "x", city: "lahore", address: "" }) as never;
@@ -951,7 +952,14 @@ describe("home rows (design.md M19)", () => {
       ["f", 2],
       ["b", 1],
       ["d", 1],
+      ["e", 1],
     ]);
+    // Never more than six: the rest are on /cinemas.
+    const many = Array.from({ length: 9 }, (_, i) => c(`x${i}`, `X${i}`));
+    const everywhere = [
+      movie(1, { cinemaIds: many.map((m) => (m as unknown as { id: string }).id) }),
+    ];
+    expect(topCinemas(many, everywhere)).toHaveLength(6);
     expect(topCinemas(cinemas, null)).toEqual([]);
   });
 });

@@ -1651,73 +1651,6 @@ body {
   }
 }
 
-/* The cinema cards: equal size, 2 to a line on a phone and 4 from 768px. */
-.cinema-cards {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-@media (min-width: 768px) {
-  .cinema-cards {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 16px;
-  }
-}
-.cinema-card {
-  /* The card's fill and border are its own layer (.cinema-card-shape), so that layer can be
-     what grows into the cinema page's header (CinemaFlight.tsx) while the text is not stretched. */
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  height: 100%;
-  padding: 16px;
-  border-radius: var(--radius-card);
-  color: inherit;
-  text-decoration: none;
-  transition: transform var(--motion-fast) var(--motion-ease);
-}
-.cinema-card-shape {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-card);
-  background: var(--surface);
-  transition:
-    background-color var(--motion-fast) var(--motion-ease),
-    border-color var(--motion-fast) var(--motion-ease);
-}
-.cinema-card:hover {
-  transform: translateY(-2px);
-}
-.cinema-card:hover .cinema-card-shape {
-  background: var(--raised);
-  border-color: var(--control);
-}
-.cinema-card-logo {
-  display: flex;
-  align-items: center;
-  height: 40px;
-  margin-bottom: 8px;
-}
-.cinema-card-logo img {
-  width: auto;
-  max-width: 100%;
-  height: auto;
-  max-height: 40px;
-  object-fit: contain;
-}
-.cinema-card-name {
-  font-weight: 700;
-  line-height: 1.3;
-}
-.cinema-card-meta {
-  color: var(--muted);
-  font-size: 0.875rem;
-}
-
 /* The page's heading under the featured movie (LocationBar): the h1 and one muted line. */
 .locbar-title {
   margin: 0;
@@ -1938,23 +1871,6 @@ body {
 .section-head p {
   margin: 6px 0 0;
   color: var(--muted);
-}
-
-/* Cinema cards: no monogram block; name, distance, area, today's count, two actions. */
-.cinema-card {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-width: 0;
-  padding: 20px;
-  border-radius: var(--radius-card);
-}
-.cinema-actions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin-top: auto;
-  padding-top: 6px;
 }
 
 /*
@@ -2909,6 +2825,12 @@ body {
 .directory-list > li {
   display: flex;
   min-width: 0;
+}
+/* The home page's Cinemas row: six tickets, a phone shows the first four. */
+@media (max-width: 767px) {
+  .home-tickets > li:nth-child(n + 5) {
+    display: none;
+  }
 }
 .directory-list[aria-busy="true"] .ticket {
   opacity: 0.5;
@@ -4244,17 +4166,15 @@ html:active-view-transition .group .movie-card-poster img {
   scale: none;
   transition: none;
 }
-/* A cinema's logo and name fly between its card and its page (CinemaFlight.tsx): the card's
+/* A cinema's logo and name fly between its ticket and its page (CinemaFlight.tsx): the ticket's
    hover lift and the logo's zoom stay out of their pictures, and the name's box hugs its text,
-   so what flies is the text and not the empty width of the card or the header around it. */
-html:active-view-transition .ticket .ticket-logo img,
-html:active-view-transition .cinema-card .cinema-card-logo img {
+   so what flies is the text and not the empty width of the ticket or the header around it. */
+html:active-view-transition .ticket .ticket-logo img {
   opacity: 1;
   transform: none;
   transition: none;
 }
 .ticket-name,
-.cinema-card-name,
 .cinema-hero .detail-title {
   width: fit-content;
   max-width: 100%;

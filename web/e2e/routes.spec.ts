@@ -117,9 +117,9 @@ test.describe("real data", () => {
     // Each themed row shown has movies (an empty one is left out).
     for (const list of await page.locator(".movie-row-list").all())
       expect(await list.locator("> li").count()).toBeGreaterThan(0);
-    const cards = page.getByRole("region", { name: "Cinemas" }).locator(".cinema-card");
+    const cards = page.getByRole("region", { name: "Cinemas" }).locator("a.ticket");
     expect(await cards.count()).toBeGreaterThan(0);
-    expect(await cards.count()).toBeLessThanOrEqual(4);
+    expect(await cards.count()).toBeLessThanOrEqual(6);
     await expect(cards.first()).toHaveAttribute("href", /^\/cinemas\/[a-z0-9-]+$/);
   });
 

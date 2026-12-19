@@ -9,13 +9,12 @@ import { usePktToday } from "../features/time/usePktToday";
 import { browserGet } from "../lib/api";
 import { cityAnd, cityNameOf, moviePageQuery } from "../lib/cities";
 import { areaLabel } from "../lib/area";
-import { chainLogo } from "../lib/chainLogos";
 import { addDays } from "../lib/time";
 import type { Cinema, MovieListItem } from "../lib/types";
-import { CinemaFlight } from "./CinemaFlight";
 import { Hero } from "./Hero";
 import { MovieCard } from "./MovieCard";
 import { MovieRow } from "./MovieRow";
+import { Ticket } from "./Ticket";
 import { useReveal } from "./useReveal";
 
 interface Props {
@@ -151,45 +150,22 @@ export function HomeRows({
               Cinemas
             </h2>
             {cards.length > 0 ? (
-              <ul className="cinema-cards">
+              <ul className="directory-list home-tickets">
                 {cards.map(({ cinema, count }) => {
-                  const logo = chainLogo(cinema.chain);
                   const city = cityNameOf(cinema.city) ?? "";
                   return (
                     <li key={cinema.id}>
-                      <CinemaFlight id={cinema.id} part="body">
-                        <Link href={`/cinemas/${cinema.id}`} className="cinema-card">
-                          <CinemaFlight id={cinema.id} part="surface">
-                            <span className="cinema-card-shape" aria-hidden="true" />
-                          </CinemaFlight>
-                          <span className="cinema-card-logo" aria-hidden="true">
-                            {logo ? (
-                              <CinemaFlight id={cinema.id} part="logo">
-                                {/* eslint-disable-next-line @next/next/no-img-element -- the site's own small file, like the cinema page's */}
-                                <img
-                                  src={logo.src}
-                                  width={logo.width}
-                                  height={logo.height}
-                                  alt=""
-                                  loading="lazy"
-                                  decoding="async"
-                                />
-                              </CinemaFlight>
-                            ) : null}
-                          </span>
-                          <CinemaFlight id={cinema.id} part="name">
-                            <span className="cinema-card-name">{cinema.name}</span>
-                          </CinemaFlight>
-                          <span className="cinema-card-meta">
-                            {areaLabel(cinema.address, city)}
-                            {citySlug ? "" : ` · ${city}`}
-                          </span>
-                          <span className="cinema-card-meta">
-                            {count === 1 ? "1 movie" : `${count} movies`}{" "}
-                            {rolled ? "tomorrow" : "today"}
-                          </span>
-                        </Link>
-                      </CinemaFlight>
+                      <Ticket
+                        id={cinema.id}
+                        href={`/cinemas/${cinema.id}`}
+                        chain={cinema.chain}
+                        heading="h3"
+                        name={cinema.name}
+                        place={`${areaLabel(cinema.address, city)}${citySlug ? "" : ` · ${city}`}`}
+                        km={null}
+                        movies={count}
+                        dayLabel={rolled ? "tomorrow" : "today"}
+                      />
                     </li>
                   );
                 })}

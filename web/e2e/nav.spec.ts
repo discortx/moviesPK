@@ -210,11 +210,17 @@ test("home is All cities: every city's movies, a link to all cinemas; a city and
   const cityButton = header(page).getByRole("button", { name: "City: All cities" });
   await expect(cityButton).toBeVisible();
   await expect(cityButton).toContainText("All cities");
-  // A few cinema cards (design.md M19), then one link to every cinema on /cinemas.
+  // A few cinema tickets (design.md M19): up to six, the first four on a phone; then one link to
+  // every cinema on /cinemas.
   const cinemas = page.getByRole("region", { name: "Cinemas" });
-  const cards = cinemas.locator(".cinema-card");
-  expect(await cards.count()).toBeGreaterThan(0);
-  expect(await cards.count()).toBeLessThanOrEqual(4);
+  const cards = cinemas.locator("a.ticket");
+  const shown = await cards.count();
+  expect(shown).toBeGreaterThan(0);
+  expect(shown).toBeLessThanOrEqual(6);
+  await expect(cards.filter({ visible: true })).toHaveCount(shown); // all of them at 1280px
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(cards.filter({ visible: true })).toHaveCount(Math.min(shown, 4));
+  await page.setViewportSize({ width: 1280, height: 800 });
   await expect(cinemas.getByRole("link", { name: /^All \d+ cinemas$/ })).toHaveAttribute(
     "href",
     "/cinemas",
