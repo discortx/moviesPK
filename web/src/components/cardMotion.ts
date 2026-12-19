@@ -30,7 +30,8 @@ const MAX_DELAY = 120;
 const FRESH_MS = 10_000;
 
 type Step = { dx: number; dy: number; delay: number };
-type Named = { el: HTMLElement; name: string; step: Step };
+/** `own`: the clicked card itself (its caption), which stays put and only fades. */
+type Named = { el: HTMLElement; name: string; step: Step; own?: boolean };
 type Click = {
   button: number;
   metaKey: boolean;
@@ -105,15 +106,22 @@ function stepFrom(origin: { x: number; y: number }, li: Element): Step | null {
   return { dx: (dx / dist) * STEP, dy: (dy / dist) * STEP, delay: Math.min(dist / 12, MAX_DELAY) };
 }
 
-/** Names every card on screen but `home`, each with its step away from `home`. */
-function nameCards(home: Element, prefix: string, owner: symbol): Named[] {
+/**
+ * Names every card on screen, each with its step away from `home`. `home` (the clicked card)
+ * is named too, so its caption is its own picture and fades with the poster's flight; left in
+ * the page's picture it would show alone while the poster flies and the other cards are away.
+ */
+function nameCards(home: HTMLElement, prefix: string, owner: symbol): Named[] {
   const origin = center(home);
   const named: Named[] = [];
+  home.style.setProperty("view-transition-name", `${prefix}-home`);
+  owners.set(home, owner);
+  named.push({ el: home, name: `${prefix}-home`, step: { dx: 0, dy: 0, delay: 0 }, own: true });
   document.querySelectorAll<HTMLElement>("main li[data-slug]").forEach((li) => {
     if (li === home) return;
     const step = stepFrom(origin, li);
     if (!step) return;
-    const name = `${prefix}-${named.length}`;
+    const name = `${prefix}-${named.length - 1}`;
     li.style.setProperty("view-transition-name", name);
     owners.set(li, owner);
     named.push({ el: li, name, step });
@@ -200,7 +208,7 @@ function hook() {
     transition.ready
       .then(() => {
         if (moved)
-          leaving.forEach(({ name, step }) =>
+          leaving.forEach(({ name, step, own }) =>
             animate(
               `::view-transition-old(${name})`,
               [
@@ -212,10 +220,12 @@ function hook() {
                   offset: 1,
                 },
               ],
-              { duration: 520, delay: step.delay, easing: EASE, fill: "both" },
+              own
+                ? { duration: 200, easing: EASE, fill: "both" }
+                : { duration: 520, delay: step.delay, easing: EASE, fill: "both" },
             ),
           );
-        arriving.forEach(({ name, step }) =>
+        arriving.forEach(({ name, step, own }) =>
           animate(
             `::view-transition-new(${name})`,
             [
@@ -227,7 +237,9 @@ function hook() {
               { opacity: 1, offset: 0.6 },
               { opacity: 1, transform: "none", offset: 1 },
             ],
-            { duration: 560, delay: 60 + step.delay, easing: EASE, fill: "both" },
+            own
+              ? { duration: 260, delay: 300, easing: EASE, fill: "both" } // as the poster lands
+              : { duration: 560, delay: 60 + step.delay, easing: EASE, fill: "both" },
           ),
         );
       })
