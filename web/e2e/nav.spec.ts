@@ -5,8 +5,8 @@ import { expect, test, type Page } from "@playwright/test";
 
 /**
  * The nav in a real browser (design.md §D, restyled 2026-12-14). A full-width bar that stays at
- * the top of the screen: from 900px it holds the tabs (Movies, Cinemas), a Search pill and the
- * city; under 900px the name and city, with a tab bar (Movies, Cinemas, Search) along the
+ * the top of the screen: from 900px it holds the tabs (Home, Movies, Cinema), a Search pill and the
+ * city; under 900px the name, Search and city, with the same tabs along the
  * bottom of the screen. No More menu (design.md §0.6). Search opens
  * inside the bar, in the pill's place (or, on a phone, over the whole bar).
  */
@@ -31,8 +31,7 @@ test("wide: a full-width bar with tabs, Search and city, that stays on scroll", 
     "aria-current",
     "page",
   );
-  await expect(bar(page).getByRole("link", { name: "Cinemas" })).toBeVisible();
-  await expect(bar(page).getByRole("link")).toHaveCount(2);
+  await expect(bar(page).getByRole("link")).toHaveText(["Home", "Movies", "Cinema"]);
   await expect(header(page).getByRole("button", { name: "More" })).toHaveCount(0);
   await expect(pill(page)).toBeVisible();
   await expect(box(page)).toBeHidden();
@@ -124,7 +123,7 @@ test("phone: a top bar and a tab bar along the bottom edge", async ({ page }) =>
   expect(Math.round(tb?.x ?? 0)).toBe(0);
   expect(Math.round(tb?.width ?? 0)).toBe(375);
   await expect(tabbar(page).getByRole("link")).toHaveCount(3);
-  for (const name of ["Movies", "Cinemas", "Search"]) {
+  for (const name of ["Home", "Movies", "Cinema"]) {
     const link = tabbar(page).getByRole("link", { name });
     await expect(link).toBeVisible();
     expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44); // touch target
@@ -134,14 +133,14 @@ test("phone: a top bar and a tab bar along the bottom edge", async ({ page }) =>
   const notice = page.getByText(/uses TMDB and the TMDB APIs but is not endorsed/);
   expect(((await notice.boundingBox())?.y ?? 0) + 20).toBeLessThan(tb?.y ?? 0);
 
-  await tabbar(page).getByRole("link", { name: "Search" }).click();
+  await pill(page).click();
   await expect(box(page)).toBeFocused();
   await expect(page.getByRole("button", { name: "City: Lahore" })).toBeHidden();
   expect((await page.locator(".nav-field").boundingBox())?.width).toBeGreaterThan(300);
   await page.screenshot({ path: "test-results/screenshots/nav-search-375.png" });
   await page.getByRole("button", { name: "Close search" }).click();
   await expect(page.getByRole("button", { name: "City: Lahore" })).toBeVisible();
-  await expect(tabbar(page).getByRole("link", { name: "Search" })).toBeFocused();
+  await expect(pill(page)).toBeFocused();
 });
 
 test("typing straight after `/` keeps every key (phone, where the box opens first)", async ({
@@ -264,7 +263,7 @@ test("without JavaScript the links work and Search goes to the search page", asy
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
   await page.goto("/lahore");
-  for (const name of ["Movies", "Cinemas"])
+  for (const name of ["Home", "Movies", "Cinema"])
     await expect(bar(page).getByRole("link", { name })).toBeVisible();
   await pill(page).click();
   await expect(page).toHaveURL(/\/search$/);

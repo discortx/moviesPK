@@ -657,9 +657,8 @@ html {
  * The current tab's fill slides between the tabs (owner, 2026-12-17). The nav stays mounted
  * across pages, so one fill drawn behind the tabs (::before) moves when `aria-current` moves:
  * CSS only, placed by the server's HTML (no jump on load), and still under reduced motion
- * (the motion tokens are 1ms then). Top bar: Movies and Cinemas are equal columns, so the
- * fill moves by one column; on Search neither is current and it fades out. Bottom tab bar:
- * three equal columns. Without :has() the tab keeps its own fill (the rule above).
+ * (the motion tokens are 1ms then). Both bars have three equal columns.
+ * Without :has() the tab keeps its own fill (the rule above).
  */
 .nav-tabs::before,
 .tabbar::before {
@@ -676,7 +675,7 @@ html {
 }
 .nav-tabs::before {
   inset: 0 auto 0 0;
-  width: calc((100% - 4px) / 2);
+  width: calc((100% - 8px) / 3);
 }
 .tabbar::before {
   top: 6px;
@@ -703,6 +702,10 @@ html {
   .nav-tabs:has(> :nth-child(2)[aria-current="page"])::before {
     opacity: 1;
     transform: translateX(calc(100% + 4px));
+  }
+  .nav-tabs:has(> :nth-child(3)[aria-current="page"])::before {
+    opacity: 1;
+    transform: translateX(calc(200% + 8px));
   }
   .tabbar:has(> :nth-child(2)[aria-current="page"])::before {
     opacity: 1;
@@ -865,6 +868,25 @@ html {
   display: none;
 }
 @media (max-width: 899px) {
+  .nav-search-pill {
+    display: flex;
+    width: 44px;
+    padding: 0;
+    background: transparent;
+    border: 0;
+  }
+  .nav-search-pill :is(span, kbd) {
+    display: none;
+  }
+  .nav-end,
+  .nav-popwrap,
+  .nav-popwrap > .nav-btn {
+    min-width: 0;
+  }
+  .nav-city-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
   /* Back closes search here, so the cross only appears to clear typed text. */
   .nav-field-icon,
   .nav-field:has(input:placeholder-shown) .nav-close {
@@ -905,10 +927,10 @@ body {
   .nav-search-pill {
     display: flex;
   }
-  /* Two equal columns (the wider label sets both), so the fill slides by one column. */
+  /* Three equal columns (the widest label sets all three), so the fill slides by one column. */
   .nav-tabs {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(3, 1fr);
   }
   .nav-zone {
     position: relative;

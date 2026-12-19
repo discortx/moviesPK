@@ -28,12 +28,12 @@ import type { Cinema, Movie } from "../lib/types";
  * The site nav: a full-width bar at the top of the screen that stays there (design.md §D,
  * restyled 2026-12-14). It never collapses; only search opens and closes inside it.
  *
- * - From 900px: the name (`SITE_NAME`, a logo can go beside it later) and the tabs (Movies,
- *   Cinemas; the current one is a filled pill) on the left; a "Search" pill and the city
+ * - From 900px: the name (`SITE_NAME`, a logo can go beside it later) and the tabs (Home, Movies,
+ *   Cinema; the current one is a filled pill) on the left; a "Search" pill and the city
  *   picker on the right. Opening search grows the field leftwards out of the pill (`slide`,
  *   below); closing runs the same in reverse.
- * - Under 900px: the bar holds the name and the city, and a tab bar along the bottom of the
- *   screen holds Movies, Cinemas and Search. Search opens over the whole top bar, with a Back
+ * - Under 900px: the bar holds the name, search and the city, and a tab bar along the bottom of the
+ *   screen holds Home, Movies and Cinema. Search opens over the whole top bar, with a Back
  *   button.
  * - About, Privacy, Status and Contact are in the footer only (design.md §0.6: no More menu).
  *   Near me is part of Cinemas: "Use my location" is in the city menu and on /cinemas.
@@ -46,7 +46,7 @@ import type { Cinema, Movie } from "../lib/types";
  * matches with small poster thumbnails (w185) and cinema addresses, and "Nothing matches"
  * with suggestions that fill the box. Enter goes to /search?q=, the page with every match (on that page the box opens
  * with its query). `/` opens it from anywhere but a text field. Without
- * JavaScript the links work and both Search links go to the /search page.
+ * JavaScript the links work and the Search link goes to the /search page.
  */
 
 const MAX_MOVIES = 5;
@@ -102,6 +102,7 @@ const glass = (
   </>
 );
 const ICONS: Record<string, ReactNode> = {
+  home: <path d="M3 10l9-8 9 8v11h-7v-7h-4v7H3z" />,
   movies: (
     <>
       <rect x="3" y="4" width="18" height="16" rx="2" />
@@ -133,8 +134,6 @@ export function SiteNav() {
       : (pageCity ?? (scope ? (CITIES.find((c) => c.slug === scope.city) ?? null) : loc.city));
   const slug = city?.slug ?? null;
   const place = city?.name ?? ALL_CITIES;
-  // Movies is the full list (`/movies`, owner 2026-12-17); the home and city pages, reached
-  // by the name or the city menu, light no tab.
   const current =
     pathname === "/movies" || pathname.startsWith("/movies/")
       ? "movies"
@@ -142,10 +141,13 @@ export function SiteNav() {
         ? "cinemas"
         : pathname === "/search"
           ? "search"
-          : null;
+          : pathname === "/"
+            ? "home"
+            : null;
   const tabs = [
+    { key: "home", label: "Home", href: "/" },
     { key: "movies", label: "Movies", href: city ? `/movies?city=${city.slug}` : "/movies" },
-    { key: "cinemas", label: "Cinemas", href: city ? `/cinemas?city=${city.slug}` : "/cinemas" },
+    { key: "cinemas", label: "Cinema", href: city ? `/cinemas?city=${city.slug}` : "/cinemas" },
   ];
 
   /** The search field is open in the bar. */
@@ -166,7 +168,6 @@ export function SiteNav() {
   }
 
   const input = useRef<HTMLInputElement>(null);
-  const searchTab = useRef<HTMLAnchorElement>(null);
   const searchPill = useRef<HTMLAnchorElement>(null);
   const cityBtn = useRef<HTMLButtonElement>(null);
   const bar = useRef<HTMLDivElement>(null);
@@ -244,10 +245,7 @@ export function SiteNav() {
       closing.current = false;
       const back = refocus.current;
       refocus.current = null;
-      (back === "shown"
-        ? [searchPill.current, searchTab.current].find((el) => el && visible(el))
-        : back
-      )?.focus();
+      (back === "shown" ? searchPill.current : back)?.focus();
       return;
     }
     if (bar.current) motion.current = slide(bar.current, true);
@@ -852,16 +850,6 @@ export function SiteNav() {
             {t.label}
           </Link>
         ))}
-        <Link
-          href="/search"
-          className="nav-pill nav-search-link"
-          aria-current={current === "search" ? "page" : undefined}
-          onClick={onSearchLink}
-          ref={searchTab}
-        >
-          <Icon d={glass} size={20} />
-          Search
-        </Link>
       </nav>
     </>
   );
