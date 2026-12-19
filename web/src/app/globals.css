@@ -3696,14 +3696,10 @@ html[data-nav] {
     transform: scale(1.06);
   }
 }
+/* Clipping the grid item would also remove the poster link from hit testing. */
 @keyframes enter-card {
   from {
-    clip-path: inset(0 0 100%);
     transform: perspective(900px) translateY(40px) rotateX(24deg) scale(0.94);
-  }
-  65%,
-  to {
-    clip-path: inset(-8px);
   }
 }
 @keyframes enter-slide {
@@ -4098,7 +4094,7 @@ html[data-nav] {
   nav.glide li:focus-within,
   .city-genres > :focus-visible,
   .hero-cta:focus-visible,
-  :is([data-grid], .cine-cards, .directory-list, .result-list) > li:focus-within,
+  :is(.cine-cards, .directory-list, .result-list) > li:focus-within,
   .detail-hero :focus-within,
   .detail-body:focus-within {
     clip-path: none !important;
