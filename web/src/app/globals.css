@@ -500,17 +500,13 @@
 }
 
 /*
- * Site nav (design.md §D; restyled 2026-12-14 to the owner's reference). A full-width bar at
- * the top of the screen that stays there and never collapses:
- * - from 900px: the name and the tabs (Movies, Cinemas, Near me; the current one is a filled
- *   pill) on the left, a Search pill, the city picker and More on the right;
- * - under 900px: the name, city and More on top, and a tab bar along the bottom of the screen
- *   (Movies, Cinemas, Near me, Search).
- * Opening search: from 900px the field grows leftwards out of the pill (Web Animations in
- * SiteNav.tsx, `slide`); under 900px it grows over the whole bar (the transitions below). Both
- * reveal with clip-path; everything else is colour, opacity and transform.
+ * Site nav. Search shares its trigger's space on desktop and covers the bar on phones.
+ * The same CSS transitions run in both directions, including when interrupted.
  */
 :root {
+  --nav-ease: cubic-bezier(0.2, 0, 0.2, 1);
+  --nav-feedback: var(--motion-fast) var(--nav-ease);
+  --nav-reveal: var(--motion-base) var(--nav-ease);
   --bar-h: 64px;
   --tabbar-h: 64px;
   /* No gap: the bars meet the screen's edges. Kept as a token because the page heroes that
@@ -519,8 +515,7 @@
   /* How far below the top of the screen content is clear of the bar. */
   --nav-clear: var(--bar-h);
   --nav-search-w: 132px;
-  /* The open field from 900px. */
-  --nav-field-w: min(320px, 100vw - 720px);
+  --nav-field-w: 320px;
   --nav-x: max(4px, calc(var(--page-x) - 12px));
   --header-bg: color-mix(in srgb, var(--night-900) 86%, transparent);
   --header-shadow:
@@ -569,14 +564,10 @@ html {
 }
 /*
  * At the very top of the page the bar has no surface: the page shows through (SiteNav.tsx sets
- * `data-top` while scrollY is at the top). Scrolling fades its surface and blur back in; the
- * open search keeps it solid, since its results hang from the bar.
+ * `data-top` while scrollY is at the top). Only fade the tint, never animate the blur.
  */
 .site-header {
-  transition:
-    background-color var(--motion-slow) var(--motion-ease),
-    backdrop-filter var(--motion-slow) var(--motion-ease),
-    -webkit-backdrop-filter var(--motion-slow) var(--motion-ease);
+  transition: background-color var(--nav-feedback);
 }
 .site-header[data-top]:not([data-search]) {
   background-color: color-mix(in srgb, var(--night-900) 0%, transparent);
@@ -638,26 +629,52 @@ html {
   width: 44px;
   padding: 0;
 }
-.site-brand:hover,
-.nav-pill:hover,
-.nav-btn:hover {
-  background: var(--hover-fill);
-  color: var(--foreground);
+.site-brand,
+.nav-btn,
+.nav-pill,
+.nav-item,
+.nav-suggest .chip,
+.nav-end {
+  transition:
+    background-color var(--nav-feedback),
+    color var(--nav-feedback),
+    opacity var(--nav-feedback);
 }
+@media (hover: hover) and (pointer: fine) {
+  .site-brand:hover,
+  .nav-btn:hover,
+  .nav-pill:not([aria-current]):hover,
+  .nav-item:not([aria-selected="true"]):hover,
+  .nav-suggest .chip:hover {
+    background-color: var(--hover-fill);
+  }
+}
+.site-brand:active,
 .nav-btn:active,
-.nav-pill:active {
-  transform: scale(0.98);
+.nav-btn[aria-expanded="true"],
+.nav-pill:not([aria-current]):active,
+.nav-item:not([aria-selected="true"]):active,
+.nav-suggest .chip:active {
+  background-color: color-mix(in srgb, var(--foreground) 14%, transparent);
 }
 .nav-pill[aria-current="page"],
-.nav-pill[aria-current="page"]:hover {
-  background: var(--current-fill);
+.nav-item[aria-selected="true"] {
+  background-color: var(--current-fill);
   color: var(--on-action);
+}
+.nav-item[aria-selected="true"] * {
+  color: inherit;
+}
+.nav-item:focus-visible {
+  outline-offset: -3px;
+}
+.nav-item[aria-selected="true"]:focus-visible {
+  outline-color: var(--on-action);
 }
 /*
  * The current tab's fill slides between the tabs (owner, 2026-12-17). The nav stays mounted
  * across pages, so one fill drawn behind the tabs (::before) moves when `aria-current` moves:
- * CSS only, placed by the server's HTML (no jump on load), and still under reduced motion
- * (the motion tokens are 1ms then). Both bars have three equal columns.
+ * CSS only, placed by the server's HTML. Both bars have three equal columns.
  * Without :has() the tab keeps its own fill (the rule above).
  */
 .nav-tabs::before,
@@ -670,8 +687,8 @@ html {
   opacity: 0;
   pointer-events: none;
   transition:
-    transform var(--motion-slow) var(--motion-ease),
-    opacity var(--motion-base) var(--motion-ease);
+    transform var(--nav-reveal),
+    opacity var(--nav-feedback);
 }
 .nav-tabs::before {
   inset: 0 auto 0 0;
@@ -728,11 +745,8 @@ html {
   align-items: center;
   gap: 2px;
 }
-.nav-tabs,
-.nav-search-pill {
-  display: none;
-}
 .nav-tabs {
+  display: none;
   position: relative;
   align-items: center;
   gap: 4px;
@@ -744,10 +758,6 @@ html {
   border: 1px solid var(--control);
   background: color-mix(in srgb, var(--night-700) 72%, transparent);
   color: var(--muted);
-}
-.nav-search-pill:hover {
-  border-color: var(--accent);
-  background: color-mix(in srgb, var(--night-650) 86%, transparent);
 }
 .nav-kbd {
   margin-left: auto;
@@ -776,23 +786,19 @@ html {
   }
 }
 
-/*
- * The search field. Closed, it is clipped down to its right end and hidden; open, the clip
- * widens to the whole bar. Opening shows it at once and then widens; closing narrows and then
- * hides it.
- */
+/* Keep both layers mounted so interrupted transitions reverse from the current frame. */
 .nav-search {
-  --field-closed: inset(0 0 0 calc(100% - 44px) round 999px);
   position: absolute;
   inset: 10px var(--nav-x);
   z-index: 1;
   display: flex;
   visibility: hidden;
-  transition: visibility 0s linear var(--motion-base);
+  transition: visibility var(--motion-base);
 }
 .nav-field {
-  clip-path: var(--field-closed);
-  transition: clip-path var(--motion-base) var(--motion-ease-in-out);
+  min-width: 0;
+  opacity: 0;
+  transition: opacity var(--nav-feedback);
   display: flex;
   flex: 1 1 auto;
   align-items: center;
@@ -802,10 +808,6 @@ html {
   border: 1px solid var(--control);
   border-radius: 999px;
   background: var(--night-700);
-}
-.nav-field > * {
-  opacity: 0;
-  transition: opacity var(--motion-fast) var(--motion-ease);
 }
 .nav-field:has(input:focus-visible) {
   border-color: var(--focus);
@@ -820,6 +822,7 @@ html {
   background: transparent;
   color: var(--foreground);
   font-size: 0.9375rem;
+  text-overflow: ellipsis;
   outline: none;
 }
 .nav-field input::placeholder {
@@ -838,38 +841,28 @@ html {
 
 .site-header[data-search] .nav-search {
   visibility: visible;
-  transition: visibility 0s;
+  transition: none;
 }
 .site-header[data-search] .nav-field {
-  clip-path: inset(0 round 999px);
-  transition: clip-path var(--motion-base) var(--motion-ease);
-}
-.site-header[data-search] .nav-field > * {
   opacity: 1;
-  transition-delay: 80ms;
 }
-/* What the field covers fades out and leaves the tab order. */
-.site-brand,
-.nav-tabs,
-.nav-search-pill,
-.nav-end {
-  transition:
-    opacity var(--motion-fast) var(--motion-ease),
-    visibility 0s;
-}
-.site-header[data-search] :is(.site-brand, .nav-tabs, .nav-search-pill, .nav-end) {
+.site-header[data-search] .nav-search-pill {
   opacity: 0;
-  visibility: hidden;
-  transition:
-    opacity var(--motion-fast) var(--motion-ease),
-    visibility 0s linear var(--motion-fast);
+  pointer-events: none;
 }
 .nav-back {
   display: none;
 }
 @media (max-width: 899px) {
+  .site-header[data-search] :is(.site-brand, .nav-end) {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+      opacity var(--nav-feedback),
+      visibility var(--motion-fast);
+  }
   .nav-search-pill {
-    display: flex;
     width: 44px;
     padding: 0;
     background: transparent;
@@ -924,51 +917,34 @@ body {
 }
 
 @media (min-width: 900px) {
-  .nav-search-pill {
-    display: flex;
-  }
-  /* Three equal columns (the widest label sets all three), so the fill slides by one column. */
   .nav-tabs {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
   }
   .nav-zone {
-    position: relative;
+    display: grid;
+    grid-template-columns: max-content minmax(var(--nav-search-w), 1fr);
     margin: 0 4px 0 16px;
   }
-  /*
-   * The field takes the pill's place at the right of the zone, wider; the motion is
-   * SiteNav.tsx's `slide`. The tabs, name, city and More stay.
-   */
+  .nav-search-pill,
+  .nav-search {
+    grid-area: 1 / 2;
+    justify-self: end;
+  }
   .nav-search {
     position: relative;
     inset: auto;
-    display: none;
-    width: var(--nav-field-w);
+    width: min(100%, var(--nav-field-w));
     height: 44px;
-    margin-left: auto;
-    visibility: visible;
-    transition: none;
   }
-  .site-header[data-search] .nav-search {
-    display: flex;
+  .nav-field {
+    clip-path: inset(0 0 0 calc(100% - var(--nav-search-w)) round 999px);
+    transition:
+      clip-path var(--nav-reveal),
+      opacity var(--nav-feedback);
   }
-  .site-header[data-search] .nav-search-pill {
-    display: none;
-  }
-  .nav-field,
   .site-header[data-search] .nav-field {
-    clip-path: none;
-    transition: none;
-  }
-  .nav-field > *,
-  .site-header[data-search] .nav-field > * {
-    opacity: 1;
-    transition: none;
-  }
-  .site-header[data-search] :is(.site-brand, .nav-tabs, .nav-end) {
-    opacity: 1;
-    visibility: visible;
+    clip-path: inset(0 round 999px);
   }
   .tabbar {
     display: none;
@@ -978,7 +954,7 @@ body {
   }
 }
 
-/* Popovers and the results panel: fade and scale in and out (ui.md §1.4). */
+/* Menus fade in place. Closed menus stop accepting input immediately. */
 .nav-pop {
   position: absolute;
   top: calc(100% + 10px);
@@ -996,82 +972,30 @@ body {
   border-radius: var(--radius-card);
   background: var(--surface);
   box-shadow: var(--header-highlight), var(--header-shadow);
-  transform-origin: top right;
   transition:
-    opacity var(--motion-base) var(--motion-ease),
-    transform var(--motion-base) var(--motion-ease),
-    display var(--motion-base) allow-discrete;
+    opacity var(--nav-feedback),
+    display var(--motion-fast) allow-discrete;
 }
 .nav-pop[hidden] {
   display: none;
   opacity: 0;
-  transform: scale(0.98) translateY(-4px);
+  pointer-events: none;
 }
 @starting-style {
   .nav-pop:not([hidden]) {
     opacity: 0;
-    transform: scale(0.98) translateY(-4px);
   }
 }
-/*
- * The search dropdown (owner, 2026-12-17): under the open field, a frosted panel. It settles
- * down into place (200ms) and lifts away (150ms). Inside, its height eases to the content
- * (SiteNav.tsx sets it on the sizer) and each state fades in.
- */
 .nav-results {
-  left: 0;
-  right: auto;
   display: block;
-  width: max(100%, 320px);
-  max-height: none;
-  overflow: hidden;
-  padding: 0;
-  background: var(--surface);
-  -webkit-backdrop-filter: blur(16px) saturate(1.2);
-  backdrop-filter: blur(16px) saturate(1.2);
-  transform-origin: top center;
-  transition:
-    opacity 200ms var(--motion-ease),
-    transform 200ms var(--motion-ease),
-    display 200ms allow-discrete;
-}
-.nav-results[hidden] {
-  display: none;
-  opacity: 0;
-  transform: translateY(-4px);
-  transition:
-    opacity 150ms ease-out,
-    transform 150ms ease-out,
-    display 150ms allow-discrete;
-}
-@starting-style {
-  .nav-results:not([hidden]) {
-    opacity: 0;
-    transform: translateY(-6px) scale(0.98);
-  }
-}
-.nav-results-sizer {
+  width: max(100%, var(--nav-field-w));
   max-height: min(60svh, 480px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  transition: height 200ms ease-out;
-}
-.nav-results-body {
-  padding: 6px;
 }
 .nav-results-view,
 .nav-listbox {
   display: flex;
   flex-direction: column;
   gap: 2px;
-}
-.nav-results-view {
-  animation: nav-view-in 150ms ease-out;
-}
-@keyframes nav-view-in {
-  from {
-    opacity: 0;
-  }
 }
 .nav-results .nav-group {
   padding: 10px 12px 4px;
@@ -1148,6 +1072,9 @@ body {
   margin-top: 6px;
 }
 .nav-suggest .chip {
+  transform: none;
+  box-shadow: none;
+  border-color: var(--control);
   min-height: 36px;
   padding: 0 12px;
   font-size: 0.8125rem;
@@ -1170,17 +1097,6 @@ body {
   text-align: left;
   text-decoration: none;
 }
-.nav-item {
-  transition: background-color 150ms ease-out;
-}
-.nav-item:hover,
-.nav-item[aria-selected="true"] {
-  background: var(--current-fill);
-  color: var(--on-action);
-}
-.nav-item[aria-selected="true"] {
-  font-weight: 600;
-}
 .nav-sub,
 .nav-note {
   color: var(--muted);
@@ -1201,18 +1117,14 @@ body {
   background: var(--border);
 }
 
-/* Reduced motion: search opens, closes and changes state at once. */
 @media (prefers-reduced-motion: reduce) {
-  .nav-search-pill,
-  .nav-search,
-  .nav-field,
-  .nav-field > *,
-  .nav-results,
-  .nav-results-sizer,
-  .nav-results-view,
-  .nav-item {
-    transition-duration: 0s !important;
-    animation: none !important;
+  .site-header,
+  .site-header *,
+  .tabbar,
+  .tabbar *,
+  .nav-tabs::before,
+  .tabbar::before {
+    transition: none !important;
   }
 }
 
@@ -4328,7 +4240,6 @@ mark[class] {
   background: var(--action);
   color: var(--on-action);
 }
-.nav-item:is(:hover, [aria-selected="true"]) *,
 .cine-card-times a.time-chip :is(.text-status-soldout, .text-status-filling) {
   color: inherit;
 }
@@ -4341,8 +4252,6 @@ mark[class] {
 }
 .ticket-num:not([data-none]),
 .ticket-go svg,
-.nav-pill:not([aria-current]):hover svg,
-.nav-btn:hover svg,
 .row-arrow:enabled:hover,
 a.time-chip:hover .time-chip-arrow {
   color: var(--accent);
@@ -4352,8 +4261,6 @@ a.time-chip:hover .time-chip-arrow {
   background-color: var(--foreground);
 }
 @media (hover: hover) and (pointer: fine) {
-  .nav-pill[aria-current="page"]:hover,
-  .nav-item[aria-selected="true"]:hover,
   .glide .chip[aria-pressed="true"]:hover,
   .glide .day-tab[aria-pressed="true"]:hover,
   .glide .day-tab[aria-pressed="true"]:hover .day-tab-date,

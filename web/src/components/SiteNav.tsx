@@ -30,8 +30,7 @@ import type { Cinema, Movie } from "../lib/types";
  *
  * - From 900px: the name (`SITE_NAME`, a logo can go beside it later) and the tabs (Home, Movies,
  *   Cinema; the current one is a filled pill) on the left; a "Search" pill and the city
- *   picker on the right. Opening search grows the field leftwards out of the pill (`slide`,
- *   below); closing runs the same in reverse.
+ *   picker on the right. The field opens over the Search pill without moving the tabs.
  * - Under 900px: the bar holds the name, search and the city, and a tab bar along the bottom of the
  *   screen holds Home, Movies and Cinema. Search opens over the whole top bar, with a Back
  *   button.
@@ -41,8 +40,7 @@ import type { Cinema, Movie } from "../lib/types";
  * Search makes no request per keystroke (plan P3-09): it filters the city's movie and cinema
  * lists (the same cached requests as /search), loaded when search starts, by title and by
  * genre; when nothing showing today or tomorrow matches, it asks the search API once typing
- * pauses. The dropdown (owner, 2026-12-17) has three states that crossfade while its height
- * eases: the city's most-shown movies while the box is empty ("Popular in …"), grouped
+ * pauses. The dropdown shows popular movies while the box is empty, grouped
  * matches with small poster thumbnails (w185) and cinema addresses, and "Nothing matches"
  * with suggestions that fill the box. Enter goes to /search?q=, the page with every match (on that page the box opens
  * with its query). `/` opens it from anywhere but a text field. Without
@@ -74,7 +72,6 @@ const visible = (el: Element) => el.checkVisibility?.() ?? true;
 const media = (q: string) => typeof matchMedia === "function" && matchMedia(q).matches;
 /** The width from which search opens in place of the pill (globals.css, "Site nav"). */
 const WIDE = "(min-width: 900px)";
-const EASE = "cubic-bezier(0.22, 1, 0.36, 1)"; // --motion-ease
 
 function Icon({ d, size = 15, fill }: { d: ReactNode; size?: number; fill?: boolean }) {
   return (
@@ -170,18 +167,8 @@ export function SiteNav() {
   const input = useRef<HTMLInputElement>(null);
   const searchPill = useRef<HTMLAnchorElement>(null);
   const cityBtn = useRef<HTMLButtonElement>(null);
-  const bar = useRef<HTMLDivElement>(null);
   const header = useRef<HTMLElement>(null);
-  /** The running open or close animation, kept until the new layout is drawn. */
-  const motion = useRef<Animation[]>([]);
-  const closing = useRef(false);
-  /** The Search link that opened search, to take focus back on close (none for `/`). */
-  const opener = useRef<HTMLElement | null>(null);
-  /**
-   * Where focus goes once search has closed (the link is hidden until then): a link, or
-   * "shown" for whichever Search link is on screen in the closed layout.
-   */
-  const refocus = useRef<HTMLElement | "shown" | null>(null);
+  const refocus = useRef(false);
   /** Keys typed after `/` before the search box has focus, handed to it. */
   const typeAhead = useRef<string | null>(null);
 
@@ -198,27 +185,13 @@ export function SiteNav() {
     setSearching(true);
   };
 
-  /**
-   * Closes search; `focus` returns focus to the Search link that opened it (or the one on
-   * screen). On a wide screen the field first shrinks back into the pill.
-   */
+  // CSS handles the reveal. Keyboard focus and input never wait for an animation.
   const closeSearch = (focus = true) => {
-    if (closing.current) return;
-    const back = focus ? (opener.current ?? "shown") : null;
-    opener.current = null;
+    refocus.current = focus;
     setPanel(false);
     setActive(-1);
-    const finish = () => {
-      closing.current = false;
-      refocus.current = back;
-      setSearching(false);
-      setQ("");
-    };
-    const anims = bar.current ? slide(bar.current, false) : [];
-    if (anims.length === 0) return finish();
-    closing.current = true;
-    motion.current = anims;
-    void Promise.all(anims.map((a) => a.finished)).then(finish, finish);
+    setSearching(false);
+    setQ("");
   };
 
   // At the very top of the page the bar is see-through (globals.css, `data-top`); once the page
@@ -228,8 +201,7 @@ export function SiteNav() {
     const el = header.current;
     if (!el) return;
     const sync = () => {
-      if (window.scrollY <= 4) el.setAttribute("data-top", "");
-      else el.removeAttribute("data-top");
+      el.toggleAttribute("data-top", window.scrollY <= 4);
     };
     sync();
     window.addEventListener("scroll", sync, { passive: true });
@@ -239,16 +211,11 @@ export function SiteNav() {
   // The search box takes focus once it is drawn, with any keys typed meanwhile; on close,
   // the Search link that opened it gets focus back.
   useLayoutEffect(() => {
-    for (const a of motion.current) a.cancel();
-    motion.current = [];
     if (!searching) {
-      closing.current = false;
-      const back = refocus.current;
-      refocus.current = null;
-      (back === "shown" ? searchPill.current : back)?.focus();
+      if (refocus.current) searchPill.current?.focus();
+      refocus.current = false;
       return;
     }
-    if (bar.current) motion.current = slide(bar.current, true);
     const keys = typeAhead.current;
     typeAhead.current = null;
     if (keys) setQ((v) => v + keys);
@@ -476,28 +443,6 @@ export function SiteNav() {
     input.current?.focus();
   };
 
-  // The dropdown's height follows its content (the states differ in size), eased in CSS.
-  // Shown again after being closed, it takes its height at once.
-  const sizer = useRef<HTMLDivElement>(null);
-  const body = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const box = sizer.current;
-    const inner = body.current;
-    if (!showPanel || !box || !inner) return;
-    const fit = (instant: boolean) => {
-      if (instant) box.style.transition = "none";
-      box.style.height = `${inner.offsetHeight}px`;
-      if (instant) {
-        void box.offsetHeight;
-        box.style.transition = "";
-      }
-    };
-    fit(true);
-    if (typeof ResizeObserver === "undefined") return;
-    const watch = new ResizeObserver(() => fit(false));
-    watch.observe(inner);
-    return () => watch.disconnect();
-  }, [showPanel]);
   const optId = (i: number) => `${id}-opt-${i}`;
 
   const onSearchKey = (e: KeyboardEvent<HTMLInputElement>) => {
@@ -526,10 +471,9 @@ export function SiteNav() {
     if (pathname === "/search") closeSearch(false);
   };
 
-  /** The Search links open the field in place (on /search too, with the page's query). */
+  /** The Search link opens the field in place (on /search too, with the page's query). */
   const onSearchLink = (e: MouseEvent) => {
     e.preventDefault();
-    opener.current = e.currentTarget as HTMLElement;
     openSearch();
   };
 
@@ -578,7 +522,7 @@ export function SiteNav() {
         data-top=""
         data-search={searching ? "" : undefined}
       >
-        <div ref={bar} className="site-bar">
+        <div className="site-bar">
           <Link href="/" className="site-brand" translate="no" aria-label={`${SITE_NAME}, home`}>
             {/* The logo goes here once there is one (brand is temporary). */}
             <span className="nav-wordmark">{SITE_NAME}</span>
@@ -600,6 +544,7 @@ export function SiteNav() {
 
             <Link
               ref={searchPill}
+              inert={searching}
               href="/search"
               className="nav-btn nav-search-link nav-search-pill"
               aria-label="Search"
@@ -676,82 +621,76 @@ export function SiteNav() {
                 </button>
               </form>
               <div className="nav-pop nav-results" hidden={!showPanel}>
-                <div ref={sizer} className="nav-results-sizer">
-                  <div ref={body} className="nav-results-body">
-                    <div key={mode} className="nav-results-view">
-                      {mode === "loading" ? (
-                        <p className="nav-note" role="status">
-                          Searching {city ? city.name : "all cities"}…
+                <div className="nav-results-view">
+                  {mode === "loading" ? (
+                    <p className="nav-note" role="status">
+                      Searching {city ? city.name : "all cities"}…
+                    </p>
+                  ) : null}
+                  {mode === "empty" ? (
+                    <div className="nav-empty">
+                      <span className="nav-empty-icon">
+                        <Icon d={glass} size={20} />
+                      </span>
+                      <div role="status">
+                        <p className="nav-empty-title">Nothing matches &ldquo;{q.trim()}&rdquo;</p>
+                        <p className="nav-empty-help">
+                          Check the spelling, or try a genre or a cinema.
                         </p>
-                      ) : null}
-                      {mode === "empty" ? (
-                        <div className="nav-empty">
-                          <span className="nav-empty-icon">
-                            <Icon d={glass} size={20} />
-                          </span>
-                          <div role="status">
-                            <p className="nav-empty-title">
-                              Nothing matches &ldquo;{q.trim()}&rdquo;
-                            </p>
-                            <p className="nav-empty-help">
-                              Check the spelling, or try a genre or a cinema.
-                            </p>
-                          </div>
-                          {suggestions.length > 0 ? (
-                            <div className="nav-suggest" aria-label="Suggestions" role="group">
-                              {suggestions.map((s) => (
-                                <button
-                                  key={s}
-                                  type="button"
-                                  className="chip"
-                                  onClick={() => suggest(s)}
-                                >
-                                  {s}
-                                </button>
-                              ))}
-                            </div>
-                          ) : null}
+                      </div>
+                      {suggestions.length > 0 ? (
+                        <div className="nav-suggest" aria-label="Suggestions" role="group">
+                          {suggestions.map((s) => (
+                            <button
+                              key={s}
+                              type="button"
+                              className="chip"
+                              onClick={() => suggest(s)}
+                            >
+                              {s}
+                            </button>
+                          ))}
                         </div>
                       ) : null}
-                      <div
-                        id={`${id}-results`}
-                        role="listbox"
-                        aria-label="Search results"
-                        className="nav-listbox"
-                        hidden={options.length === 0}
-                      >
-                        {mode === "popular" ? (
-                          <div role="group" aria-labelledby={`${id}-gp`}>
-                            <p id={`${id}-gp`} className="nav-group">
-                              Popular in {city ? city.name : "all cities"}
-                            </p>
-                            {popular.map((o, i) => option(o, i))}
-                          </div>
-                        ) : null}
-                        {mode === "results" && movies.length > 0 ? (
-                          <div role="group" aria-labelledby={`${id}-gm`}>
-                            <p id={`${id}-gm`} className="nav-group">
-                              Movies
-                            </p>
-                            {movies.map((o, i) => option(o, i))}
-                          </div>
-                        ) : null}
-                        {mode === "results" && cinemas.length > 0 ? (
-                          <div role="group" aria-labelledby={`${id}-gc`}>
-                            <p id={`${id}-gc`} className="nav-group">
-                              Cinemas
-                            </p>
-                            {cinemas.map((o, i) => option(o, movies.length + i))}
-                          </div>
-                        ) : null}
-                        {mode === "results" ? (
-                          <>
-                            <div className="nav-divider" aria-hidden="true" />
-                            {option(options[options.length - 1]!, options.length - 1)}
-                          </>
-                        ) : null}
-                      </div>
                     </div>
+                  ) : null}
+                  <div
+                    id={`${id}-results`}
+                    role="listbox"
+                    aria-label="Search results"
+                    className="nav-listbox"
+                    hidden={options.length === 0}
+                  >
+                    {mode === "popular" ? (
+                      <div role="group" aria-labelledby={`${id}-gp`}>
+                        <p id={`${id}-gp`} className="nav-group">
+                          Popular in {city ? city.name : "all cities"}
+                        </p>
+                        {popular.map((o, i) => option(o, i))}
+                      </div>
+                    ) : null}
+                    {mode === "results" && movies.length > 0 ? (
+                      <div role="group" aria-labelledby={`${id}-gm`}>
+                        <p id={`${id}-gm`} className="nav-group">
+                          Movies
+                        </p>
+                        {movies.map((o, i) => option(o, i))}
+                      </div>
+                    ) : null}
+                    {mode === "results" && cinemas.length > 0 ? (
+                      <div role="group" aria-labelledby={`${id}-gc`}>
+                        <p id={`${id}-gc`} className="nav-group">
+                          Cinemas
+                        </p>
+                        {cinemas.map((o, i) => option(o, movies.length + i))}
+                      </div>
+                    ) : null}
+                    {mode === "results" ? (
+                      <>
+                        <div className="nav-divider" aria-hidden="true" />
+                        {option(options[options.length - 1]!, options.length - 1)}
+                      </>
+                    ) : null}
                   </div>
                 </div>
               </div>
@@ -853,40 +792,6 @@ export function SiteNav() {
       </nav>
     </>
   );
-}
-
-/**
- * Search opening (or closing) on a wide screen: the field sits where the "Search" pill was, at
- * the right of the bar, and is wider, so it grows leftwards out of the pill. Nothing else in
- * the bar moves. Closing plays the same frames backwards. Clip-path and opacity only; nothing
- * under 900px or with reduced motion.
- */
-function slide(h: HTMLElement, opening: boolean): Animation[] {
-  const search = h.querySelector<HTMLElement>(".nav-search");
-  const field = h.querySelector<HTMLElement>(".nav-field");
-  if (!search || !field || typeof h.animate !== "function") return [];
-  if (!media(WIDE) || media("(prefers-reduced-motion: reduce)")) return [];
-  const pill = parseFloat(getComputedStyle(h).getPropertyValue("--nav-search-w")) || 132;
-  const d = Math.max(0, search.offsetWidth - pill);
-  if (d === 0) return [];
-  const timing: KeyframeAnimationOptions = {
-    duration: opening ? 280 : 200,
-    easing: opening ? EASE : "ease-out",
-    // Close: the end is held until the closed layout is drawn.
-    fill: opening ? "backwards" : "forwards",
-  };
-  const pair = <T,>(closed: T, open: T) => (opening ? [closed, open] : [open, closed]);
-  const clip = (x: number) => ({ clipPath: `inset(0 0 0 ${x}px round 999px)` });
-  return [
-    field.animate(pair(clip(d), clip(0)), timing),
-    ...Array.from(field.children).map((el) =>
-      el.animate(pair({ opacity: 0 }, { opacity: 1 }), {
-        ...timing,
-        duration: opening ? 200 : 120,
-        delay: opening ? 80 : 0,
-      }),
-    ),
-  ];
 }
 
 function menuItems(menu: Element): HTMLElement[] {
