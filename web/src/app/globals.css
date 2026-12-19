@@ -1664,23 +1664,37 @@ body {
   }
 }
 .cinema-card {
+  /* The card's fill and border are its own layer (.cinema-card-shape), so that layer can be
+     what grows into the cinema page's header (CinemaFlight.tsx) while the text is not stretched. */
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   gap: 4px;
   height: 100%;
   padding: 16px;
+  border-radius: var(--radius-card);
+  color: inherit;
+  text-decoration: none;
+  transition: transform var(--motion-fast) var(--motion-ease);
+}
+.cinema-card-shape {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
   background: var(--surface);
-  color: inherit;
-  text-decoration: none;
   transition:
-    transform var(--motion-fast) var(--motion-ease),
-    background-color var(--motion-fast) var(--motion-ease);
+    background-color var(--motion-fast) var(--motion-ease),
+    border-color var(--motion-fast) var(--motion-ease);
 }
 .cinema-card:hover {
-  background: var(--raised);
   transform: translateY(-2px);
+}
+.cinema-card:hover .cinema-card-shape {
+  background: var(--raised);
+  border-color: var(--control);
 }
 .cinema-card-logo {
   display: flex;
@@ -1933,12 +1947,7 @@ body {
   gap: 10px;
   min-width: 0;
   padding: 20px;
-  border: 1px solid var(--border);
   border-radius: var(--radius-card);
-  background: var(--surface);
-}
-.cinema-card:hover {
-  border-color: var(--control);
 }
 .cinema-actions {
   display: grid;
@@ -2363,8 +2372,18 @@ body {
   max-width: calc(var(--container-max) - 2 * var(--page-x));
   margin: 8px auto 0;
   padding: 28px 0;
-  border: 1px solid var(--border);
   border-radius: 20px;
+  position: relative;
+  isolation: isolate;
+}
+/* The header's fill, border and shadow are their own layer, so it is what the cinema's card
+   grows into (CinemaFlight.tsx) while the header's text is not stretched with it. */
+.cinema-hero-shape {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border: 1px solid var(--border);
+  border-radius: inherit;
   background:
     radial-gradient(
       120% 140% at 0% 0%,
@@ -4276,4 +4295,36 @@ html:active-view-transition .cinema-card .cinema-card-logo img {
     opacity var(--motion-base) var(--motion-ease),
     transform var(--motion-base) var(--motion-ease);
   pointer-events: none;
+}
+
+/*
+ * Cinema flights (design.md §0.6 M18; CinemaFlight.tsx). A cinema's card and the cinema page's
+ * header are the same four named pieces, so opening the page grows the card into the header and
+ * Back shrinks it home. The surface (fill and border) is stretched to the box as it grows; the
+ * body (the text left over) is not: its pictures keep their own size, pinned to the box's top
+ * left and clipped to it, so no text is ever squashed. The name and the logo fly on top.
+ */
+::view-transition-group(.card-surface-flight) {
+  z-index: 1;
+}
+::view-transition-group(.card-body-flight) {
+  z-index: 2;
+}
+::view-transition-group(.card-mark-flight) {
+  z-index: 3;
+}
+::view-transition-old(.card-surface-flight),
+::view-transition-new(.card-surface-flight) {
+  width: 100%;
+  height: 100%;
+}
+::view-transition-image-pair(.card-body-flight) {
+  overflow: clip;
+}
+::view-transition-old(.card-body-flight),
+::view-transition-new(.card-body-flight) {
+  width: 100%;
+  height: 100%;
+  object-fit: none;
+  object-position: left top;
 }

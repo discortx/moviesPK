@@ -96,69 +96,74 @@ export default async function CinemaPage({ params }: PageProps<"/cinemas/[id]">)
       {/* The cinema header (owner, 2026-12-16): a rounded card with a shadow in the page
           column, like the home page's featured card; the logo, the name, the address, then
           Directions and the website under them. */}
-      <header className="cinema-hero">
-        <div className="cinema-hero-inner">
-          <div className="cinema-hero-copy">
-            {logo ? (
-              // The chain's logo (lib/chainLogos.ts): decorative, the name below says the chain. The
-              // logo and the name are where the cinema's card flew to (CinemaFlight.tsx).
-              <CinemaFlight id={cinema.id} part="logo">
-                {/* eslint-disable-next-line @next/next/no-img-element -- a small static file, no next/image */}
-                <img
-                  src={logo.src}
-                  width={logo.width}
-                  height={logo.height}
-                  alt=""
-                  decoding="async"
-                  className="cinema-logo"
-                />
+      <CinemaFlight id={cinema.id} part="body">
+        <header className="cinema-hero">
+          <CinemaFlight id={cinema.id} part="surface">
+            <span className="cinema-hero-shape" aria-hidden="true" />
+          </CinemaFlight>
+          <div className="cinema-hero-inner">
+            <div className="cinema-hero-copy">
+              {logo ? (
+                // The chain's logo (lib/chainLogos.ts): decorative, the name below says the chain. The
+                // logo and the name are where the cinema's card flew to (CinemaFlight.tsx).
+                <CinemaFlight id={cinema.id} part="logo">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- a small static file, no next/image */}
+                  <img
+                    src={logo.src}
+                    width={logo.width}
+                    height={logo.height}
+                    alt=""
+                    decoding="async"
+                    className="cinema-logo"
+                  />
+                </CinemaFlight>
+              ) : null}
+              <CinemaFlight id={cinema.id} part="name">
+                <h1 className="detail-title">{cinema.name}</h1>
               </CinemaFlight>
-            ) : null}
-            <CinemaFlight id={cinema.id} part="name">
-              <h1 className="detail-title">{cinema.name}</h1>
-            </CinemaFlight>
-            <p className="cinema-hero-address">
-              <Icon d={PIN} />
-              {cinema.address}
-            </p>
-            {/* No "Showtimes as of" line (owner, 2026-12-16): the stale note still shows when
+              <p className="cinema-hero-address">
+                <Icon d={PIN} />
+                {cinema.address}
+              </p>
+              {/* No "Showtimes as of" line (owner, 2026-12-16): the stale note still shows when
                 this cinema's times are over 6 hours old. */}
-            <StaleNote lastScrapedAt={asOf} renderedAt={nowMs()} />
-          </div>
-          <ul className="cinema-hero-actions">
-            <li>
-              <a
-                href={directionsUrl(cinema)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn btn-primary"
-              >
-                Directions
-                <Icon d={EXTERNAL} />
-              </a>
-            </li>
-            <li>
-              <a
-                href={cinema.websiteUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn btn-ghost"
-              >
-                Cinema website
-                <Icon d={EXTERNAL} />
-              </a>
-            </li>
-            {cinema.phone ? (
+              <StaleNote lastScrapedAt={asOf} renderedAt={nowMs()} />
+            </div>
+            <ul className="cinema-hero-actions">
               <li>
-                <a href={`tel:${cinema.phone.replace(/[^\d+]/g, "")}`} className="btn btn-ghost">
-                  <Icon d={PHONE} />
-                  {cinema.phone}
+                <a
+                  href={directionsUrl(cinema)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn-primary"
+                >
+                  Directions
+                  <Icon d={EXTERNAL} />
                 </a>
               </li>
-            ) : null}
-          </ul>
-        </div>
-      </header>
+              <li>
+                <a
+                  href={cinema.websiteUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn-ghost"
+                >
+                  Cinema website
+                  <Icon d={EXTERNAL} />
+                </a>
+              </li>
+              {cinema.phone ? (
+                <li>
+                  <a href={`tel:${cinema.phone.replace(/[^\d+]/g, "")}`} className="btn btn-ghost">
+                    <Icon d={PHONE} />
+                    {cinema.phone}
+                  </a>
+                </li>
+              ) : null}
+            </ul>
+          </div>
+        </header>
+      </CinemaFlight>
 
       <div className="detail-body mx-auto flex w-full max-w-(--container-max) flex-col gap-12 px-(--page-x)">
         <Suspense fallback={<ShowtimesSkeleton />}>

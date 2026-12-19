@@ -318,15 +318,16 @@ test("the cinema page: a click on the title (not the poster) flies the same post
 });
 
 /**
- * Opens a cinema from `start` by clicking `link`, then goes Back. The cinema's logo and name
- * fly from where they were clicked into the page's header and home again, never two
- * with one name, and focus is back on the link that was used.
+ * Opens a cinema from `start` by clicking `link`, then goes Back. The pieces of the cinema's
+ * card (`parts`: its surface and body, its logo and name; a row has only its name) fly from
+ * where they were clicked into the page's header and home again, never two with one name, and
+ * focus is back on the link that was used.
  */
 async function cinemaFlight(
   page: Page,
   start: string,
   link: (page: Page) => Locator,
-  parts: ("logo" | "name")[],
+  parts: ("surface" | "body" | "logo" | "name")[],
 ) {
   await trackFlights(page);
   await page.goto(start);
@@ -358,25 +359,25 @@ async function cinemaFlight(
   await noNamesLeft(page);
 }
 
-test("the home page's cinema card: its logo and name fly into the cinema page and home again", async ({
+test("the home page's cinema card grows into the cinema page's header and shrinks home again", async ({
   page,
 }) => {
   await cinemaFlight(
     page,
     "/lahore",
     (p) => p.locator('a.cinema-card[href="/cinemas/cinestar-township-lahore"]'),
-    ["logo", "name"],
+    ["surface", "body", "logo", "name"],
   );
 });
 
-test("a ticket on /cinemas: its logo and name fly into the cinema page and home again", async ({
+test("a ticket on /cinemas grows into the cinema page's header and shrinks home again", async ({
   page,
 }) => {
   await cinemaFlight(
     page,
     "/cinemas",
     (p) => p.locator('a.ticket[href^="/cinemas/cinestar-township-lahore"]'),
-    ["logo", "name"],
+    ["surface", "body", "logo", "name"],
   );
 });
 
