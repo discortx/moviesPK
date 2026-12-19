@@ -164,6 +164,31 @@ def test_phone_is_optional(tmp_path: Path) -> None:
     assert "phone" in problems(tmp_path, cinemas=[cinema(phone="call us")])
 
 
+def test_access_note_is_optional_and_short(tmp_path: Path) -> None:
+    club = cinema(id="club-cinema", access_note="  Members and their guests only  ")
+    public = cinema(id="public-cinema")
+    config = load_config(write(tmp_path, cinemas=[club, public]))
+    assert config.cinema("club-cinema").access_note == "Members and their guests only"
+    assert config.cinema("public-cinema").access_note is None
+    assert "access_note" in problems(tmp_path, cinemas=[cinema(access_note="")])
+    assert "access_note" in problems(tmp_path, cinemas=[cinema(access_note="x" * 61)])
+
+
+def test_access_note_cannot_have_a_booking_link(tmp_path: Path) -> None:
+    """A booking link would suggest that the public can buy tickets."""
+    msg = problems(
+        tmp_path,
+        cinemas=[
+            cinema(
+                access_note="Members and their guests only",
+                booking_url_template="https://club.example/book",
+            )
+        ],
+    )
+    assert "access_note" in msg
+    assert "booking_url_template" in msg
+
+
 # --- further rules ------------------------------------------------------------------------
 
 

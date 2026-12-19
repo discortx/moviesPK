@@ -161,6 +161,7 @@ export function HomeRows({
                         chain={cinema.chain}
                         heading="h3"
                         name={cinema.name}
+                        access={cinema.accessNote}
                         place={`${areaLabel(cinema.address, city)}${citySlug ? "" : ` · ${city}`}`}
                         km={null}
                         movies={count}

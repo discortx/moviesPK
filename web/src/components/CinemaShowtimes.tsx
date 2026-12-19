@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { browserGet } from "../lib/api";
 import { pktDate } from "../lib/time";
 import type { Cinema, Envelope } from "../lib/types";
+import { AccessNotice } from "./AccessNote";
 import { BookingNote } from "./BookingNote";
 import { CinemaProgramme, type MovieShows } from "./CinemaProgramme";
 import { DateTabs, dayPhrase, validDate } from "./DateTabs";
@@ -29,7 +30,7 @@ export function CinemaShowtimes({
   cinema,
   today,
 }: {
-  cinema: Pick<Cinema, "id" | "chain" | "name" | "seatsEnabled">;
+  cinema: Pick<Cinema, "id" | "chain" | "name" | "seatsEnabled" | "accessNote">;
   today: Envelope<CinemaShowtimesPayload> | null;
 }) {
   const cinemaId = cinema.id;
@@ -68,6 +69,7 @@ export function CinemaShowtimes({
           <h2 id="programme">Showtimes</h2>
         </div>
       </div>
+      {cinema.accessNote ? <AccessNotice note={cinema.accessNote} /> : null}
       {/* Sticky under the nav on a phone, so the day stays in reach down a long programme. */}
       <div className="sticky top-(--nav-clear) z-10 -mx-(--page-x) bg-background px-(--page-x) pt-2 sm:static sm:mx-0 sm:bg-transparent sm:px-0 sm:pt-0">
         <DateTabs value={date} today={todayDate} onChange={setDate} />
@@ -96,7 +98,8 @@ export function CinemaShowtimes({
               seatsEnabled={cinema.seatsEnabled}
               showtimes={movies.flatMap((m) => m.showtimes)}
             />
-            <BookingNote />
+            {/* The booking reminder speaks of booking: not for a cinema the public can't enter. */}
+            {cinema.accessNote ? null : <BookingNote />}
           </div>
           <CinemaProgramme
             groups={movies}

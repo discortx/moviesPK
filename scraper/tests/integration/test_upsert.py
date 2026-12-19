@@ -173,6 +173,7 @@ def test_documents_have_the_planned_shape(db: DB) -> None:
     assert cinema["enabled"] is load_config().cinema("cinepax-ocean-mall").enabled
     assert cinema["health"] == {"status": "unknown"}
     assert "phone" not in cinema
+    assert "accessNote" not in cinema  # public cinemas: no field at all
 
     show = db.showtimes.find_one({"cinemaId": "cinepax-ocean-mall", "hall": "GOLD-1"})
     assert show is not None

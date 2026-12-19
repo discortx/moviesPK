@@ -27,6 +27,8 @@ export interface Cinema {
   city: string;
   address: string;
   phone?: string;
+  /** Who may enter, for a cinema not open to the public ("Members and their guests only"). */
+  accessNote?: string;
   websiteUrl: string;
   bookingUrlTemplate?: string;
   facilities: string[];

@@ -29,6 +29,7 @@ const CINEMA_FIELDS = [
   "city",
   "address",
   "phone",
+  "accessNote",
   "websiteUrl",
   "bookingUrlTemplate",
   "facilities",

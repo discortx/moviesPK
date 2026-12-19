@@ -69,6 +69,12 @@ the chain's anchor, for example `evidence: *cinepax_evidence`).
   `scraper/src/moviespk_scraper/adapters/registry.py` (an `AdapterSpec` with its fetch mode
   and no factory yet); an unknown adapter id makes the whole config fail to load. A
   declared but unbuilt adapter is accepted while the cinema stays `enabled: false`.
+- **Not open to the public** (a club, a cantonment cinema): add `access_note:` with who may
+  enter, at most 60 characters, e.g. `access_note: Members and their guests only`. The site
+  shows it on the cinema's card, at the top of its showtimes (in place of the booking
+  reminder) and on movie pages. Leave out `booking_url_template`: config validation refuses
+  both together, because a booking link would suggest that anyone can buy tickets. Get the
+  venue's permission to list it first, and keep its reply with the investigation notes.
 
 ## 4. Capture fixtures
 

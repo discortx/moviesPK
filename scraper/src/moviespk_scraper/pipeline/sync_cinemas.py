@@ -41,6 +41,7 @@ def cinema_update(cinema: CinemaConfig, now: datetime) -> UpdateOne:
     unset: dict[str, str] = {}
     for key, value in (
         ("phone", cinema.phone),
+        ("accessNote", cinema.access_note),
         ("bookingUrlTemplate", cinema.booking_url_template),
     ):
         if value:

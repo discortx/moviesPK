@@ -25,6 +25,7 @@
     "address": { "type": "string", "minLength": 1, "maxLength": 300 },
     "location": { "$ref": "common.json#/$defs/LatLng" },
     "phone": { "type": "string", "minLength": 1, "maxLength": 40 },
+    "accessNote": { "type": "string", "minLength": 1, "maxLength": 60 },
     "websiteUrl": { "$ref": "common.json#/$defs/Url" },
     "bookingUrlTemplate": { "$ref": "common.json#/$defs/Url" },
     "facilities": {
