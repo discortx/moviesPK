@@ -1,9 +1,9 @@
 /**
- * Loading placeholders for the parts that load in the browser (ui.md §5.1): grey blocks in
+ * Loading placeholders for the parts that load in the browser (ui.md §5.1): olive blocks in
  * the shape of what is coming, so nothing jumps when it arrives. The pulse is opacity only
  * and stops under reduced motion. The words are for screen readers.
  */
-const block = "rounded-md bg-surface animate-pulse motion-reduce:animate-none";
+const block = "rounded-md bg-accent animate-pulse motion-reduce:animate-none";
 
 export function ShowtimesSkeleton({ label = "Loading showtimes…", groups = 2 }) {
   return (

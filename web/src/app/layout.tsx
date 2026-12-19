@@ -32,10 +32,10 @@ export const metadata: Metadata = {
   twitter: { card: "summary" },
 };
 
-// One theme, dark, on every device (owner decision, 2026-12-07): no light mode, no toggle.
+// One light theme on every device.
 export const viewport: Viewport = {
-  themeColor: "#0b1220",
-  colorScheme: "dark",
+  themeColor: "#F3EBDD",
+  colorScheme: "light",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

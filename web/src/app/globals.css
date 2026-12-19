@@ -1,63 +1,49 @@
 @import "tailwindcss";
 
-/*
- * Design tokens (plan P3-04, §9.3 "Theme"; design.md §C). The night (deep navy) palette is the
- * only source of neutrals; it replaced the steel greys at the owner's request (2026-12-14). The
- * site has one theme, dark, on every device (owner decision, 2026-12-07): no light mode, no
- * colour-scheme media queries, no toggle.
- *
- * Contrast (WCAG, measured): every text token is at least 4.5:1 on both the page background
- * and the surface, and `--control` (the border of anything you can operate) is at least 3:1.
- * `--border` is decorative only (dividers, card edges) and is never the only thing that
- * identifies a control. The Playwright axe check in e2e/ verifies the text pairs.
- *
- *                       on background / on surface
- *   foreground          17.15 / 14.53
- *   muted               8.46 / 7.16
- *   link                13.58 / 11.50
- *   control (3:1)       8.46 / 7.16
- *   status text         >= 5.73 on surface
- *   seat badge text     >= 5.01 on its tint
- */
+/* Sandstone & Olive. Normal-size labels use the 10.04:1 pair.
+ * The accent has 4.32:1 contrast on sandstone, suitable for large text and controls. */
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 
-  /* The night palette. Raw values; components use the roles below. */
-  --night-900: #0b1220;
-  --night-800: #14223b;
-  --night-700: #1e2c48;
-  --night-650: #263552;
-  --night-600: #2e3d5c;
-  --night-300: #a3afc4;
-  --night-200: #d5dce8;
-  --night-50: #f3f5f9;
+  --sandstone: #f3ebdd;
+  --dark-olive: #34392b;
+  --olive-green: #68733c;
 
-  /* Roles. */
-  --background: var(--night-900);
-  /* The glow at the top of every page: the page colour, lifted towards blue. */
-  --background-top: var(--night-800);
-  --surface: #16223a;
-  --foreground: var(--night-50);
-  --muted: var(--night-300);
-  --border: var(--night-600);
-  --control: var(--night-300);
-  --link: var(--night-200);
-  --focus: var(--night-50);
-  /* The raised fill of a time chip, one step above the surface (design.md §C.1). */
-  --raised: var(--night-700);
+  /* Existing component palette aliases. */
+  --night-900: var(--sandstone);
+  --night-800: var(--sandstone);
+  --night-700: var(--sandstone);
+  --night-650: var(--sandstone);
+  --night-600: var(--dark-olive);
+  --night-300: var(--dark-olive);
+  --night-200: var(--dark-olive);
+  --night-50: var(--dark-olive);
 
-  /* Status colours (the only saturated colours on the site). */
-  --status-available: #4ade80;
-  --status-filling: #fbbf24;
-  --status-soldout: #f87171;
+  --background: var(--sandstone);
+  --background-top: var(--sandstone);
+  --surface: var(--sandstone);
+  --foreground: var(--dark-olive);
+  --muted: var(--dark-olive);
+  --border: var(--dark-olive);
+  --control: var(--dark-olive);
+  --link: var(--dark-olive);
+  --accent: var(--olive-green);
+  --focus: var(--accent);
+  --raised: var(--surface);
+  --action: var(--foreground);
+  --on-action: var(--background);
+  accent-color: var(--accent);
+  caret-color: var(--focus);
 
-  /* Seat badges: the status colour as text on a 10% tint of it over the surface. */
-  --seat-available-bg: #1b3541;
-  --seat-available-fg: var(--status-available);
-  --seat-filling-bg: #2d3238;
-  --seat-filling-fg: var(--status-filling);
-  --seat-soldout-bg: #2d2a40;
-  --seat-soldout-fg: var(--status-soldout);
+  --status-available: var(--accent);
+  --status-filling: var(--accent);
+  --status-soldout: var(--foreground);
+  --seat-available-bg: var(--surface);
+  --seat-available-fg: var(--foreground);
+  --seat-filling-bg: var(--surface);
+  --seat-filling-fg: var(--foreground);
+  --seat-soldout-bg: var(--surface);
+  --seat-soldout-fg: var(--foreground);
 
   /*
    * Motion (ui.md §1.4). One easing curve and three durations for the whole site, so every
@@ -108,6 +94,7 @@
   --color-control: var(--control);
   --color-link: var(--link);
   --color-focus: var(--focus);
+  --color-accent: var(--accent);
   --color-raised: var(--raised);
   --color-status-available: var(--status-available);
   --color-status-filling: var(--status-filling);
@@ -180,7 +167,7 @@
     }
   }
 
-  /* The page: deep navy with a blue glow at the top that fades out over the first screen. */
+  /* Keep the existing page gradient on the single light surface. */
   body {
     background: linear-gradient(180deg, var(--background-top) 0, var(--background) 640px) no-repeat
       var(--background);
@@ -191,14 +178,14 @@
   }
 
   /*
-   * Links are steel, not blue, so in running text they are marked by an underline (colour is
+   * In running text the underline identifies links (colour is
    * never the only cue). The underline is quiet at rest and firms up on hover. Links that are
    * whole controls (cards, chips, nav) opt out with `no-underline`.
    */
   a {
     color: var(--link);
     text-decoration-line: underline;
-    text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+    text-decoration-color: var(--accent);
     text-decoration-thickness: 1px;
     text-underline-offset: 3px;
   }
@@ -287,12 +274,13 @@
   }
 
   .btn-primary {
-    background: var(--foreground);
+    border-color: var(--accent);
+    background: var(--action);
     color: var(--background);
   }
   .btn-primary:hover {
-    background: var(--night-200);
-    color: var(--background);
+    background: var(--background);
+    color: var(--foreground);
   }
 
   .btn-secondary {
@@ -301,7 +289,7 @@
     color: var(--foreground);
   }
   .btn-secondary:hover {
-    border-color: var(--foreground);
+    border-color: var(--accent);
     color: var(--foreground);
   }
 
@@ -311,7 +299,7 @@
     color: var(--link);
   }
   .btn-ghost:hover {
-    border-color: var(--foreground);
+    border-color: var(--accent);
     color: var(--foreground);
   }
 
@@ -333,7 +321,7 @@
     cursor: pointer;
   }
   .chip:hover {
-    border-color: var(--foreground);
+    border-color: var(--accent);
     color: var(--foreground);
   }
   .chip:active {
@@ -341,7 +329,7 @@
   }
   .chip[aria-pressed="true"],
   .chip[aria-current]:not([aria-current="false"]) {
-    border-color: var(--foreground);
+    border-color: var(--accent);
     background: var(--foreground);
     color: var(--background);
   }
@@ -384,7 +372,7 @@
     font-variant-numeric: tabular-nums;
   }
   .day-tab:hover {
-    border-color: var(--foreground);
+    border-color: var(--accent);
     color: var(--foreground);
   }
   .day-tab:active {
@@ -392,7 +380,7 @@
   }
   .day-tab[aria-pressed="true"],
   .day-tab[aria-pressed="true"] .day-tab-date {
-    border-color: var(--foreground);
+    border-color: var(--accent);
     background: var(--foreground);
     color: var(--background);
   }
@@ -432,7 +420,7 @@
     cursor: pointer;
   }
   .day-list-item:hover {
-    background: var(--raised);
+    background: var(--hover-fill);
   }
   .day-list-item[aria-pressed="true"] {
     background: var(--foreground);
@@ -462,7 +450,7 @@
     padding-right: 22px;
   }
   a.time-chip:hover {
-    border-color: var(--foreground);
+    border-color: var(--accent);
     transform: translateY(-1px);
   }
   a.time-chip:active {
@@ -536,11 +524,11 @@
   --nav-x: max(4px, calc(var(--page-x) - 12px));
   --header-bg: color-mix(in srgb, var(--night-900) 86%, transparent);
   --header-shadow:
-    0 14px 34px -8px color-mix(in srgb, black 55%, transparent),
-    0 4px 10px -2px color-mix(in srgb, black 35%, transparent);
-  --header-highlight: inset 0 1px 0 color-mix(in srgb, white 6%, transparent);
+    0 14px 34px -8px color-mix(in srgb, var(--foreground) 55%, transparent),
+    0 4px 10px -2px color-mix(in srgb, var(--foreground) 35%, transparent);
+  --header-highlight: inset 0 1px 0 color-mix(in srgb, var(--foreground) 6%, transparent);
   --hover-fill: color-mix(in srgb, var(--foreground) 8%, transparent);
-  --current-fill: var(--night-650);
+  --current-fill: var(--action);
 }
 
 html {
@@ -619,7 +607,7 @@ html {
   height: 44px;
   padding: 0 12px;
   border-radius: 999px;
-  color: var(--foreground);
+  color: var(--accent);
   font-size: 1.25rem;
   font-weight: 800;
   letter-spacing: -0.035em;
@@ -663,7 +651,7 @@ html {
 .nav-pill[aria-current="page"],
 .nav-pill[aria-current="page"]:hover {
   background: var(--current-fill);
-  color: var(--foreground);
+  color: var(--on-action);
 }
 /*
  * The current tab's fill slides between the tabs (owner, 2026-12-17). The nav stays mounted
@@ -750,12 +738,12 @@ html {
 .nav-search-pill {
   width: var(--nav-search-w);
   margin-left: auto;
-  border: 1px solid color-mix(in srgb, var(--foreground) 10%, transparent);
+  border: 1px solid var(--control);
   background: color-mix(in srgb, var(--night-700) 72%, transparent);
   color: var(--muted);
 }
 .nav-search-pill:hover {
-  border-color: color-mix(in srgb, var(--foreground) 16%, transparent);
+  border-color: var(--accent);
   background: color-mix(in srgb, var(--night-650) 86%, transparent);
 }
 .nav-kbd {
@@ -907,7 +895,7 @@ html {
   font-size: 0.75rem;
 }
 .tabbar > [aria-current="page"] {
-  color: var(--foreground);
+  color: var(--on-action);
 }
 body {
   padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
@@ -1016,7 +1004,7 @@ body {
   max-height: none;
   overflow: hidden;
   padding: 0;
-  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  background: var(--surface);
   -webkit-backdrop-filter: blur(16px) saturate(1.2);
   backdrop-filter: blur(16px) saturate(1.2);
   transform-origin: top center;
@@ -1166,6 +1154,7 @@ body {
 .nav-item:hover,
 .nav-item[aria-selected="true"] {
   background: var(--current-fill);
+  color: var(--on-action);
 }
 .nav-item[aria-selected="true"] {
   font-weight: 600;
@@ -1242,7 +1231,7 @@ body {
   border-radius: 20px;
   background: var(--surface);
   color: var(--night-50);
-  box-shadow: 0 32px 64px -32px color-mix(in srgb, black 70%, transparent);
+  box-shadow: 0 32px 64px -32px color-mix(in srgb, var(--foreground) 70%, transparent);
 }
 /* The shade: from the bottom on a phone, from the left and the bottom on wider screens. */
 .hero::before {
@@ -1313,7 +1302,7 @@ body {
   letter-spacing: -0.04em;
   text-wrap: balance;
   overflow-wrap: anywhere;
-  text-shadow: 0 2px 24px color-mix(in srgb, black 40%, transparent);
+  text-shadow: 0 2px 24px color-mix(in srgb, var(--background) 40%, transparent);
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
@@ -1376,7 +1365,8 @@ body {
   color: var(--night-900);
 }
 .hero:hover .btn-primary {
-  background: var(--night-200);
+  background: var(--background);
+  color: var(--foreground);
 }
 @media (min-width: 640px) {
   .hero {
@@ -1440,7 +1430,7 @@ body {
     aspect-ratio: 2 / 3;
     border-radius: var(--radius-poster);
     object-fit: cover;
-    box-shadow: 0 24px 48px color-mix(in srgb, black 45%, transparent);
+    box-shadow: 0 24px 48px color-mix(in srgb, var(--foreground) 45%, transparent);
     transform: translateY(-50%);
   }
   .hero:has(> .hero-poster) .hero-copy {
@@ -1745,10 +1735,10 @@ body {
   background: transparent;
   color: var(--foreground);
   transform-origin: top left;
-  filter: drop-shadow(0 25px 25px rgb(0 0 0 / 0.85));
+  filter: drop-shadow(0 25px 25px color-mix(in srgb, var(--foreground) 85%, transparent));
 }
 .sheet::backdrop {
-  background: rgb(0 0 0 / 0.75);
+  background: color-mix(in srgb, var(--background) 75%, transparent);
   -webkit-backdrop-filter: blur(4px);
   backdrop-filter: blur(4px);
 }
@@ -1835,12 +1825,12 @@ body {
   cursor: pointer;
 }
 .sheet-option input:checked + span {
-  border-color: var(--foreground);
+  border-color: var(--accent);
   background: var(--foreground);
   color: var(--background);
 }
 .sheet-option input:focus-visible + span {
-  outline: 2px solid var(--foreground);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 @media (min-width: 640px) {
@@ -1904,26 +1894,30 @@ body {
   background:
     linear-gradient(
       90deg,
-      rgb(11 18 32 / 0.9) 0%,
-      rgb(11 18 32 / 0.74) 14%,
-      rgb(11 18 32 / 0.56) 27%,
-      rgb(11 18 32 / 0.4) 38%,
-      rgb(11 18 32 / 0.26) 48%,
-      rgb(11 18 32 / 0.14) 58%,
-      rgb(11 18 32 / 0.05) 70%,
-      rgb(11 18 32 / 0) 82%
+      color-mix(in srgb, var(--background) 90%, transparent) 0%,
+      color-mix(in srgb, var(--background) 74%, transparent) 14%,
+      color-mix(in srgb, var(--background) 56%, transparent) 27%,
+      color-mix(in srgb, var(--background) 40%, transparent) 38%,
+      color-mix(in srgb, var(--background) 26%, transparent) 48%,
+      color-mix(in srgb, var(--background) 14%, transparent) 58%,
+      color-mix(in srgb, var(--background) 5%, transparent) 70%,
+      transparent 82%
     ),
     linear-gradient(
       0deg,
-      rgb(11 18 32 / 1) 0%,
-      rgb(11 18 32 / 0.86) 10%,
-      rgb(11 18 32 / 0.62) 22%,
-      rgb(11 18 32 / 0.38) 34%,
-      rgb(11 18 32 / 0.18) 46%,
-      rgb(11 18 32 / 0.05) 58%,
-      rgb(11 18 32 / 0) 70%
+      var(--background) 0%,
+      color-mix(in srgb, var(--background) 86%, transparent) 10%,
+      color-mix(in srgb, var(--background) 62%, transparent) 22%,
+      color-mix(in srgb, var(--background) 38%, transparent) 34%,
+      color-mix(in srgb, var(--background) 18%, transparent) 46%,
+      color-mix(in srgb, var(--background) 5%, transparent) 58%,
+      transparent 70%
     ),
-    linear-gradient(180deg, rgb(11 18 32 / 0.55) 0%, rgb(11 18 32 / 0) 22%);
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--background) 55%, transparent) 0%,
+      transparent 22%
+    );
 }
 .detail-backdrop,
 .detail-ambience {
@@ -1955,7 +1949,7 @@ body {
   min-height: 44px;
   padding: 0 16px 0 12px;
   border-radius: 999px;
-  background: rgb(11 18 32 / 0.5);
+  background: color-mix(in srgb, var(--background) 50%, transparent);
   backdrop-filter: blur(10px);
   color: var(--night-50);
   font-weight: 700;
@@ -1969,7 +1963,7 @@ body {
   transition: transform var(--motion-base) var(--motion-ease);
 }
 .detail-back:hover {
-  background: rgb(11 18 32 / 0.75);
+  background: color-mix(in srgb, var(--background) 75%, transparent);
 }
 .detail-back:hover svg {
   transform: translateX(-3px);
@@ -1987,8 +1981,8 @@ body {
 .detail-poster > * {
   border-radius: 16px;
   box-shadow:
-    0 24px 48px -20px #060b16,
-    0 0 0 1px color-mix(in srgb, white 8%, transparent);
+    0 24px 48px -20px var(--foreground),
+    0 0 0 1px color-mix(in srgb, var(--foreground) 8%, transparent);
 }
 .detail-copy {
   min-width: 0;
@@ -2131,7 +2125,8 @@ body {
     transform: translateY(-2px);
   }
   .detail-btn-light:hover {
-    background: var(--night-200);
+    background: var(--background);
+    color: var(--foreground);
   }
   .detail-btn-glass:hover {
     background: color-mix(in srgb, var(--night-50) 22%, transparent);
@@ -2430,7 +2425,7 @@ body {
 .cine-card-poster img,
 .cine-card-poster [data-placeholder] {
   border-radius: 14px;
-  box-shadow: 0 16px 32px -12px color-mix(in srgb, black 60%, transparent);
+  box-shadow: 0 16px 32px -12px color-mix(in srgb, var(--foreground) 60%, transparent);
 }
 .cine-card-info {
   grid-area: info;
@@ -2484,23 +2479,24 @@ body {
   grid-area: times;
   min-width: 0;
 }
-/* The time pills: the light fill of the primary button, the hall and ↗ in its dark text. */
+/* The time pills use the same contrast pair as primary buttons. */
 .cine-card-times a.time-chip {
   min-height: 52px;
   padding: 8px 26px 8px 20px;
-  border-color: var(--foreground);
+  border-color: var(--accent);
   border-radius: 999px;
   background: var(--foreground);
   color: var(--background);
 }
 .cine-card-times a.time-chip:hover {
-  border-color: var(--night-200);
-  background: var(--night-200);
+  border-color: var(--accent);
+  background: var(--background);
+  color: var(--foreground);
 }
 .cine-card-times a.time-chip .text-muted,
 .cine-card-times a.time-chip .time-chip-arrow,
 .cine-card-times a.time-chip:hover .time-chip-arrow {
-  color: color-mix(in srgb, var(--background) 72%, transparent);
+  color: inherit;
 }
 /* The ↗ inside the pill's curve, not on its corner. */
 .cine-card-times a.time-chip .time-chip-arrow {
@@ -2521,17 +2517,17 @@ body {
   min-height: 52px;
   margin: 0 -16px -16px;
   border-top: 1px solid var(--border);
-  background: color-mix(in srgb, black 18%, var(--surface));
+  background: var(--surface);
   font-size: 0.9375rem;
   font-weight: 700;
   cursor: pointer;
   transition: background var(--motion-fast) var(--motion-ease);
 }
 .cine-card-more:hover {
-  background: var(--raised);
+  background: var(--hover-fill);
 }
 .cine-card-more:focus-visible {
-  outline: 2px solid var(--foreground);
+  outline: 2px solid var(--focus);
   outline-offset: -4px;
 }
 .programme-card-meta {
@@ -2564,13 +2560,13 @@ body {
   background: transparent;
   color: var(--foreground);
   transform-origin: top left;
-  filter: drop-shadow(0 25px 25px rgb(0 0 0 / 0.85));
+  filter: drop-shadow(0 25px 25px color-mix(in srgb, var(--foreground) 85%, transparent));
 }
 .cine-dialog[open] {
   display: flex;
 }
 .cine-dialog::backdrop {
-  background: rgb(0 0 0 / 0.75);
+  background: color-mix(in srgb, var(--background) 75%, transparent);
   -webkit-backdrop-filter: blur(4px);
   backdrop-filter: blur(4px);
 }
@@ -2881,15 +2877,31 @@ body {
   background-color: var(--ticket-fill);
   background-image:
     linear-gradient(90deg, transparent calc(100% - var(--ticket-stub)), var(--ticket-well) 0),
-    linear-gradient(180deg, rgb(255 255 255 / 0.03), transparent 45%);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05);
+    linear-gradient(180deg, color-mix(in srgb, var(--foreground) 3%, transparent), transparent 45%);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--foreground) 5%, transparent);
   -webkit-mask:
-    radial-gradient(circle 8px at calc(100% - var(--ticket-stub)) 0, #0000 7.5px, #000 8px),
-    radial-gradient(circle 8px at calc(100% - var(--ticket-stub)) 100%, #0000 7.5px, #000 8px);
+    radial-gradient(
+      circle 8px at calc(100% - var(--ticket-stub)) 0,
+      transparent 7.5px,
+      var(--background) 8px
+    ),
+    radial-gradient(
+      circle 8px at calc(100% - var(--ticket-stub)) 100%,
+      transparent 7.5px,
+      var(--background) 8px
+    );
   -webkit-mask-composite: source-in;
   mask:
-    radial-gradient(circle 8px at calc(100% - var(--ticket-stub)) 0, #0000 7.5px, #000 8px),
-    radial-gradient(circle 8px at calc(100% - var(--ticket-stub)) 100%, #0000 7.5px, #000 8px);
+    radial-gradient(
+      circle 8px at calc(100% - var(--ticket-stub)) 0,
+      transparent 7.5px,
+      var(--background) 8px
+    ),
+    radial-gradient(
+      circle 8px at calc(100% - var(--ticket-stub)) 100%,
+      transparent 7.5px,
+      var(--background) 8px
+    );
   mask-composite: intersect;
   transition:
     background-color var(--motion-base) var(--motion-ease),
@@ -3035,14 +3047,34 @@ body {
   .ticket-shape {
     background-image:
       linear-gradient(180deg, transparent calc(100% - var(--ticket-stub-h)), var(--ticket-well) 0),
-      linear-gradient(180deg, rgb(255 255 255 / 0.03), transparent 45%);
+      linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--foreground) 3%, transparent),
+        transparent 45%
+      );
     -webkit-mask:
-      radial-gradient(circle 8px at 0 calc(100% - var(--ticket-stub-h)), #0000 7.5px, #000 8px),
-      radial-gradient(circle 8px at 100% calc(100% - var(--ticket-stub-h)), #0000 7.5px, #000 8px);
+      radial-gradient(
+        circle 8px at 0 calc(100% - var(--ticket-stub-h)),
+        transparent 7.5px,
+        var(--background) 8px
+      ),
+      radial-gradient(
+        circle 8px at 100% calc(100% - var(--ticket-stub-h)),
+        transparent 7.5px,
+        var(--background) 8px
+      );
     -webkit-mask-composite: source-in;
     mask:
-      radial-gradient(circle 8px at 0 calc(100% - var(--ticket-stub-h)), #0000 7.5px, #000 8px),
-      radial-gradient(circle 8px at 100% calc(100% - var(--ticket-stub-h)), #0000 7.5px, #000 8px);
+      radial-gradient(
+        circle 8px at 0 calc(100% - var(--ticket-stub-h)),
+        transparent 7.5px,
+        var(--background) 8px
+      ),
+      radial-gradient(
+        circle 8px at 100% calc(100% - var(--ticket-stub-h)),
+        transparent 7.5px,
+        var(--background) 8px
+      );
     mask-composite: intersect;
   }
   .ticket-shape::before {
@@ -3159,7 +3191,7 @@ a.ticket:active {
  *   pill and items already move when search opens; disabled controls do not move.
  */
 :root {
-  --lift-shadow: 0 10px 22px -12px color-mix(in srgb, black 80%, transparent);
+  --lift-shadow: 0 10px 22px -12px color-mix(in srgb, var(--foreground) 80%, transparent);
   --lift-glow: 0 8px 24px -10px color-mix(in srgb, var(--foreground) 45%, transparent);
 }
 
@@ -3232,12 +3264,12 @@ a.ticket:active {
 }
 .group:hover .movie-card-title,
 .cine-card-title a:hover {
-  text-decoration-color: currentColor;
+  text-decoration-color: var(--accent);
 }
 
 /* Footer links: an underline that grows from the left. */
 .footer-link {
-  background: linear-gradient(currentColor, currentColor) left bottom / 0 1px no-repeat;
+  background: linear-gradient(var(--accent), var(--accent)) left bottom / 0 1px no-repeat;
   transition:
     color var(--motion-fast) var(--motion-ease),
     background-size var(--motion-base) var(--motion-ease);
@@ -3264,7 +3296,7 @@ a.ticket:active {
     box-shadow: var(--lift-shadow);
   }
   .sheet-option:hover span {
-    border-color: var(--foreground);
+    border-color: var(--accent);
   }
   .chip[aria-pressed="true"]:hover,
   .chip[aria-current]:not([aria-current="false"]):hover,
@@ -3300,7 +3332,7 @@ a.ticket:active {
   /* Movie cards: the poster rises with a deep shadow (its image still zooms inside). */
   .group:hover .movie-card-poster {
     transform: translateY(-6px) scale(1.03);
-    box-shadow: 0 18px 32px -14px color-mix(in srgb, black 85%, transparent);
+    box-shadow: 0 18px 32px -14px color-mix(in srgb, var(--foreground) 85%, transparent);
   }
   .group:hover .movie-card-hover {
     opacity: 1;
@@ -3361,7 +3393,7 @@ a.ticket:active {
 .glide[data-glide-on] .day-tab[aria-pressed="true"],
 .glide[data-glide-on] .chip[aria-pressed="true"],
 .glide[data-glide-on] .sheet-option input:checked + span {
-  border-color: transparent;
+  border-color: var(--accent);
   background: transparent;
 }
 .glide[data-glide-on] .day-list-item[aria-pressed="true"] {
@@ -3378,8 +3410,8 @@ a.ticket:active {
   transform: none;
 }
 /*
- * The text of the newly chosen pill turns dark as the fill reaches it, not before: its colour
- * change waits about a third of the slide. The pill left behind turns light at once.
+ * The text of the newly chosen pill turns light as the fill reaches it, not before: its colour
+ * change waits about a third of the slide. The pill left behind turns dark at once.
  */
 .glide[data-glide-ready]
   :is(.chip, .day-tab, .day-tab-date, .sheet-option span, .day-list-item > *) {
@@ -3406,7 +3438,7 @@ a.ticket:active {
  *   0–0.2 s     the marquee's bulbs come on and start to chase (odd and even alternate);
  *   0.12–1.06 s the name's letters flicker on one by one (40 ms apart), with a warm glow;
  *   0–1.3 s     a film-reel ring turns under the name;
- *   0.85–1.41 s a gold shine runs through the letters, one after another (20 ms apart);
+ *   0.85–1.41 s a olive shine runs through the letters, one after another (20 ms apart);
  *   1.3–1.9 s   an iris opens from the centre onto the page (a hole in the overlay that
  *               grows, `--iris`), its edge a glowing ring, while the name grows and fades.
  * Transform, opacity and a mask only. The page paints underneath the whole time.
@@ -3430,18 +3462,18 @@ html[data-intro] .intro {
     ellipse at center,
     var(--night-800) 0%,
     var(--night-900) 60%,
-    #060a13 100%
+    var(--background) 100%
   );
   color: var(--foreground);
   -webkit-mask-image: radial-gradient(
     circle at 50% 50%,
     transparent var(--iris),
-    #000 calc(var(--iris) + 1px)
+    var(--background) calc(var(--iris) + 1px)
   );
   mask-image: radial-gradient(
     circle at 50% 50%,
     transparent var(--iris),
-    #000 calc(var(--iris) + 1px)
+    var(--background) calc(var(--iris) + 1px)
   );
   animation: intro-iris 600ms cubic-bezier(0.65, 0, 0.35, 1) 1300ms both;
 }
@@ -3472,11 +3504,11 @@ html[data-intro] .intro {
   align-items: center;
   gap: 18px;
   padding: 18px clamp(18px, 4vw, 40px);
-  border: 1px solid color-mix(in srgb, #ffd27a 35%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
   border-radius: 18px;
   box-shadow:
-    0 0 40px -10px color-mix(in srgb, #ffb75e 45%, transparent),
-    inset 0 0 30px -12px color-mix(in srgb, #ffb75e 40%, transparent);
+    0 0 40px -10px color-mix(in srgb, var(--accent) 45%, transparent),
+    inset 0 0 30px -12px color-mix(in srgb, var(--accent) 40%, transparent);
 }
 .intro-bulbs {
   display: flex;
@@ -3488,8 +3520,8 @@ html[data-intro] .intro {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #ffd27a;
-  box-shadow: 0 0 8px 2px color-mix(in srgb, #ffb75e 70%, transparent);
+  background: var(--accent);
+  box-shadow: 0 0 8px 2px color-mix(in srgb, var(--accent) 70%, transparent);
   animation:
     intro-bulb-on 200ms ease-out both,
     intro-chase 260ms steps(1, end) 200ms infinite alternate;
@@ -3522,11 +3554,11 @@ html[data-intro] .intro {
 }
 /*
  * Each letter flickers on (0.12 s + 40 ms a letter), then a shine runs through the name: each
- * letter turns gold and glows for a moment (0.85 s + 20 ms a letter), like a marquee's chase.
+ * letter turns olive and glows for a moment (0.85 s + 20 ms a letter), like a marquee's chase.
  */
 .intro-word > span {
   display: inline-block;
-  text-shadow: 0 0 14px color-mix(in srgb, #ffb75e 40%, transparent);
+  text-shadow: 0 0 14px color-mix(in srgb, var(--accent) 40%, transparent);
   animation:
     intro-flicker 420ms linear both,
     intro-shine 300ms ease-in-out both;
@@ -3578,10 +3610,10 @@ html[data-intro] .intro {
 }
 @keyframes intro-shine {
   50% {
-    color: #ffd27a;
+    color: var(--accent);
     text-shadow:
-      0 0 10px color-mix(in srgb, #ffd27a 90%, transparent),
-      0 0 28px color-mix(in srgb, #ffb75e 70%, transparent);
+      0 0 10px color-mix(in srgb, var(--accent) 90%, transparent),
+      0 0 28px color-mix(in srgb, var(--accent) 70%, transparent);
   }
 }
 @keyframes intro-flicker {
@@ -3611,7 +3643,7 @@ html[data-intro] .intro {
   width: 40px;
   height: 40px;
   border: 3px solid color-mix(in srgb, var(--foreground) 18%, transparent);
-  border-top-color: #ffd27a;
+  border-top-color: var(--accent);
   border-radius: 50%;
   animation:
     intro-spin 800ms linear infinite,
@@ -3632,8 +3664,8 @@ html[data-intro] .intro {
   border-radius: 50%;
   translate: -50% -50%;
   box-shadow:
-    0 0 0 2px color-mix(in srgb, #ffd27a 90%, transparent),
-    0 0 48px 10px color-mix(in srgb, #ffb75e 45%, transparent);
+    0 0 0 2px color-mix(in srgb, var(--accent) 90%, transparent),
+    0 0 48px 10px color-mix(in srgb, var(--accent) 45%, transparent);
   pointer-events: none;
   animation: intro-ring 600ms linear 1300ms both;
 }
@@ -4219,8 +4251,12 @@ html:active-view-transition .ticket .ticket-logo img {
   position: absolute;
   inset: auto 0 0;
   padding: 40px 10px 10px;
-  background: linear-gradient(to top, color-mix(in srgb, black 85%, transparent), transparent);
-  color: var(--night-50);
+  background: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--poster-shade, var(--foreground)) 85%, transparent),
+    transparent
+  );
+  color: var(--poster-label, var(--background));
   font-size: 0.75rem;
   font-weight: 600;
   line-height: 1.2;
@@ -4262,4 +4298,58 @@ html:active-view-transition .ticket .ticket-logo img {
   height: 100%;
   object-fit: none;
   object-position: left top;
+}
+
+/* Contrast pairs for selected controls and their nested labels. */
+::selection,
+mark[class] {
+  background: var(--action);
+  color: var(--on-action);
+}
+.nav-item:is(:hover, [aria-selected="true"]) *,
+.cine-card-times a.time-chip :is(.text-status-soldout, .text-status-filling) {
+  color: inherit;
+}
+.cine-card-times a.time-chip :is(.bg-status-available, .bg-status-filling) {
+  background-color: currentColor;
+}
+.text-status-filling,
+.site-header:has(~ div .detail-hero) .site-brand {
+  color: var(--foreground);
+}
+.ticket-num:not([data-none]),
+.ticket-go svg,
+.nav-pill:not([aria-current]):hover svg,
+.nav-btn:hover svg,
+.row-arrow:enabled:hover,
+a.time-chip:hover .time-chip-arrow {
+  color: var(--accent);
+}
+.ticket-logo img,
+.cinema-logo {
+  background-color: var(--foreground);
+}
+@media (hover: hover) and (pointer: fine) {
+  .nav-pill[aria-current="page"]:hover,
+  .nav-item[aria-selected="true"]:hover,
+  .glide .chip[aria-pressed="true"]:hover,
+  .glide .day-tab[aria-pressed="true"]:hover,
+  .glide .day-tab[aria-pressed="true"]:hover .day-tab-date,
+  .glide .sheet-option:hover input:checked + span {
+    background-color: var(--background);
+    color: var(--foreground);
+  }
+}
+
+/* Retain the existing gradient on cards with light artwork at the lower edge. */
+:is(
+    [data-slug="dune"],
+    [data-slug="interstellar"],
+    [data-slug="barbie"],
+    [data-slug="godzilla-x-kong-the-new-empire"],
+    [data-slug="kung-fu-panda-4"]
+  )
+  .movie-card-hover {
+  --poster-label: var(--foreground);
+  --poster-shade: var(--background);
 }

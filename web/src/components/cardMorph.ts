@@ -25,8 +25,9 @@ export const MORPH_EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 /** The card's corner radius (globals.css, `.cine-card`). */
 const CARD_RADIUS = 24;
 /** The dialog's resting shadow (globals.css, `.cine-dialog`) and a flat start. */
-const SHADOW_ON = "drop-shadow(0 25px 25px rgb(0 0 0 / 0.85))";
-const SHADOW_OFF = "drop-shadow(0 0 0 rgb(0 0 0 / 0))";
+// Use the Dark Olive channels directly so Web Animations interpolates the shadow in sRGB.
+const SHADOW_ON = "drop-shadow(0 25px 25px rgb(52 57 43 / 0.85))";
+const SHADOW_OFF = "drop-shadow(0 0 0 rgb(52 57 43 / 0))";
 
 export interface Box {
   left: number;
