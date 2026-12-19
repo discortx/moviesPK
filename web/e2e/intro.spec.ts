@@ -2,8 +2,9 @@ import { expect, test, type Page } from "@playwright/test";
 
 /**
  * The opening intro (components/Intro.tsx): marquee lights, then an iris that opens onto the
- * page. It plays on every full page load (a refresh too), not on moves inside the site, never
- * for reduced motion, and never for automated browsers, so other specs never wait for it.
+ * page. It plays on a tab's first load (owner, 2026-12-19), not on a refresh or on moves inside
+ * the site, but again in a new tab; never for reduced motion, and never for automated browsers,
+ * so other specs never wait for it.
  * Here it is forced by hiding navigator.webdriver.
  * A tap or key press must not skip it (owner, 2026-12-17).
  */
@@ -36,21 +37,49 @@ test("plays on the first visit, ignores taps and keys, then reveals the page", a
   await expect(page.locator("html[data-enter-late]")).toHaveCount(0, { timeout: 5_000 });
 });
 
-test("plays again on a refresh, but not when moving to another page in the site", async ({
+test("plays on a tab's first load only: not on a refresh, not inside the site; again in a new tab", async ({
   page,
+  context,
 }) => {
   await human(page);
   await page.goto("/lahore");
   await expect(playing(page)).toHaveCount(1);
   await expect(playing(page)).toHaveCount(0, { timeout: 5_000 });
+  // A refresh is not the first load.
   await page.reload();
-  await expect(playing(page)).toHaveCount(1);
-  await expect(intro(page)).toBeVisible();
-  await expect(playing(page)).toHaveCount(0, { timeout: 5_000 });
+  await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+  await expect(playing(page)).toHaveCount(0);
+  await expect(intro(page)).toBeHidden();
+  // Nor is a move inside the site, nor a full load of another page in the same tab.
   await page.locator("[data-grid] a").first().click();
   await expect(page).toHaveURL(/\/movies\//);
   await expect(playing(page)).toHaveCount(0);
+  await page.goto("/cinemas");
+  await expect(playing(page)).toHaveCount(0);
   await expect(intro(page)).toBeHidden();
+  // A new tab is a new visit.
+  const tab = await context.newPage();
+  await human(tab);
+  await tab.goto("/");
+  await expect(tab.locator("html[data-intro]")).toHaveCount(1);
+  await expect(tab.locator("#intro")).toBeVisible();
+  await expect(tab.locator("html[data-intro]")).toHaveCount(0, { timeout: 5_000 });
+});
+
+test("without sessionStorage it plays on every load rather than never", async ({ page }) => {
+  await human(page);
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "sessionStorage", {
+      get() {
+        throw new DOMException("denied", "SecurityError");
+      },
+    });
+  });
+  await page.goto("/");
+  await expect(playing(page)).toHaveCount(1);
+  await expect(playing(page)).toHaveCount(0, { timeout: 5_000 });
+  await page.reload();
+  await expect(playing(page)).toHaveCount(1);
 });
 
 test("never plays with reduced motion", async ({ page }) => {
