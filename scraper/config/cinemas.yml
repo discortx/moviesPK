@@ -563,3 +563,34 @@
   seats_allowed: false # no seat data published
   robots_policy: respect
   evidence: *nueplex_evidence
+
+# --- Group E: Chalo Cinemas (docs/cinema-investigation/chalo.md) -----------------------
+# One GET per day: /showtimes?branch=<id>&date=<YYYY-MM-DD> (server-rendered HTML). Booking
+# is a login-only modal on the same page, so "Book" goes to the branch's showtimes page.
+# Disabled until the GitHub dry run and owner review (research/cinema-expansion-report.md).
+
+- id: chalo-fortress-lahore
+  chain: chalo
+  adapter: chalo
+  branch: "1"
+  fetch_mode: html
+  base_url: https://www.chalocinemas.com
+  booking_url_template: https://www.chalocinemas.com/showtimes?branch={branch}
+  name: Chalo Cinema Fortress
+  address: Fortress Square Mall, Fortress Stadium, Lahore Cantt # from the cinema's contact page, 2026-12-19
+  city: lahore
+  location: [74.3631271, 31.5323582] # OSM node 5263722491 (Fortress Square Mall); Wikipedia agrees within ~15 m. Not the contact-page embed centre (~240 m west).
+  phone: "0334-4424256"
+  min_delay_ms: 1500
+  max_concurrency: 1
+  enabled: false # awaiting the GitHub dry run and owner review
+  seats_allowed: false # no seat data with the listing (seat map is inside the login-only booking flow)
+  robots_policy: respect
+  evidence:
+    checked_at: "2026-12-19"
+    robots_sha256: null # robots.txt HTTP 404 → everything allowed
+    terms_url: null # /terms answers 404; no terms page found (re-checked 2026-12-19)
+    terms_sha256: null
+    endpoints:
+      - path: /showtimes
+        allowed: true

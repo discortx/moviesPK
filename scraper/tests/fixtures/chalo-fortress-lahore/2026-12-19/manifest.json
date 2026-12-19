@@ -1,0 +1,79 @@
+{
+  "cinema_id": "chalo-fortress-lahore",
+  "captured_at": "2026-12-19T19:24:07Z",
+  "responses": [
+    {
+      "url": "https://www.chalocinemas.com/robots.txt",
+      "status": 404,
+      "headers": {
+        "content-type": "text/html; charset=UTF-8",
+        "set-cookie": "ci_session=redacted; path=/"
+      },
+      "body": "000-robots-txt.html"
+    },
+    {
+      "url": "https://www.chalocinemas.com/showtimes?branch=1&date=2026-12-20",
+      "status": 200,
+      "headers": {
+        "content-type": "text/html; charset=UTF-8"
+      },
+      "body": "001-showtimes-branch-1-date-2026-12-20.html"
+    },
+    {
+      "url": "https://www.chalocinemas.com/showtimes?branch=1&date=2026-12-21",
+      "status": 200,
+      "headers": {
+        "content-type": "text/html; charset=UTF-8"
+      },
+      "body": "002-showtimes-branch-1-date-2026-12-21.html"
+    },
+    {
+      "url": "https://www.chalocinemas.com/showtimes?branch=1&date=2026-12-22",
+      "status": 200,
+      "headers": {
+        "content-type": "text/html; charset=UTF-8"
+      },
+      "body": "003-showtimes-branch-1-date-2026-12-22.html"
+    },
+    {
+      "url": "https://www.chalocinemas.com/showtimes?branch=1&date=2026-12-23",
+      "status": 200,
+      "headers": {
+        "content-type": "text/html; charset=UTF-8"
+      },
+      "body": "004-showtimes-branch-1-date-2026-12-23.html"
+    },
+    {
+      "url": "https://www.chalocinemas.com/showtimes?branch=1&date=2026-12-24",
+      "status": 200,
+      "headers": {
+        "content-type": "text/html; charset=UTF-8"
+      },
+      "body": "005-showtimes-branch-1-date-2026-12-24.html"
+    },
+    {
+      "url": "https://www.chalocinemas.com/showtimes?branch=1&date=2026-12-25",
+      "status": 200,
+      "headers": {
+        "content-type": "text/html; charset=UTF-8"
+      },
+      "body": "006-showtimes-branch-1-date-2026-12-25.html"
+    },
+    {
+      "url": "https://www.chalocinemas.com/showtimes?branch=1&date=2026-12-26",
+      "status": 200,
+      "headers": {
+        "content-type": "text/html; charset=UTF-8"
+      },
+      "body": "007-showtimes-branch-1-date-2026-12-26.html"
+    },
+    {
+      "url": "https://www.chalocinemas.com/showtimes?branch=1&date=2026-12-27",
+      "status": 200,
+      "headers": {
+        "content-type": "text/html; charset=UTF-8"
+      },
+      "body": "008-showtimes-branch-1-date-2026-12-27.html"
+    }
+  ]
+}
