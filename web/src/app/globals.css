@@ -3463,7 +3463,7 @@ body {
 }
 
 /*
- * Intro (Intro.tsx; owner, 2026-12-17): the opening animation, on every full page load. Shown only
+ * Intro (Intro.tsx; owner, 2026-12-17): the opening animation, on a tab's first load. Shown only
  * while <html> has `data-intro` (set by the intro's inline script before the first paint).
  * Timeline, about 1.9 s:
  *   0–0.2 s     the marquee's bulbs come on and start to chase (odd and even alternate);
