@@ -1,49 +1,48 @@
 @import "tailwindcss";
 
-/* Sandstone & Olive. Normal-size labels use the 10.04:1 pair.
- * The accent has 4.32:1 contrast on sandstone, suitable for large text and controls. */
+/* Sandstone & Olive. Use solid text colors so secondary labels also work on cards. */
 :root {
   color-scheme: light;
 
   --sandstone: #f3ebdd;
   --dark-olive: #34392b;
-  --olive-green: #68733c;
+  --olive-green: #55612e;
 
   /* Existing component palette aliases. */
   --night-900: var(--sandstone);
   --night-800: var(--sandstone);
-  --night-700: var(--sandstone);
+  --night-700: var(--surface);
   --night-650: var(--sandstone);
-  --night-600: var(--dark-olive);
-  --night-300: var(--dark-olive);
+  --night-600: var(--control);
+  --night-300: var(--muted);
   --night-200: var(--dark-olive);
   --night-50: var(--dark-olive);
 
   --background: var(--sandstone);
-  --background-top: var(--sandstone);
-  --surface: var(--sandstone);
+  --surface: #fcf7ed;
   --foreground: var(--dark-olive);
-  --muted: var(--dark-olive);
-  --border: var(--dark-olive);
-  --control: var(--dark-olive);
+  --muted: #505442;
+  --border: #817e6f;
+  --control: #656750;
   --link: var(--dark-olive);
   --accent: var(--olive-green);
-  --focus: var(--accent);
-  --raised: var(--surface);
+  --focus: #414d20;
+  --raised: #f5efe2;
   --action: var(--foreground);
   --on-action: var(--background);
+  --art-scrim: color-mix(in srgb, var(--background) 92%, transparent);
   accent-color: var(--accent);
   caret-color: var(--focus);
 
   --status-available: var(--accent);
-  --status-filling: var(--accent);
-  --status-soldout: var(--foreground);
+  --status-filling: #77491f;
+  --status-soldout: #794039;
   --seat-available-bg: var(--surface);
-  --seat-available-fg: var(--foreground);
+  --seat-available-fg: var(--status-available);
   --seat-filling-bg: var(--surface);
-  --seat-filling-fg: var(--foreground);
+  --seat-filling-fg: var(--status-filling);
   --seat-soldout-bg: var(--surface);
-  --seat-soldout-fg: var(--foreground);
+  --seat-soldout-fg: var(--status-soldout);
 
   /*
    * Motion (ui.md §1.4). One easing curve and three durations for the whole site, so every
@@ -167,10 +166,8 @@
     }
   }
 
-  /* Keep the existing page gradient on the single light surface. */
   body {
-    background: linear-gradient(180deg, var(--background-top) 0, var(--background) 640px) no-repeat
-      var(--background);
+    background: var(--background);
     color: var(--foreground);
     font-family: var(--font-manrope, system-ui), var(--font-sans);
     font-optical-sizing: auto;
@@ -268,7 +265,9 @@
   }
   .btn:disabled,
   .btn[aria-disabled="true"] {
-    opacity: 0.45;
+    background: var(--background);
+    color: var(--muted);
+    border: 1px dashed var(--control);
     cursor: not-allowed;
     transform: none;
   }
@@ -278,9 +277,8 @@
     background: var(--action);
     color: var(--background);
   }
-  .btn-primary:hover {
-    background: var(--background);
-    color: var(--foreground);
+  .btn-primary:not(:disabled, [aria-disabled="true"]):hover {
+    background: var(--accent);
   }
 
   .btn-secondary {
@@ -288,7 +286,7 @@
     background: var(--surface);
     color: var(--foreground);
   }
-  .btn-secondary:hover {
+  .btn-secondary:not(:disabled, [aria-disabled="true"]):hover {
     border-color: var(--accent);
     color: var(--foreground);
   }
@@ -298,7 +296,7 @@
     background: transparent;
     color: var(--link);
   }
-  .btn-ghost:hover {
+  .btn-ghost:not(:disabled, [aria-disabled="true"]):hover {
     border-color: var(--accent);
     color: var(--foreground);
   }
@@ -517,7 +515,7 @@
   --nav-search-w: 132px;
   --nav-field-w: 320px;
   --nav-x: max(4px, calc(var(--page-x) - 12px));
-  --header-bg: color-mix(in srgb, var(--night-900) 86%, transparent);
+  --header-bg: color-mix(in srgb, var(--background) 95%, transparent);
   --header-shadow:
     0 14px 34px -8px color-mix(in srgb, var(--foreground) 55%, transparent),
     0 4px 10px -2px color-mix(in srgb, var(--foreground) 35%, transparent);
@@ -528,6 +526,11 @@
 
 html {
   scroll-padding-top: calc(var(--nav-clear) + 8px);
+}
+@media (max-width: 899px) {
+  html {
+    scroll-padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 8px);
+  }
 }
 
 /*
@@ -811,7 +814,7 @@ html {
 }
 .nav-field:has(input:focus-visible) {
   border-color: var(--focus);
-  box-shadow: inset 0 0 0 1px var(--focus);
+  box-shadow: inset 0 0 0 2px var(--focus);
 }
 .nav-field input {
   flex: 1 1 auto;
@@ -825,7 +828,9 @@ html {
   text-overflow: ellipsis;
   outline: none;
 }
+.search-field input::placeholder,
 .nav-field input::placeholder {
+  opacity: 1;
   color: var(--muted);
 }
 .nav-field input::-webkit-search-cancel-button {
@@ -887,6 +892,16 @@ html {
   }
   .nav-back {
     display: inline-flex;
+  }
+}
+
+@media (max-width: 359px) {
+  .site-brand,
+  .nav-popwrap > .nav-btn {
+    padding-inline: 6px;
+  }
+  .nav-popwrap > .nav-btn {
+    gap: 4px;
   }
 }
 
@@ -1154,8 +1169,9 @@ body {
   --hero-x: 20px;
   position: relative;
   isolation: isolate;
-  display: flex;
-  align-items: flex-end;
+  display: grid;
+  grid-template-columns: minmax(0, max-content);
+  align-content: end;
   overflow: hidden;
   /* The page's column, like the rows below it: at most --container-max less its side gaps. */
   width: min(calc(100% - 2 * var(--page-x)), calc(var(--container-max) - 2 * var(--page-x)));
@@ -1167,18 +1183,21 @@ body {
   color: var(--night-50);
   box-shadow: 0 32px 64px -32px color-mix(in srgb, var(--foreground) 70%, transparent);
 }
-/* The shade: from the bottom on a phone, from the left and the bottom on wider screens. */
+/* The shade shares the copy's grid cell. It grows with wrapped text without
+   making the copy a containing block for the full-card link. */
+.hero-copy,
+.hero::before {
+  grid-area: 1 / 1;
+}
 .hero::before {
   content: "";
-  position: absolute;
-  inset: 0;
   z-index: -1;
-  background: linear-gradient(
-    0deg,
-    color-mix(in srgb, var(--night-900) 96%, transparent) 0%,
-    color-mix(in srgb, var(--night-900) 78%, transparent) 50%,
-    color-mix(in srgb, var(--night-900) 15%, transparent) 100%
-  );
+  --fade-y: clamp(160px, 36svh, 360px);
+  --fade-x: clamp(280px, 42vw, 680px);
+  margin: calc(-1 * var(--fade-y)) calc(-1 * var(--fade-x)) -56px calc(-1 * var(--hero-x));
+  background: linear-gradient(transparent, var(--art-scrim) var(--fade-y));
+  mask-image: linear-gradient(to left, transparent, var(--foreground) var(--fade-x));
+  pointer-events: none;
 }
 /* The phone copy's <picture> (BackdropPicture): no box, so the image lays out as before. */
 .backdrop-picture {
@@ -1236,7 +1255,6 @@ body {
   letter-spacing: -0.04em;
   text-wrap: balance;
   overflow-wrap: anywhere;
-  text-shadow: 0 2px 24px color-mix(in srgb, var(--background) 40%, transparent);
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
@@ -1254,7 +1272,7 @@ body {
 .hero-cert {
   margin-right: 12px;
   padding: 1px 7px;
-  border: 1px solid color-mix(in srgb, var(--night-200) 60%, transparent);
+  border: 1px solid var(--control);
   border-radius: 6px;
   color: var(--night-50);
   font-size: 0.8125rem;
@@ -1299,28 +1317,13 @@ body {
   color: var(--night-900);
 }
 .hero:hover .btn-primary {
-  background: var(--background);
-  color: var(--foreground);
+  background: var(--accent);
 }
 @media (min-width: 640px) {
   .hero {
     --hero-x: 40px;
     padding-bottom: 40px;
     border-radius: 24px;
-  }
-  .hero::before {
-    background:
-      linear-gradient(
-        90deg,
-        color-mix(in srgb, var(--night-900) 92%, transparent) 0%,
-        color-mix(in srgb, var(--night-900) 72%, transparent) 38%,
-        color-mix(in srgb, var(--night-900) 0%, transparent) 72%
-      ),
-      linear-gradient(
-        0deg,
-        color-mix(in srgb, var(--night-900) 80%, transparent) 0%,
-        transparent 50%
-      );
   }
   .hero-synopsis {
     display: -webkit-box;
@@ -1539,7 +1542,8 @@ body {
   transform: scale(0.94);
 }
 .row-arrow:disabled {
-  opacity: 0.35;
+  color: var(--border);
+  border-style: dashed;
   cursor: default;
 }
 .movie-row-list {
@@ -1802,12 +1806,14 @@ body {
  * Movie page header (design.md §0.6 M20; the owner's design preview, 2026-12-17). Up behind
  * the floating nav. Its picture (`.detail-art`) fills the top, full width, min(78svh, 760px)
  * tall (62svh on a phone): the TMDB backdrop when it is sharp (1600px or wider), else the
- * poster's own file, blurred. It fades into the page towards the left and the bottom, with a
+ * poster's own file, blurred. It fades into the page behind the title, with a
  * light shade at the top. "← Back" sits under the nav; the poster (300px from 768px) sits low
  * on the left, bottom-aligned with the text beside it. On a phone a 116px poster sits beside
  * the title, and everything else runs full width below. The gradients are --night-900.
  */
 .detail-hero {
+  --detail-space: clamp(80px, 22svh, 240px);
+  overflow-x: clip;
   position: relative;
   isolation: isolate;
   margin-top: calc(-1 * (var(--nav-gap) + var(--bar-h)));
@@ -1819,39 +1825,32 @@ body {
   inset: 0 0 auto;
   z-index: -1;
   height: min(78svh, 760px);
+  max-height: 100%;
   overflow: hidden;
 }
+/* Tint the header independently of the image crop. The lower fade starts
+   relative to the title so shorter descriptions leave more artwork visible. */
 .detail-art::after {
   content: "";
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(
-      90deg,
-      color-mix(in srgb, var(--background) 90%, transparent) 0%,
-      color-mix(in srgb, var(--background) 74%, transparent) 14%,
-      color-mix(in srgb, var(--background) 56%, transparent) 27%,
-      color-mix(in srgb, var(--background) 40%, transparent) 38%,
-      color-mix(in srgb, var(--background) 26%, transparent) 48%,
-      color-mix(in srgb, var(--background) 14%, transparent) 58%,
-      color-mix(in srgb, var(--background) 5%, transparent) 70%,
-      transparent 82%
-    ),
-    linear-gradient(
-      0deg,
-      var(--background) 0%,
-      color-mix(in srgb, var(--background) 86%, transparent) 10%,
-      color-mix(in srgb, var(--background) 62%, transparent) 22%,
-      color-mix(in srgb, var(--background) 38%, transparent) 34%,
-      color-mix(in srgb, var(--background) 18%, transparent) 46%,
-      color-mix(in srgb, var(--background) 5%, transparent) 58%,
-      transparent 70%
-    ),
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--background) 55%, transparent) 0%,
-      transparent 22%
-    );
+    linear-gradient(var(--art-scrim) var(--bar-h), transparent calc(var(--bar-h) + 108px)),
+    linear-gradient(to top, var(--background), transparent 30%);
+}
+@media (min-width: 768px) {
+  .detail-copy {
+    position: relative;
+  }
+  /* Extend past both gutters. The hero clips this layer at the viewport edges. */
+  .detail-copy::before {
+    content: "";
+    position: absolute;
+    inset: -200px -50vw 0;
+    z-index: -1;
+    background: linear-gradient(transparent, var(--art-scrim) 200px, var(--background));
+    pointer-events: none;
+  }
 }
 .detail-backdrop,
 .detail-ambience {
@@ -1883,7 +1882,8 @@ body {
   min-height: 44px;
   padding: 0 16px 0 12px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--background) 50%, transparent);
+  background: var(--art-scrim);
+  box-shadow: inset 0 0 0 1px var(--control);
   backdrop-filter: blur(10px);
   color: var(--night-50);
   font-weight: 700;
@@ -1897,7 +1897,10 @@ body {
   transition: transform var(--motion-base) var(--motion-ease);
 }
 .detail-back:hover {
-  background: color-mix(in srgb, var(--background) 75%, transparent);
+  background: var(--surface);
+}
+.detail-back:focus-visible {
+  outline-offset: -5px;
 }
 .detail-back:hover svg {
   transform: translateX(-3px);
@@ -1910,7 +1913,7 @@ body {
   grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
   align-items: end;
   gap: 48px;
-  padding-top: clamp(80px, 22svh, 240px);
+  padding-top: var(--detail-space);
 }
 .detail-poster > * {
   border-radius: 16px;
@@ -1960,7 +1963,7 @@ body {
   white-space: nowrap;
 }
 .detail-pills .detail-pill-cert {
-  border: 1px solid color-mix(in srgb, var(--night-50) 55%, transparent);
+  border: 1px solid var(--control);
   background: transparent;
 }
 /* The synopsis: three lines, and "More" (a <details> after it) lifts the clamp while open. */
@@ -1987,7 +1990,7 @@ body {
   color: var(--night-50);
   font-size: 0.9375rem;
   font-weight: 700;
-  text-decoration: underline 1px color-mix(in srgb, currentColor 40%, transparent);
+  text-decoration: underline 1px var(--accent);
   text-underline-offset: 4px;
   cursor: pointer;
   list-style: none;
@@ -2033,7 +2036,8 @@ body {
   color: var(--night-900);
 }
 .detail-btn-glass {
-  background: color-mix(in srgb, var(--night-50) 14%, transparent);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--control);
   backdrop-filter: blur(8px);
   color: var(--night-50);
 }
@@ -2059,11 +2063,10 @@ body {
     transform: translateY(-2px);
   }
   .detail-btn-light:hover {
-    background: var(--background);
-    color: var(--foreground);
+    background: var(--accent);
   }
   .detail-btn-glass:hover {
-    background: color-mix(in srgb, var(--night-50) 22%, transparent);
+    background: var(--background);
   }
   .detail-btn:hover .detail-play {
     transform: scale(1.12);
@@ -2076,13 +2079,28 @@ body {
   padding-top: 64px;
 }
 @media (max-width: 767px) {
+  .detail-hero {
+    --detail-space: clamp(120px, 30svh, 260px);
+  }
   .detail-art {
     height: 62svh;
+  }
+  /* The mobile title can wrap to the top of the poster beside it. */
+  .detail-art::before {
+    --start: calc(var(--bar-h) + 60px + var(--detail-space));
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: linear-gradient(
+      transparent calc(var(--start) - 144px),
+      var(--art-scrim) var(--start),
+      var(--background)
+    );
   }
   .detail-inner {
     grid-template-columns: 116px minmax(0, 1fr);
     gap: 18px;
-    padding-top: clamp(120px, 30svh, 260px);
   }
   .detail-poster > * {
     border-radius: 12px;
@@ -2423,9 +2441,7 @@ body {
   color: var(--background);
 }
 .cine-card-times a.time-chip:hover {
-  border-color: var(--accent);
-  background: var(--background);
-  color: var(--foreground);
+  background: var(--accent);
 }
 .cine-card-times a.time-chip .text-muted,
 .cine-card-times a.time-chip .time-chip-arrow,
@@ -2777,8 +2793,8 @@ body {
     display: none;
   }
 }
-.directory-list[aria-busy="true"] .ticket {
-  opacity: 0.5;
+.directory-list[aria-busy="true"] {
+  cursor: progress;
 }
 
 /*
@@ -2791,7 +2807,7 @@ body {
 .ticket {
   --ticket-stub: 132px;
   --ticket-stub-h: 56px;
-  --ticket-well: color-mix(in srgb, var(--night-900) 82%, var(--surface));
+  --ticket-well: var(--background);
   --ticket-fill: var(--surface);
   --ticket-edge: var(--border);
   position: relative;
@@ -3065,7 +3081,7 @@ a.ticket:active {
   --ticket-edge: var(--control);
 }
 a.ticket:focus-visible .ticket-shape {
-  background-color: color-mix(in srgb, var(--surface) 78%, var(--night-700));
+  background-color: var(--raised);
 }
 a.ticket:focus-visible .ticket-logo img {
   opacity: 1;
@@ -3086,7 +3102,7 @@ a.ticket:active {
     transform: translateY(-3px);
   }
   a.ticket:hover .ticket-shape {
-    background-color: color-mix(in srgb, var(--surface) 78%, var(--night-700));
+    background-color: var(--raised);
   }
   a.ticket:hover .ticket-logo img {
     opacity: 1;
@@ -3676,32 +3692,35 @@ html[data-nav] {
     transform: none;
   }
 }
-@keyframes enter-up {
-  from {
-    opacity: 0;
-    transform: translateY(16px);
-  }
-}
+/* Reveal text at full contrast, including during staggered entrances. */
 @keyframes enter-pop {
   from {
-    opacity: 0;
+    clip-path: inset(0 50% round 999px);
     transform: scale(0.6);
   }
   60% {
-    opacity: 1;
+    clip-path: inset(-8px round 999px);
     transform: scale(1.06);
   }
 }
 @keyframes enter-card {
   from {
-    opacity: 0;
+    clip-path: inset(0 0 100%);
     transform: perspective(900px) translateY(40px) rotateX(24deg) scale(0.94);
+  }
+  65%,
+  to {
+    clip-path: inset(-8px);
   }
 }
 @keyframes enter-slide {
   from {
-    opacity: 0;
+    clip-path: inset(0 0 100%);
     transform: translateY(32px);
+  }
+  65%,
+  to {
+    clip-path: inset(-8px);
   }
 }
 @keyframes enter-lift {
@@ -3716,14 +3735,20 @@ html[data-nav] {
 }
 @keyframes enter-left {
   from {
-    opacity: 0;
+    clip-path: inset(0 0 100%);
     transform: translateX(-24px);
+  }
+  65%,
+  to {
+    clip-path: inset(-8px);
   }
 }
 @keyframes enter-pill {
   from {
-    opacity: 0;
-    transform: translateX(-18px) scale(0.85);
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(-8px);
   }
 }
 @keyframes enter-chip {
@@ -3922,11 +3947,11 @@ html[data-nav] {
       calc(var(--enter-at) + 250ms * var(--enter-k)) backwards;
   }
   .hero-meta {
-    animation: enter-up calc(600ms * var(--enter-k)) var(--motion-ease)
+    animation: enter-wipe-up calc(600ms * var(--enter-k)) var(--motion-ease)
       calc(var(--enter-at) + 420ms * var(--enter-k)) backwards;
   }
   .hero-synopsis {
-    animation: enter-up calc(600ms * var(--enter-k)) var(--motion-ease)
+    animation: enter-wipe-up calc(600ms * var(--enter-k)) var(--motion-ease)
       calc(var(--enter-at) + 500ms * var(--enter-k)) backwards;
   }
   .hero-cta {
@@ -3940,16 +3965,11 @@ html[data-nav] {
       calc(var(--enter-at) + 100ms * var(--enter-k)) backwards;
   }
 
-  /* The day strip and the genre row: pills pop in from the left, one after another. */
+  /* Reveal labels over an already solid selection so the light text stays readable. */
   nav.glide > ul > li,
   .city-genres > :not(.glider) {
     animation: enter-pill calc(500ms * var(--enter-k)) var(--motion-ease)
       calc(var(--enter-at) + (300ms + var(--i) * 50ms) * var(--enter-k)) backwards;
-  }
-  nav.glide > .glider,
-  .city-genres > .glider {
-    animation: enter-fade calc(400ms * var(--enter-k)) var(--motion-ease)
-      calc(var(--enter-at) + 450ms * var(--enter-k)) backwards;
   }
 
   /* The poster grid: a diagonal wave, row + column, rising and tilting up. */
@@ -4081,8 +4101,18 @@ html[data-nav] {
       calc(var(--enter-at) + (150ms + var(--i) * 40ms) * var(--enter-k)) backwards;
   }
 
+  /* Never clip the keyboard focus ring while a row is entering. */
+  nav.glide li:focus-within,
+  .city-genres > :focus-visible,
+  .hero-cta:focus-visible,
+  :is([data-grid], .cine-cards, .directory-list, .result-list) > li:focus-within,
+  .detail-hero :focus-within,
+  .detail-body:focus-within {
+    clip-path: none !important;
+  }
+
   /* Below the screen (useReveal.ts): wait hidden, then play as they scroll in. */
-  :is([data-grid] > li, .cine-cards > li)[data-reveal="wait"] {
+  :is([data-grid] > li, .cine-cards > li)[data-reveal="wait"]:not(:focus-within) {
     opacity: 0;
     animation: none;
   }
@@ -4104,14 +4134,22 @@ html[data-nav] {
 }
 @keyframes detail-word {
   from {
-    opacity: 0;
+    clip-path: inset(0 0 100%);
     transform: translateY(0.45em);
+  }
+  65%,
+  to {
+    clip-path: inset(-8px);
   }
 }
 @keyframes detail-rise {
   from {
-    opacity: 0;
+    clip-path: inset(0 0 100%);
     transform: translateY(14px);
+  }
+  65%,
+  to {
+    clip-path: inset(-8px);
   }
 }
 
@@ -4180,17 +4218,18 @@ html:active-view-transition .ticket .ticket-logo img {
   }
 }
 
-/* The movie card's hover line: runtime and language over the poster's foot (MovieCard.tsx). */
+/* Offer the same poster details to keyboard and pointer users. */
+.group:focus-visible .movie-card-hover {
+  opacity: 1;
+  transform: none;
+}
 .movie-card-hover {
   position: absolute;
   inset: auto 0 0;
   padding: 40px 10px 10px;
-  background: linear-gradient(
-    to top,
-    color-mix(in srgb, var(--poster-shade, var(--foreground)) 85%, transparent),
-    transparent
-  );
-  color: var(--poster-label, var(--background));
+  /* Only the empty top padding fades. Wrapped lines keep the same contrast. */
+  background: linear-gradient(transparent, color-mix(in srgb, var(--action) 90%, transparent) 40px);
+  color: var(--on-action);
   font-size: 0.75rem;
   font-weight: 600;
   line-height: 1.2;
@@ -4246,10 +4285,6 @@ mark[class] {
 .cine-card-times a.time-chip :is(.bg-status-available, .bg-status-filling) {
   background-color: currentColor;
 }
-.text-status-filling,
-.site-header:has(~ div .detail-hero) .site-brand {
-  color: var(--foreground);
-}
 .ticket-num:not([data-none]),
 .ticket-go svg,
 .row-arrow:enabled:hover,
@@ -4259,26 +4294,4 @@ a.time-chip:hover .time-chip-arrow {
 .ticket-logo img,
 .cinema-logo {
   background-color: var(--foreground);
-}
-@media (hover: hover) and (pointer: fine) {
-  .glide .chip[aria-pressed="true"]:hover,
-  .glide .day-tab[aria-pressed="true"]:hover,
-  .glide .day-tab[aria-pressed="true"]:hover .day-tab-date,
-  .glide .sheet-option:hover input:checked + span {
-    background-color: var(--background);
-    color: var(--foreground);
-  }
-}
-
-/* Retain the existing gradient on cards with light artwork at the lower edge. */
-:is(
-    [data-slug="dune"],
-    [data-slug="interstellar"],
-    [data-slug="barbie"],
-    [data-slug="godzilla-x-kong-the-new-empire"],
-    [data-slug="kung-fu-panda-4"]
-  )
-  .movie-card-hover {
-  --poster-label: var(--foreground);
-  --poster-shade: var(--background);
 }
