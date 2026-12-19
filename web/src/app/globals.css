@@ -44,10 +44,10 @@
   --seat-soldout-bg: var(--surface);
   --seat-soldout-fg: var(--status-soldout);
 
-  /*
-   * Motion (ui.md §1.4). One easing curve and three durations for the whole site, so every
-   * transition feels the same. Transitions animate colour, opacity and transform only.
-   */
+  /* Shared timing for controls and overlays. */
+  --motion-press: 90ms;
+  --motion-exit: 180ms;
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
   --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --motion-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --motion-fast: 160ms;
@@ -78,6 +78,8 @@
 /* Reduced motion: every token-driven transition becomes effectively instant. */
 @media (prefers-reduced-motion: reduce) {
   :root {
+    --motion-press: 0ms;
+    --motion-exit: 0ms;
     --motion-fast: 1ms;
     --motion-base: 1ms;
     --motion-slow: 1ms;
@@ -257,10 +259,10 @@
     white-space: nowrap;
     cursor: pointer;
   }
-  .btn:hover {
+  .btn:where(:not(.sheet *)):hover {
     transform: translateY(-1px);
   }
-  .btn:active {
+  .btn:where(:not(.sheet *)):active {
     transform: translateY(0) scale(0.98);
   }
   .btn:disabled,
@@ -277,7 +279,7 @@
     background: var(--action);
     color: var(--background);
   }
-  .btn-primary:not(:disabled, [aria-disabled="true"]):hover {
+  .btn-primary:not(:disabled, [aria-disabled="true"], .sheet *):hover {
     background: var(--accent);
   }
 
@@ -318,11 +320,11 @@
     white-space: nowrap;
     cursor: pointer;
   }
-  .chip:hover {
+  .chip:where(:not(.filters-btn)):hover {
     border-color: var(--accent);
     color: var(--foreground);
   }
-  .chip:active {
+  .chip:where(:not(.filters-btn)):active {
     transform: scale(0.98);
   }
   .chip[aria-pressed="true"],
@@ -369,20 +371,9 @@
     font-weight: 700;
     font-variant-numeric: tabular-nums;
   }
-  .day-tab:hover {
-    border-color: var(--accent);
-    color: var(--foreground);
-  }
-  .day-tab:active {
-    transform: scale(0.98);
-  }
-  .day-tab[aria-pressed="true"],
   .day-tab[aria-pressed="true"] .day-tab-date {
-    border-color: var(--accent);
-    background: var(--foreground);
-    color: var(--background);
+    color: inherit;
   }
-  /* "Choose date": the strip's last item, plain text in the same frame. */
   /* The calendar button after Today and Tomorrow: an icon, as tall as the pills, square. */
   .day-tab-more {
     justify-content: center;
@@ -416,13 +407,6 @@
     font-size: 0.875rem;
     text-align: left;
     cursor: pointer;
-  }
-  .day-list-item:hover {
-    background: var(--hover-fill);
-  }
-  .day-list-item[aria-pressed="true"] {
-    background: var(--foreground);
-    color: var(--background);
   }
   .day-list-item[aria-pressed="true"] .text-muted {
     color: inherit;
@@ -1652,17 +1636,7 @@ body {
   color: var(--muted);
 }
 
-/*
- * The filter sheet (FilterSheet) and the date dialog (DateTabs), useMorphDialog: a modal <dialog>. A bottom sheet on a phone, a centred
- * panel from 640px. Choices apply at once (each is a URL change); "Done" closes it. Like the
- * cinema card's dialog (`.cine-dialog`), the <dialog> is a transparent box with the shadow
- * and the panel inside it is the visible sheet, so opening can grow it out of the Filters
- * button (cardMorph.ts); the button is hidden while it is "in" the sheet.
- */
-.filters-btn[data-lifted],
-.day-tab-more[data-lifted] {
-  visibility: hidden;
-}
+/* Date picker and filters share a native modal and a single reversible fade. */
 .sheet {
   width: 100%;
   max-width: 100%;
@@ -1672,18 +1646,46 @@ body {
   border: 0;
   background: transparent;
   color: var(--foreground);
-  transform-origin: top left;
-  filter: drop-shadow(0 25px 25px color-mix(in srgb, var(--foreground) 85%, transparent));
 }
 .sheet::backdrop {
   background: color-mix(in srgb, var(--background) 75%, transparent);
-  -webkit-backdrop-filter: blur(4px);
-  backdrop-filter: blur(4px);
 }
 .sheet[open] {
   display: flex;
 }
+@media (prefers-reduced-motion: no-preference) {
+  .sheet,
+  .sheet::backdrop {
+    opacity: 0;
+    transition-property: opacity, transform, display, overlay;
+    transition-duration: var(--motion-exit);
+    transition-timing-function: var(--ease-exit);
+    transition-behavior: allow-discrete;
+  }
+  .sheet {
+    transform: translateY(6px);
+  }
+  .sheet[open],
+  .sheet[open]::backdrop {
+    opacity: 1;
+    transition-duration: var(--motion-base);
+    transition-timing-function: var(--motion-ease);
+  }
+  .sheet[open] {
+    transform: none;
+  }
+  @starting-style {
+    .sheet[open],
+    .sheet[open]::backdrop {
+      opacity: 0;
+    }
+    .sheet[open] {
+      transform: translateY(6px);
+    }
+  }
+}
 .sheet-panel {
+  box-shadow: 0 16px 48px color-mix(in srgb, var(--foreground) 24%, transparent);
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -1709,6 +1711,11 @@ body {
 }
 .sheet-head {
   border-bottom: 1px solid var(--border);
+}
+.sheet:not([data-calendar]) .sheet-head h2 {
+  display: flex;
+  align-items: center;
+  min-height: var(--touch-min);
 }
 .sheet-head h2 {
   margin: 0;
@@ -1762,10 +1769,61 @@ body {
   font-weight: 600;
   cursor: pointer;
 }
-.sheet-option input:checked + span {
+/* Swap the contrasting ink and base together. Only interpolate a small tint
+   within each palette so the foreground never crosses the fill's luminance. */
+@property --choice-tint {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+.day-tab,
+.day-list-item,
+.sheet-option span,
+.sheet-clear,
+.filters-btn,
+.sheet .btn-primary {
+  --choice-tint: 0%;
+  --choice-base: transparent;
+  --choice-ink: var(--foreground);
+  background-color: color-mix(in srgb, var(--choice-ink) var(--choice-tint), var(--choice-base));
+  transition-property: --choice-tint, border-color;
+  transition-duration: var(--motion-fast);
+  transition-timing-function: var(--motion-ease);
+}
+.date-selector:has(.sheet[open]) .day-tab-more {
+  --choice-tint: 12%;
   border-color: var(--accent);
-  background: var(--foreground);
+}
+.sheet-clear {
+  border-radius: var(--radius-control);
+  cursor: pointer;
+}
+.day-tab[aria-pressed="true"],
+.day-list-item[aria-pressed="true"],
+.sheet-option input:checked + span,
+.sheet .btn-primary {
+  --choice-base: var(--foreground);
+  --choice-ink: var(--background);
+  --choice-tint: 3%;
   color: var(--background);
+  border-color: var(--accent);
+}
+@media (hover: hover) and (pointer: fine) {
+  :is(.day-tab, .day-list-item, .sheet-clear, .filters-btn, .sheet .btn-primary):enabled:hover,
+  .sheet-option:hover input:enabled + span {
+    --choice-tint: 9%;
+    border-color: var(--accent);
+  }
+}
+:is(.day-tab, .day-list-item, .sheet-clear, .filters-btn, .sheet .btn-primary):enabled:active,
+.sheet-option:active input:enabled + span {
+  --choice-tint: 16%;
+  transition-duration: var(--motion-press);
+}
+:is(.day-tab, .day-list-item):disabled,
+.sheet-option input:disabled + span {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 .sheet-option input:focus-visible + span {
   outline: 2px solid var(--focus);
@@ -3139,10 +3197,8 @@ a.ticket:active {
 }
 
 /* Things that are not <a> or <button> but act like them ease too. */
-.sheet-option span,
 .movie-card-poster,
-.movie-card-title,
-.day-list-item > * {
+.movie-card-title {
   transition-property:
     color, background-color, border-color, text-decoration-color, box-shadow, transform;
   transition-duration: var(--motion-base);
@@ -3223,41 +3279,22 @@ a.ticket:active {
 
 @media (hover: hover) and (pointer: fine) {
   /* Buttons: rise 2px with a shadow; the light one glows. */
-  .btn:not(:disabled, [aria-disabled="true"], .hero-cta, .ticket *):hover {
+  .btn:not(:disabled, [aria-disabled="true"], .hero-cta, .ticket *, .sheet *):hover {
     transform: translateY(-2px);
     box-shadow: var(--lift-shadow);
   }
-  .btn-primary:not(:disabled, [aria-disabled="true"], .hero-cta, .ticket *):hover,
+  .btn-primary:not(:disabled, [aria-disabled="true"], .hero-cta, .ticket *, .sheet *):hover,
   .hero:hover .hero-cta {
     box-shadow: var(--lift-glow);
   }
 
-  /* Genre chips, the Filters button and the sheet's options. */
-  .chip:hover,
-  .sheet-option:hover span {
+  .chip:not(.filters-btn):hover {
     transform: translateY(-1px);
     box-shadow: var(--lift-shadow);
   }
-  .sheet-option:hover span {
-    border-color: var(--accent);
-  }
   .chip[aria-pressed="true"]:hover,
-  .chip[aria-current]:not([aria-current="false"]):hover,
-  .sheet-option:hover input:checked + span {
+  .chip[aria-current]:not([aria-current="false"]):hover {
     box-shadow: var(--lift-glow);
-  }
-
-  /* Day pills: rise 2px; the chosen day glows. */
-  .day-tab:hover {
-    transform: translateY(-2px);
-    box-shadow: var(--lift-shadow);
-  }
-  .day-tab[aria-pressed="true"]:hover {
-    box-shadow: var(--lift-glow);
-  }
-  /* Every date list: the label slides a little towards the pointer. */
-  .day-list-item:hover > * {
-    transform: translateX(3px);
   }
 
   /* Time pills: rise with a shadow; the ↗ moves the way it points. */
@@ -3296,8 +3333,7 @@ a.ticket:active {
 }
 
 /*
- * Pill groups with a sliding fill (useGlide; owner, 2026-12-17): the day strip, the genre
- * row, the filter sheet's groups and the date list. One shape (`.glider`) behind the pills
+ * Genre row (useGlide). One shape (`.glider`) behind the pills
  * slides to the chosen one and takes its size and corners; the chosen pill hands its own fill
  * to it only once the glider is placed (`data-glide-on`), so the server's HTML and a page
  * without JavaScript still show the fill on the pill. The first placement is without motion
@@ -3333,44 +3369,25 @@ a.ticket:active {
     border-radius var(--motion-slow) var(--motion-ease),
     opacity var(--motion-base) var(--motion-ease);
 }
-.glide[data-glide-on] .day-tab[aria-pressed="true"],
-.glide[data-glide-on] .chip[aria-pressed="true"],
-.glide[data-glide-on] .sheet-option input:checked + span {
+.glide[data-glide-on] .chip[aria-pressed="true"] {
   border-color: var(--accent);
   background: transparent;
 }
-.glide[data-glide-on] .day-list-item[aria-pressed="true"] {
-  background: transparent;
-}
-/* The chosen pill stays put on hover: its fill is the glider, which does not rise. */
-.glide[data-glide-on] .day-tab[aria-pressed="true"]:hover,
-.glide[data-glide-on] .chip[aria-pressed="true"]:hover,
-.glide[data-glide-on] .sheet-option:hover input:checked + span {
+.glide[data-glide-on] .chip[aria-pressed="true"]:hover {
   transform: none;
   box-shadow: none;
-}
-.glide[data-glide-on] .day-list-item[aria-pressed="true"]:hover > * {
-  transform: none;
 }
 /*
  * The text of the newly chosen pill turns light as the fill reaches it, not before: its colour
  * change waits about a third of the slide. The pill left behind turns dark at once.
  */
-.glide[data-glide-ready]
-  :is(.chip, .day-tab, .day-tab-date, .sheet-option span, .day-list-item > *) {
+.glide[data-glide-ready] .chip {
   transition-property: color, background-color, border-color, box-shadow, transform;
   transition-duration: var(--motion-base);
   transition-timing-function: var(--motion-ease);
   transition-delay: 0s;
 }
-.glide[data-glide-ready]
-  :is(
-    .chip[aria-pressed="true"],
-    .day-tab[aria-pressed="true"],
-    .day-tab[aria-pressed="true"] .day-tab-date,
-    .sheet-option input:checked + span,
-    .day-list-item[aria-pressed="true"] > *
-  ) {
+.glide[data-glide-ready] .chip[aria-pressed="true"] {
   transition-delay: calc(var(--motion-slow) * 0.35), 0s, 0s, 0s, 0s;
 }
 

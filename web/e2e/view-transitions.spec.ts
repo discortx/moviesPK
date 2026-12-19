@@ -425,12 +425,6 @@ test("search results: a cinema's name and a movie's poster fly from the row clic
   await noNamesLeft(page2);
 });
 
-/**
- * The Filters sheet and the date calendar are containers that grow out of their buttons and
- * shrink back into them (useMorphDialog.ts, cardMorph.ts): the dialog's first frame is the
- * button's own box, the button is hidden while it is "in" the dialog, Escape plays the motion
- * in reverse, and focus returns to the button.
- */
 for (const [width, height, where] of [
   [1280, 800, "wide"],
   [390, 844, "phone"],
@@ -439,48 +433,34 @@ for (const [width, height, where] of [
     ["the Filters sheet", ".filters-btn"],
     ["the date calendar", ".day-tab-more"],
   ] as const) {
-    test(`${name} grows out of its button and shrinks back into it (${where})`, async ({
-      page,
-    }) => {
+    test(`${name} fades in place and restores focus (${where})`, async ({ page }) => {
       await page.setViewportSize({ width, height });
       await page.goto("/movies?city=lahore");
       await hydrated(page);
-      await page.waitForLoadState("networkidle");
-      // By class: the button is hidden (and so out of the accessibility tree) while it is "in" the dialog.
       const trigger = page.locator(button);
-      const from = (await trigger.boundingBox())!;
-
-      // Opening, in the click's own task: the dialog's motion has started from the button.
-      const opened = await trigger.evaluate((el: HTMLElement) => {
-        el.click();
-        const dialog = document.querySelector<HTMLDialogElement>("dialog[open]");
-        const a = dialog?.getAnimations().find((x) => x instanceof CSSAnimation === false);
-        const frames = (a?.effect as KeyframeEffect | undefined)?.getKeyframes() ?? [];
-        return {
-          open: !!dialog,
-          lifted: el.hasAttribute("data-lifted"),
-          running: dialog ? dialog.getAnimations().length : 0,
-          first: String(frames[0]?.transform ?? ""),
-        };
-      });
-      expect(opened.open).toBe(true);
-      expect(opened.lifted).toBe(true);
-      expect(opened.running).toBeGreaterThan(0);
-      // The start is the button's place, much smaller than the dialog: translated, scaled down.
-      expect(opened.first).toMatch(/translate\(.*\) scale\(0\.\d+/);
-      const dialog = page.locator("dialog[open]");
+      const dialog = page.locator("dialog.sheet[open]");
+      await trigger.click();
       await expect(dialog).toBeVisible();
-      await expect.poll(() => dialog.evaluate((d) => d.getAnimations().length)).toBe(0);
-      await expect(trigger).toHaveAttribute("data-lifted", "");
+      await dialog.evaluate(async (el) => {
+        await Promise.all(el.getAnimations().map((a) => a.finished));
+      });
+      await expect(trigger).toBeVisible();
+      await expect(dialog).toHaveCSS("transform", "none");
 
-      // The panel ends where it rests, not at the button.
-      const rest = (await dialog.locator(".sheet-panel").boundingBox())!;
-      expect(rest.width).toBeGreaterThan(from.width);
+      const exit = await dialog.evaluate((el: HTMLDialogElement) => {
+        el.dispatchEvent(new Event("cancel", { cancelable: true }));
+        return el.getAnimations().map((a) => (a as CSSTransition).transitionProperty);
+      });
+      expect(exit).toContain("opacity");
+      await expect(page.locator("dialog.sheet:visible")).toHaveCount(0);
+      await expect(trigger).toBeFocused();
 
-      // Escape plays it back into the button, and focus returns there.
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await trigger.click();
+      await expect(dialog).toBeVisible();
+      expect(await dialog.evaluate((el) => el.getAnimations().length)).toBe(0);
       await page.keyboard.press("Escape");
       await expect(dialog).toBeHidden();
-      await expect(trigger).not.toHaveAttribute("data-lifted", "");
       await expect(trigger).toBeFocused();
     });
   }

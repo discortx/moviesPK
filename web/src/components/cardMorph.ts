@@ -14,10 +14,6 @@
  * The card stays in the grid, hidden, while the dialog is open (`data-lifted`), so nothing
  * around it moves. Closing plays the same keyframes in reverse and then shows the card again.
  * With reduced motion, or without `Element.animate`, the dialog simply opens and closes.
- *
- * The filter sheet uses the same motion from its "Filters" button (owner, 2026-12-17): the
- * start corners are the button's, the end corners the panel's own, and the panel's content
- * fades in after the box has started to grow (the button's text is not the panel's).
  */
 
 export const MORPH_MS = 380;
@@ -93,8 +89,6 @@ export function playMorph(
   panel: HTMLElement,
   frames: MorphFrames,
   direction: "normal" | "reverse",
-  /** Content that fades in once the box has started to grow (and out first on close). */
-  fade?: HTMLElement | null,
 ): Promise<void> {
   const timing: KeyframeAnimationOptions = {
     duration: MORPH_MS,
@@ -102,13 +96,7 @@ export function playMorph(
     direction,
     fill: "both",
   };
-  const parts = [
-    // `transform-origin: top left` is set on `.cine-dialog` and `.sheet` in globals.css.
-    dialog.animate(frames.dialog, timing),
-    panel.animate(frames.panel, timing),
-  ];
-  if (fade)
-    parts.push(fade.animate([{ opacity: 0 }, { opacity: 0, offset: 0.3 }, { opacity: 1 }], timing));
+  const parts = [dialog.animate(frames.dialog, timing), panel.animate(frames.panel, timing)];
   try {
     // The dim backdrop fades with the move (`::backdrop`; skipped where unsupported).
     parts.push(

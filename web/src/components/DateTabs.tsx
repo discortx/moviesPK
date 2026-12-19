@@ -2,8 +2,7 @@
 
 import { useId, type ReactNode } from "react";
 import { addDays, formatPktDay, formatPktShortDay, pktDate } from "../lib/time";
-import { useGlide } from "./useGlide";
-import { useMorphDialog } from "./useMorphDialog";
+import { useSheetDialog } from "./useSheetDialog";
 
 /**
  * Day tabs (design.md §0.6, M7): Today, Tomorrow, then "Sat 12", each with the day's name
@@ -12,8 +11,7 @@ import { useMorphDialog } from "./useMorphDialog";
  *
  * The range is the API's: today to today + 14 (`DAYS_AHEAD`). The row is minimal (owner,
  * 2026-12-17): only Today and Tomorrow, then a calendar button ("More dates"), which opens a
- * dialog with every date in the range, Today and Tomorrow included. The dialog grows out of
- * the button and shrinks back into it, like the filter sheet (useMorphDialog); picking a date
+ * dialog with every date in the range, Today and Tomorrow included. Picking a date
  * closes it. A later date chosen from that list is shown in the row
  * too, pressed, so the page always says which day it shows. With `days` (the dates that have
  * shows, from `/api/v1/days`) the list marks the dates without shows "no shows listed yet";
@@ -74,26 +72,21 @@ export function DateTabs({
   status?: ReactNode;
 }) {
   const id = useId();
-  const { open: openPicker, close: closePicker, dialogProps, panel, content } = useMorphDialog();
-  // The chosen day's fill slides between the pills, and in the date list (useGlide).
-  const strip = useGlide<HTMLElement>('.day-tab[aria-pressed="true"]');
-  const list = useGlide<HTMLDivElement>('.day-list-item[aria-pressed="true"]');
+  const { open: openPicker, close: closePicker, dialogProps } = useSheetDialog();
   const all = Array.from({ length: DAYS_AHEAD + 1 }, (_, i) => addDays(today, i));
   const has = days ? new Set(days) : null;
   const shown = all.filter((d, i) => i < STRIP_DAYS || d === value);
   const pick = (d: string) => onChange?.(d === today ? null : d);
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="date-selector flex flex-col gap-2">
       <div
         className={`flex flex-col gap-2 ${midnightNote ? "lg:flex-row lg:items-center lg:justify-between lg:gap-6" : ""}`}
       >
         <nav
-          ref={strip}
           aria-label="Date"
           className="glide -mx-(--page-x) -my-1 scroll-px-(--page-x) overflow-x-auto px-(--page-x) pt-1 pb-2 [scrollbar-width:none]"
         >
-          <span className="glider" aria-hidden="true" />
           <ul className="flex snap-x gap-2">
             {shown.map((d) => {
               const i = all.indexOf(d);
@@ -145,38 +138,35 @@ export function DateTabs({
           </div>
         ) : null}
       </div>
-      <dialog {...dialogProps} aria-labelledby={`${id}-title`}>
-        <div ref={panel} className="sheet-panel">
-          <div ref={content} className="sheet-content">
+      <dialog {...dialogProps} data-calendar="" aria-labelledby={`${id}-title`}>
+        <div className="sheet-panel">
+          <div className="sheet-content">
             <div className="sheet-head">
               <h2 id={`${id}-title`}>Choose a date</h2>
             </div>
             <div className="sheet-body">
-              <div ref={list} className="glide">
-                <span className="glider" aria-hidden="true" />
-                <ul aria-label="Every date" className="day-list">
-                  {all.map((d, i) => (
-                    <li key={d}>
-                      <button
-                        type="button"
-                        aria-pressed={d === value}
-                        onClick={() => {
-                          pick(d);
-                          closePicker();
-                        }}
-                        className="day-list-item"
-                      >
-                        <span className="font-semibold">
-                          {i === 0 ? "Today" : i === 1 ? "Tomorrow" : formatPktDay(d)}
-                        </span>
-                        {has === null || has.has(d) ? null : (
-                          <span className="text-muted">no shows listed yet</span>
-                        )}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+              <ul aria-label="Every date" className="day-list">
+                {all.map((d, i) => (
+                  <li key={d}>
+                    <button
+                      type="button"
+                      aria-pressed={d === value}
+                      onClick={() => {
+                        pick(d);
+                        closePicker();
+                      }}
+                      className="day-list-item"
+                    >
+                      <span className="font-semibold">
+                        {i === 0 ? "Today" : i === 1 ? "Tomorrow" : formatPktDay(d)}
+                      </span>
+                      {has === null || has.has(d) ? null : (
+                        <span className="text-muted">no shows listed yet</span>
+                      )}
+                    </button>
+                  </li>
+                ))}
+              </ul>
             </div>
             <div className="sheet-foot">
               <span />
