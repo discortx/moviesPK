@@ -79,7 +79,8 @@ function holdForMorph(e: PopStateEvent): boolean {
     typeof document.startViewTransition === "function" &&
     !matchMedia("(prefers-reduced-motion: reduce)").matches &&
     !(e as PopStateEvent & { hasUAVisualTransition?: boolean }).hasUAVisualTransition &&
-    document.querySelector(".detail-poster") !== null
+    // A movie page (its poster flies home) or a cinema page (its logo and name do).
+    document.querySelector(".detail-poster, .cinema-hero") !== null
   );
 }
 
@@ -169,6 +170,16 @@ export function HistoryScroll() {
       returnCard(decodeURIComponent(slug))
         ?.querySelector<HTMLElement>('a:not([aria-hidden="true"])') // a cinema card's poster link is hidden
         ?.focus({ preventScroll: true });
+    // Back from a cinema page: that cinema's link (a cinema is on a page once).
+    const cinema = /^\/cinemas\/([^/?]+)/.exec(left)?.[1];
+    if (cinema) {
+      const id = decodeURIComponent(cinema);
+      document
+        .querySelector<HTMLElement>(
+          `main :is(a[href="/cinemas/${id}"], a[href^="/cinemas/${id}?"])`,
+        )
+        ?.focus({ preventScroll: true });
+    }
   }, [key, path]);
 
   return null;

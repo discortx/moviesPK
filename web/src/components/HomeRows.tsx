@@ -12,6 +12,7 @@ import { areaLabel } from "../lib/area";
 import { chainLogo } from "../lib/chainLogos";
 import { addDays } from "../lib/time";
 import type { Cinema, MovieListItem } from "../lib/types";
+import { CinemaFlight } from "./CinemaFlight";
 import { Hero } from "./Hero";
 import { MovieCard } from "./MovieCard";
 import { MovieRow } from "./MovieRow";
@@ -156,30 +157,39 @@ export function HomeRows({
                   const city = cityNameOf(cinema.city) ?? "";
                   return (
                     <li key={cinema.id}>
-                      <Link href={`/cinemas/${cinema.id}`} className="cinema-card">
-                        <span className="cinema-card-logo" aria-hidden="true">
-                          {logo ? (
-                            // eslint-disable-next-line @next/next/no-img-element -- the site's own small file, like the cinema page's
-                            <img
-                              src={logo.src}
-                              width={logo.width}
-                              height={logo.height}
-                              alt=""
-                              loading="lazy"
-                              decoding="async"
-                            />
-                          ) : null}
-                        </span>
-                        <span className="cinema-card-name">{cinema.name}</span>
-                        <span className="cinema-card-meta">
-                          {areaLabel(cinema.address, city)}
-                          {citySlug ? "" : ` · ${city}`}
-                        </span>
-                        <span className="cinema-card-meta">
-                          {count === 1 ? "1 movie" : `${count} movies`}{" "}
-                          {rolled ? "tomorrow" : "today"}
-                        </span>
-                      </Link>
+                      <CinemaFlight id={cinema.id} part="body">
+                        <Link href={`/cinemas/${cinema.id}`} className="cinema-card">
+                          <CinemaFlight id={cinema.id} part="surface">
+                            <span className="cinema-card-shape" aria-hidden="true" />
+                          </CinemaFlight>
+                          <span className="cinema-card-logo" aria-hidden="true">
+                            {logo ? (
+                              <CinemaFlight id={cinema.id} part="logo">
+                                {/* eslint-disable-next-line @next/next/no-img-element -- the site's own small file, like the cinema page's */}
+                                <img
+                                  src={logo.src}
+                                  width={logo.width}
+                                  height={logo.height}
+                                  alt=""
+                                  loading="lazy"
+                                  decoding="async"
+                                />
+                              </CinemaFlight>
+                            ) : null}
+                          </span>
+                          <CinemaFlight id={cinema.id} part="name">
+                            <span className="cinema-card-name">{cinema.name}</span>
+                          </CinemaFlight>
+                          <span className="cinema-card-meta">
+                            {areaLabel(cinema.address, city)}
+                            {citySlug ? "" : ` · ${city}`}
+                          </span>
+                          <span className="cinema-card-meta">
+                            {count === 1 ? "1 movie" : `${count} movies`}{" "}
+                            {rolled ? "tomorrow" : "today"}
+                          </span>
+                        </Link>
+                      </CinemaFlight>
                     </li>
                   );
                 })}

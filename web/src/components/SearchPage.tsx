@@ -19,7 +19,10 @@ import { browserGet } from "../lib/api";
 import { areaLabel } from "../lib/area";
 import { CITIES, cityParam } from "../lib/cities";
 import type { Cinema, Movie } from "../lib/types";
+import { CinemaFlight } from "./CinemaFlight";
+import { FlightPoster } from "./FlightPoster";
 import { Poster } from "./Poster";
+import { armRecede } from "./cardMotion";
 
 /**
  * The search results page (`/search?q=`, design.md §0.6 M15). The nav's search box is where
@@ -231,14 +234,23 @@ function Results({
           </h2>
           <ul className="panel result-list">
             {movies.map((m, i) => (
-              <li key={m.id} className="result-row">
-                <div className="w-12 shrink-0">
-                  {i < SEARCH_POSTERS ? (
-                    <Poster poster={m.poster} title={m.title} set="small" sizes="48px" />
-                  ) : null}
-                </div>
+              <li key={m.id} className="result-row" data-slug={m.slug} data-place="search">
+                {i < SEARCH_POSTERS ? (
+                  // The thumbnail flies to the movie page's poster, and back (FlightPoster.tsx).
+                  <FlightPoster slug={m.slug} place="search">
+                    <div className="w-12 shrink-0">
+                      <Poster poster={m.poster} title={m.title} set="small" sizes="48px" />
+                    </div>
+                  </FlightPoster>
+                ) : (
+                  <div className="w-12 shrink-0" />
+                )}
                 <div className="flex min-w-0 flex-col">
-                  <Link href={`/movies/${m.slug}`} className="font-semibold text-foreground">
+                  <Link
+                    href={`/movies/${m.slug}`}
+                    className="font-semibold text-foreground"
+                    onClick={(e) => armRecede(e.currentTarget.closest("li"), e)}
+                  >
                     <Highlight text={m.title} query={query} />
                   </Link>
                   {m.year ? <span className="text-sm text-muted">{m.year}</span> : null}
@@ -256,9 +268,14 @@ function Results({
           <ul className="panel result-list">
             {cinemas.map((c) => (
               <li key={c.id} className="result-row result-row-stack">
-                <Link href={`/cinemas/${c.id}`} className="font-semibold text-foreground">
-                  <Highlight text={c.name} query={query} />
-                </Link>
+                <CinemaFlight id={c.id} part="name">
+                  <Link
+                    href={`/cinemas/${c.id}`}
+                    className="inline-block font-semibold text-foreground"
+                  >
+                    <Highlight text={c.name} query={query} />
+                  </Link>
+                </CinemaFlight>
                 <span className="text-sm text-muted">
                   {areaLabel(
                     c.address,
