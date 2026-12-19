@@ -44,8 +44,18 @@ test("a cinema opens at its top although the wheel is still turning when it comm
   await openList(page);
   await slowCinemaPage(page, 900);
   await page.locator("a.ticket").nth(1).click();
-  await wheel(page, 32); // about 1.3 s: across the commit, about 0.9 s after the click
-  await expect(page).toHaveURL(/\/cinemas\/[^/]+$/);
+  // Keep the wheel turning until the cinema has opened, and a little beyond: however fast or
+  // slow this machine is, the gesture runs across the commit.
+  await page.mouse.move(600, 200);
+  const start = Date.now();
+  let openedAt = 0;
+  while (Date.now() - start < 8_000) {
+    await page.mouse.wheel(0, 150);
+    await page.waitForTimeout(20);
+    if (!openedAt && /^\/cinemas\/[^/]+$/.test(new URL(page.url()).pathname)) openedAt = Date.now();
+    if (openedAt && Date.now() - openedAt > 300) break;
+  }
+  expect(openedAt, "the cinema opened").toBeGreaterThan(0);
   await page.waitForTimeout(700);
   expect(await scrollY(page)).toBe(0);
 

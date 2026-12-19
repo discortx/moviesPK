@@ -28,8 +28,8 @@ import { armReturn, returnCard } from "./cardMotion";
  * scroll gesture still running at that moment (the wheel or a touchpad's glide, which the old
  * page, still on screen while the new one is fetched, goes on receiving) would carry on into
  * the new page and, being short, leave it at its very bottom. So when a gesture was running at
- * the commit, `holdTop` keeps the page at its top until that gesture ends; the next gesture is
- * the reader's and scrolls as usual.
+ * the commit, `holdTop` keeps the page at its top until that gesture ends; the next gesture (after
+ * a pause, or a key or pointer press) is the reader's and scrolls as usual.
  *
  * Nothing is held (Next gets the event at once, nothing morphs) when the browser has no View
  * Transitions, motion is reduced, the browser has already animated the move itself (a swipe
@@ -44,23 +44,31 @@ let traversed: { key: string; at: number } | null = null;
 /** Page key as HistoryScroll builds it (path, and the query as URLSearchParams prints it). */
 const pageKey = (path: string, query: string) => (query ? `${path}?${query}` : path);
 
-/** The last wheel or touch move, and a count of scroll gestures (a pause starts a new one). */
-let lastGestureAt = -Infinity;
+/**
+ * Scroll gestures, told apart by the time the browser stamped on each input (`timeStamp`, which
+ * is not affected by the page being busy: a page committing is exactly when handlers run late).
+ * A run of wheel or touch moves with no pause over GESTURE_GAP_MS is one gesture; a key press or
+ * a pointer press (the scrollbar too) starts another.
+ */
+let lastMoveAt = -Infinity;
 let gesture = 0;
-/** Longer than the gap between a wheel's notches or a touchpad's glide events; shorter than a pause. */
-const GESTURE_GAP_MS = 150;
+const GESTURE_GAP_MS = 350;
+/** A gesture counts as running at a commit if its last move was this recently (events queue up). */
+const RUNNING_MS = 700;
 /** How long a page is held at its top against the gesture that was running when it opened. */
 const HOLD_TOP_MS = 1500;
 
-function noteGesture() {
-  const now = performance.now();
-  if (now - lastGestureAt > GESTURE_GAP_MS) gesture += 1;
-  lastGestureAt = now;
+function noteMove(e: Event) {
+  if (e.timeStamp - lastMoveAt > GESTURE_GAP_MS) gesture += 1;
+  lastMoveAt = e.timeStamp;
 }
+const noteStart = () => {
+  gesture += 1;
+};
 
 /** Keeps the page that has just opened at its top while the gesture running now goes on. */
 function holdTop() {
-  if (performance.now() - lastGestureAt > GESTURE_GAP_MS) return; // nothing is scrolling
+  if (performance.now() - lastMoveAt > RUNNING_MS) return; // nothing was scrolling
   const mine = gesture;
   const stop = () => {
     removeEventListener("scroll", onScroll);
@@ -111,13 +119,17 @@ export function HistoryHold() {
       setTimeout(() => router.replace(href, { scroll: false }), 0);
     };
     addEventListener("scroll", onScroll, { passive: true });
-    addEventListener("wheel", noteGesture, { passive: true });
-    addEventListener("touchmove", noteGesture, { passive: true });
+    addEventListener("wheel", noteMove, { passive: true });
+    addEventListener("touchmove", noteMove, { passive: true });
+    addEventListener("pointerdown", noteStart, { passive: true });
+    addEventListener("keydown", noteStart);
     addEventListener("popstate", onPop);
     return () => {
       removeEventListener("scroll", onScroll);
-      removeEventListener("wheel", noteGesture);
-      removeEventListener("touchmove", noteGesture);
+      removeEventListener("wheel", noteMove);
+      removeEventListener("touchmove", noteMove);
+      removeEventListener("pointerdown", noteStart);
+      removeEventListener("keydown", noteStart);
       removeEventListener("popstate", onPop);
       cancelAnimationFrame(raf);
       history.scrollRestoration = "auto";
