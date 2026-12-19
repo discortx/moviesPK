@@ -92,10 +92,6 @@ function setup() {
 const box = () => screen.getByRole("combobox", { name: "Search movies or cinemas" });
 const open = () => document.querySelector(".site-header")?.hasAttribute("data-search");
 const pill = () => screen.getByRole("link", { name: "Search", expanded: false });
-const tabSearch = () =>
-  within(screen.getByRole("navigation", { name: "Sections" })).getByRole("link", {
-    name: "Search",
-  });
 const slash = () =>
   act(() => {
     fireEvent.keyDown(document.body, { key: "/" });
@@ -114,36 +110,35 @@ describe("bar", () => {
     expect(fetchMock).not.toHaveBeenCalled(); // lists load only once search starts
   });
 
-  it("Movies and Cinemas follow the page's city; a city page marks neither", () => {
+  it("Movies and Cinema follow the page's city; a city page marks neither", () => {
     nav.path = "/karachi";
     setup();
     for (const name of ["Primary", "Sections"]) {
-      const links = Array.from(
-        screen.getByRole("navigation", { name }).querySelectorAll("a"),
-      ).slice(0, 2);
+      const links = Array.from(screen.getByRole("navigation", { name }).querySelectorAll("a"));
       expect(links.map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
+        ["Home", "/"],
         ["Movies", "/movies?city=karachi"],
-        ["Cinemas", "/cinemas?city=karachi"],
+        ["Cinema", "/cinemas?city=karachi"],
       ]);
-      expect(links.map((a) => a.getAttribute("aria-current"))).toEqual([null, null]);
+      expect(links.map((a) => a.getAttribute("aria-current"))).toEqual([null, null, null]);
     }
     expect(screen.getByRole("button", { name: /City: Karachi/ })).toBeTruthy();
   });
 
-  it("marks Cinemas on /cinemas and a cinema page, Search on /search, Movies on /movies and a movie page", () => {
+  it("marks Cinema on /cinemas and a cinema page, Search on /search, Movies on /movies and a movie page", () => {
     const marked = () =>
       Array.from(document.querySelectorAll('[aria-current="page"]')).map((a) => a.textContent);
     nav.path = "/cinemas/cinestar-township-lahore";
     const first = setup();
-    expect(marked()).toEqual(["Cinemas", "Cinemas"]);
+    expect(marked()).toEqual(["Cinema", "Cinema"]);
     first.unmount();
     nav.path = "/cinemas";
     const second = setup();
-    expect(marked()).toEqual(["Cinemas", "Cinemas"]);
+    expect(marked()).toEqual(["Cinema", "Cinema"]);
     second.unmount();
     nav.path = "/search";
     const third = setup();
-    expect(marked()).toEqual(["Search/", "Search"]); // the capsule's pill and the tab bar's
+    expect(marked()).toEqual(["Search/"]);
     third.unmount();
     nav.path = "/movies";
     const fourth = setup();
@@ -159,12 +154,11 @@ describe("bar", () => {
     expect(screen.queryByRole("button", { name: "More" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Near me" })).toBeNull();
     expect(screen.queryByRole("link", { name: "About" })).toBeNull();
-    // Movies, Cinemas and Search in the phone tab bar.
     expect(
       Array.from(screen.getByRole("navigation", { name: "Sections" }).querySelectorAll("a")).map(
         (a) => a.textContent,
       ),
-    ).toEqual(["Movies", "Cinemas", "Search"]);
+    ).toEqual(["Home", "Movies", "Cinema"]);
   });
 });
 
@@ -238,7 +232,8 @@ describe("city picker", () => {
     const tabs = Array.from(
       screen.getByRole("navigation", { name: "Primary" }).querySelectorAll("a"),
     ).map((a) => a.getAttribute("href"));
-    expect(tabs).toEqual(["/movies", "/cinemas"]);
+    expect(tabs).toEqual(["/", "/movies", "/cinemas"]);
+    expect(screen.getAllByRole("link", { name: "Home", current: "page" })).toHaveLength(2);
     home.unmount();
 
     nav.path = "/movies/sanjog";
@@ -388,9 +383,9 @@ describe("search", () => {
     await waitFor(() => expect(screen.getByRole("option", { name: /Superman/ })).toBeTruthy());
   });
 
-  it("the tab bar's Search opens search; Enter with nothing chosen goes to /search", async () => {
+  it("the header's Search opens search; Enter with nothing chosen goes to /search", async () => {
     setup();
-    fireEvent.click(tabSearch());
+    fireEvent.click(pill());
     expect(document.activeElement).toBe(box());
     fireEvent.change(box(), { target: { value: "Cine" } });
     await waitFor(() =>
@@ -408,7 +403,7 @@ describe("search", () => {
     window.history.replaceState(null, "", "/search?q=cine");
     try {
       setup();
-      fireEvent.click(tabSearch());
+      fireEvent.click(pill());
       expect(open()).toBe(true);
       expect((box() as HTMLInputElement).value).toBe("cine");
       fireEvent.change(box(), { target: { value: "sanjog" } });
@@ -420,16 +415,16 @@ describe("search", () => {
     }
   });
 
-  it("Escape closes search at once, clears it, and returns focus to the Search tab", async () => {
+  it("Escape closes search at once, clears it, and returns focus to the Search link", async () => {
     setup();
-    fireEvent.click(tabSearch());
+    fireEvent.click(pill());
     fireEvent.change(box(), { target: { value: "sa" } });
     await waitFor(() => expect(box().getAttribute("aria-expanded")).toBe("true"));
     fireEvent.keyDown(box(), { key: "Escape" });
     expect(open()).toBe(false);
     expect(box().getAttribute("aria-expanded")).toBe("false");
     expect(box()).toHaveProperty("value", "");
-    expect(document.activeElement).toBe(tabSearch());
+    expect(document.activeElement).toBe(pill());
   });
 
   it("`/` is ignored while typing in a field", () => {
