@@ -283,8 +283,8 @@ describe("card to dialog motion (cardMorph)", () => {
     // 400 - 300 / 1.125 = 133.33px hidden; the corners are the card's 24px after scaling.
     expect(f.panel[0]?.clipPath).toMatch(/^inset\(0px 0px 133\.33\d*px 0px round 21\.33\d*px\)$/);
     expect(f.panel.at(-1)?.clipPath).toMatch(/^inset\(0px 0px 0px 0px round /);
-    expect(f.dialog[0]?.filter).toContain("rgb(0 0 0 / 0)");
-    expect(f.dialog.at(-1)?.filter).toBe("drop-shadow(0 25px 25px rgb(0 0 0 / 0.85))");
+    expect(f.dialog[0]?.filter).toContain("rgb(52 57 43 / 0)");
+    expect(f.dialog.at(-1)?.filter).toBe("drop-shadow(0 25px 25px rgb(52 57 43 / 0.85))");
   });
 
   it("from a pill button: its own corners (at most half its height), ending on the panel's", async () => {

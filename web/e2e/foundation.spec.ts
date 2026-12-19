@@ -10,8 +10,8 @@ import { expect, test, type Page } from "@playwright/test";
 
 const SCHEMES = ["light", "dark"] as const;
 const WIDTHS = [360, 1280] as const;
-/** One theme, dark (owner decision, 2026-12-07): the same background whatever the device asks. */
-const BACKGROUND = "rgb(11, 18, 32)";
+/** Sandstone stays the same under either system colour preference. */
+const BACKGROUND = "rgb(243, 235, 221)";
 
 function imageRequests(page: Page): string[] {
   const urls: string[] = [];
@@ -23,7 +23,7 @@ function imageRequests(page: Page): string[] {
 
 for (const scheme of SCHEMES) {
   for (const width of WIDTHS) {
-    test(`home renders dark at ${width}px (system: ${scheme})`, async ({ page }) => {
+    test(`home renders light at ${width}px (system: ${scheme})`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: scheme });
       await page.setViewportSize({ width, height: 900 });
       await page.goto("/");
@@ -96,7 +96,7 @@ test("type: Manrope from this origin, and no visible text under 12px", async ({ 
   for (const url of fonts) expect(new URL(url).origin).toBe(new URL(page.url()).origin);
 });
 
-test("one theme: dark whatever the system setting, with no theme state", async ({ page }) => {
+test("one theme: light whatever the system setting, with no theme state", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/");
   expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe(
@@ -110,7 +110,7 @@ test("one theme: dark whatever the system setting, with no theme state", async (
     await page
       .locator('meta[name="theme-color"]')
       .evaluateAll((m) => m.map((e) => e.getAttribute("content"))),
-  ).toEqual(["#0b1220"]);
+  ).toEqual(["#F3EBDD"]);
   expect(await page.evaluate(() => Object.keys(localStorage))).toEqual([]);
   expect(await page.evaluate(() => document.cookie)).toBe("");
   const html = await page.evaluate(() => document.documentElement.outerHTML.slice(0, 200));
