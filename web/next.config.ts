@@ -53,6 +53,11 @@ const nextConfig: NextConfig = {
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self)" },
         ],
       },
+      // The Wadi footer art (legs/wadi-footer): every URL carries a content hash.
+      {
+        source: "/wadi/:file*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
     ];
   },
   // design.md §0.6: Near me is part of /cinemas now. 308 (permanent), so links and bookmarks

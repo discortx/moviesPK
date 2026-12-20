@@ -9,7 +9,8 @@
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "brand:mark": "node scripts/wadi-footer/wadi-mark.mjs --name \"Cinema ki Wadi\" --accent \"#55612E\" --ground \"#F3EBDD\""
   },
   "dependencies": {
     "@tanstack/react-query": "^5.108.4",
@@ -31,6 +32,7 @@
     "eslint": "^9.39.5",
     "eslint-config-next": "16.4.6",
     "jsdom": "^31.0.1",
+    "opentype.js": "^1.3.4",
     "prettier": "^3.10.1",
     "tailwindcss": "4.3.3",
     "typescript": "^5.9.3",
