@@ -110,13 +110,29 @@ def observations(
     records: list[dict[str, object]] = []
     for index, show in enumerate(shows):
         flag = flags.get(show.external_id or "")
-        if show.seats_available is None and flag is None:
+        status = show.listing_status
+        if (status == "sold_out" and flag is False) or (
+            status in ("limited", "selling_fast") and flag is True
+        ):
+            flag = None
+            status = None
+        if (show.seats_available or 0) > 0 and (status == "sold_out" or flag is True):
+            flag = None
+            status = None
+        if show.seats_available is None and flag is None and status is None:
             continue
         records.append(
             {
                 "listingIndex": index,
-                "source": cinema.adapter if show.seats_available is not None else "quicktickets",
-                "flagSource": "quicktickets" if flag is not None else None,
+                "source": cinema.adapter
+                if show.seats_available is not None or status
+                else "quicktickets",
+                "listingStatus": status,
+                "flagSource": "quicktickets"
+                if flag is not None
+                else cinema.adapter
+                if status
+                else None,
                 "scope": "unknown",
                 "total": show.seats_total,
                 "sold": None,
@@ -137,7 +153,7 @@ def observations(
         source=cinema.adapter,
         listed=len(shows),
         counts=sum(r["available"] is not None for r in records),
-        flags=len(flags),
+        flags=sum(r["flagSource"] is not None for r in records),
         unknown=len(shows) - len(records),
     )
     return records

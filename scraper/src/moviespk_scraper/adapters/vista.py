@@ -40,6 +40,7 @@ from ..core.clock import pkt_date
 from ..core.config import CinemaConfig
 from ..core.errors import SchemaDriftError
 from .base import RawMovie, RawSeats, RawShowtime, RunContext, ShowRef, build_booking_url
+from .listing_seats import listing_count, listing_status, status_label
 
 DETAILS_PATH = "/browsing/Cinemas/Details/{branch}"
 _CACHE_KEY = "vista.films"
@@ -66,7 +67,16 @@ _LANGUAGE_ALTS = frozenset(
 
 
 class _Session:
-    __slots__ = ("attributes", "format_text", "hall", "language_text", "session_id", "starts_at")
+    __slots__ = (
+        "attributes",
+        "format_text",
+        "hall",
+        "language_text",
+        "listing_status",
+        "seats_available",
+        "session_id",
+        "starts_at",
+    )
 
     def __init__(
         self,
@@ -76,8 +86,12 @@ class _Session:
         format_text: str | None,
         language_text: str | None,
         attributes: tuple[str, ...],
+        seats_available: int | None,
+        status: str | None,
     ) -> None:
         self.attributes = attributes
+        self.seats_available = seats_available
+        self.listing_status = status
         self.starts_at = starts_at
         self.session_id = session_id
         self.hall = hall
@@ -251,8 +265,27 @@ class VistaAdapter:
                 f"vista: {where} session {stamp} disagrees with its heading {heading}"
             )
         alts = [a for img in link.css("img") if (a := (img.attributes.get("alt") or "").strip())]
+        alts = [alt for alt in alts if not status_label(alt)]
+        status = listing_status(link)
         hall, fmt, lang = _classify(alts)
-        return _Session(starts_at, session_id, hall, fmt, lang, tuple(alts))
+        # CUE also puts QuickTickets labels above a group of links. Keep these
+        # private to the optional lookup so canonical halls and IDs stay stable.
+        parent = link.parent
+        if (
+            not alts
+            and parent
+            and "session-times" in (parent.attributes.get("class") or "").split()
+        ):
+            groups = parent.css(".session-attributes-list")
+            if len(groups) == 1 and groups[0].parent == parent:
+                alts = [
+                    a
+                    for img in groups[0].css("img")
+                    if (a := (img.attributes.get("alt") or "").strip()) and not status_label(a)
+                ]
+        return _Session(
+            starts_at, session_id, hall, fmt, lang, tuple(alts), listing_count(link), status
+        )
 
     # --- adapter contract --------------------------------------------------------------
 
@@ -281,6 +314,8 @@ class VistaAdapter:
                         format_text=s.format_text,
                         language_text=s.language_text,
                         external_id=s.session_id,
+                        seats_available=s.seats_available if cinema.seats_allowed else None,
+                        listing_status=s.listing_status if cinema.seats_allowed else None,
                         booking_url=build_booking_url(
                             cinema.booking_url_template,
                             branch=cinema.branch,

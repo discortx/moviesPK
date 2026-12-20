@@ -134,3 +134,36 @@ def test_offline_private_report(tmp_path, monkeypatch):
     assert entry["reportedFlags"] == entry["unknown"] == 0
     assert all(row["available"] > 0 for row in entry["observations"])
     assert "bookingUrl" not in report.read_text()
+
+
+@pytest.mark.parametrize(
+    ("html", "expected"),
+    [
+        ('<a title="Limited seats available">6</a>', "limited"),
+        ('<a aria-label="Selling fast">6</a>', "selling_fast"),
+        ('<a data-seat-status="Sales closed">6</a>', "sales_closed"),
+        ('<li><span class="seat-status">House Full</span></li>', "sold_out"),
+        ("<li><!-- sold out logo --><script>sold out</script></li>", None),
+        ('<a class="disabled sold-out">6</a>', None),
+        ('<a><span hidden><img alt="Sold out"></span></a>', None),
+        ('<a title="sold out" aria-label="limited seats">6</a>', None),
+    ],
+)
+def test_explicit_listing_status(html, expected):
+    from moviespk_scraper.adapters.listing_seats import listing_status
+
+    assert listing_status(LexborHTMLParser(html).body.child) == expected
+
+
+def test_private_status_is_not_a_number(cinema):
+    from moviespk_scraper.runner import CinemaResult, RunReport
+    from moviespk_scraper.services.seat_report import coverage
+
+    show = replace(SHOW, listing_status="sold_out")
+    assert observations(widget([ROW]), cinema, [show]) == []
+    records = observations(widget([]), cinema, [show])
+    result = CinemaResult(cinema.id, "ok", normalized_showtimes=[show], seat_records=records)
+    report = coverage(RunReport("full", True, show.starts_at, [result]), [cinema])
+    assert report["totals"]["flagsOnly"] == 1
+    assert report["totals"]["reportedCounts"] == 0 and report["totals"]["unknown"] == 0
+    assert records[0]["listingStatus"] == "sold_out" and records[0]["vistaSoldOut"] is None

@@ -105,3 +105,17 @@ Save the private file as vista.json in the approved export directory or use it a
 ~~~
 
 The importer accepts one site per file. It rejects mixed sites, duplicate mappings, missing halls, category-only summaries, invalid totals and contradictory sold-out flags. Category counts are never added to the overall summary. The report preserves the internal showtimeId, public sessionId and sourceShowtimeId separately. The isSoldOut flag remains independent of the available count. Exact sold, held and blocked counts remain unknown. No authentication token, customer data or live Vista request is involved.
+
+## Public listing indicators
+
+The private report stores explicit listingStatus values separately from vistaSoldOut and available. A false Vista flag only means that the source did not mark that session sold out. Counts and flags can coexist. A screening with two flag sources counts once in reportedFlags. CSS classes, page translations, booking links and placeholder comments do not establish availability.
+
+CUE places some QuickTickets attributes on the group containing the session links. Use a single directly attached group only when the link lacks its own attributes. The labels are used for the optional public lookup. They leave the canonical hall and screening ID unchanged. A dry run on 21 December 2026 PKT matched 227 unique CUE sessions. All 227 flags were false and none contained a numeric count.
+
+Run the optional audit from the repository root with Node, the web project's Playwright dependencies and Chromium installed.
+
+~~~sh
+node scripts/audit_listing_seats.mjs
+~~~
+
+An optional directory argument selects another set of trusted public listing captures. Chromium processes local HTML and inline scripts with external resources and network access blocked. The audit counts candidate labels by branch and never clicks a screening or updates the report. It cannot evaluate data loaded by external JavaScript or a later network request. The fixture totals include historical shows and repeat captures.

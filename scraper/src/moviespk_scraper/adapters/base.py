@@ -79,6 +79,7 @@ class RawShowtime:
     external_id: str | None = None  # the cinema's session id
     seats_available: int | None = None  # only when published with the listing
     seats_total: int | None = None
+    listing_status: str | None = None
 
 
 @dataclass(frozen=True)

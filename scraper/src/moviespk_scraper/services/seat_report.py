@@ -40,16 +40,20 @@ def coverage(report: RunReport, cinemas: Sequence[CinemaConfig]) -> dict[str, An
                 row = by_index.get(index)
                 count = row["available"] if row else None
                 flag = row["vistaSoldOut"] if row else None
+                status = row.get("listingStatus") if row else None
                 if count is not None:
                     stats["reportedCounts"] += 1
                     stats["zeroCounts"] += int(count == 0)
                     sources[config.adapter]["counts"] += 1
-                elif flag is not None:
+                elif flag is not None or status is not None:
                     stats["flagsOnly"] += 1
                 else:
                     stats["unknown"] += 1
-                if flag is not None:
+                if flag is not None or status is not None:
                     stats["reportedFlags"] += 1
+                if status is not None:
+                    sources[config.adapter]["flags"] += 1
+                if flag is not None:
                     sources["quicktickets"]["flags"] += 1
                 if row:
                     records.append(
@@ -58,7 +62,7 @@ def coverage(report: RunReport, cinemas: Sequence[CinemaConfig]) -> dict[str, An
                             "showtimeId": sid,
                             "cinemaId": cid,
                             "evidence": "count" if count is not None else "flag",
-                            "matchMethod": "listing" if count is not None else "session",
+                            "matchMethod": "listing" if count is not None or status else "session",
                             "asOf": start.isoformat(),
                         }
                     )
@@ -74,6 +78,7 @@ def coverage(report: RunReport, cinemas: Sequence[CinemaConfig]) -> dict[str, An
                             format=show.format,
                             available=count,
                             vistaSoldOut=flag,
+                            listingStatus=status,
                         )
                     )
             totals.update(stats)
