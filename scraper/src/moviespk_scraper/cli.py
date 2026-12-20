@@ -42,6 +42,7 @@ from .services.export import count_documents, write_export
 from .services.health import RunError, RunRecord, github_run_id, run_document
 from .services.images import ImageStep
 from .services.r2 import R2Bucket, R2Settings, R2Store, make_client
+from .services.seat_report import coverage
 from .services.tmdb import TmdbClient
 
 JOBS = ("full", "seats", "canary", "export")
@@ -409,21 +410,6 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"note: TMDB matching skipped ({reason}); only aliases were applied")
     seat_file = os.environ.get("MOVIESPK_SEAT_REPORT")
     if seat_file and any(c.seats_allowed for c in cinemas):
-        entries = [
-            {
-                "cinemaId": r.cinema_id,
-                "runStatus": r.status,
-                "showtimes": len(r.normalized_showtimes),
-                "reportedCounts": sum(x["available"] is not None for x in r.seat_records),
-                "reportedFlags": sum(x["vistaSoldOut"] is not None for x in r.seat_records),
-                "unknown": len(r.normalized_showtimes) - len(r.seat_records),
-                "observations": r.seat_records,
-            }
-            for r in report.results
-        ]
-        Path(seat_file).write_text(
-            json.dumps({"runStartedAt": report.started_at.isoformat(), "cinemas": entries}),
-            encoding="utf-8",
-        )
+        Path(seat_file).write_text(json.dumps(coverage(report, cinemas)), encoding="utf-8")
     print_report(report, sys.stdout)
     return report.exit_code

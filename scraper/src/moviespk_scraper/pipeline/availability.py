@@ -108,13 +108,22 @@ def observations(
         return []
     flags = vista_flags(ctx, cinema, shows) if cinema.adapter == "vista" else {}
     records: list[dict[str, object]] = []
-    for show in shows:
+    for index, show in enumerate(shows):
         flag = flags.get(show.external_id or "")
         if show.seats_available is None and flag is None:
             continue
         records.append(
             {
-                "source": "quicktickets" if flag is not None else cinema.adapter,
+                "listingIndex": index,
+                "source": cinema.adapter if show.seats_available is not None else "quicktickets",
+                "flagSource": "quicktickets" if flag is not None else None,
+                "scope": "unknown",
+                "total": show.seats_total,
+                "sold": None,
+                "held": None,
+                "blocked": None,
+                "unavailable": None,
+                "providerUpdatedAt": None,
                 "movie": show.movie_title,
                 "screen": show.hall or None,
                 "sessionId": show.external_id,
@@ -127,7 +136,7 @@ def observations(
         "seats.coverage",
         source=cinema.adapter,
         listed=len(shows),
-        counts=len(records) - len(flags),
+        counts=sum(r["available"] is not None for r in records),
         flags=len(flags),
         unknown=len(shows) - len(records),
     )
