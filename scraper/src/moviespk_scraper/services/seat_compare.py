@@ -10,6 +10,7 @@ from typing import Annotated, Any, Literal
 import yaml
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, ValidationError
 
+from ..adapters.vista_inventory import vista_rows
 from ..core.config import CONFIG_DIR
 
 Count = Annotated[int, Field(strict=True, ge=0)]
@@ -19,6 +20,7 @@ Identifier = Annotated[str, Field(strict=True, min_length=1, pattern=r"^\S(?:.*\
 class Provider(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     enabled: bool = False
+    export_format: Literal["rows", "vista_ocapi"] = "rows"
     reason: str = ""
     branches: dict[Identifier, Identifier]
     shared_ids: bool = False
@@ -205,6 +207,28 @@ def compare(
     )
 
 
+def compare_export(
+    report: dict[str, Any], name: str, provider: Provider, payload: Any, now: datetime
+) -> dict[str, Any]:
+    if not provider.enabled:
+        raise ValueError("Provider disabled")
+    if provider.export_format == "rows":
+        if not isinstance(payload, list):
+            raise ValueError("Expected an array")
+        return compare(report, name, provider, payload, now)
+    if not provider.shared_ids or provider.scope == "unknown":
+        raise ValueError("Vista requires reviewed public session IDs and scope")
+    rows, evidence, errors = vista_rows(payload, provider.branches)
+    result = compare(report, name, provider, rows, now)
+    result["rejected"].update(errors)
+    for row in result["observations"]:
+        row["sourceShowtimeId"], row["isSoldOut"] = evidence[row["sessionId"]]
+        row["matchMethod"] = "operatorCrosswalk"
+        row["observedAt"] = row["providerUpdatedAt"]
+        row["providerUpdatedAt"] = None
+    return result
+
+
 def compare_exports(
     report: dict[str, Any], registry: Path, directory: Path, now: datetime
 ) -> dict[str, Any]:
@@ -226,9 +250,7 @@ def compare_exports(
                 continue
             path = directory / f"{name}.json"
             rows = json.loads(path.read_text(encoding="utf-8"))
-            if not isinstance(rows, list):
-                raise ValueError
-            result = compare(report, name, provider, rows, now)
+            result = compare_export(report, name, provider, rows, now)
             result["status"] = "matched" if result["observations"] else "noMatches"
             results[name] = result
         except FileNotFoundError:
@@ -252,9 +274,9 @@ def main() -> None:
             parser.error("Provider disabled")
         report = json.loads(args.report.read_text(encoding="utf-8"))
         rows = json.loads(args.sample.read_text(encoding="utf-8"))
-        if report["schemaVersion"] != 2 or not isinstance(rows, list):
-            parser.error("Expected v2 seat report and JSON array")
-        print(json.dumps(compare(report, args.provider, provider, rows, datetime.now(UTC))))
+        if report["schemaVersion"] != 2:
+            parser.error("Expected v2 seat report")
+        print(json.dumps(compare_export(report, args.provider, provider, rows, datetime.now(UTC))))
     except (OSError, ValueError, KeyError, TypeError, yaml.YAMLError):
         parser.error("Check registry, report and export format")
 

@@ -67,3 +67,41 @@ This snapshot covers public listing responses and embedded page data. No seat se
 | [Nueplex](https://nueplex.com/) | Schedule responses for 21 and 22 December, DHA 25 + 23 shows and Askari IV 49 + 49 shows | All 146 cards contained a sold-out logo placeholder in a comment. Removing comments left zero sold-out markers and zero images in the cards. No remaining counts. |
 
 Keep these screenings unknown in the absence of a verified inventory signal. These observations apply to the sampled pages and dates. A future visible indicator needs its own check for screening identity, meaning and scope.
+
+## Universal Emporium pilot with Vista OCAPI
+
+The vista_ocapi importer reads a private single-site file. The availability member contains the [Vista availability list response](https://developer.vista.co/openapi/digital-platform/openapi/browsing/ocapishowtimeavailability_getshowtimeavailabilities). The surrounding fields are a MoviesPK import format. The operator must confirm which public session belongs to each OCAPI showtime. Do not derive this mapping by copying the target report for a real pilot.
+
+The following synthetic example uses invented IDs. Keep the shipped registry disabled. In a private registry copy, substitute verified branch IDs and scope only after approval. The shared_ids setting refers to the public sessionId in the reviewed mapping. It does not imply equality with the Vista showtimeId.
+
+~~~yaml
+vista:
+  enabled: true
+  export_format: vista_ocapi
+  shared_ids: true
+  branches: {"demo-site": universal-emporium-mall-lahore}
+  scope: whole_screen
+  refresh_minutes: 60
+~~~
+
+Save the private file as vista.json in the approved export directory or use it as the sample argument to seat_compare. The observation timestamp must reflect when the operator captured the availability response. File modification time is never used. Use a fresh report and fresh sample for a real comparison.
+
+~~~json
+{
+  "siteId": "demo-site",
+  "observedAt": "2026-12-20T19:00:00Z",
+  "screenings": [
+    {"siteId":"demo-site","showtimeId":"demo-42","sessionId":"0001",
+     "movie":"Example","screen":"Screen 1","startsAt":"2026-12-21T01:30:00+05:00"}
+  ],
+  "availability": {
+    "showtimeAvailabilities": [
+      {"showtimeId":"demo-42","isSoldOut":false,
+       "seatSummary":{"totalCount":100,"availableCount":30},
+       "areaCategorySeatSummaries":[]}
+    ]
+  }
+}
+~~~
+
+The importer accepts one site per file. It rejects mixed sites, duplicate mappings, missing halls, category-only summaries, invalid totals and contradictory sold-out flags. Category counts are never added to the overall summary. The report preserves the internal showtimeId, public sessionId and sourceShowtimeId separately. The isSoldOut flag remains independent of the available count. Exact sold, held and blocked counts remain unknown. No authentication token, customer data or live Vista request is involved.
