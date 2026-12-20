@@ -119,3 +119,15 @@ node scripts/audit_listing_seats.mjs
 ~~~
 
 An optional directory argument selects another set of trusted public listing captures. Chromium processes local HTML and inline scripts with external resources and network access blocked. The audit counts candidate labels by branch and never clicks a screening or updates the report. It cannot evaluate data loaded by external JavaScript or a later network request. The fixture totals include historical shows and repeat captures.
+
+## Private seat history
+
+Download the seat-dashboard artifact from a full run and open seat-coverage.html locally. Use Load reports to add earlier seat-coverage.json files from the private 14-day artifacts. The dashboard has no remote dependencies. It compares only upcoming shows with matching source, scope, branch, session, movie, screen and start time. It keeps dry runs, full runs and older reports without a run type separate. Missing counts and failed listings remain unknown. Changes do not establish ticket sales.
+
+To build a combined dashboard locally, place each downloaded JSON in its own run directory under a private parent folder. From the repository root run the following command, replacing the paths with your private source directory and destination.
+
+~~~sh
+python scripts/seat_dashboard.py /private/reports /private/seat-coverage.html
+~~~
+
+The generated HTML contains private screening data. Keep it outside the repository and off public hosting. The dashboard reads snapshots already collected by the full workflow. No additional cinema requests or database writes are required.

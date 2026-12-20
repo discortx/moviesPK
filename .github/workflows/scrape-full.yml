@@ -126,6 +126,21 @@ jobs:
           retention-days: 14
           if-no-files-found: warn
 
+      - name: Render private seat dashboard
+        if: always() && env.MOVIESPK_SEATS_ENABLED == 'true' && hashFiles('seat-coverage.json') != ''
+        continue-on-error: true
+        run: python scripts/seat_dashboard.py seat-coverage.json "$RUNNER_TEMP/seat-coverage.html"
+
+      - name: Save private seat dashboard
+        if: always() && env.MOVIESPK_SEATS_ENABLED == 'true'
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: seat-dashboard-${{ github.run_id }}
+          path: ${{ runner.temp }}/seat-coverage.html
+          retention-days: 14
+          if-no-files-found: ignore
+
       - name: Upload debug payloads
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

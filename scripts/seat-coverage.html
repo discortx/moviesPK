@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>MoviesPK · Private seat coverage</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1160px;background:#0b111c;color:#f0f4fa;font:15px/1.55 system-ui;padding:4vw}
+header,.filters,section{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:clamp(27px,4vw,43px);letter-spacing:-1.4px;margin:6px 0}h2{margin-top:32px;font-size:20px}
+small,p,th{color:#abbcd2}small{letter-spacing:1.5px;font-weight:650}
+section{margin:24px 0}article{border:1px solid #29354a;background:#131e2f;border-radius:12px;flex:1;min-width:128px;padding:16px}
+strong{display:block;font-size:28px;font-variant-numeric:tabular-nums}
+select,label{color:#e9f1ff;font:inherit;padding:9px 13px;background:#18273d;border:1px solid #364864;border-radius:8px;cursor:pointer;max-width:100%}
+table{width:100%;border-collapse:collapse;white-space:nowrap;font-variant-numeric:tabular-nums}th,td{padding:10px 12px;text-align:right;border-bottom:1px solid #25344a}td:first-child,th:first-child{text-align:left}tr:hover{background:#152137}
+.scroll{overflow:auto}.numbers{color:#51dac1}.flags{color:#a8b7ff}.missing{color:#ebbd79}.bar{display:flex;background:#334155;border-radius:6px;overflow:hidden;width:135px;height:9px}
+i{background:#51dac1}i+i{background:#8c9eff}#message{color:#ffc486}input{max-width:195px}
+</style>
+<header><div><small>MOVIESPK &nbsp; / &nbsp; PRIVATE</small><h1>Seat coverage</h1></div>
+<label>Load reports <input type="file" multiple accept=".json" id="files"></label></header>
+<p>All times in Pakistan. Load one or more private seat-coverage.json files. Data stays in this browser.</p>
+<div id="message" role="status"></div>
+<main hidden>
+<div class="filters"><select aria-label="Report" id="run"></select><select aria-label="Cinema" id="branch"></select></div>
+<section id="stats"></section>
+<div class="scroll"><table><thead><tr><th>Cinema</th><th>Status</th><th>Shows</th><th class="numbers">Counts</th><th class="flags">Flags only</th><th>Unknown</th><th>Coverage</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p>A false sold-out flag does not confirm availability. Missing listings are excluded from totals.</p>
+<h2>Report history</h2>
+<div class="scroll"><table><thead><tr><th>Run · PKT</th><th>Listed</th><th>Shows</th><th>Counts</th><th>Flags only</th><th>Unknown</th><th>Numeric coverage</th></tr></thead><tbody id="history"></tbody></table></div>
+<h2>Changes in available seats</h2><p id="comparison"></p>
+<div class="scroll"><table><thead><tr><th>Cinema</th><th>Film</th><th>Screen</th><th>Show · PKT</th><th>Before</th><th>After</th><th>Change</th></tr></thead><tbody id="changes"></tbody></table></div>
+<p>Only unique matches from the same source are compared. Changes can include holds, releases and corrections.</p>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const reports = new Map();
+const fmt = new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Karachi',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+const date = stamp => fmt.format(new Date(stamp));
+const valid = c => ['ok','partial'].includes(c.runStatus) && c.seatsAllowed !== false;
+const number = n => Number.isSafeInteger(n) && n>=0;
+const nameOf = id => id.split('-').map(w=>w.charAt(0).toUpperCase()+w.slice(1)).join(' ');
+function read(report){
+ const time=Date.parse(report.runStartedAt);
+ if(!Number.isFinite(time)||!Array.isArray(report.cinemas)||!report.cinemas.length)throw Error();
+ const seen=new Set();
+ const cinemas=report.cinemas.map(c=>{
+   const flags=c.flagsOnly??c.reportedFlags;
+   if(typeof c.cinemaId!=='string'||seen.has(c.cinemaId)||!Array.isArray(c.observations)||
+     ![flags,c.showtimes,c.reportedCounts,c.unknown].every(number)||
+     (valid(c)&&flags+c.reportedCounts+c.unknown!==c.showtimes))throw Error();
+   seen.add(c.cinemaId);
+   return {...c,flags};
+ });
+ return {time,cinemas,mode:report.dryRun===true?'Dry run':report.dryRun===false?'Full run':'Legacy'};
+}
+function cell(parent,tag,text){
+ const el=document.createElement(tag); el.textContent=text;parent.append(el);return el;
+}
+function line(id,values){
+ const tr=$(id).insertRow();for(const x of values)cell(tr,'td',x);return tr;
+}
+function choose(){
+ const list=[...reports.values()].sort((a,b)=>b.time-a.time);
+ if(!list.length)return;
+ $('run').replaceChildren(...list.map(r=>new Option(date(r.time)+' · '+r.mode,r.time)));
+ const ids=[...new Set(list.flatMap(r=>r.cinemas.map(c=>c.cinemaId)))].sort();
+ $('branch').replaceChildren(new Option('All cinemas',''),...ids.map(id=>new Option(nameOf(id),id)));
+ document.querySelector('main').hidden=false; draw();
+}
+function selected(r){return r.cinemas.filter(c=>!$('branch').value||c.cinemaId===$('branch').value)}
+function summary(r){
+ const all=selected(r),cs=all.filter(valid),sum=k=>cs.reduce((s,c)=>s+c[k],0);
+ const n=sum('showtimes'),counts=sum('reportedCounts');
+ return [cs.length+'/'+all.length,n,counts,sum('flags'),sum('unknown'),n?(100*counts/n).toFixed(1)+'%':'—'];
+}
+function inventory(r){
+ const data=new Map();
+ for(const c of selected(r).filter(valid)) for(const s of c.observations){
+  if(!s)continue;
+  if(!s.sessionId||!s.source||!s.movie||!Number.isFinite(Date.parse(s.startsAt)))continue;
+  const key=JSON.stringify([c.cinemaId,s.source,s.scope||"unknown",s.sessionId,s.movie,s.screen,Date.parse(s.startsAt)]);
+  data.set(key,data.has(key)?null:{...s,cinema:c.cinemaId});
+ }
+ return data;
+}
+function draw(){
+ const r=reports.get(Number($('run').value)), list=[...reports.values()].sort((a,b)=>b.time-a.time);
+ for(const id of ['rows','history','changes','stats'])$(id).replaceChildren();
+ const values=summary(r);
+ ['Listed','Shows','Counts','Flags only','Unknown','Numeric'].forEach((title,i)=>{
+   const card=cell($('stats'),'article',title);cell(card,'strong',values[i]);
+ });
+ for(const c of selected(r).sort((a,b)=>a.cinemaId.localeCompare(b.cinemaId))){
+   const tr=line('rows',[nameOf(c.cinemaId),c.seatsAllowed===false?'paused':c.errorType||c.runStatus,...(valid(c)?[c.showtimes,c.reportedCounts,c.flags,c.unknown]:['—','—','—','—'])]);
+   const td=tr.insertCell();
+   if(valid(c)&&c.showtimes){
+    const bar=cell(td,'div','');bar.className='bar';
+    for(const x of [c.reportedCounts,c.flags])cell(bar,'i','').style.width=(100*x/c.showtimes)+'%';
+   }
+ }
+ for(const item of list)line('history',[date(item.time)+' · '+item.mode,...summary(item)]);
+ const prev=list.find(p=>p.time<r.time&&p.mode===r.mode&&selected(p).length);
+ if(!prev){$('comparison').textContent='Load an earlier report of the same run type to compare.';return}
+ const before=inventory(prev);let matched=0,changed=0;
+ for(const [key,s] of inventory(r)){
+   const old=before.get(key);
+   if(!number(old?.available)||!number(s?.available)||Date.parse(s.startsAt)<r.time)continue;
+   matched++;
+   const delta=s.available-old.available;
+   if(!delta)continue;
+   changed++;
+   line('changes',[nameOf(s.cinema),s.movie,s.screen||'—',date(s.startsAt),old.available,s.available,(delta>0?'+':'')+delta]);
+ }
+ $('comparison').textContent=changed+' changed out of '+matched+' matched upcoming screenings since '+date(prev.time)+' PKT.';
+}
+$('run').onchange=$('branch').onchange=draw;
+$('files').onchange=async e=>{
+ let bad=0;
+ for(const f of e.target.files){try{const r=read(JSON.parse(await f.text()));reports.set(r.time,r)}catch{bad++}}
+ $('message').textContent=bad?bad+' invalid report(s) skipped.':'';
+ choose();
+};
+for(const data of /*REPORTS*/[]) {const r=read(data);reports.set(r.time,r)}
+choose();
+</script>
+</html>
