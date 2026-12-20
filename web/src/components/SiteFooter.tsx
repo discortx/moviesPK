@@ -2,6 +2,7 @@ import Link from "next/link";
 import { CITIES } from "../lib/cities";
 import { CONTACT_EMAIL, SITE_NAME } from "../lib/site";
 import { TmdbLogo } from "./TmdbLogo";
+import WadiFooterStrip from "./wadi/WadiFooterStrip";
 
 /**
  * Site footer (design.md §0.6): three quiet lines, no collapsible groups.
@@ -12,6 +13,10 @@ import { TmdbLogo } from "./TmdbLogo";
  *   stays smaller than the site's name.
  * The nav's own links are not repeated, and neither is the booking reminder: it is said once,
  * beside the showtimes.
+ *
+ * Last comes the shared Wadi network strip (rulebook legs/wadi-footer, GR-UI-7): "Cinema ki
+ * Wadi" behind the ridge, with the credits line. Nothing may sit below it. Its art is
+ * public/wadi/mark.svg, rebuilt with `npm run brand:mark`.
  */
 export const TMDB_NOTICE = `${SITE_NAME} uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.`;
 
@@ -67,6 +72,13 @@ export function SiteFooter() {
           <p className="m-0">{TMDB_NOTICE}</p>
         </div>
       </div>
+      <WadiFooterStrip
+        armName="Cinema ki Wadi"
+        siteHost="cinema.wadi.pk"
+        madeBy="For Pakistanis by Pakistanis"
+        networkUrl="https://wadi.pk"
+        networkLabel="WADI.PK"
+      />
     </footer>
   );
 }
