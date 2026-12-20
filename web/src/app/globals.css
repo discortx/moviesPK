@@ -2373,7 +2373,7 @@ body {
 }
 @media (hover: hover) and (pointer: fine) {
   .cinema-hero-actions .btn-primary:hover {
-    background-color: var(--background);
+    background-color: #4a5240;
   }
   .cinema-hero-actions .btn-ghost:hover {
     background-color: color-mix(in srgb, var(--ticket-ink) 10%, transparent);
@@ -2900,10 +2900,10 @@ body {
   --ticket-stub: 132px;
   --ticket-stub-h: 56px;
   --ticket-fill: var(--dark-olive);
-  --ticket-well: #454e38;
+  --ticket-well: var(--surface);
   --ticket-ink: var(--surface);
   --ticket-secondary: #d0d5c3;
-  --ticket-perforation: #a5ae93;
+  --ticket-perforation: #8a8f78;
   --ticket-edge: var(--ticket-fill);
   position: relative;
   display: flex;
@@ -3041,6 +3041,11 @@ body {
   gap: 12px;
   width: var(--ticket-stub);
   padding: 14px 14px 14px 16px;
+  /* The stub is inverted (owner, 2026-12-21): the main part's dark fill becomes its ink. */
+  --ticket-ink: var(--dark-olive);
+  --ticket-secondary: var(--muted);
+  --ticket-fill: var(--surface);
+  color: var(--ticket-ink);
 }
 .ticket-count {
   display: flex;
@@ -3161,12 +3166,12 @@ a.ticket:focus-visible {
 @media (hover: hover) and (pointer: fine) {
   a.ticket:hover {
     --ticket-fill: #3e4534;
-    --ticket-well: #505a42;
+    --ticket-well: #f1e9d9;
   }
 }
 a.ticket:active {
   --ticket-fill: #2b3024;
-  --ticket-well: #3b432f;
+  --ticket-well: #e6dcc7;
 }
 @media (min-width: 768px) {
   .directory-list {
