@@ -23,6 +23,10 @@ on:
         description: "Only this cinema id (optional)"
         required: false
         default: ""
+      test_excalibur:
+        description: "Test Excalibur without writes, even before scheduled rollout"
+        type: boolean
+        default: false
       dry_run:
         description: "Dry run: fetch and check, write nothing, post no issues"
         type: boolean
@@ -45,11 +49,14 @@ jobs:
     if: github.repository == 'discortx/moviesPK'
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    environment: ${{ vars.SCRAPE_ENVIRONMENT || 'dev' }}
+    # Branch validation must never request access to the production environment.
+    environment: ${{ (inputs.test_excalibur || github.ref != 'refs/heads/main') && 'dev' || vars.SCRAPE_ENVIRONMENT || 'dev' }}
     env:
       SCRAPER_USER_AGENT: ${{ vars.SCRAPER_USER_AGENT }}
       MONGODB_DB: ${{ vars.MONGODB_DB }}
       LOG_LEVEL: INFO
+      MOVIESPK_SEATS_ENABLED: ${{ vars.MOVIESPK_SEATS_ENABLED || 'false' }}
+      DRY_RUN: ${{ inputs.dry_run || inputs.test_excalibur || github.ref != 'refs/heads/main' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -67,6 +74,10 @@ jobs:
           cache: npm
           cache-dependency-path: scripts/package-lock.json
 
+      - name: Prepare Excalibur
+        if: inputs.test_excalibur || vars.EXCALIBUR_ENABLED == 'true'
+        uses: ./.github/actions/setup-excalibur
+
       - name: Install
         run: |
           # Exact, hashed versions only (audit F-005). The scraper runs from its source, so
@@ -76,7 +87,7 @@ jobs:
           npm ci --prefix scripts
 
       - name: Ensure indexes (idempotent)
-        if: ${{ !inputs.dry_run }}
+        if: env.DRY_RUN != 'true'
         env:
           MONGODB_URI_SCRAPER: ${{ secrets.MONGODB_URI_SCRAPER }}
         run: node scripts/create_indexes.js
@@ -92,7 +103,6 @@ jobs:
           R2_BUCKET: ${{ vars.R2_BUCKET }}
           GITHUB_TOKEN: ${{ github.token }}
           CINEMA: ${{ inputs.cinema }}
-          DRY_RUN: ${{ inputs.dry_run }}
           REBUILD_IMAGES: ${{ inputs.rebuild_images }}
         run: |
           args=(run --job full --config-dir scraper/config)
