@@ -316,15 +316,18 @@ def test_a_corrected_alias_replaces_the_old_films_data(db: DB) -> None:
 def test_seats_follow_the_count_only_when_allowed(db: DB) -> None:
     (seated, movies, shows, matches), now = rows("cinepax-ocean-mall", seats_allowed=True)
     sync_cinemas(db, load_config().cinemas, now)
-    # One show sold out, to exercise both states; every count in the fixture is above 0.
+    # One zero observation, to exercise both states; every count in the fixture is above 0.
     shows = [dataclasses.replace(shows[0], seats_available=0), *shows[1:]]
     cinema = seated.model_copy(update={"seats_allowed": False})
 
     upsert_cinema(db, seated, movies, shows, matches, now)
     docs = {d["_id"]: d for d in db.showtimes.find({"cinemaId": "cinepax-ocean-mall"})}
     states = [d["seats"]["status"] for d in docs.values()]
-    assert states.count("sold_out") == 1 and states.count("available") == len(docs) - 1
+    assert states.count("unknown") == 1 and states.count("available") == len(docs) - 1
     assert all(d["seats"]["asOf"] == now for d in docs.values())
+    assert sorted(d["seats"]["available"] for d in docs.values()) == sorted(
+        s.seats_available for s in shows
+    )
 
     # Turned off again: every show back to unknown, and nothing but `seats` changes.
     upsert_cinema(db, cinema, movies, shows, matches, now)

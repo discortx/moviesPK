@@ -66,7 +66,7 @@ _LANGUAGE_ALTS = frozenset(
 
 
 class _Session:
-    __slots__ = ("format_text", "hall", "language_text", "session_id", "starts_at")
+    __slots__ = ("attributes", "format_text", "hall", "language_text", "session_id", "starts_at")
 
     def __init__(
         self,
@@ -75,7 +75,9 @@ class _Session:
         hall: str | None,
         format_text: str | None,
         language_text: str | None,
+        attributes: tuple[str, ...],
     ) -> None:
+        self.attributes = attributes
         self.starts_at = starts_at
         self.session_id = session_id
         self.hall = hall
@@ -163,6 +165,12 @@ class VistaAdapter:
             ctx.save_debug(cinema, "cinema-details", resp)
             raise
         ctx.extra[_CACHE_KEY] = films
+        if cinema.seats_allowed:
+            ctx.extra["vista.labels"] = {
+                (film.key, session.session_id): session.attributes
+                for film in films
+                for session in film.sessions
+            }
         # Seat-marker watch (P2-02 follow-up, owner 2026-12-05): no seat counts are published,
         # but a sold-out show may be marked on its link. Record any marker, change nothing.
         markers = session_markers(resp.text)
@@ -244,7 +252,7 @@ class VistaAdapter:
             )
         alts = [a for img in link.css("img") if (a := (img.attributes.get("alt") or "").strip())]
         hall, fmt, lang = _classify(alts)
-        return _Session(starts_at, session_id, hall, fmt, lang)
+        return _Session(starts_at, session_id, hall, fmt, lang, tuple(alts))
 
     # --- adapter contract --------------------------------------------------------------
 
@@ -289,6 +297,5 @@ class VistaAdapter:
     def fetch_seat_status(
         self, ctx: RunContext, cinema: CinemaConfig, show: ShowRef
     ) -> RawSeats | None:
-        """Seats are not published on the listing and seat maps are out of scope
-        (``seats_allowed: false``)."""
+        """QuickTickets observations are collected per branch after validation."""
         return None

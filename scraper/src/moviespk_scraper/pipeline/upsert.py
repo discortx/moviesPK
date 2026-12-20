@@ -279,7 +279,7 @@ def showtime_update(
         "updatedAt": now,
         # P2-02: from the count published with the listing, for seat-enabled cinemas only;
         # every other show is "unknown" (so turning seats off clears them).
-        "seats": seats_field(cinema.seats_allowed, show.seats_available, now),
+        "seats": seats_field(cinema.publishes_seat_counts, show.seats_available, now),
     }
     unset: dict[str, str] = {}
     optional: tuple[tuple[str, Any], ...] = (

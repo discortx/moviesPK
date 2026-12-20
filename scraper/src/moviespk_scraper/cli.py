@@ -9,6 +9,7 @@ Exit codes: 0 = all ok, 1 = any cinema failed/blocked/drift, 2 = config or usage
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import sys
 import time
@@ -406,5 +407,23 @@ def main(argv: Sequence[str] | None = None) -> int:
     if tmdb is None:
         reason = "offline run" if args.offline is not None else "TMDB_API_KEY not set"
         print(f"note: TMDB matching skipped ({reason}); only aliases were applied")
+    seat_file = os.environ.get("MOVIESPK_SEAT_REPORT")
+    if seat_file and any(c.seats_allowed for c in cinemas):
+        entries = [
+            {
+                "cinemaId": r.cinema_id,
+                "runStatus": r.status,
+                "showtimes": len(r.normalized_showtimes),
+                "reportedCounts": sum(x["available"] is not None for x in r.seat_records),
+                "reportedFlags": sum(x["vistaSoldOut"] is not None for x in r.seat_records),
+                "unknown": len(r.normalized_showtimes) - len(r.seat_records),
+                "observations": r.seat_records,
+            }
+            for r in report.results
+        ]
+        Path(seat_file).write_text(
+            json.dumps({"runStartedAt": report.started_at.isoformat(), "cinemas": entries}),
+            encoding="utf-8",
+        )
     print_report(report, sys.stdout)
     return report.exit_code

@@ -150,7 +150,7 @@ def test_runtime_seat_switch(monkeypatch, setting, enabled):
     assert main(["run", "--job", "canary", "--dry-run", "--offline", str(fixtures)]) == 0
     cinemas = canary.call_args.args[1]
     assert any(c.seats_allowed for c in cinemas) is enabled
-    assert all(not c.seats_allowed for c in cinemas if c.adapter != "cinepax")
+    assert all(c.seats_allowed is enabled for c in cinemas)
 
 
 def test_invalid_checkout_and_offline_precedence(tmp_path, monkeypatch):

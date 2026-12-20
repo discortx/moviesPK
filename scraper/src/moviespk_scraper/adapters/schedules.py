@@ -37,6 +37,7 @@ from selectolax.lexbor import LexborHTMLParser, LexborNode
 from ..core.config import CinemaConfig
 from ..core.errors import SchemaDriftError
 from .base import FetchMode, RawMovie, RawSeats, RawShowtime, RunContext, ShowRef
+from .listing_seats import listing_count
 
 SCHEDULES_PATH = "/api/get_schedules"
 NO_SCHEDULE = "no schedule available"
@@ -59,6 +60,7 @@ class _Show:
     hall: str | None
     format_text: str | None
     language_text: str | None
+    seats_available: int | None = None
 
 
 def _text(node: LexborNode | None) -> str:
@@ -114,11 +116,15 @@ def parse_schedule(payload: str, day: date, hall: str | None, where: str) -> lis
             label = heading.rsplit("- ", 1)[1] if "- " in heading else ""
             if not title:
                 title = heading.rsplit("- ", 1)[0].strip()
-            times = [_text(s) for s in row.css("td.movie_times span")]
+            times = row.css("td.movie_times span")
             if not title or not times:
                 raise SchemaDriftError(f"schedules: {spot} has no title or no times")
             fmt, lang = _split_label(label)
-            shows += [_Show(title, _clock(t, day, spot), hall, fmt, lang) for t in times if t]
+            shows += [
+                _Show(title, _clock(_text(t), day, spot), hall, fmt, lang, listing_count(t))
+                for t in times
+                if _text(t)
+            ]
     elif blocks:
         for i, block in enumerate(blocks):
             spot = f"{where} movie-section[{i}]"
@@ -127,11 +133,15 @@ def parse_schedule(payload: str, day: date, hall: str | None, where: str) -> lis
             label = _text(lang_node)
             whole = _text(p)
             title = whole[: len(whole) - len(label)].strip() if label else whole
-            times = [_text(li) for li in block.css(".showtime-timings li")]
+            times = block.css(".showtime-timings li")
             if not title or not times:
                 raise SchemaDriftError(f"schedules: {spot} has no title or no times")
             fmt, lang = _split_label(label)
-            shows += [_Show(title, _clock(t, day, spot), hall, fmt, lang) for t in times if t]
+            shows += [
+                _Show(title, _clock(_text(t), day, spot), hall, fmt, lang, listing_count(t))
+                for t in times
+                if _text(t)
+            ]
     else:
         raise SchemaDriftError(f"schedules: {where} is in neither known layout")
     return shows
@@ -206,6 +216,7 @@ class SchedulesAdapter:
         return [
             RawShowtime(
                 movie_title=show.title,
+                seats_available=show.seats_available if cinema.seats_allowed else None,
                 starts_at=show.starts_at,
                 hall=show.hall,
                 format_text=show.format_text,
@@ -219,5 +230,5 @@ class SchedulesAdapter:
     def fetch_seat_status(
         self, ctx: RunContext, cinema: CinemaConfig, show: ShowRef
     ) -> RawSeats | None:
-        """Neither site publishes seat data; never called (seats_allowed stays false)."""
+        """Only check the public listing. No per-show booking request."""
         return None

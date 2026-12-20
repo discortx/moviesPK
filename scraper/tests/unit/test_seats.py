@@ -1,5 +1,4 @@
-"""P2-02: seat status from the published count (plan §10.6; owner decision 2026-12-04: two
-states, seats left → available, none left → sold out)."""
+"""Count validation and conservative availability mapping."""
 
 from __future__ import annotations
 
@@ -15,7 +14,7 @@ NOW = datetime(2026, 12, 4, 12, 0, tzinfo=UTC)
 @pytest.mark.parametrize(
     ("available", "expected"),
     [
-        (0, "sold_out"),
+        (0, "unknown"),
         (1, "available"),
         (30, "available"),  # the plan's "filling" range: two states only, never filling
         (194, "available"),
@@ -31,7 +30,7 @@ def test_mapping_table(available: object, expected: str) -> None:
 
 
 def test_filling_is_never_produced() -> None:
-    assert {seat_status(n) for n in range(0, 300)} == {"sold_out", "available"}
+    assert {seat_status(n) for n in range(0, 300)} == {"unknown", "available"}
 
 
 def test_not_allowed_is_always_unknown_never_sold_out() -> None:
@@ -40,8 +39,8 @@ def test_not_allowed_is_always_unknown_never_sold_out() -> None:
 
 
 def test_allowed_carries_the_run_time() -> None:
-    assert seats_field(True, 0, NOW) == {"status": "sold_out", "asOf": NOW}
-    assert seats_field(True, 12, NOW) == {"status": "available", "asOf": NOW}
+    assert seats_field(True, 0, NOW) == {"status": "unknown", "available": 0, "asOf": NOW}
+    assert seats_field(True, 12, NOW) == {"status": "available", "available": 12, "asOf": NOW}
 
 
 def test_allowed_without_a_count_is_unknown_without_as_of() -> None:

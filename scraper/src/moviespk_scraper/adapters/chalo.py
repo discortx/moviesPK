@@ -50,6 +50,7 @@ from .base import (
     ShowRef,
     build_booking_url,
 )
+from .listing_seats import listing_count
 
 SHOWTIMES_PATH = "/showtimes"
 NO_MOVIES = "no movies found for this date"
@@ -74,6 +75,7 @@ class _Show:
     starts_at: datetime
     show_id: str
     format_text: str | None
+    seats_available: int | None = None
 
 
 def _text(node: LexborNode | None) -> str:
@@ -135,7 +137,7 @@ def parse_day(html: str, day: date, branch: str, where: str) -> list[_Show]:
             label, clock, show_id = match.groups()
             if label.replace("\\'", "'") != title:
                 raise SchemaDriftError(f"chalo: {spot} show {show_id} is labelled {label!r}")
-            shows.append(_Show(title, _clock(clock, day, spot), show_id, fmt))
+            shows.append(_Show(title, _clock(clock, day, spot), show_id, fmt, listing_count(badge)))
     return shows
 
 
@@ -198,6 +200,7 @@ class ChaloAdapter:
         return [
             RawShowtime(
                 movie_title=show.title,
+                seats_available=show.seats_available if cinema.seats_allowed else None,
                 starts_at=show.starts_at,
                 format_text=show.format_text,
                 external_id=show.show_id,
@@ -213,5 +216,5 @@ class ChaloAdapter:
     def fetch_seat_status(
         self, ctx: RunContext, cinema: CinemaConfig, show: ShowRef
     ) -> RawSeats | None:
-        """No seat data is published with the listing; never called (seats_allowed false)."""
+        """Only check the public listing. No per-show booking request."""
         return None

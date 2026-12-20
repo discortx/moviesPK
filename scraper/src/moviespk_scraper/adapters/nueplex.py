@@ -38,6 +38,7 @@ from selectolax.lexbor import LexborHTMLParser, LexborNode
 from ..core.config import CinemaConfig
 from ..core.errors import SchemaDriftError
 from .base import FetchMode, RawMovie, RawSeats, RawShowtime, RunContext, ShowRef
+from .listing_seats import listing_count
 
 BRANCH_PATH = "/branch"
 SHOWTIME_PATH = "/showtime.html"
@@ -60,6 +61,7 @@ class _Show:
     hall: str
     format_text: str | None
     rating: str | None
+    seats_available: int | None = None
 
 
 def _text(node: LexborNode | None) -> str:
@@ -163,7 +165,11 @@ def parse_showtimes(payload: str, day: date, halls: frozenset[str], where: str) 
             ),
             None,
         )
-        shows.append(_Show(title, _start(time_text, labels, day, spot), hall, fmt, rating))
+        shows.append(
+            _Show(
+                title, _start(time_text, labels, day, spot), hall, fmt, rating, listing_count(node)
+            )
+        )
     return shows
 
 
@@ -249,6 +255,7 @@ class NueplexAdapter:
         return [
             RawShowtime(
                 movie_title=show.title,
+                seats_available=show.seats_available if cinema.seats_allowed else None,
                 starts_at=show.starts_at,
                 hall=show.hall,
                 format_text=show.format_text,
@@ -260,5 +267,5 @@ class NueplexAdapter:
     def fetch_seat_status(
         self, ctx: RunContext, cinema: CinemaConfig, show: ShowRef
     ) -> RawSeats | None:
-        """Nueplex publishes no seat data; never called (seats_allowed stays false)."""
+        """Only check the public listing. No per-show booking request."""
         return None

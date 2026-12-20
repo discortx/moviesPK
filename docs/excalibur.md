@@ -30,8 +30,7 @@ to `true` or a manual run selects `test_excalibur`.
    report `transport: excalibur`, all enabled cinemas finish successfully and
    the canary reports no new failures.
 2. After review and merge, set the Actions variable `EXCALIBUR_ENABLED=true`
-   for the selected environment to switch subsequent scheduled runs. Leave
-   `MOVIESPK_SEATS_ENABLED` unset or false during the seat pause.
+   for the selected environment to switch subsequent scheduled runs. Seat collection is controlled separately.
 
 For rollback set `EXCALIBUR_ENABLED=false`. A failed engine install stops
 the job before database changes. The shared action installs locked dependencies
@@ -46,7 +45,7 @@ existing schedule and enabled flag unchanged.
 | Source | Requests handled by Excalibur |
 | --- | --- |
 | Cinepax | Movies and advance booking JSON |
-| CineStar, Universal and CUE | Vista cinema details pages |
+| CineStar, Universal and CUE | Vista listings and QuickTickets movie and session filters |
 | The Arena and CineGold | Schedule forms by date, branch and lounge |
 | Nueplex | Branch selection, home page and daily showtime forms |
 | Chalo | Daily branch listings |
@@ -63,15 +62,31 @@ branch cookie, isolated by the adapter for each cinema. Listing failures follow
 the normal retry policy. Robots, terms, binary downloads and unlisted URLs
 use HTTPX. Check the `transport` field in `http.request` logs to confirm routing.
 
-## Temporary seat pause
+## Private seat collection
 
-The scraper CLI and API default to seats off. The CLI disables seat handling
-for every cinema before full and canary runs. Cinepax includes counts in its
-listings, but the adapter ignores them. Refreshed shows get an unknown status
-and the canary skips seat freshness checks. The API also masks earlier records
-as `seatsEnabled: false` and `seats: { status: "unknown" }`.
+Set the Actions environment variable `MOVIESPK_SEATS_ENABLED=true` to collect
+seat observations during full scrapes. A manual `test_excalibur` full run also
+tests collection in dev without database writes. The API and website have
+independent switches and remain off. The workflow saves `seat-coverage.json`
+as a private artifact for 14 days. Locally set `MOVIESPK_SEAT_REPORT` to an
+output path to generate the same report. Times are UTC. The file is a snapshot
+of what each provider reported during one run, not a guarantee of bookability.
 
-To resume, set `MOVIESPK_SEATS_ENABLED=true` in the scraper environment, run
-a successful full refresh, then set the same variable in the API environment
-and restart it. Per-cinema permissions still apply. The website's independent
-`SEATS_ENABLED` switch in `web/src/lib/site.ts` stays off until explicitly changed.
+* Cinepax publishes counts with current and advance listings. The scraper stores
+  counts and timestamps in showtimes. A zero is recorded with unknown status
+  because closed sales can look like zero inventory. Missing counts stay unknown.
+* For Vista, the scraper takes movie IDs from the branch's public QuickTickets
+  movie list and type labels from the actual screening icons. A flag must match
+  the branch, movie, unique session ID, start instant and label. Disagreements
+  and missing labels stay unknown. These flags only appear in the artifact.
+  Each branch has a 40-call limit and stops early with under 45 seconds left.
+* Arena, CineGold, Chalo and Nueplex currently show schedules without verified
+  inventory. Their parsers check for explicit counts on individual showtimes.
+  Any new evidence is private until verified. Empty results never imply sold out.
+* The Bookme and EasyTickets pages sampled on 2026-12-20 did not supply verified
+  per-screening counts. No booking, hold, login or payment steps are automated.
+
+Read `runStatus` before interpreting coverage. `reportedCounts` includes zero,
+`reportedFlags` counts both boolean values, and `unknown` counts listings with
+neither observation. For rollback set the scraper variable to false. Subsequent
+full refreshes replace stored seat information with unknown status.
