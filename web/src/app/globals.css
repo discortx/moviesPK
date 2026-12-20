@@ -2304,6 +2304,7 @@ body {
 .ticket.cinema-hero {
   --ticket-stub: 200px;
   --ticket-stub-h: 128px;
+  --ticket-radius: 20px;
   flex: none;
   border-radius: 20px;
 }
@@ -2389,6 +2390,7 @@ body {
 @media (min-width: 640px) {
   .ticket.cinema-hero,
   .cinema-hero .ticket-shape {
+    --ticket-radius: 24px;
     border-radius: 24px;
   }
   .cinema-hero .ticket-main {
@@ -2899,6 +2901,7 @@ body {
 .ticket {
   --ticket-stub: 132px;
   --ticket-stub-h: 56px;
+  --ticket-radius: 12px;
   --ticket-fill: var(--dark-olive);
   --ticket-well: var(--surface);
   --ticket-ink: var(--surface);
@@ -2945,17 +2948,7 @@ body {
     );
   mask-composite: intersect;
 }
-/* The stub and the perforation share a layer inside the notch mask. */
-.ticket-shape::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 0 auto;
-  width: calc(var(--ticket-stub) - 1px);
-  border-left: 1px dashed var(--ticket-perforation);
-  background-color: var(--ticket-well);
-}
-.ticket-shape,
-.ticket-shape::before {
+.ticket-shape {
   transition: background-color var(--motion-fast) var(--motion-ease);
 }
 .ticket::before,
@@ -3041,6 +3034,22 @@ body {
   gap: 12px;
   width: var(--ticket-stub);
   padding: 14px 14px 14px 16px;
+  /*
+   * The stub paints its own fill, perforation and half of each notch, so the contrast check
+   * (axe) reads its text against the cream it sits on, not the main part's dark fill.
+   */
+  border-left: 1px dashed var(--ticket-perforation);
+  border-radius: 0 var(--ticket-radius) var(--ticket-radius) 0;
+  background-color: var(--ticket-well);
+  -webkit-mask:
+    radial-gradient(circle 8px at 0 0, transparent 7.5px, var(--background) 8px),
+    radial-gradient(circle 8px at 0 100%, transparent 7.5px, var(--background) 8px);
+  -webkit-mask-composite: source-in;
+  mask:
+    radial-gradient(circle 8px at 0 0, transparent 7.5px, var(--background) 8px),
+    radial-gradient(circle 8px at 0 100%, transparent 7.5px, var(--background) 8px);
+  mask-composite: intersect;
+  transition: background-color var(--motion-fast) var(--motion-ease);
   /* The stub is inverted (owner, 2026-12-21): the main part's dark fill becomes its ink. */
   --ticket-ink: var(--dark-olive);
   --ticket-secondary: var(--muted);
@@ -3115,13 +3124,6 @@ body {
       );
     mask-composite: intersect;
   }
-  .ticket-shape::before {
-    inset: auto 0 0;
-    width: auto;
-    height: calc(var(--ticket-stub-h) - 1px);
-    border-top: 1px dashed var(--ticket-perforation);
-    border-left: 0;
-  }
   .ticket::before,
   .ticket::after {
     top: auto;
@@ -3143,6 +3145,17 @@ body {
     width: auto;
     height: var(--ticket-stub-h);
     padding: 0 16px 0 18px;
+    border-top: 1px dashed var(--ticket-perforation);
+    border-left: 0;
+    border-radius: 0 0 var(--ticket-radius) var(--ticket-radius);
+    -webkit-mask:
+      radial-gradient(circle 8px at 0 0, transparent 7.5px, var(--background) 8px),
+      radial-gradient(circle 8px at 100% 0, transparent 7.5px, var(--background) 8px);
+    -webkit-mask-composite: source-in;
+    mask:
+      radial-gradient(circle 8px at 0 0, transparent 7.5px, var(--background) 8px),
+      radial-gradient(circle 8px at 100% 0, transparent 7.5px, var(--background) 8px);
+    mask-composite: intersect;
   }
   .ticket-count {
     flex-direction: row;
