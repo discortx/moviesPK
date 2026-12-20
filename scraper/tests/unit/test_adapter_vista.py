@@ -46,6 +46,8 @@ SNAPSHOT_CAPTURES = {
     "cinestar-xinhua-mall-lahore": "2026-12-05",
     "cinestar-dha-raya-lahore": "2026-12-05",
     "cinestar-xin-mall-sargodha": "2026-12-05",
+    # CUE prints the date heading only in the first block of each day (heading inheritance).
+    "cue-gulberg-lahore": "2026-12-20",
 }
 
 Run = Callable[..., tuple[VistaAdapter, RunContext, FixtureTransport]]
