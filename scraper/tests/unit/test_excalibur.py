@@ -158,3 +158,28 @@ def test_invalid_checkout_and_offline_precedence(tmp_path, monkeypatch):
     assert main(args) == 2
     fixtures = Path(__file__).parents[1] / "fixtures/cinepax-amanah-mall/2026-12-05"
     assert main([*args, "--offline", str(fixtures)]) == 0
+
+
+def test_vendored_runtime_matches_transport(tmp_path, monkeypatch):
+    """A release update must keep the checked-in engine and transport in sync."""
+    vendor = Path(__file__).resolve().parents[3] / "vendor" / "excalibur"
+    for name in (
+        "VERSION",
+        "packages/gateway/src/tiers/direct.ts",
+        "packages/gateway/src/types.ts",
+        "packages/gateway/src/ssrf.ts",
+    ):
+        target = tmp_path / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes((vendor / name).read_bytes())
+    lock = json.loads((vendor / "package-lock.json").read_text())
+    assert (
+        lock["packages"]["node_modules/tsx"]["version"]
+        == json.loads((vendor / "package.json").read_text())["dependencies"]["tsx"]
+    )
+    loader = tmp_path / "node_modules/tsx/package.json"
+    loader.parent.mkdir(parents=True)
+    loader.touch()
+    monkeypatch.setattr("shutil.which", lambda _: "node")
+    with ExcaliburTransport(tmp_path, httpx.MockTransport(Mock())) as transport:
+        assert transport.root == tmp_path.resolve()
