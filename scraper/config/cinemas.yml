@@ -612,7 +612,7 @@
   phone: "0423-5761610"
   min_delay_ms: 1500
   max_concurrency: 1
-  enabled: false # awaiting the GitHub dry runs and owner approval
+  enabled: true # 2026-12-20, owner approved after GitHub dry run 50612506430 (ok: 7 movies, 248 shows)
   seats_allowed: false
   robots_policy: respect # terms verdict Allowed by the owner, 2026-12-20 (docs/cinema-investigation/cue.md)
   evidence:
