@@ -623,3 +623,31 @@
     endpoints:
       - path: /browsing/Cinemas/Details/1001
         allowed: true
+
+- id: chalo-central-park-lahore
+  chain: chalo
+  adapter: chalo
+  branch: "4"
+  fetch_mode: html
+  base_url: https://www.chalocinemas.com
+  booking_url_template: https://www.chalocinemas.com/showtimes?branch={branch}
+  name: Chalo Cinema Central Park
+  address: Central Park Housing Scheme, Ferozepur Road, Lahore # the cinema's contact page gives no street address
+  city: lahore
+  # Owner's Google Maps pin (2026-12-20): about 1 km west of Ferozepur Road, Kahna. Yandex
+  # (org 217847169661) shows a map centre 2.7 km further south; not used.
+  location: [74.3766762, 31.3438118]
+  phone: "0300-1124256"
+  min_delay_ms: 1500
+  max_concurrency: 1
+  enabled: false # awaiting the GitHub dry run and owner approval
+  seats_allowed: false # no seat data with the listing (seat map is inside the login-only booking flow)
+  robots_policy: respect
+  evidence:
+    checked_at: "2026-12-20"
+    robots_sha256: null # robots.txt HTTP 404 → everything allowed
+    terms_url: null # /terms answers 404; no terms page found
+    terms_sha256: null
+    endpoints:
+      - path: /showtimes
+        allowed: true
