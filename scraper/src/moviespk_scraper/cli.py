@@ -42,6 +42,7 @@ from .services.export import count_documents, write_export
 from .services.health import RunError, RunRecord, github_run_id, run_document
 from .services.images import ImageStep
 from .services.r2 import R2Bucket, R2Settings, R2Store, make_client
+from .services.seat_compare import compare_exports
 from .services.seat_report import coverage
 from .services.tmdb import TmdbClient
 
@@ -410,6 +411,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"note: TMDB matching skipped ({reason}); only aliases were applied")
     seat_file = os.environ.get("MOVIESPK_SEAT_REPORT")
     if seat_file and any(c.seats_allowed for c in cinemas):
-        Path(seat_file).write_text(json.dumps(coverage(report, cinemas)), encoding="utf-8")
+        private_report = coverage(report, cinemas)
+        export_dir = os.environ.get("MOVIESPK_SEAT_EXPORT_DIR")
+        if export_dir and args.offline is None:
+            private_report["partners"] = compare_exports(
+                private_report,
+                args.config_dir / "seat-providers.yml",
+                Path(export_dir),
+                datetime.now(UTC),
+            )
+        Path(seat_file).write_text(json.dumps(private_report), encoding="utf-8")
     print_report(report, sys.stdout)
     return report.exit_code

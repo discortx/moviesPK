@@ -31,4 +31,27 @@ Use shared_ids only when the provider uses the exact cinema session IDs. Otherwi
   "available":0,"total":10,"held":2,"blocked":1}]
 ~~~
 
-The comparison accepts numeric inventory only. Include total, held, blocked and sold only when the provider confirms disjoint categories within one scope. Unknown fields are rejected. No raw seat maps, credentials, customer details or booking links belong in these files. The listing report must be less than two hours old. Samples expire after two provider refresh intervals. Inspect rejected counts and compare matching rows by scope and timestamp before interpreting differences. The command never updates the website, database or scheduled scraping.
+Include total, held, blocked and sold only when the provider confirms disjoint categories within one scope. Unknown fields are rejected. No provider HTML, credentials, customer details or booking links belong in these files. The listing report must be less than two hours old. Samples expire after two provider refresh intervals. Inspect rejected counts and compare matching rows by scope and timestamp before interpreting differences. The command never updates the website, database or scheduled scraping.
+
+## Complete seat maps
+
+Enable complete_maps in a reviewed provider entry only when the export describes every seat within its stated whole_screen or allocation scope. For a map record, keep the same screening identifiers and timestamps. Replace the count fields with the following fields.
+
+~~~json
+{
+  "complete": true,
+  "cells": [
+    {"section":"Main","row":"A","seat":"01","state":"available"},
+    {"state":"aisle"},
+    {"section":"Main","row":"A","seat":"02","state":"held"}
+  ]
+}
+~~~
+
+The reader skips aisle and decoration cells. It counts each section, row and seat combination once. Conflicting states, unknown labels, partial maps and maps without seats are rejected. The other recognized seat states are sold, blocked and unavailable. Generic unavailable cells make the exact sold, held and blocked breakdown unknown. Only the aggregate counts enter the report. Keep input files private and outside the checkout.
+
+## Full run integration
+
+Set MOVIESPK_SEAT_EXPORT_DIR to a private directory containing one sanitized JSON array per approved source, named after the alphanumeric registry key, for example example.json. Both the seat report and seat collection must be enabled. The full job reads local exports after processing official schedules. Offline fixture replays ignore the directory. No remote fetch or booking request is made by the comparison. The partner results are separate from the official totals and database. Missing or invalid exports are recorded per provider. The production workflow has no export directory configured.
+
+The Packages Mall fixture from 16 December 2026 exercises 34 screenings using shared session IDs and reviewed title aliases. It checks matching against the original Cinepax listing. Independent provider accuracy and inventory scope remain unverified.

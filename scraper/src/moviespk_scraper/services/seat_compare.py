@@ -24,10 +24,24 @@ class Provider(BaseModel):
     shared_ids: bool = False
     movies: dict[Identifier, Identifier] = Field(default_factory=dict)
     scope: Literal["whole_screen", "allocation", "unknown"] = "unknown"
+    complete_maps: bool = False
     refresh_minutes: Annotated[int, Field(gt=0)] = 60
 
 
-class Sample(BaseModel):
+class Seat(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    section: Identifier
+    row: Identifier
+    seat: Identifier
+    state: Literal["available", "held", "sold", "blocked", "unavailable"]
+
+
+class Decoration(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    state: Literal["aisle", "decoration"]
+
+
+class Screening(BaseModel):
     model_config = ConfigDict(extra="forbid")
     branch: Identifier
     session: Identifier
@@ -37,11 +51,43 @@ class Sample(BaseModel):
     screen: Identifier | None = None
     language: Identifier | None = None
     format: Identifier | None = None
+
+
+class Sample(Screening):
     available: Count
     total: Count | None = None
     held: Count | None = None
     blocked: Count | None = None
     sold: Count | None = None
+
+
+class SeatMap(Screening):
+    complete: bool = Field(strict=True)
+    cells: list[Seat | Decoration]
+
+    def counts(self) -> Sample:
+        """Aggregate in memory. Generic unavailable seats have no known sale state."""
+        if not self.complete:
+            raise ValueError("partialMap")
+        states: dict[tuple[str, str, str], str] = {}
+        for cell in self.cells:
+            if isinstance(cell, Decoration):
+                continue
+            key = (cell.section, cell.row, cell.seat)
+            if states.setdefault(key, cell.state) != cell.state:
+                raise ValueError("conflictingSeats")
+        if not states:
+            raise ValueError("emptyMap")
+        counts = Counter(states.values())
+        return Sample(
+            **self.model_dump(exclude={"cells", "complete"}),
+            total=len(states),
+            available=counts["available"],
+            **{
+                key: counts[key] if not counts["unavailable"] else None
+                for key in ("held", "sold", "blocked")
+            },
+        )
 
 
 def compare(
@@ -63,14 +109,24 @@ def compare(
     sessions: Counter[tuple[str, str]] = Counter()
     for raw in rows:
         try:
-            item = Sample.model_validate(raw)
+            is_map = isinstance(raw, dict) and "cells" in raw
+            if is_map:
+                if not provider.complete_maps or provider.scope == "unknown":
+                    errors["unverifiedMap"] += 1
+                    continue
+                item = SeatMap.model_validate(raw).counts()
+            else:
+                item = Sample.model_validate(raw)
         except ValidationError:
             errors["invalidSchema"] += 1
             continue
-        pending.append(item)
+        except ValueError as exc:
+            errors[str(exc)] += 1
+            continue
+        pending.append((item, is_map))
         sessions[item.branch, item.session] += 1
     matched: dict[tuple[str, int], list[dict[str, Any]]] = {}
-    for item in pending:
+    for item, is_map in pending:
         cid = provider.branches.get(item.branch)
         if not cid or cid not in listings:
             errors["unverifiedBranch"] += 1
@@ -123,7 +179,7 @@ def compare(
                 startsAt=item.starts_at.astimezone(UTC).isoformat(),
                 providerUpdatedAt=item.updated_at.astimezone(UTC).isoformat(),
                 scope=provider.scope,
-                evidence="count",
+                evidence="map" if is_map else "count",
                 matchMethod="session" if provider.shared_ids else "alias",
                 available=item.available,
                 total=item.total,
@@ -147,6 +203,39 @@ def compare(
         rejected=errors,
         observations=unique,
     )
+
+
+def compare_exports(
+    report: dict[str, Any], registry: Path, directory: Path, now: datetime
+) -> dict[str, Any]:
+    """Read only explicitly enabled exports after schedule processing is complete."""
+    try:
+        config = yaml.safe_load(registry.read_text(encoding="utf-8"))
+        if not isinstance(config, dict):
+            raise ValueError
+    except (OSError, ValueError, yaml.YAMLError):
+        return {"status": "invalidRegistry"}
+    results: dict[str, Any] = {}
+    for name, entry in config.items():
+        if not isinstance(name, str) or not name.isascii() or not name.isalnum():
+            continue
+        try:
+            provider = Provider.model_validate(entry)
+            if not provider.enabled:
+                results[name] = {"status": "disabled"}
+                continue
+            path = directory / f"{name}.json"
+            rows = json.loads(path.read_text(encoding="utf-8"))
+            if not isinstance(rows, list):
+                raise ValueError
+            result = compare(report, name, provider, rows, now)
+            result["status"] = "matched" if result["observations"] else "noMatches"
+            results[name] = result
+        except FileNotFoundError:
+            results[name] = {"status": "missingExport"}
+        except (ValueError, OSError, TypeError, RecursionError):
+            results[name] = {"status": "invalidExport"}
+    return results
 
 
 def main() -> None:

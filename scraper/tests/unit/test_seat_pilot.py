@@ -117,3 +117,135 @@ def test_disabled(report):
             compare(report, "sample", Provider.model_validate(conf), [ROW], NOW)
     with pytest.raises(ValueError, match="freshness"):
         compare(report, "sample", PROVIDER, [ROW], NOW + timedelta(hours=2))
+
+
+SEAT = dict(section="Upper", row="B", seat="01", state="available")
+MAP = {k: v for k, v in ROW.items() if k not in {"held", "blocked", "total", "available"}}
+MAP.update(
+    complete=True,
+    cells=[
+        SEAT,
+        SEAT,
+        {"state": "aisle"},
+        {"state": "decoration"},
+        SEAT | {"section": "Lower", "state": "held"},
+        SEAT | {"row": "A", "state": "sold"},
+        SEAT | {"seat": "02", "state": "blocked"},
+    ],
+)
+MAPPED = PROVIDER.model_copy(update={"complete_maps": True})
+
+
+def test_map(report):
+    data = compare(report, "example", MAPPED, [MAP], NOW)
+    (row,) = data["observations"]
+    assert row["total"] == 4 and row["available"] == 1 and row["unavailable"] == 3
+    assert row["sold"] == row["held"] == row["blocked"] == 1
+    assert row["evidence"] == "map" and "Upper" not in json.dumps(data)
+    unknown = MAP | {"cells": [SEAT | {"state": "unavailable"}]}
+    (row,) = compare(report, "example", MAPPED, [unknown], NOW)["observations"]
+    assert row["available"] == 0 and row["sold"] is None
+
+
+@pytest.mark.parametrize(
+    ("source", "change", "reason"),
+    [
+        (PROVIDER, {}, "unverifiedMap"),
+        (MAPPED.model_copy(update={"scope": "unknown"}), {}, "unverifiedMap"),
+        (MAPPED, {"complete": False}, "partialMap"),
+        (MAPPED, {"cells": [{"state": "aisle"}]}, "emptyMap"),
+        (MAPPED, {"cells": [SEAT, SEAT | {"state": "sold"}]}, "conflictingSeats"),
+        (MAPPED, {"cells": [SEAT | {"name": "private"}]}, "invalidSchema"),
+        (MAPPED, {"cells": [SEAT | {"state": "reserved"}]}, "invalidSchema"),
+        (MAPPED, {"available": 1}, "invalidSchema"),
+    ],
+)
+def test_bad_maps(report, source, change, reason):
+    result = compare(report, "example", source, [MAP | change], NOW)
+    assert result["rejected"] == {reason: 1} and not result["observations"]
+
+
+def test_export_isolation(report, tmp_path):
+    from moviespk_scraper.services.seat_compare import compare_exports
+
+    registry = tmp_path / "registry.yml"
+    conf = MAPPED.model_dump()
+    registry.write_text(
+        yaml.safe_dump(
+            {
+                "missing": conf,
+                "broken": conf,
+                "valid": conf,
+                "paused": {"branches": {}},
+                "empty": conf,
+            }
+        )
+    )
+    (tmp_path / "valid.json").write_text(json.dumps([MAP]))
+    (tmp_path / "broken.json").write_text("sensitive malformed text")
+    (tmp_path / "empty.json").write_text("[]")
+    snapshot = json.dumps(report)
+    results = compare_exports(report, registry, tmp_path, NOW)
+    assert {k: r["status"] for k, r in results.items()} == {
+        "missing": "missingExport",
+        "broken": "invalidExport",
+        "valid": "matched",
+        "paused": "disabled",
+        "empty": "noMatches",
+    }
+    assert json.dumps(report) == snapshot and "sensitive" not in json.dumps(results)
+
+
+def test_cinepax_replay(tmp_path, monkeypatch):
+    from moviespk_scraper.cli import main
+    from moviespk_scraper.core.clock import PKT
+
+    directory = CONFIG_DIR.parent / "tests" / "fixtures" / CID / "2026-12-16"
+    output = tmp_path / "report.json"
+    monkeypatch.setenv("MOVIESPK_SEATS_ENABLED", "true")
+    monkeypatch.setenv("MOVIESPK_SEAT_REPORT", str(output))
+    monkeypatch.setenv("MOVIESPK_SEAT_EXPORT_DIR", str(tmp_path))
+    assert (
+        main(["run", "--job", "full", "--dry-run", "--offline", str(directory), "--cinema", CID])
+        == 0
+    )
+    report = json.loads(output.read_text(encoding="utf8"))
+    assert "partners" not in report
+    now = datetime.fromisoformat(report["runStartedAt"])
+    samples = []
+    for file in directory.glob("00[23]*.json"):
+        for movie in json.loads(file.read_text(encoding="utf8")):
+            for screen in movie["screens"].values():
+                for session in screen["sessions"]:
+                    start = datetime.fromisoformat(session["showtime"]).replace(tzinfo=PKT)
+                    if now <= start < now + timedelta(hours=48):
+                        samples.append(
+                            dict(
+                                branch=movie["cinemaId"],
+                                session=session["sessionId"],
+                                movie=movie["title"],
+                                screen=session["screenName"],
+                                starts_at=start,
+                                updated_at=now,
+                                available=session["seatsAvailable"],
+                            )
+                        )
+    provider = Provider(enabled=True, branches={"0000000014": CID}, shared_ids=True)
+    assert compare(report, "replay", provider, samples, now)["rejected"] == {"conflict": 29}
+    # Reviewed variants in this capture only. No fuzzy title matching.
+    provider.movies = {
+        "18+Belkis (Turkish Urdu Dubbed)": "Belkis",
+        "18+Inherit (Thai English Subtitles)": "Inherit",
+        "18+Inherit (Thai Urdu Dubbed)": "Inherit",
+        "18+Victorian Psycho": "Victorian Psycho",
+        "Sanjog (Punjabi)": "Sanjog",
+        "Spider-Man: Brand New Day (2D Eng)": "Spider-Man: Brand New Day",
+        "Avengers: Doomsday (2D English)": "Avengers: Doomsday",
+        "Avengers: Doomsday (2D Urdu)": "Avengers: Doomsday",
+        "Avengers: Doomsday (3D English)": "Avengers: Doomsday",
+        "Dune: Part Three (English)": "Dune: Part Three",
+    }
+    result = compare(report, "replay", provider, samples, now)
+    assert not result["rejected"]
+    assert len(result["observations"]) == len(samples) == 34
+    assert all(r["available"] == r["listingAvailable"] for r in result["observations"])
