@@ -583,7 +583,7 @@
   phone: "0334-4424256"
   min_delay_ms: 1500
   max_concurrency: 1
-  enabled: false # awaiting the GitHub dry run and owner review
+  enabled: true # 2026-12-20, owner approved after GitHub dry runs 50608437943 (ok) and 50606063162 (robots ConnectTimeout)
   seats_allowed: false # no seat data with the listing (seat map is inside the login-only booking flow)
   robots_policy: respect
   evidence:

@@ -1,6 +1,6 @@
 # Chalo Cinemas (proposed adapter `chalo`)
 
-Source: research pass of 2026-12-19/20. All requests were made with the MoviesPKBot user agent, one at a time and at least 1.5 s apart, after reading robots.txt with the scraper's own `RobotsPolicy`. **Status: Fortress has adapter `chalo` and a config with `enabled: false` (2026-12-20), pending the GitHub dry runs and owner approval. Central Park is conditional.**
+Source: research pass of 2026-12-19/20. All requests were made with the MoviesPKBot user agent, one at a time and at least 1.5 s apart, after reading robots.txt with the scraper's own `RobotsPolicy`. **Status: Fortress enabled 2026-12-20 (owner approval). Central Park is conditional.**
 
 ## Chalo Cinema Fortress (branch 1)
 
@@ -100,3 +100,12 @@ customersupport@chalocinemas.com · 0334-4424256 · 0311-1124256 (from the offic
 - https://www.chalocinemas.com/robots.txt (404); https://www.chalocinemas.com/terms (404)
 - Offline fixture: `scraper/tests/fixtures/chalo-fortress-lahore/2026-12-19/` (sanitized; cookies redacted)
 - Tribune, 18 Mar 2025 (one screen temporarily shut): https://tribune.com.pk/story/2534873/pakistani-cinemas-shutting-down-at-an-alarming-rate
+
+## GitHub dry runs and enabling (2026-12-20)
+
+| Run | Time (UTC) | Result |
+|---|---|---|
+| 50606063162 | 09:12 | `blocked`: robots.txt ConnectTimeout ×3 (10 s each, retries 30 s and 90 s); nothing else requested |
+| 50608437943 | 09:36 | `ok`: robots.txt 404 (allow all); 8 GETs of `/showtimes`, all 200, about 0.3 s each; 2 movies (both matched), 53 valid shows, 0 invalid, 17.9 s; no 403/429/challenge; no seat data |
+
+The host (145.79.30.73) is Hostinger shared hosting, in the same block as CineGold and The Arena (145.79.26.253). Those also time out intermittently from GitHub runners. The site-down handling covers this: last good shows stay up, a warning, and the job fails only after 3 runs in a row. Enabled by the owner after the passing run. Watch the first 3 days (docs/adding-a-cinema.md step 9).
