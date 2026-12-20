@@ -49,7 +49,8 @@ jobs:
     if: github.repository == 'discortx/moviesPK'
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    environment: ${{ vars.SCRAPE_ENVIRONMENT || 'dev' }}
+    # Branch validation must never request access to the production environment.
+    environment: ${{ (inputs.test_excalibur || github.ref != 'refs/heads/main') && 'dev' || vars.SCRAPE_ENVIRONMENT || 'dev' }}
     env:
       SCRAPER_USER_AGENT: ${{ vars.SCRAPER_USER_AGENT }}
       MONGODB_DB: ${{ vars.MONGODB_DB }}

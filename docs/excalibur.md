@@ -25,8 +25,8 @@ dispatches. Both use the standard transport until `EXCALIBUR_ENABLED` is set
 to `true` or a manual run selects `test_excalibur`.
 
 1. From the workflow branch, dispatch `scrape-full.yml` and `scrape-canary.yml`
-   with `test_excalibur=true`. The test option forces a dry run and skips index
-   creation. Runs outside main are also dry runs. Check that listing requests
+   with `test_excalibur=true`. Tests and runs outside main use the dev
+   environment, force a dry run and skip index creation. Check that listing requests
    report `transport: excalibur`, all enabled cinemas finish successfully and
    the canary reports no new failures.
 2. After review and merge, set the Actions variable `EXCALIBUR_ENABLED=true`
