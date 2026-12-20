@@ -1,0 +1,558 @@
+{
+  "movies": [
+    "Avengers: Doomsday",
+    "Dune: Part Three"
+  ],
+  "showtimes": [
+    {
+      "movie_title": "Avengers: Doomsday",
+      "starts_at": "2026-12-21T00:30:00",
+      "external_id": "50002",
+      "format_text": "2D",
+      "language_text": null,
+      "hall": null,
+      "booking_url": "https://www.chalocinemas.com/showtimes?branch=1",
+      "seats_available": null
+    },
+    {
+      "movie_title": "Avengers: Doomsday",
+      "starts_at": "2026-12-20T11:00:00",
+      "external_id": "49997",
+      "format_text": "2D",
+      "language_text": null,
+      "hall": null,
+      "booking_url": "https://www.chalocinemas.com/showtimes?branch=1",
+      "seats_available": null
+    },
+    {
+      "movie_title": "Avengers: Doomsday",
+      "starts_at": "2026-12-20T12:00:00",
+      "external_id": "49986",
+      "format_text": "2D",
+      "language_text": null,
+      "hall": null,
+      "booking_url": "https://www.chalocinemas.com/showtimes?branch=1",
+      "seats_available": null
+    },
+    {
+      "movie_title": "Avengers: Doomsday",
+      "starts_at": "2026-12-20T13:45:00",
+      "external_id": "49998",
+      "format_text": "2D",
+      "language_text": null,
+      "hall": null,
+      "booking_url": "https://www.chalocinemas.com/showtimes?branch=1",
+      "seats_available": null
+    },
+    {
+      "movie_title": "Avengers: Doomsday",
+      "starts_at": "2026-12-20T16:30:00",
+      "external_id": "49999",
+      "format_text": "2D",
+      "language_text": null,
+      "hall": null,
+      "booking_url": "https://www.chalocinemas.com/showtimes?branch=1",
+      "seats_available": null
+    },
+    {
+      "movie_title": "Avengers: Doomsday",
+      "starts_at": "2026-12-20T17:30:00",
+      "external_id": "49988",
+      "format_text": "2D",
+      "language_text": null,
+      "hall": null,
+      "booking_url": "https://www.chalocinemas.com/showtimes?branch=1",
+      "seats_available": null
+    },
+    {
+      "movie_title": "Avengers: Doomsday",
+      "starts_at": "2026-12-20T19:15:00",
+      "external_id": "50000",
+      "format_text": "2D",
+      "language_text": null,
+      "hall": null,
+      "booking_url": "https://www.chalocinemas.com/showtimes?branch=1",
+      "seats_available": null
+    },
+    {
+      "movie_title": "Avengers: Doomsday",
+      "starts_at": "2026-12-20T20:15:00",
+      "external_id": "49989",
+      "format_text": "2D",
+      "language_text": null,
+      "hall": null,
+      "booking_url": "https://www.chalocinemas.com/showtimes?branch=1",
+      "seats_available": null
+    },
+    {
+      "movie_title": "Avengers: Doomsday",
+      "starts_at": "2026-12-20T22:00:00",
+      "external_id": "50001",
+      "format_text": "2D",
+      "language_text": null,
+      "hall": null,
+      "booking_url": "https://www.chalocinemas.com/showtimes?branch=1",
+      "seats_available": null
+    },
+    {
+      "movie_title": "Avengers: Doomsday",
+      "starts_at": "2026-12-20T23:00:00",
+      "external_id": "49990",
+      "format_text": "2D",
+      "language_text": null,
+      "hall": null,
+      "booking_url": "https://www.chalocinemas.com/showtimes?branch=1",
+      "seats_available": null
+    },
+    {
+      "movie_title": "Dune: Part Three",
+      "starts_at": "2026-12-20T14:45:00",
+      "external_id": "49987",
+      "format_text": "2D",
+      "language_text": null,
+      "hall": null,
+      "booking_url": "https://www.chalocinemas.com/showtimes?branch=1",
+      "seats_available": null
+    },
+    {
+      "movie_title": "Avengers: Doomsday",
+      "starts_at": "2026-12-22T00:30:00",
+      "external_id": "50015",
+      "format_text": "2D",
+      "language_text": null,
+      "hall": null,
+      "booking_url": "https://www.chalocinemas.com/showtimes?branch=1",
+      "seats_available": null
+    },
+    {
+      "movie_title": "Avengers: Doomsday",
+      "starts_at": "2026-12-21T11:00:00",
+      "external_id": "50010",
+      "format_text": "2D",
+      "language_text": null,
+      "hall": null,
+      "booking_url": "https://www.chalocinemas.com/showtimes?branch=1",
+      "seats_available": null
+    },
+    {
+      "movie_title": "Avengers: Doomsday",
+      "starts_at": "2026-12-21T12:00:00",
+      "external_id": "50034",
+      "format_text": "2D",
+      "language_text": null,
+      "hall": null,
+      "booking_url": "https://www.chalocinemas.com/showtimes?branch=1",
+      "seats_available": null
+    },
+    {
+      "movie_title": "Avengers: Doomsday",
+      "starts_at": "2026-12-21T13:45:00",
+      "external_id": "50011",
+      "format_text": "2D",
+      "language_text": null,
+      "hall": null,
+      "booking_url": "https://www.chalocinemas.com/showtimes?branch=1",
+      "seats_available": null
+    },
+    {
+      "movie_title": "Avengers: Doomsday",
+      "starts_at": "2026-12-21T16:30:00",
+      "external_id": "50012",
+      "format_text": "2D",
+      "language_text": null,
+      "hall": null,
+      "booking_url": "https://www.chalocinemas.com/showtimes?branch=1",
+      "seats_available": null
+    },
+    {
+      "movie_title": "Avengers: Doomsday",
+      "starts_at": "2026-12-21T17:30:00",
+      "external_id": "50036",
+      "format_text": "2D",
+      "language_text": null,
+      "hall": null,
+      "booking_url": "https://www.chalocinemas.com/showtimes?branch=1",
+      "seats_available": null
+    },
+    {
+      "movie_title": "Avengers: Doomsday",
+      "starts_at": "2026-12-21T19:15:00",
+      "external_id": "50013",
+      "format_text": "2D",
+      "language_text": null,
+      "hall": null,
+      "booking_url": "https://www.chalocinemas.com/showtimes?branch=1",
+      "seats_available": null
+    },
+    {
+      "movie_title": "Avengers: Doomsday",
+      "starts_at": "2026-12-21T20:15:00",
+      "external_id": "50037",
+      "format_text": "2D",
+      "language_text": null,
+      "hall": null,
+      "booking_url": "https://www.chalocinemas.com/showtimes?branch=1",
+      "seats_available": null
+    },
+    {
+      "movie_title": "Avengers: Doomsday",
+      "starts_at": "2026-12-21T22:00:00",
+      "external_id": "50014",
+      "format_text": "2D",
+      "language_text": null,
+      "hall": null,
+      "booking_url": "https://www.chalocinemas.com/showtimes?branch=1",
+      "seats_available": null
+    },
+    {
+      "movie_title": "Avengers: Doomsday",
+      "starts_at": "2026-12-21T23:00:00",
+      "external_id": "50038",
+      "format_text": "2D",
+      "language_text": null,
+      "hall": null,
+      "booking_url": "https://www.chalocinemas.com/showtimes?branch=1",
+      "seats_available": null
+    },
+    {
+      "movie_title": "Dune: Part Three",
+      "starts_at": "2026-12-21T14:45:00",
+      "external_id": "50035",
+      "format_text": "2D",
+      "language_text": null,
+      "hall": null,
+      "booking_url": "https://www.chalocinemas.com/showtimes?branch=1",
+      "seats_available": null
+    },
+    {
+      "movie_title": "Avengers: Doomsday",
+      "starts_at": "2026-12-23T00:30:00",
+      "external_id": "50021",
+      "format_text": "2D",
+      "language_text": null,
+      "hall": null,
+      "booking_url": "https://www.chalocinemas.com/showtimes?branch=1",
+      "seats_available": null
+    },
+    {
+      "movie_title": "Avengers: Doomsday",
+      "starts_at": "2026-12-22T11:00:00",
+      "external_id": "50016",
+      "format_text": "2D",
+      "language_text": null,
+      "hall": null,
+      "booking_url": "https://www.chalocinemas.com/showtimes?branch=1",
+      "seats_available": null
+    },
+    {
+      "movie_title": "Avengers: Doomsday",
+      "starts_at": "2026-12-22T12:00:00",
+      "external_id": "50039",
+      "format_text": "2D",
+      "language_text": null,
+      "hall": null,
+      "booking_url": "https://www.chalocinemas.com/showtimes?branch=1",
+      "seats_available": null
+    },
+    {
+      "movie_title": "Avengers: Doomsday",
+      "starts_at": "2026-12-22T13:45:00",
+      "external_id": "50017",
+      "format_text": "2D",
+      "language_text": null,
+      "hall": null,
+      "booking_url": "https://www.chalocinemas.com/showtimes?branch=1",
+      "seats_available": null
+    },
+    {
+      "movie_title": "Avengers: Doomsday",
+      "starts_at": "2026-12-22T16:30:00",
+      "external_id": "50018",
+      "format_text": "2D",
+      "language_text": null,
+      "hall": null,
+      "booking_url": "https://www.chalocinemas.com/showtimes?branch=1",
+      "seats_available": null
+    },
+    {
+      "movie_title": "Avengers: Doomsday",
+      "starts_at": "2026-12-22T17:30:00",
+      "external_id": "50041",
+      "format_text": "2D",
+      "language_text": null,
+      "hall": null,
+      "booking_url": "https://www.chalocinemas.com/showtimes?branch=1",
+      "seats_available": null
+    },
+    {
+      "movie_title": "Avengers: Doomsday",
+      "starts_at": "2026-12-22T19:15:00",
+      "external_id": "50019",
+      "format_text": "2D",
+      "language_text": null,
+      "hall": null,
+      "booking_url": "https://www.chalocinemas.com/showtimes?branch=1",
+      "seats_available": null
+    },
+    {
+      "movie_title": "Avengers: Doomsday",
+      "starts_at": "2026-12-22T20:15:00",
+      "external_id": "50042",
+      "format_text": "2D",
+      "language_text": null,
+      "hall": null,
+      "booking_url": "https://www.chalocinemas.com/showtimes?branch=1",
+      "seats_available": null
+    },
+    {
+      "movie_title": "Avengers: Doomsday",
+      "starts_at": "2026-12-22T22:00:00",
+      "external_id": "50020",
+      "format_text": "2D",
+      "language_text": null,
+      "hall": null,
+      "booking_url": "https://www.chalocinemas.com/showtimes?branch=1",
+      "seats_available": null
+    },
+    {
+      "movie_title": "Avengers: Doomsday",
+      "starts_at": "2026-12-22T23:00:00",
+      "external_id": "50043",
+      "format_text": "2D",
+      "language_text": null,
+      "hall": null,
+      "booking_url": "https://www.chalocinemas.com/showtimes?branch=1",
+      "seats_available": null
+    },
+    {
+      "movie_title": "Dune: Part Three",
+      "starts_at": "2026-12-22T14:45:00",
+      "external_id": "50040",
+      "format_text": "2D",
+      "language_text": null,
+      "hall": null,
+      "booking_url": "https://www.chalocinemas.com/showtimes?branch=1",
+      "seats_available": null
+    },
+    {
+      "movie_title": "Avengers: Doomsday",
+      "starts_at": "2026-12-24T00:30:00",
+      "external_id": "50027",
+      "format_text": "2D",
+      "language_text": null,
+      "hall": null,
+      "booking_url": "https://www.chalocinemas.com/showtimes?branch=1",
+      "seats_available": null
+    },
+    {
+      "movie_title": "Avengers: Doomsday",
+      "starts_at": "2026-12-23T11:00:00",
+      "external_id": "50022",
+      "format_text": "2D",
+      "language_text": null,
+      "hall": null,
+      "booking_url": "https://www.chalocinemas.com/showtimes?branch=1",
+      "seats_available": null
+    },
+    {
+      "movie_title": "Avengers: Doomsday",
+      "starts_at": "2026-12-23T12:00:00",
+      "external_id": "50044",
+      "format_text": "2D",
+      "language_text": null,
+      "hall": null,
+      "booking_url": "https://www.chalocinemas.com/showtimes?branch=1",
+      "seats_available": null
+    },
+    {
+      "movie_title": "Avengers: Doomsday",
+      "starts_at": "2026-12-23T13:45:00",
+      "external_id": "50023",
+      "format_text": "2D",
+      "language_text": null,
+      "hall": null,
+      "booking_url": "https://www.chalocinemas.com/showtimes?branch=1",
+      "seats_available": null
+    },
+    {
+      "movie_title": "Avengers: Doomsday",
+      "starts_at": "2026-12-23T16:30:00",
+      "external_id": "50024",
+      "format_text": "2D",
+      "language_text": null,
+      "hall": null,
+      "booking_url": "https://www.chalocinemas.com/showtimes?branch=1",
+      "seats_available": null
+    },
+    {
+      "movie_title": "Avengers: Doomsday",
+      "starts_at": "2026-12-23T17:30:00",
+      "external_id": "50046",
+      "format_text": "2D",
+      "language_text": null,
+      "hall": null,
+      "booking_url": "https://www.chalocinemas.com/showtimes?branch=1",
+      "seats_available": null
+    },
+    {
+      "movie_title": "Avengers: Doomsday",
+      "starts_at": "2026-12-23T19:15:00",
+      "external_id": "50025",
+      "format_text": "2D",
+      "language_text": null,
+      "hall": null,
+      "booking_url": "https://www.chalocinemas.com/showtimes?branch=1",
+      "seats_available": null
+    },
+    {
+      "movie_title": "Avengers: Doomsday",
+      "starts_at": "2026-12-23T20:15:00",
+      "external_id": "50047",
+      "format_text": "2D",
+      "language_text": null,
+      "hall": null,
+      "booking_url": "https://www.chalocinemas.com/showtimes?branch=1",
+      "seats_available": null
+    },
+    {
+      "movie_title": "Avengers: Doomsday",
+      "starts_at": "2026-12-23T22:00:00",
+      "external_id": "50026",
+      "format_text": "2D",
+      "language_text": null,
+      "hall": null,
+      "booking_url": "https://www.chalocinemas.com/showtimes?branch=1",
+      "seats_available": null
+    },
+    {
+      "movie_title": "Avengers: Doomsday",
+      "starts_at": "2026-12-23T23:00:00",
+      "external_id": "50048",
+      "format_text": "2D",
+      "language_text": null,
+      "hall": null,
+      "booking_url": "https://www.chalocinemas.com/showtimes?branch=1",
+      "seats_available": null
+    },
+    {
+      "movie_title": "Dune: Part Three",
+      "starts_at": "2026-12-23T14:45:00",
+      "external_id": "50045",
+      "format_text": "2D",
+      "language_text": null,
+      "hall": null,
+      "booking_url": "https://www.chalocinemas.com/showtimes?branch=1",
+      "seats_available": null
+    },
+    {
+      "movie_title": "Avengers: Doomsday",
+      "starts_at": "2026-12-25T00:30:00",
+      "external_id": "50033",
+      "format_text": "2D",
+      "language_text": null,
+      "hall": null,
+      "booking_url": "https://www.chalocinemas.com/showtimes?branch=1",
+      "seats_available": null
+    },
+    {
+      "movie_title": "Avengers: Doomsday",
+      "starts_at": "2026-12-24T11:00:00",
+      "external_id": "50028",
+      "format_text": "2D",
+      "language_text": null,
+      "hall": null,
+      "booking_url": "https://www.chalocinemas.com/showtimes?branch=1",
+      "seats_available": null
+    },
+    {
+      "movie_title": "Avengers: Doomsday",
+      "starts_at": "2026-12-24T12:00:00",
+      "external_id": "50049",
+      "format_text": "2D",
+      "language_text": null,
+      "hall": null,
+      "booking_url": "https://www.chalocinemas.com/showtimes?branch=1",
+      "seats_available": null
+    },
+    {
+      "movie_title": "Avengers: Doomsday",
+      "starts_at": "2026-12-24T13:45:00",
+      "external_id": "50029",
+      "format_text": "2D",
+      "language_text": null,
+      "hall": null,
+      "booking_url": "https://www.chalocinemas.com/showtimes?branch=1",
+      "seats_available": null
+    },
+    {
+      "movie_title": "Avengers: Doomsday",
+      "starts_at": "2026-12-24T16:30:00",
+      "external_id": "50030",
+      "format_text": "2D",
+      "language_text": null,
+      "hall": null,
+      "booking_url": "https://www.chalocinemas.com/showtimes?branch=1",
+      "seats_available": null
+    },
+    {
+      "movie_title": "Avengers: Doomsday",
+      "starts_at": "2026-12-24T17:30:00",
+      "external_id": "50051",
+      "format_text": "2D",
+      "language_text": null,
+      "hall": null,
+      "booking_url": "https://www.chalocinemas.com/showtimes?branch=1",
+      "seats_available": null
+    },
+    {
+      "movie_title": "Avengers: Doomsday",
+      "starts_at": "2026-12-24T19:15:00",
+      "external_id": "50031",
+      "format_text": "2D",
+      "language_text": null,
+      "hall": null,
+      "booking_url": "https://www.chalocinemas.com/showtimes?branch=1",
+      "seats_available": null
+    },
+    {
+      "movie_title": "Avengers: Doomsday",
+      "starts_at": "2026-12-24T20:15:00",
+      "external_id": "50052",
+      "format_text": "2D",
+      "language_text": null,
+      "hall": null,
+      "booking_url": "https://www.chalocinemas.com/showtimes?branch=1",
+      "seats_available": null
+    },
+    {
+      "movie_title": "Avengers: Doomsday",
+      "starts_at": "2026-12-24T22:00:00",
+      "external_id": "50032",
+      "format_text": "2D",
+      "language_text": null,
+      "hall": null,
+      "booking_url": "https://www.chalocinemas.com/showtimes?branch=1",
+      "seats_available": null
+    },
+    {
+      "movie_title": "Avengers: Doomsday",
+      "starts_at": "2026-12-24T23:00:00",
+      "external_id": "50053",
+      "format_text": "2D",
+      "language_text": null,
+      "hall": null,
+      "booking_url": "https://www.chalocinemas.com/showtimes?branch=1",
+      "seats_available": null
+    },
+    {
+      "movie_title": "Dune: Part Three",
+      "starts_at": "2026-12-24T14:45:00",
+      "external_id": "50050",
+      "format_text": "2D",
+      "language_text": null,
+      "hall": null,
+      "booking_url": "https://www.chalocinemas.com/showtimes?branch=1",
+      "seats_available": null
+    }
+  ]
+}
