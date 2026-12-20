@@ -1404,8 +1404,10 @@ body {
 .city-first > .city-body {
   padding-top: 40px;
 }
+/* Room above the grid for a hovered poster, which rises about 12px (6px lift plus its 1.03
+   scale), so it never covers the genre chips. */
 .city-rest {
-  padding-top: 8px;
+  padding-top: 24px;
 }
 
 /*
