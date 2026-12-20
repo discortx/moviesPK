@@ -55,3 +55,15 @@ The reader skips aisle and decoration cells. It counts each section, row and sea
 Set MOVIESPK_SEAT_EXPORT_DIR to a private directory containing one sanitized JSON array per approved source, named after the alphanumeric registry key, for example example.json. Both the seat report and seat collection must be enabled. The full job reads local exports after processing official schedules. Offline fixture replays ignore the directory. No remote fetch or booking request is made by the comparison. The partner results are separate from the official totals and database. Missing or invalid exports are recorded per provider. The production workflow has no export directory configured.
 
 The Packages Mall fixture from 16 December 2026 exercises 34 screenings using shared session IDs and reviewed title aliases. It checks matching against the original Cinepax listing. Independent provider accuracy and inventory scope remain unverified.
+
+## Direct site checks on 21 December 2026 PKT
+
+This snapshot covers public listing responses and embedded page data. No seat selection, booking controls, customer accounts or payment endpoints were used. Bookme and EasyTickets used the scraper's normal HTTP fallback. Nueplex used the existing Excalibur branch and schedule requests.
+
+| Source | Sample | Result |
+| --- | --- | --- |
+| [Bookme](https://bookme.pk/movie-tickets-online?city=1) | Arena and CineGold venue directories in Karachi, Lahore and Islamabad | The embedded seat selection and category numbers are application references. No counts tied to a screening were verified. Check [reuse terms](https://bookme.pk/terms-conditions) before enabling collection. |
+| EasyTickets [film 1](https://www.easytickets.pk/detail/index/6LEfb) and [film 2](https://www.easytickets.pk/detail/index/6LEff) | Both linked film pages from the movie directory | Nine and one booking controls respectively. Neither listing provided a seat count. |
+| [Nueplex](https://nueplex.com/) | Schedule responses for 21 and 22 December, DHA 25 + 23 shows and Askari IV 49 + 49 shows | All 146 cards contained a sold-out logo placeholder in a comment. Removing comments left zero sold-out markers and zero images in the cards. No remaining counts. |
+
+Keep these screenings unknown in the absence of a verified inventory signal. These observations apply to the sampled pages and dates. A future visible indicator needs its own check for screening identity, meaning and scope.

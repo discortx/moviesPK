@@ -1,9 +1,9 @@
 # Only reviewed, local JSON exports can be compared. There is no network transport.
 # Each branch alias maps a provider venue ID to a MoviesPK cinema ID.
-bookme: {enabled: false, branches: {}, reason: "No screening counts in sampled venue pages"}
-easytickets: {enabled: false, branches: {}, reason: "Screening selection enters booking"}
+bookme: {enabled: false, branches: {}, reason: "Six Arena and CineGold directory pages only exposed seat UI references"}
+easytickets: {enabled: false, branches: {}, reason: "Two film pages had ten booking controls and no seat counts"}
 bookkaru: {enabled: false, branches: {}, reason: "Exact venue overlap unverified"}
 bookingcounter: {enabled: false, branches: {}, reason: "No repeatable inventory sample"}
-nueplex: {enabled: false, branches: {}, reason: "Awaiting read-only operator export"}
+nueplex: {enabled: false, branches: {}, reason: "146 listings had only sold-out placeholder comments and no seat counts"}
 chalo: {enabled: false, branches: {}, reason: "Awaiting read-only operator export"}
 vista: {enabled: false, branches: {}, reason: "Awaiting operator export for numeric counts"}
