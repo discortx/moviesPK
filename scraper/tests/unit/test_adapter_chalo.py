@@ -303,9 +303,10 @@ def test_registry_builds_the_chalo_adapter() -> None:
     assert isinstance(registry.get_adapter("chalo"), ChaloAdapter)
 
 
-def test_cinema_is_enabled_without_seats_and_respects_robots() -> None:
+def test_cinema_scans_only_public_listing_and_respects_robots() -> None:
     cinema = load_config().cinema(CINEMA_ID)
-    assert (cinema.enabled, cinema.seats_allowed, cinema.robots_policy) == (True, False, "respect")
+    assert (cinema.enabled, cinema.seats_allowed, cinema.robots_policy) == (True, True, "respect")
+    assert cinema.seat_path == "/showtimes"
 
 
 def test_cli_offline_dry_run(capsys: pytest.CaptureFixture[str]) -> None:

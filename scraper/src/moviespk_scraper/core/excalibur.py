@@ -26,6 +26,11 @@ _POST = {
     "https://nueplex.com/branch",
     "https://nueplex.com/showtime.html",
 }
+_POST.update(
+    f"https://{host}/Browsing/QuickTickets/{action}"
+    for host in ("cinestar.pk", "universalcinemas.com", "cuecinemas.com")
+    for action in ("Movies", "Sessions")
+)
 _BRANCH_PAGES = {"https://nueplex.com/", "https://nueplex.com/showtime.html"}
 _RESPONSE_HEADERS = {"etag", "last-modified", "retry-after", "location", "content-type"}
 _NODE_ENV = {"PATH", "SYSTEMROOT", "TEMP", "TMP", "TMPDIR", "HOME", "USERPROFILE"}

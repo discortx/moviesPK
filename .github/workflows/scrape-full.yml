@@ -10,8 +10,8 @@ on:
   schedule:
     # Hourly at :07 (owner decision 2026-11-28). GitHub delivers scheduled runs best-effort
     # and dropped most slots for this repo (twice daily: 2 of 2 missed or 8 h late; every
-    # 3 h: about 4 of 13 delivered), so more slots keep data fresh. One request per cinema
-    # per run, so still very light on cinema sites. scrape-seats (later) uses :37.
+    # 3 h: about 4 of 13 delivered), so more slots keep data fresh. The full run also
+    # gathers seat evidence with the same per-host throttles as showtimes.
     - cron: "7 * * * *"
   workflow_dispatch:
     inputs:
@@ -55,7 +55,8 @@ jobs:
       SCRAPER_USER_AGENT: ${{ vars.SCRAPER_USER_AGENT }}
       MONGODB_DB: ${{ vars.MONGODB_DB }}
       LOG_LEVEL: INFO
-      MOVIESPK_SEATS_ENABLED: ${{ vars.MOVIESPK_SEATS_ENABLED || 'false' }}
+      MOVIESPK_SEATS_ENABLED: ${{ inputs.test_excalibur && 'true' || vars.MOVIESPK_SEATS_ENABLED || 'false' }}
+      MOVIESPK_SEAT_REPORT: seat-coverage.json
       DRY_RUN: ${{ inputs.dry_run || inputs.test_excalibur || github.ref != 'refs/heads/main' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -115,6 +116,15 @@ jobs:
           if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
           if [ "$REBUILD_IMAGES" = "true" ]; then args+=(--rebuild-images); fi
           python -m moviespk_scraper "${args[@]}"
+
+      - name: Save private seat observations
+        if: always() && env.MOVIESPK_SEATS_ENABLED == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: seat-coverage-${{ github.run_id }}
+          path: seat-coverage.json
+          retention-days: 14
+          if-no-files-found: warn
 
       - name: Upload debug payloads
         if: failure()

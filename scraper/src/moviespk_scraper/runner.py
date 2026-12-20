@@ -30,6 +30,7 @@ from .core.logging import get_logger
 from .db import repositories as repo
 from .db.client import DB
 from .models.vocab import Job, RunStatus
+from .pipeline.availability import observations
 from .pipeline.match import Matcher, MatchResult
 from .pipeline.normalize import (
     NormalizedMovie,
@@ -81,6 +82,7 @@ class CinemaResult:
     showtimes: list[RawShowtime] = field(default_factory=list)
     normalized_movies: list[NormalizedMovie] = field(default_factory=list)
     normalized_showtimes: list[NormalizedShowtime] = field(default_factory=list)
+    seat_records: list[dict[str, object]] = field(default_factory=list)
     invalid: int = 0
     matches: dict[str, MatchResult] = field(default_factory=dict)  # by title key
     upserted: int = 0
@@ -225,6 +227,7 @@ def _run_full(ctx: RunContext, cinema: CinemaConfig, services: Services) -> Cine
         ctx.log.info("guard.nothing_listed", phase="guard")
         result.nothing_listed = True
         return result
+    result.seat_records = observations(ctx, cinema, checked.showtimes)
     result.matches = _match_all(services, cinema, checked.movies, checked.showtimes)
     if services.db is not None:
         counts = upsert_cinema(

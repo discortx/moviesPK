@@ -147,6 +147,12 @@ class CinemaConfig(_Model):
     max_concurrency: Literal[1] = 1
     enabled: bool
     seats_allowed: bool = False
+
+    @property
+    def publishes_seat_counts(self) -> bool:
+        """Only Cinepax has a verified public count. Other observations stay private."""
+        return self.seats_allowed and self.adapter == "cinepax"
+
     #: The path seat data is fetched from; needs an Allowed evidence row when seats are on.
     seat_path: str | None = None
     #: Schedules platform (CineGold Plex): lounge id → name; one request per lounge and day.

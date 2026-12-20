@@ -35,7 +35,8 @@ def cinema_update(cinema: CinemaConfig, now: datetime) -> UpdateOne:
         "location": {"type": "Point", "coordinates": [cinema.location[0], cinema.location[1]]},
         "websiteUrl": cinema.base_url,
         "enabled": cinema.enabled,
-        "seatsEnabled": cinema.seats_allowed,
+        # Only verified inventory sources can advertise a public count.
+        "seatsEnabled": cinema.publishes_seat_counts,
         "updatedAt": now,
     }
     unset: dict[str, str] = {}

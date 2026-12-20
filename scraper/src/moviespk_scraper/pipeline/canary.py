@@ -423,7 +423,7 @@ def _database_checks(
                     now,
                     STALE_SEATS,
                 )
-                if cinema.seats_allowed
+                if cinema.publishes_seat_counts
                 else None,
             )
             if a is not None
