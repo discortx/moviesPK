@@ -37,7 +37,7 @@ from selectolax.lexbor import LexborHTMLParser, LexborNode
 from ..core.config import CinemaConfig
 from ..core.errors import SchemaDriftError
 from .base import FetchMode, RawMovie, RawSeats, RawShowtime, RunContext, ShowRef
-from .listing_seats import listing_count
+from .listing_seats import listing_count, listing_status
 
 SCHEDULES_PATH = "/api/get_schedules"
 NO_SCHEDULE = "no schedule available"
@@ -61,6 +61,7 @@ class _Show:
     format_text: str | None
     language_text: str | None
     seats_available: int | None = None
+    listing_status: str | None = None
 
 
 def _text(node: LexborNode | None) -> str:
@@ -121,7 +122,15 @@ def parse_schedule(payload: str, day: date, hall: str | None, where: str) -> lis
                 raise SchemaDriftError(f"schedules: {spot} has no title or no times")
             fmt, lang = _split_label(label)
             shows += [
-                _Show(title, _clock(_text(t), day, spot), hall, fmt, lang, listing_count(t))
+                _Show(
+                    title,
+                    _clock(_text(t), day, spot),
+                    hall,
+                    fmt,
+                    lang,
+                    listing_count(t),
+                    listing_status(t),
+                )
                 for t in times
                 if _text(t)
             ]
@@ -138,7 +147,15 @@ def parse_schedule(payload: str, day: date, hall: str | None, where: str) -> lis
                 raise SchemaDriftError(f"schedules: {spot} has no title or no times")
             fmt, lang = _split_label(label)
             shows += [
-                _Show(title, _clock(_text(t), day, spot), hall, fmt, lang, listing_count(t))
+                _Show(
+                    title,
+                    _clock(_text(t), day, spot),
+                    hall,
+                    fmt,
+                    lang,
+                    listing_count(t),
+                    listing_status(t),
+                )
                 for t in times
                 if _text(t)
             ]
@@ -217,6 +234,7 @@ class SchedulesAdapter:
             RawShowtime(
                 movie_title=show.title,
                 seats_available=show.seats_available if cinema.seats_allowed else None,
+                listing_status=show.listing_status if cinema.seats_allowed else None,
                 starts_at=show.starts_at,
                 hall=show.hall,
                 format_text=show.format_text,

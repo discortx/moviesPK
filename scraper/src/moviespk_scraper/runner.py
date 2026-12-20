@@ -83,6 +83,7 @@ class CinemaResult:
     normalized_movies: list[NormalizedMovie] = field(default_factory=list)
     normalized_showtimes: list[NormalizedShowtime] = field(default_factory=list)
     seat_records: list[dict[str, object]] = field(default_factory=list)
+    stored_keys: dict[str, str] = field(default_factory=dict)
     invalid: int = 0
     matches: dict[str, MatchResult] = field(default_factory=dict)  # by title key
     upserted: int = 0
@@ -234,6 +235,7 @@ def _run_full(ctx: RunContext, cinema: CinemaConfig, services: Services) -> Cine
             services.db, cinema, checked.movies, checked.showtimes, result.matches, ctx.now
         )
         result.upserted = counts.showtimes
+        result.stored_keys = {k: v.key for k, v in counts.stored.items()}
         # Reconcile only an ok run, and only up to the latest show this run saw.
         rec = reconcile(
             services.db,
