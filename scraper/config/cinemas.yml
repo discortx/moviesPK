@@ -229,10 +229,10 @@
   seats_allowed: false
   robots_policy: respect
   evidence:
-    checked_at: "2026-11-25"
+    checked_at: "2026-12-20" # terms changed ~2026-12-19 (#552, #553); owner re-read them 2026-12-20: still acceptable
     robots_sha256: null # /robots.txt redirects to an HTML error page (soft 404) → missing
     terms_url: https://universalcinemas.com/browsing/General/TermsAndConditions
-    terms_sha256: f802691c83b43824a4a0289e5c2c63372e3abf40f7651fb2a54ad3e3e8b8b206
+    terms_sha256: dbe51c648648c339885970939b71d6c3f72e00e1e3f7d7109abd3069b65fd6c4
     endpoints:
       - path: /browsing/Cinemas
         allowed: true
@@ -285,10 +285,10 @@
   seats_allowed: false # no public seat data for Vista sites (docs/cinema-investigation/vista.md)
   robots_policy: respect
   evidence:
-    checked_at: "2026-12-05"
+    checked_at: "2026-12-20" # terms changed ~2026-12-19 (#552, #553); owner re-read them 2026-12-20: still acceptable
     robots_sha256: null # /robots.txt redirects to an HTML error page (soft 404) → missing
     terms_url: https://universalcinemas.com/browsing/General/TermsAndConditions
-    terms_sha256: f802691c83b43824a4a0289e5c2c63372e3abf40f7651fb2a54ad3e3e8b8b206
+    terms_sha256: dbe51c648648c339885970939b71d6c3f72e00e1e3f7d7109abd3069b65fd6c4
     endpoints:
       - path: /browsing/Cinemas
         allowed: true
