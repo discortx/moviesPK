@@ -16,7 +16,7 @@ import { LANGUAGE_NAMES, label, shownGenres } from "../../../features/movies/fil
 import { hasSharpBackdrop } from "../../../features/movies/hero";
 import { ApiRequestError, serverGet, serverGetOrNull } from "../../../lib/api";
 import { posterUrl } from "../../../lib/images";
-import { movieJsonLd } from "../../../lib/seo";
+import { metaDescription, movieJsonLd } from "../../../lib/seo";
 import { addDays, pktDate } from "../../../lib/time";
 import type { DayInfo, Envelope, Movie } from "../../../lib/types";
 import { MAIN_ID } from "../../../lib/site";
@@ -57,8 +57,10 @@ export async function generateMetadata({ params }: PageProps<"/movies/[slug]">):
   // w342, not w780: social crawlers fetch it from the image Worker too (§11.3.4 budget).
   const image = movie.poster ? posterUrl(movie.poster.key, 342) : null;
   return {
-    title: movie.year ? `${movie.title} (${movie.year})` : movie.title,
-    description: movie.synopsis?.slice(0, 160) ?? `Showtimes for ${movie.title} in Pakistan.`,
+    title: `${movie.year ? `${movie.title} (${movie.year})` : movie.title} Showtimes`,
+    description: metaDescription(
+      `${movie.title} showtimes at cinemas in Pakistan.${movie.synopsis ? ` ${movie.synopsis}` : ""}`,
+    ),
     alternates: { canonical: `/movies/${movie.slug}` },
     openGraph: {
       type: "video.movie",

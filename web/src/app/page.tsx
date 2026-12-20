@@ -10,9 +10,9 @@ import { SITE_NAME } from "../lib/site";
 export const revalidate = 300;
 
 export const metadata: Metadata = {
-  title: { absolute: `${SITE_NAME} · Showtimes at cinemas in Pakistan` },
+  title: { absolute: `${SITE_NAME} · Movie Showtimes in Pakistan Today` },
   description:
-    "What is showing today at cinemas in Lahore, Karachi, Islamabad and more, with showtimes.",
+    "Movie showtimes today at Cinepax, Cinestar, CineGold and more cinemas in Lahore, Karachi, Islamabad and other cities, for the next two weeks.",
   alternates: { canonical: "/" },
 };
 

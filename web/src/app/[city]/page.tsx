@@ -22,10 +22,10 @@ export async function generateMetadata({ params }: PageProps<"/[city]">): Promis
   const city = findCity((await params).city);
   if (!city) return {};
   return {
-    title: `Movies in ${city.name}`,
-    description: `What is showing today at cinemas in ${city.name}, with showtimes.`,
+    title: `Movies in ${city.name} Today · Cinema Showtimes`,
+    description: `Movies playing today at every cinema in ${city.name}, with showtimes and timings for the next two weeks.`,
     alternates: { canonical: `/${city.slug}` },
-    openGraph: { title: `Movies in ${city.name}`, url: `/${city.slug}` },
+    openGraph: { title: `Movies in ${city.name} Today · Cinema Showtimes`, url: `/${city.slug}` },
   };
 }
 

@@ -28,6 +28,18 @@ export function absoluteUrl(path: string): string {
   return `${siteUrl()}${path.startsWith("/") ? path : `/${path}`}`;
 }
 
+/**
+ * A meta description at most `max` characters long, cut at a word boundary with an ellipsis
+ * so search results never show half a word.
+ */
+export function metaDescription(text: string, max = 160): string {
+  const clean = text.replace(/\s+/g, " ").trim();
+  if (clean.length <= max) return clean;
+  const cut = clean.slice(0, max - 1);
+  const space = cut.lastIndexOf(" ");
+  return `${(space > max / 2 ? cut.slice(0, space) : cut).replace(/[\s,;:.]+$/, "")}…`;
+}
+
 export type JsonLd = Record<string, unknown>;
 
 // U+2028/U+2029 end a line in older JavaScript parsers; built from code points so this

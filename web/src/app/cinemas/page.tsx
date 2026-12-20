@@ -16,9 +16,9 @@ import type { Cinema, DayInfo, MovieListItem } from "../../lib/types";
 export const revalidate = 300;
 
 export const metadata: Metadata = {
-  title: "Cinemas",
+  title: "Cinemas in Pakistan",
   description:
-    "Every cinema we list in Lahore, Karachi, Islamabad and more, with how many movies each shows today.",
+    "Cinepax, Cinestar, CineGold and other cinemas in Lahore, Karachi, Islamabad and more, with how many movies each shows today.",
   alternates: { canonical: "/cinemas" },
 };
 
