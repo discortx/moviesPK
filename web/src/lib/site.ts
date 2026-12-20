@@ -15,7 +15,6 @@ export const MAIN_ID = "main-content";
 /**
  * Whether the site shows seat status at all (owner decision, 2026-12-14: off for now). Off:
  * no seat line under a cinema, no dot, "Few seats left" or "Sold out" on a time chip, and no
- * seat words in a chip's accessible name; the data still comes from the API untouched. Turn it
- * back on here; `SeatLine` and `ShowtimeChip` read it.
+ * seat words in a chip's accessible name. Restore scraper and API seat data before enabling the UI.
  */
 export const SEATS_ENABLED: boolean = false;

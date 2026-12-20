@@ -178,7 +178,7 @@ class CinepaxAdapter:
                     starts_at = self._starts_at(session)
                     if not first_day <= starts_at.date() <= last_day:
                         continue
-                    seats = session.get("seatsAvailable")
+                    seats = session.get("seatsAvailable") if cinema.seats_allowed else None
                     shows.append(
                         RawShowtime(
                             movie_title=film["title"],

@@ -14,13 +14,17 @@ import sys
 import time
 from collections import Counter
 from collections.abc import Callable, Sequence
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, TextIO
 
+import httpx
+
 from . import __version__
 from .core.clock import PKT
 from .core.config import CONFIG_DIR, CinemaConfig, ConfigError, load_config
+from .core.excalibur import ExcaliburTransport
 from .core.http import ScraperHttpClient
 from .core.logging import configure_logging, get_logger
 from .core.offline import FixtureTransport, captured_at
@@ -216,7 +220,7 @@ def _canary(
     args: argparse.Namespace,
     cinemas: list[CinemaConfig],
     user_agent: str,
-    transport: FixtureTransport | None,
+    transport: httpx.BaseTransport | None,
     sleep: Callable[[float], None],
     now: datetime | None,
 ) -> int:
@@ -303,6 +307,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.job == "export":
         return _export(args)
 
+    if os.environ.get("MOVIESPK_SEATS_ENABLED") != "true":
+        config = replace(
+            config,
+            cinemas=tuple(c.model_copy(update={"seats_allowed": False}) for c in config.cinemas),
+        )
     if args.cinema:
         try:
             cinemas = [config.cinema(args.cinema)]
@@ -316,7 +325,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             print("no enabled cinemas; nothing to do")
             return EXIT_OK
 
-    transport = None
+    transport: httpx.BaseTransport | None = None
     now = None
     user_agent = os.environ.get("SCRAPER_USER_AGENT", "").strip()
     sleep = time.sleep
@@ -330,6 +339,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         sleep = lambda _s: None  # noqa: E731 (fixtures need no politeness delay)
     elif not user_agent:
         return _error("set SCRAPER_USER_AGENT (MoviesPKBot/1.0 (+<repo URL>; <contact email>))")
+    elif root := os.environ.get("MOVIESPK_EXCALIBUR_DIR", "").strip():
+        try:
+            transport = ExcaliburTransport(Path(root))
+        except (OSError, ValueError) as exc:
+            return _error(f"Invalid MOVIESPK_EXCALIBUR_DIR ({exc})")
+        print("Cinema listings: Excalibur direct HTTP", file=sys.stderr)
 
     configure_logging(os.environ.get("LOG_LEVEL", "INFO"), stream=sys.stderr)
     if args.job == "canary":

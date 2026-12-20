@@ -123,6 +123,14 @@ def test_fixture_output_equals_snapshot(make_ctx: Run, cinema_id: str) -> None:
     assert actual == json.loads(path.read_text(encoding="utf-8"))
 
 
+def test_paused_seats_keep_all_showtimes(make_ctx: Run) -> None:
+    adapter, ctx, _ = make_ctx(FIXTURES / "cinepax-packages-mall" / CAPTURED)
+    cinema = cinema_config("cinepax-packages-mall", seats_allowed=False)
+    shows = adapter.list_showtimes(ctx, cinema)
+    assert len(shows) == 19
+    assert all(s.seats_available is None and s.seats_total is None for s in shows)
+
+
 def test_first_cinema_has_movies_and_showtimes(make_ctx: Run) -> None:
     adapter, ctx, _ = make_ctx(FIXTURES / "cinepax-packages-mall" / CAPTURED)
     cinema = cinema_config("cinepax-packages-mall")
