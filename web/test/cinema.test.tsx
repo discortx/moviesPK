@@ -377,6 +377,7 @@ describe("chain logos (owner, 2026-12-16)", () => {
     const { existsSync } = await import("node:fs");
     expect(Object.keys(CHAIN_LOGOS).sort()).toEqual([
       "arena",
+      "chalo",
       "cinegold",
       "cinepax",
       "cinestar",
