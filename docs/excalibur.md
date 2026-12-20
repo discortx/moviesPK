@@ -51,9 +51,14 @@ existing schedule and enabled flag unchanged.
 | Nueplex | Branch selection, home page and daily showtime forms |
 | Chalo | Daily branch listings |
 
-MoviesPK starts a Node process for each listing and supplies the original form
-body through the direct engine's fetch hook. It controls robots checks,
-throttling, retries, redirects and validators. Only Nueplex needs its anonymous
+The first listing starts one Node process for the job. Requests share Node's
+HTTP connection pool. A request ID matches each response to its cinema, so
+different hosts can finish out of order. MoviesPK still controls robots checks,
+throttling, retries, redirects and validators. A worker crash or a 35-second
+bridge timeout fails pending requests. The next attempt starts a fresh worker.
+Individual fetch errors leave the worker running. Closing the client stops it.
+
+MoviesPK supplies form bodies through the direct engine's fetch hook. Only Nueplex needs its anonymous
 branch cookie, isolated by the adapter for each cinema. Listing failures follow
 the normal retry policy. Robots, terms, binary downloads and unlisted URLs
 use HTTPX. Check the `transport` field in `http.request` logs to confirm routing.
