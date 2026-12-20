@@ -60,8 +60,9 @@ def check_url_has_no_secrets(url: str) -> None:
 
 
 #: Adapters whose requests depend on more than a fixed path list (POST forms per day and
-#: lounge): captured by running the adapter itself through the recording client.
-CAPTURE_BY_RUNNING = frozenset({"schedules", "nueplex"})
+#: lounge, or one GET per day): captured by running the adapter itself through the
+#: recording client.
+CAPTURE_BY_RUNNING = frozenset({"schedules", "nueplex", "chalo"})
 
 Recorded = tuple[str, httpx.Response] | tuple[str, httpx.Response, str, dict[str, str] | None]
 

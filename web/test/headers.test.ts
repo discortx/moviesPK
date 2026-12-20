@@ -64,14 +64,22 @@ describe("Content-Security-Policy", () => {
 describe("security headers", () => {
   it("every route gets the CSP, Referrer-Policy, nosniff, DENY and Permissions-Policy", async () => {
     const rules = await nextConfig.headers!();
-    expect(rules).toHaveLength(1);
-    expect(rules[0]!.source).toBe("/:path*");
-    const h = Object.fromEntries(rules[0]!.headers.map((x) => [x.key, x.value]));
+    const all = rules.find((r) => r.source === "/:path*");
+    expect(all).toBeDefined();
+    const h = Object.fromEntries(all!.headers.map((x) => [x.key, x.value]));
     expect(h["Content-Security-Policy"]).toContain("default-src 'self'");
     expect(h["Referrer-Policy"]).toBe("strict-origin-when-cross-origin");
     expect(h["X-Content-Type-Options"]).toBe("nosniff");
     expect(h["X-Frame-Options"]).toBe("DENY");
     expect(h["Permissions-Policy"]).toBe("camera=(), microphone=(), geolocation=(self)");
+  });
+
+  it("the Wadi footer art (content-hashed URLs) is cached for a year, immutable", async () => {
+    const rules = await nextConfig.headers!();
+    const wadi = rules.find((r) => r.source === "/wadi/:file*");
+    expect(wadi?.headers).toEqual([
+      { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
+    ]);
   });
 });
 

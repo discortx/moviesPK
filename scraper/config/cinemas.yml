@@ -23,7 +23,7 @@
   min_delay_ms: 1500
   max_concurrency: 1
   enabled: true # first cinema (P1-13); dev database until SCRAPE_ENVIRONMENT=production
-  seats_allowed: true # live 2026-12-05 (owner): Seats available / Sold out from seatsAvailable
+  seats_allowed: true
   seat_path: /api/movies # P2-02: seatsAvailable comes with the listing (0 extra requests)
   robots_policy: respect
   evidence: &cinepax_evidence
@@ -53,7 +53,7 @@
   min_delay_ms: 1500
   max_concurrency: 1
   enabled: true # P2-01 (2026-11-28): clean live dry run
-  seats_allowed: true # live 2026-12-05 (owner): Seats available / Sold out from seatsAvailable
+  seats_allowed: true
   seat_path: /api/movies # P2-02: seatsAvailable comes with the listing (0 extra requests)
   robots_policy: respect
   evidence: *cinepax_evidence
@@ -72,7 +72,7 @@
   min_delay_ms: 1500
   max_concurrency: 1
   enabled: true # P2-01 (2026-11-28): clean live dry run
-  seats_allowed: true # live 2026-12-05 (owner): Seats available / Sold out from seatsAvailable
+  seats_allowed: true
   seat_path: /api/movies # P2-02: seatsAvailable comes with the listing (0 extra requests)
   robots_policy: respect
   evidence: *cinepax_evidence
@@ -226,14 +226,19 @@
   min_delay_ms: 1500
   max_concurrency: 1
   enabled: true # P2-01 (2026-11-28): clean live dry run
-  seats_allowed: false
+  seats_allowed: true
+  seat_path: /Browsing/QuickTickets/Sessions
   robots_policy: respect
   evidence:
-    checked_at: "2026-11-25"
+    checked_at: "2026-12-20" # terms changed ~2026-12-19 (#552, #553); owner re-read them 2026-12-20: still acceptable
     robots_sha256: null # /robots.txt redirects to an HTML error page (soft 404) → missing
     terms_url: https://universalcinemas.com/browsing/General/TermsAndConditions
-    terms_sha256: f802691c83b43824a4a0289e5c2c63372e3abf40f7651fb2a54ad3e3e8b8b206
+    terms_sha256: dbe51c648648c339885970939b71d6c3f72e00e1e3f7d7109abd3069b65fd6c4
     endpoints:
+      - path: /Browsing/QuickTickets/Movies
+        allowed: true
+      - path: /Browsing/QuickTickets/Sessions
+        allowed: true
       - path: /browsing/Cinemas
         allowed: true
       - path: /browsing/Cinemas/Details/8888
@@ -255,7 +260,8 @@
   min_delay_ms: 1500
   max_concurrency: 1
   enabled: true # P2-01 (2026-11-28): clean live dry run
-  seats_allowed: false
+  seats_allowed: true
+  seat_path: /Browsing/QuickTickets/Sessions
   robots_policy: respect
   evidence:
     checked_at: "2026-11-25"
@@ -263,6 +269,10 @@
     terms_url: https://cinestar.pk/browsing/General/TermsAndConditions
     terms_sha256: 7c6220b70fbf612896a11ab5d316c223f4c1437b760d1053273e3342d11d8080
     endpoints:
+      - path: /Browsing/QuickTickets/Movies
+        allowed: true
+      - path: /Browsing/QuickTickets/Sessions
+        allowed: true
       - path: /browsing/Cinemas
         allowed: true
       - path: /browsing/Cinemas/Details/0005
@@ -282,14 +292,19 @@
   min_delay_ms: 1500
   max_concurrency: 1
   enabled: true # added 2026-12-05 (owner: before the P4-06 GO; own 3-day watch)
-  seats_allowed: false # no public seat data for Vista sites (docs/cinema-investigation/vista.md)
+  seats_allowed: true
+  seat_path: /Browsing/QuickTickets/Sessions
   robots_policy: respect
   evidence:
-    checked_at: "2026-12-05"
+    checked_at: "2026-12-20" # terms changed ~2026-12-19 (#552, #553); owner re-read them 2026-12-20: still acceptable
     robots_sha256: null # /robots.txt redirects to an HTML error page (soft 404) → missing
     terms_url: https://universalcinemas.com/browsing/General/TermsAndConditions
-    terms_sha256: f802691c83b43824a4a0289e5c2c63372e3abf40f7651fb2a54ad3e3e8b8b206
+    terms_sha256: dbe51c648648c339885970939b71d6c3f72e00e1e3f7d7109abd3069b65fd6c4
     endpoints:
+      - path: /Browsing/QuickTickets/Movies
+        allowed: true
+      - path: /Browsing/QuickTickets/Sessions
+        allowed: true
       - path: /browsing/Cinemas
         allowed: true
       - path: /browsing/Cinemas/Details/9999
@@ -309,7 +324,8 @@
   min_delay_ms: 1500
   max_concurrency: 1
   enabled: true # added 2026-12-05 (owner: before the P4-06 GO; own 3-day watch)
-  seats_allowed: false # no public seat data for Vista sites (docs/cinema-investigation/vista.md)
+  seats_allowed: true
+  seat_path: /Browsing/QuickTickets/Sessions
   robots_policy: respect
   evidence:
     checked_at: "2026-12-05"
@@ -317,6 +333,10 @@
     terms_url: https://cinestar.pk/browsing/General/TermsAndConditions
     terms_sha256: 7c6220b70fbf612896a11ab5d316c223f4c1437b760d1053273e3342d11d8080
     endpoints:
+      - path: /Browsing/QuickTickets/Movies
+        allowed: true
+      - path: /Browsing/QuickTickets/Sessions
+        allowed: true
       - path: /browsing/Cinemas
         allowed: true
       - path: /browsing/Cinemas/Details/0001
@@ -336,7 +356,8 @@
   min_delay_ms: 1500
   max_concurrency: 1
   enabled: true # added 2026-12-05 (owner: before the P4-06 GO; own 3-day watch)
-  seats_allowed: false # no public seat data for Vista sites (docs/cinema-investigation/vista.md)
+  seats_allowed: true
+  seat_path: /Browsing/QuickTickets/Sessions
   robots_policy: respect
   evidence:
     checked_at: "2026-12-05"
@@ -344,6 +365,10 @@
     terms_url: https://cinestar.pk/browsing/General/TermsAndConditions
     terms_sha256: 7c6220b70fbf612896a11ab5d316c223f4c1437b760d1053273e3342d11d8080
     endpoints:
+      - path: /Browsing/QuickTickets/Movies
+        allowed: true
+      - path: /Browsing/QuickTickets/Sessions
+        allowed: true
       - path: /browsing/Cinemas
         allowed: true
       - path: /browsing/Cinemas/Details/0002
@@ -363,7 +388,8 @@
   min_delay_ms: 1500
   max_concurrency: 1
   enabled: true # added 2026-12-05 (owner: before the P4-06 GO; own 3-day watch)
-  seats_allowed: false # no public seat data for Vista sites (docs/cinema-investigation/vista.md)
+  seats_allowed: true
+  seat_path: /Browsing/QuickTickets/Sessions
   robots_policy: respect
   evidence:
     checked_at: "2026-12-05"
@@ -371,6 +397,10 @@
     terms_url: https://cinestar.pk/browsing/General/TermsAndConditions
     terms_sha256: 7c6220b70fbf612896a11ab5d316c223f4c1437b760d1053273e3342d11d8080
     endpoints:
+      - path: /Browsing/QuickTickets/Movies
+        allowed: true
+      - path: /Browsing/QuickTickets/Sessions
+        allowed: true
       - path: /browsing/Cinemas
         allowed: true
       - path: /browsing/Cinemas/Details/0000000006
@@ -395,7 +425,8 @@
   min_delay_ms: 1500
   max_concurrency: 1
   enabled: true # added 2026-12-05 (owner: before the P4-06 GO; own 3-day watch)
-  seats_allowed: false # no seat data published
+  seats_allowed: true
+  seat_path: /api/get_schedules
   robots_policy: respect
   evidence: &arena_evidence
     checked_at: "2026-12-05"
@@ -420,7 +451,8 @@
   min_delay_ms: 1500
   max_concurrency: 1
   enabled: true # added 2026-12-05 (owner: before the P4-06 GO; own 3-day watch)
-  seats_allowed: false # no seat data published
+  seats_allowed: true
+  seat_path: /api/get_schedules
   robots_policy: respect
   evidence: *arena_evidence
 
@@ -438,7 +470,8 @@
   min_delay_ms: 1500
   max_concurrency: 1
   enabled: true # added 2026-12-05 (owner: before the P4-06 GO; own 3-day watch)
-  seats_allowed: false # no seat data published
+  seats_allowed: true
+  seat_path: /api/get_schedules
   robots_policy: respect
   evidence: *arena_evidence
 
@@ -456,7 +489,8 @@
   min_delay_ms: 1500
   max_concurrency: 1
   enabled: true # added 2026-12-05 (owner: before the P4-06 GO; own 3-day watch)
-  seats_allowed: false # no seat data published
+  seats_allowed: true
+  seat_path: /api/get_schedules
   robots_policy: respect
   lounges: # id → name, from the branch's lounge selector on /showtimes
     "3": Red Lounge
@@ -484,7 +518,8 @@
   min_delay_ms: 1500
   max_concurrency: 1
   enabled: true # added 2026-12-05 (owner: before the P4-06 GO; own 3-day watch)
-  seats_allowed: false # no seat data published
+  seats_allowed: true
+  seat_path: /api/get_schedules
   robots_policy: respect
   lounges: # id → name, from the branch's lounge selector on /showtimes
     "1": Gold Lounge
@@ -505,7 +540,8 @@
   min_delay_ms: 1500
   max_concurrency: 1
   enabled: true # added 2026-12-05 (owner: before the P4-06 GO; own 3-day watch)
-  seats_allowed: false # no seat data published
+  seats_allowed: true
+  seat_path: /api/get_schedules
   robots_policy: respect
   lounges: # id → name, from the branch's lounge selector on /showtimes
     "6": Gold Lounge
@@ -531,7 +567,8 @@
   min_delay_ms: 1500
   max_concurrency: 1
   enabled: true # 2026-12-05: GitHub dry run green (owner); own 3-day watch
-  seats_allowed: false # no seat data published
+  seats_allowed: true
+  seat_path: /showtime.html
   robots_policy: respect
   evidence: &nueplex_evidence
     checked_at: "2026-12-05"
@@ -560,6 +597,102 @@
   min_delay_ms: 1500
   max_concurrency: 1
   enabled: true # 2026-12-05: GitHub dry run green (owner); own 3-day watch
-  seats_allowed: false # no seat data published
+  seats_allowed: true
+  seat_path: /showtime.html
   robots_policy: respect
   evidence: *nueplex_evidence
+
+# --- Group E: Chalo Cinemas (docs/cinema-investigation/chalo.md) -----------------------
+# One GET per day: /showtimes?branch=<id>&date=<YYYY-MM-DD> (server-rendered HTML). Booking
+# is a login-only modal on the same page, so "Book" goes to the branch's showtimes page.
+# Disabled until the GitHub dry run and owner review (research/cinema-expansion-report.md).
+
+- id: chalo-fortress-lahore
+  chain: chalo
+  adapter: chalo
+  branch: "1"
+  fetch_mode: html
+  base_url: https://www.chalocinemas.com
+  booking_url_template: https://www.chalocinemas.com/showtimes?branch={branch}
+  name: Chalo Cinema Fortress
+  address: Fortress Square Mall, Fortress Stadium, Lahore Cantt # from the cinema's contact page, 2026-12-19
+  city: lahore
+  location: [74.3631271, 31.5323582] # OSM node 5263722491 (Fortress Square Mall); Wikipedia agrees within ~15 m. Not the contact-page embed centre (~240 m west).
+  phone: "0334-4424256"
+  min_delay_ms: 1500
+  max_concurrency: 1
+  enabled: true # 2026-12-20, owner approved after GitHub dry runs 50608437943 (ok) and 50606063162 (robots ConnectTimeout)
+  seats_allowed: true
+  seat_path: /showtimes
+  robots_policy: respect
+  evidence:
+    checked_at: "2026-12-19"
+    robots_sha256: null # robots.txt HTTP 404 → everything allowed
+    terms_url: null # /terms answers 404; no terms page found (re-checked 2026-12-19)
+    terms_sha256: null
+    endpoints:
+      - path: /showtimes
+        allowed: true
+
+- id: cue-gulberg-lahore
+  chain: cue
+  adapter: vista
+  branch: "1001"
+  fetch_mode: html
+  base_url: https://cuecinemas.com
+  booking_url_template: https://cuecinemas.com/Ticketing/visSelectTickets.aspx?cinemacode={branch}&txtSessionId={sessionId}
+  name: CUE Cinemas Gulberg
+  address: Boulevard 57, 57 Main Boulevard, Gulberg III, Lahore # the cinema's own cinema list, 2026-12-19
+  city: lahore
+  # Yandex Maps (org 210018327247) and Mindtrip agree within ~10 m; OSM has no node for CUE or
+  # Boulevard 57. On Main Boulevard, 185 m south of Gulberg Galleria: about +/- 250 m. The
+  # cinema's own map pin (31.582, 74.3293, old city, 6 km away) is wrong and not used.
+  location: [74.350969, 31.530188]
+  phone: "0423-5761610"
+  min_delay_ms: 1500
+  max_concurrency: 1
+  enabled: true # 2026-12-20, owner approved after GitHub dry run 50612506430 (ok: 7 movies, 248 shows)
+  seats_allowed: true
+  seat_path: /Browsing/QuickTickets/Sessions
+  robots_policy: respect # terms verdict Allowed by the owner, 2026-12-20 (docs/cinema-investigation/cue.md)
+  evidence:
+    checked_at: "2026-12-20"
+    robots_sha256: null # robots.txt HTTP 404 → everything allowed
+    terms_url: https://cuecinemas.com/Browsing/General/TermsAndConditions
+    terms_sha256: e3cb0378b3e16e613461239175bdb8f1e4b62d0c74d242032967113c156f660f # unchanged since 2026-11-23
+    endpoints:
+      - path: /Browsing/QuickTickets/Movies
+        allowed: true
+      - path: /Browsing/QuickTickets/Sessions
+        allowed: true
+      - path: /browsing/Cinemas/Details/1001
+        allowed: true
+
+- id: chalo-central-park-lahore
+  chain: chalo
+  adapter: chalo
+  branch: "4"
+  fetch_mode: html
+  base_url: https://www.chalocinemas.com
+  booking_url_template: https://www.chalocinemas.com/showtimes?branch={branch}
+  name: Chalo Cinema Central Park
+  address: Central Park Housing Scheme, Ferozepur Road, Lahore # the cinema's contact page gives no street address
+  city: lahore
+  # Owner's Google Maps pin (2026-12-20): about 1 km west of Ferozepur Road, Kahna. Yandex
+  # (org 217847169661) shows a map centre 2.7 km further south; not used.
+  location: [74.3766762, 31.3438118]
+  phone: "0300-1124256"
+  min_delay_ms: 1500
+  max_concurrency: 1
+  enabled: true # 2026-12-20, owner approved after GitHub dry run 50622881693 (ok: 1 movie, 4 shows)
+  seats_allowed: true
+  seat_path: /showtimes
+  robots_policy: respect
+  evidence:
+    checked_at: "2026-12-20"
+    robots_sha256: null # robots.txt HTTP 404 → everything allowed
+    terms_url: null # /terms answers 404; no terms page found
+    terms_sha256: null
+    endpoints:
+      - path: /showtimes
+        allowed: true

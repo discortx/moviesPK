@@ -350,6 +350,7 @@ class ScraperHttpClient:
                 "http.request",
                 url_path=path,
                 method="GET" if form is None else "POST",
+                transport=resp.extensions.get("moviespk_transport", "httpx"),
                 status=resp.status_code,
                 attempt=attempt,
                 durationMs=round((self._clock() - start) * 1000),

@@ -36,12 +36,14 @@ class Recorder:
         return None
 
 
-def report(db: DB, alerter: Recorder, status: str, hour: int) -> None:
+def report(
+    db: DB, alerter: Recorder, status: str, hour: int, error_type: str = "RobotsDisallowedError"
+) -> None:
     result = CinemaResult(
         cinema_id=CINEMA,
         status=status,  # type: ignore[arg-type]
         error="robots.txt disallows /api/movies" if status == "blocked" else None,
-        error_type="RobotsDisallowedError" if status == "blocked" else None,
+        error_type=error_type if status == "blocked" else None,
     )
     now = T0 + timedelta(hours=hour)
     services = Services(db=db, alerter=alerter)
@@ -69,3 +71,22 @@ def test_streak_restarts_after_a_good_run(db: DB) -> None:
         report(db, alerter, status, hour)
     assert repo.status_streak(db, CINEMA, "full", "blocked") == 1
     assert not alerter.alerts[-1].state.endswith(":drop")
+
+
+def test_unreachable_robots_streak_does_not_say_drop(db: DB) -> None:
+    """robots.txt timing out is an outage, not a refusal: still blocked (nothing fetched),
+    but the alert must not advise ``enabled: false``."""
+    alerter = Recorder()
+    report(db, alerter, "ok", 0)
+    for hour in (1, 2, 3):
+        report(db, alerter, "blocked", hour, error_type="RobotsUnavailableError")
+    states = [a.state for a in alerter.alerts]
+    assert states == [
+        "blocked:RobotsUnavailableError",
+        "blocked:RobotsUnavailableError",
+        "blocked:RobotsUnavailableError:unreachable",
+    ]
+    last = alerter.alerts[-1].summary
+    assert "enabled: false" not in last and "Never a proxy" in last
+    assert f"Unreachable {BLOCKED_DROP_AFTER} runs in a row" in last
+    assert all(a.type == "blocked" for a in alerter.alerts)

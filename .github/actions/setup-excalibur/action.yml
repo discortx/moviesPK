@@ -1,0 +1,15 @@
+name: Set up Excalibur direct HTTP
+description: Prepare the private listing engine for this job only
+runs:
+  using: composite
+  steps:
+    - name: Install and verify the direct HTTP engine
+      shell: bash
+      working-directory: vendor/excalibur
+      run: |
+        npm ci --ignore-scripts --no-audit --no-fund
+        node --import tsx --input-type=module -e '
+          import { directTier } from "./packages/gateway/src/tiers/direct.ts";
+          if (!directTier().available()) process.exit(1);
+        '
+        echo "MOVIESPK_EXCALIBUR_DIR=$PWD" >> "$GITHUB_ENV"

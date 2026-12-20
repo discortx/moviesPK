@@ -30,6 +30,7 @@ from .core.logging import get_logger
 from .db import repositories as repo
 from .db.client import DB
 from .models.vocab import Job, RunStatus
+from .pipeline.availability import observations
 from .pipeline.match import Matcher, MatchResult
 from .pipeline.normalize import (
     NormalizedMovie,
@@ -81,6 +82,7 @@ class CinemaResult:
     showtimes: list[RawShowtime] = field(default_factory=list)
     normalized_movies: list[NormalizedMovie] = field(default_factory=list)
     normalized_showtimes: list[NormalizedShowtime] = field(default_factory=list)
+    seat_records: list[dict[str, object]] = field(default_factory=list)
     invalid: int = 0
     matches: dict[str, MatchResult] = field(default_factory=dict)  # by title key
     upserted: int = 0
@@ -225,6 +227,7 @@ def _run_full(ctx: RunContext, cinema: CinemaConfig, services: Services) -> Cine
         ctx.log.info("guard.nothing_listed", phase="guard")
         result.nothing_listed = True
         return result
+    result.seat_records = observations(ctx, cinema, checked.showtimes)
     result.matches = _match_all(services, cinema, checked.movies, checked.showtimes)
     if services.db is not None:
         counts = upsert_cinema(
@@ -399,7 +402,18 @@ def _report_health(
     else:
         summary = result.error or result.status
         state = f"{result.status}:{result.error_type or 'Error'}"
-        if blocked_runs >= BLOCKED_DROP_AFTER:
+        if blocked_runs >= BLOCKED_DROP_AFTER and result.site_down:
+            # robots.txt did not answer (timeouts, 5xx): nothing was fetched (RFC 9309 treats
+            # it as disallow-all), but the site did not refuse us either. Dropping a cinema
+            # for an outage loses it for good, so this streak gets its own advice.
+            summary += (
+                f" Unreachable {blocked_runs} runs in a row (the site did not answer; not a "
+                "refusal). Nothing is fetched while robots.txt is unreachable, and the last "
+                "good showtimes stay up. Do not disable the cinema for this alone: follow the "
+                "runbook section 'Blocked site', step 0. Never a proxy, VPS or IP rotation."
+            )
+            state += ":unreachable"
+        elif blocked_runs >= BLOCKED_DROP_AFTER:
             # Plan P2-07: polite changes first; still blocked after 3 runs → drop the cinema.
             summary += (
                 f" Blocked {blocked_runs} runs in a row: follow the runbook section "

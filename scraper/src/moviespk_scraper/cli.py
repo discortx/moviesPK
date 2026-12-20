@@ -9,18 +9,23 @@ Exit codes: 0 = all ok, 1 = any cinema failed/blocked/drift, 2 = config or usage
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import sys
 import time
 from collections import Counter
 from collections.abc import Callable, Sequence
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, TextIO
 
+import httpx
+
 from . import __version__
 from .core.clock import PKT
 from .core.config import CONFIG_DIR, CinemaConfig, ConfigError, load_config
+from .core.excalibur import ExcaliburTransport
 from .core.http import ScraperHttpClient
 from .core.logging import configure_logging, get_logger
 from .core.offline import FixtureTransport, captured_at
@@ -216,7 +221,7 @@ def _canary(
     args: argparse.Namespace,
     cinemas: list[CinemaConfig],
     user_agent: str,
-    transport: FixtureTransport | None,
+    transport: httpx.BaseTransport | None,
     sleep: Callable[[float], None],
     now: datetime | None,
 ) -> int:
@@ -303,6 +308,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.job == "export":
         return _export(args)
 
+    if os.environ.get("MOVIESPK_SEATS_ENABLED") != "true":
+        config = replace(
+            config,
+            cinemas=tuple(c.model_copy(update={"seats_allowed": False}) for c in config.cinemas),
+        )
     if args.cinema:
         try:
             cinemas = [config.cinema(args.cinema)]
@@ -316,7 +326,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             print("no enabled cinemas; nothing to do")
             return EXIT_OK
 
-    transport = None
+    transport: httpx.BaseTransport | None = None
     now = None
     user_agent = os.environ.get("SCRAPER_USER_AGENT", "").strip()
     sleep = time.sleep
@@ -330,6 +340,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         sleep = lambda _s: None  # noqa: E731 (fixtures need no politeness delay)
     elif not user_agent:
         return _error("set SCRAPER_USER_AGENT (MoviesPKBot/1.0 (+<repo URL>; <contact email>))")
+    elif root := os.environ.get("MOVIESPK_EXCALIBUR_DIR", "").strip():
+        try:
+            transport = ExcaliburTransport(Path(root))
+        except (OSError, ValueError) as exc:
+            return _error(f"Invalid MOVIESPK_EXCALIBUR_DIR ({exc})")
+        print("Cinema listings: Excalibur direct HTTP", file=sys.stderr)
 
     configure_logging(os.environ.get("LOG_LEVEL", "INFO"), stream=sys.stderr)
     if args.job == "canary":
@@ -391,5 +407,23 @@ def main(argv: Sequence[str] | None = None) -> int:
     if tmdb is None:
         reason = "offline run" if args.offline is not None else "TMDB_API_KEY not set"
         print(f"note: TMDB matching skipped ({reason}); only aliases were applied")
+    seat_file = os.environ.get("MOVIESPK_SEAT_REPORT")
+    if seat_file and any(c.seats_allowed for c in cinemas):
+        entries = [
+            {
+                "cinemaId": r.cinema_id,
+                "runStatus": r.status,
+                "showtimes": len(r.normalized_showtimes),
+                "reportedCounts": sum(x["available"] is not None for x in r.seat_records),
+                "reportedFlags": sum(x["vistaSoldOut"] is not None for x in r.seat_records),
+                "unknown": len(r.normalized_showtimes) - len(r.seat_records),
+                "observations": r.seat_records,
+            }
+            for r in report.results
+        ]
+        Path(seat_file).write_text(
+            json.dumps({"runStartedAt": report.started_at.isoformat(), "cinemas": entries}),
+            encoding="utf-8",
+        )
     print_report(report, sys.stdout)
     return report.exit_code

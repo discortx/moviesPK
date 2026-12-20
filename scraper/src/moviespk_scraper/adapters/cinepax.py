@@ -178,7 +178,12 @@ class CinepaxAdapter:
                     starts_at = self._starts_at(session)
                     if not first_day <= starts_at.date() <= last_day:
                         continue
-                    seats = session.get("seatsAvailable")
+                    sales = film.get("allowTicketSales", True)
+                    seats = (
+                        session.get("seatsAvailable")
+                        if cinema.seats_allowed and sales is True
+                        else None
+                    )
                     shows.append(
                         RawShowtime(
                             movie_title=film["title"],
@@ -195,7 +200,7 @@ class CinepaxAdapter:
                                 movieTitle=film["title"],
                                 cinemaName=_optional_str(film, "cinemaName"),
                             ),
-                            seats_available=seats if isinstance(seats, int) else None,
+                            seats_available=seats if type(seats) is int and seats >= 0 else None,
                         )
                     )
         shows.sort(key=lambda s: (s.starts_at, s.hall or "", s.movie_title))
@@ -221,6 +226,5 @@ class CinepaxAdapter:
     def fetch_seat_status(
         self, ctx: RunContext, cinema: CinemaConfig, show: ShowRef
     ) -> RawSeats | None:
-        """Seat counts come with the listing (``seatsAvailable``), so there is no separate
-        seat request; the ``seats`` job (P2-02) re-reads the listing instead."""
+        """Only check the public listing. No per-show booking request."""
         return None

@@ -533,12 +533,20 @@ A `[alert] <cinema>: blocked` issue means robots.txt refuses a path we need, rob
 unreachable, or the site answers 403/429 repeatedly. **Never** a proxy, VPS, IP rotation or
 browser spoofing, and a robots refusal is never routed around (D17).
 
+0. **Unreachable, not refused** (`RobotsUnavailableError`, or "Unreachable N runs in a
+   row", state `...:unreachable`): robots.txt timed out or returned 5xx, so nothing was
+   fetched. The site did not refuse us. Do **not** drop the cinema for this alone: its last
+   good showtimes stay up, and outages of hours or days are common (Universal timed out in
+   about half of the runs in Dec 2026). Check the site in a browser. If it is down for
+   everyone, wait. If it works in a browser but keeps failing from Actions for weeks, raise
+   it with the owner before changing anything.
 1. Read the alert: a robots refusal → re-run `scripts/snapshot_evidence.py`; if the path is
    now Disallowed, go straight to step 4.
 2. Polite changes, one PR: a larger `min_delay_ms` in `cinemas.yml`; another endpoint that
    robots allows (with new evidence); fewer requests per run.
 3. Watch the next runs. After 3 blocked runs in a row the alert gains a comment ending in
-   "Blocked 3 runs in a row" (state `...:drop`).
+   "Blocked 3 runs in a row" (state `...:drop`); for an unreachable robots.txt it says
+   "Unreachable 3 runs in a row" instead (state `...:unreachable`, step 0).
 4. Still blocked after 3 runs: drop it. `enabled: false` in `cinemas.yml` with a comment
    giving the reason and date; record it in the cinema's investigation document and in
    `docs/cinema-investigation/README.md` (Scope column: Dropped); merge. Its showtimes

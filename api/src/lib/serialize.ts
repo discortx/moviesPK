@@ -32,7 +32,6 @@ const CINEMA_FIELDS = [
   "websiteUrl",
   "bookingUrlTemplate",
   "facilities",
-  "seatsEnabled",
   "lastScrapedAt",
 ] as const;
 
@@ -42,7 +41,7 @@ export function cinemaItem(doc: Document): Json {
     id: doc._id,
     ...pick(doc, CINEMA_FIELDS),
     facilities: doc.facilities ?? [],
-    seatsEnabled: Boolean(doc.seatsEnabled),
+    seatsEnabled: process.env.MOVIESPK_SEATS_ENABLED === "true" && Boolean(doc.seatsEnabled),
     health: pick({ status: health.status ?? "unknown", ...health }, [
       "status",
       "lastSuccessAt",
@@ -94,13 +93,18 @@ const SHOWTIME_FIELDS = [
 ] as const;
 
 export function showtimeItem(doc: Document): Json {
-  const seats = (doc.seats ?? { status: "unknown" }) as Document;
+  const seats = process.env.MOVIESPK_SEATS_ENABLED === "true" ? doc.seats : undefined;
   const movie = (doc.movie ?? {}) as Document;
   return {
     id: doc._id,
     movieId: (doc.movieId as ObjectId).toHexString(),
     ...pick(doc, SHOWTIME_FIELDS),
-    seats: pick(seats, ["status", "available", "total", "asOf"]),
+    seats: pick((seats ?? { status: "unknown" }) as Document, [
+      "status",
+      "available",
+      "total",
+      "asOf",
+    ]),
     cinema: pick((doc.cinema ?? {}) as Document, ["name", "city"]),
     movie: {
       ...pick(movie, ["title", "slug", "genres", "runtimeMin"]),

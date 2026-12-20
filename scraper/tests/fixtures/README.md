@@ -48,6 +48,8 @@ scraper\.venv\Scripts\python scripts\capture_fixture.py --cinema <cinema-id>
 | `cinegold-bahria-town-karachi` | 2026-12-05 | Added 2026-12-05 (schedules platform, POST fixtures): 102 shows over 7 days |
 | `nueplex-dha-karachi` | 2026-12-05 | Added 2026-12-05 (Nueplex: session, homepage dates, POST showtimes): 27 shows over 2 listed days |
 | `nueplex-askari-iv-karachi` | 2026-12-05 | Added 2026-12-05 (Nueplex: session, homepage dates, POST showtimes): 62 shows over 2 listed days |
+| `chalo-fortress-lahore` | 2026-12-19 | Added 2026-12-19 (Chalo: one GET per day, `/showtimes?branch=1&date=`): 55 shows over 20–24 Dec, then 3 empty days (empty-day stop); robots.txt 404. Cinema disabled |
+| `cue-gulberg-lahore` | 2026-12-20 | Added 2026-12-20 (Vista, `/browsing/Cinemas/Details/1001`): 7 movies, 249 shows over 14 days (239 in the 7-day snapshot); date heading only in the first block of each day; robots.txt 404. Cinema disabled |
 
 The Cinepax fixtures dated before 2026-12-16 were captured before the adapter read `/api/advance-booking`. Each was given an empty answer (`[]`, file `003-api-advance-booking-*.json`) on 2026-12-16 so it still replays with its original output; that answer was not captured.
 

@@ -1,0 +1,3304 @@
+<html lang="en" >
+
+<head>
+	<meta charset="utf-8">
+	<meta http-equiv="Content-Type" content="text/html;charset=UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<meta http-equiv="x-ua-compatible" content="ie=edge">
+
+	<!-- Google Tag Manager -->
+	<script>(function (w, d, s, l, i) {
+			w[l] = w[l] || [];
+			w[l].push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
+			var f = d.getElementsByTagName(s)[0],
+				j = d.createElement(s), dl = l != 'dataLayer' ? '&l=' + l : '';
+			j.async = true;
+			j.src = '../www.googletagmanager.com/gtm5445.html?id=' + i + dl;
+			f.parentNode.insertBefore(j, f);
+		})(window, document, 'script', 'dataLayer', 'GTM-5R46QJS');</script>
+	<!-- End Google Tag Manager -->
+	<!-- Global site tag (gtag.js) - Google Analytics -->
+	<script async src="https://www.googletagmanager.com/gtag/js?id=UA-121944954-1"></script>
+	<script>
+		window.dataLayer = window.dataLayer || [];
+
+		function gtag() {
+			dataLayer.push(arguments);
+		}
+
+		gtag('js', new Date());
+		gtag('config', 'UA-121944954-1');
+	</script>
+	<!-- Global site tag (gtag.js) - Google Analytics -->
+	<script async src="https://www.googletagmanager.com/gtag/js?id=UA-122664367-1"></script>
+	<script>
+		window.dataLayer = window.dataLayer || [];
+		function gtag() {
+			dataLayer.push(arguments);
+		}
+		gtag('js', new Date());
+		gtag('config', 'UA-122664367-1');
+	</script>
+	<!-- Google Ads -->
+	<script data-ad-client="ca-pub-1480909241652409" async
+		src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"></script>
+	<link rel="icon" type="image/png" href="/assets/public/images/favicon.ico" />
+	<title>Showtimes | Chalo Cinema</title>
+	<link href="https://fonts.googleapis.com/css?family=Raleway:100,200,300,400,500,600,700,800,900&display=swap"
+		rel="stylesheet" type="text/css" media="all">
+	<link href="/assets/public/css/font-awesome.min.css" rel="stylesheet" type="text/css" media="all">
+	<link
+		href="/assets/public/css/ltr.css?v=847672378"
+		rel="stylesheet" type="text/css" media="all">
+	<link rel="stylesheet" href="/assets/public/css/jquery.fancybox.min.css" type="text/css"
+		media="all">
+	<link rel="stylesheet" href="/assets/public/css/custom.css" type="text/css" media="all">
+	<script>
+		var defaultImage = '/assets/public/images/default-image.png';
+		var BASE_URL = 'https://www.chalocinemas.com/';
+		var PUBLIC_ASSETS_PATH = '/assets/public/';
+		var MEDIA_PATH = '/';
+	</script>
+	<script src="/assets/public/js/jquery-2.1.3.min.js" type="text/javascript"></script>
+	<style>
+		/* ====== NAVBAR CSS ====== */
+		/* ====== NAVBAR BASE ====== */
+		.navbar {
+			position: fixed;
+			top: 0;
+			left: 0;
+			right: 0;
+			z-index: 1000;
+			background: transparent;
+			transition: background 0.3s ease, box-shadow 0.3s ease;
+		}
+
+		.navbar.scrolled {
+			background: rgba(10, 10, 10, 0.95);
+			backdrop-filter: blur(10px);
+			border-bottom: 1px solid rgba(229, 9, 20, 0.2);
+			box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+		}
+
+		/* ====== CONTAINER ====== */
+		.navbar-container {
+			max-width: 1200px;
+			margin: auto;
+			padding: 0 20px;
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			height: 70px;
+		}
+
+		/* ====== LOGO ====== */
+		.navbar-brand {
+			display: flex;
+			align-items: flex-start;
+			text-decoration: none;
+			color: white;
+			z-index: 1101;
+		}
+
+		.logo-image {
+			height: 50px;
+			width: auto;
+		}
+
+		/* ====== DESKTOP NAV ====== */
+		.nav-links {
+			display: flex;
+			gap: 30px;
+			list-style: none;
+			margin: 0;
+			padding: 0;
+		}
+
+		.nav-link {
+			color: #ddd;
+			text-decoration: none;
+			font-size: 15px;
+			font-weight: 600;
+			position: relative;
+			text-transform: uppercase;
+			transition: color 0.3s ease;
+			padding: 8px 4px;
+			font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+		}
+
+		.nav-link:hover,
+		.nav-link.active {
+			color: #e50914;
+		}
+
+		.nav-link::after {
+			content: '';
+			position: absolute;
+			bottom: -4px;
+			left: 0;
+			height: 2px;
+			width: 0;
+			background: #e50914;
+			transition: width 0.3s ease;
+		}
+
+		.nav-link:hover::after,
+		.nav-link.active::after {
+			width: 100%;
+		}
+
+		/* ====== MOBILE MENU BUTTON ====== */
+		.mobile-menu-button {
+			display: none;
+			background: none;
+			border: none;
+			font-size: 28px;
+			color: white;
+			cursor: pointer;
+			order: 3;
+			position: relative;
+			z-index: 1101;
+			padding: 12px;
+			user-select: none;
+			border-radius: 4px;
+			transition: background-color 0.3s ease;
+		}
+
+		.mobile-menu-button:hover {
+			background-color: rgba(255, 255, 255, 0.1);
+		}
+
+		.mobile-menu-button.active {
+			color: #e50914;
+		}
+
+		@media (max-width: 768px) {
+			.mobile-menu-button {
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				min-width: 44px;
+				min-height: 44px;
+				position: absolute;
+				right: 15px;
+				top: 50%;
+				transform: translateY(-50%);
+			}
+
+			.nav-links {
+				display: none !important;
+			}
+		}
+
+		/* ====== MOBILE MENU ====== */
+		.mobile-menu {
+			position: fixed;
+			top: 70px;
+			right: 0;
+			width: 280px;
+			height: calc(100vh - 70px);
+			background: rgba(10, 10, 10, 0.98);
+			backdrop-filter: blur(15px);
+			border-left: 1px solid rgba(229, 9, 20, 0.3);
+			padding: 30px 20px;
+			transform: translateX(100%);
+			opacity: 0;
+			pointer-events: none;
+			transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.4s ease;
+			z-index: 1100;
+			overflow-y: auto;
+			display: flex;
+			flex-direction: column;
+		}
+
+		.mobile-menu.open {
+			transform: translateX(0);
+			opacity: 1;
+			pointer-events: auto;
+		}
+
+		.mobile-menu ul {
+			list-style: none;
+			margin: 0;
+			padding: 0;
+			display: flex;
+			flex-direction: column;
+			width: 100%;
+		}
+
+		.mobile-menu li {
+			margin-bottom: 8px;
+			width: 100%;
+		}
+
+		.mobile-nav-link {
+			display: block;
+			padding: 16px 12px;
+			color: #b3b3b3;
+			text-decoration: none;
+			border-radius: 6px;
+			transition: all 0.3s ease;
+			font-weight: 500;
+			min-height: 44px;
+			display: flex;
+			align-items: center;
+			width: 100%;
+			box-sizing: border-box;
+			font-family: sans-serif;
+		}
+
+		.mobile-nav-link:hover,
+		.mobile-nav-link.active {
+			color: #e50914;
+			background-color: rgba(229, 9, 20, 0.1);
+			transform: translateX(4px);
+		}
+
+		/* ====== RESPONSIVE BREAKPOINTS ====== */
+		@media (max-width: 1024px) {
+			.navbar-container {
+				padding: 0 16px;
+			}
+
+			.nav-links {
+				gap: 20px;
+			}
+
+			.nav-link {
+				font-size: 14px;
+			}
+		}
+
+		@media (max-width: 768px) {
+			.navbar-container {
+				height: 60px;
+				padding: 0 16px;
+			}
+
+			.mobile-menu {
+				top: 60px;
+				height: calc(100vh - 60px);
+			}
+		}
+
+		@media (max-width: 480px) {
+			.navbar-container {
+				height: 56px;
+				padding: 0 12px;
+			}
+
+			.mobile-menu {
+				top: 56px;
+				height: calc(100vh - 56px);
+				width: 100%;
+				border-left: none;
+				border-top: 1px solid rgba(229, 9, 20, 0.2);
+			}
+
+			.mobile-menu-button {
+				font-size: 24px;
+				padding: 10px;
+			}
+
+			.mobile-nav-link {
+				padding: 18px 16px;
+				font-size: 16px;
+			}
+		}
+
+		/* Prevent body scroll when menu is open */
+		body.menu-open {
+			overflow: hidden;
+		}
+
+		/* ====== USER DROPDOWN MENU ====== */
+		.user-dropdown-container {
+			position: relative;
+		}
+
+		.user-dropdown-trigger {
+			cursor: pointer;
+			display: flex;
+			align-items: center;
+		}
+
+		.user-dropdown-menu {
+			position: absolute;
+			top: calc(100% + 15px);
+			right: 0;
+			min-width: 280px;
+			background: rgba(20, 20, 20, 0.98);
+			backdrop-filter: blur(20px);
+			border-radius: 16px;
+			border: 1px solid rgba(229, 9, 20, 0.3);
+			box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+			opacity: 0;
+			visibility: hidden;
+			transform: translateY(-10px);
+			transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+			z-index: 1000;
+			overflow: hidden;
+		}
+
+		.user-dropdown-menu.show {
+			opacity: 1;
+			visibility: visible;
+			transform: translateY(0);
+		}
+
+		.dropdown-header {
+			padding: 20px;
+			display: flex;
+			align-items: center;
+			gap: 15px;
+			background: linear-gradient(135deg, rgba(229, 9, 20, 0.1), rgba(255, 71, 87, 0.05));
+		}
+
+		.user-avatar {
+			width: 50px;
+			height: 50px;
+			border-radius: 50%;
+			background: linear-gradient(135deg, #e50914, #ff4757);
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			font-size: 24px;
+			font-weight: bold;
+			color: white;
+			box-shadow: 0 4px 12px rgba(229, 9, 20, 0.4);
+		}
+
+		.user-info {
+			flex: 1;
+		}
+
+		.user-name {
+			font-size: 16px;
+			font-weight: 600;
+			color: white;
+			margin-bottom: 4px;
+		}
+
+		.user-phone {
+			font-size: 13px;
+			color: #aaa;
+		}
+
+		.dropdown-divider {
+			height: 1px;
+			background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+			margin: 0;
+		}
+
+		.dropdown-balance {
+			padding: 16px 20px;
+			display: flex;
+			justify-content: space-between;
+			align-items: center;
+		}
+
+		.balance-label {
+			font-size: 13px;
+			color: #999;
+			text-transform: uppercase;
+			letter-spacing: 0.5px;
+		}
+
+		.balance-amount {
+			font-size: 18px;
+			font-weight: 700;
+			color: #4CAF50;
+			text-shadow: 0 0 10px rgba(76, 175, 80, 0.3);
+		}
+
+		.dropdown-item {
+			display: flex;
+			align-items: center;
+			gap: 12px;
+			padding: 14px 20px;
+			color: #ddd;
+			text-decoration: none;
+			transition: all 0.2s ease;
+			font-size: 15px;
+		}
+
+		.dropdown-item:hover {
+			background: rgba(229, 9, 20, 0.1);
+			color: #e50914;
+		}
+
+		.dropdown-item i {
+			font-size: 16px;
+		}
+
+		.logout-item {
+			border-top: 1px solid rgba(255, 255, 255, 0.05);
+		}
+
+		/* Arrow indicator */
+		.user-dropdown-menu::before {
+			content: '';
+			position: absolute;
+			top: -8px;
+			right: 20px;
+			width: 0;
+			height: 0;
+			border-left: 8px solid transparent;
+			border-right: 8px solid transparent;
+			border-bottom: 8px solid rgba(229, 9, 20, 0.3);
+		}
+
+		@media (max-width: 768px) {
+			.user-dropdown-container {
+				display: none;
+			}
+		}
+	</style>
+</head>
+
+<body class=" eng">
+	<div id="wrapper" class="app-container">
+		<header>
+			<nav class="navbar" id="navbar" role="navigation">
+				<div class="navbar-container">
+					<!-- Logo -->
+					<a href="https://www.chalocinemas.com/" class="navbar-brand" onclick="closeMenu()">
+						<div class="logo-container medium">
+							<img src="/assets/public/images/logo.png" alt="Chalo Cinema Logo"
+								class="logo-image" />
+						</div>
+					</a>
+
+					<!-- Desktop Navigation -->
+					<ul class="nav-links">
+						<li><a href="https://www.chalocinemas.com/"
+								class="nav-link ">Home</a>
+						</li>
+						<li><a href="https://www.chalocinemas.com/#now-showing" class="nav-link">Now Showing</a></li>
+						<li><a href="https://www.chalocinemas.com/#now-showing" class="nav-link">Book Tickets</a></li>
+						<li><a href="https://www.chalocinemas.com/about"
+								class="nav-link ">About
+								Us</a>
+						</li>
+						<li><a href="https://www.chalocinemas.com/contact"
+								class="nav-link ">Contact</a>
+						</li>
+
+													<li><a href="#" onclick="openLoginModal(); return false;" class="nav-link"
+									style="color: #e50914;">Login/Register</a></li>
+											</ul>
+
+					<!-- Mobile Menu Toggle -->
+					<button class="mobile-menu-button" id="mobile-menu-btn" aria-label="Toggle navigation menu">
+						<i class="fa fa-bars"></i>
+					</button>
+
+					<!-- Mobile Menu -->
+					<div id="mobile-menu" class="mobile-menu" role="menu">
+						<ul>
+							<li><a href="https://www.chalocinemas.com/" class="mobile-nav-link"
+									onclick="closeMenu()">Home</a></li>
+							<li><a href="https://www.chalocinemas.com/#now-showing" class="mobile-nav-link"
+									onclick="closeMenu()">Now Showing</a></li>
+							<li><a href="https://www.chalocinemas.com/#now-showing" class="mobile-nav-link"
+									onclick="closeMenu()">Book Tickets</a></li>
+							<li><a href="https://www.chalocinemas.com/about" class="mobile-nav-link"
+									onclick="closeMenu()">About Us</a></li>
+							<li><a href="https://www.chalocinemas.com/contact" class="mobile-nav-link"
+									onclick="closeMenu()">Contact</a></li>
+
+															<li><a href="#" onclick="openLoginModal(); closeMenu(); return false;"
+										class="mobile-nav-link" style="color: #e50914;">Login/Register</a></li>
+													</ul>
+					</div>
+				</div>
+			</nav>
+		</header>
+
+		<script>
+			document.addEventListener('DOMContentLoaded', function () {
+				const navbar = document.getElementById('navbar');
+				const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+				const mobileMenu = document.getElementById('mobile-menu');
+				const body = document.body;
+				let isMenuOpen = false;
+
+				// Handle Scroll
+				window.addEventListener('scroll', function () {
+					if (window.scrollY > 5) {
+						navbar.classList.add('scrolled');
+					} else {
+						navbar.classList.remove('scrolled');
+					}
+				});
+
+				// Toggle Mobile Menu
+				mobileMenuBtn.addEventListener('click', function () {
+					isMenuOpen = !isMenuOpen;
+					toggleMenuState();
+				});
+
+				function toggleMenuState() {
+					if (isMenuOpen) {
+						mobileMenu.classList.add('open');
+						mobileMenuBtn.classList.add('active');
+						mobileMenuBtn.innerHTML = '<i class="fa fa-times"></i>'; // Change to X icon
+						body.classList.add('menu-open');
+					} else {
+						mobileMenu.classList.remove('open');
+						mobileMenuBtn.classList.remove('active');
+						mobileMenuBtn.innerHTML = '<i class="fa fa-bars"></i>'; // Change back to Bars
+						body.classList.remove('menu-open');
+					}
+				}
+
+				window.closeMenu = function () {
+					isMenuOpen = false;
+					toggleMenuState();
+				};
+
+				// User Dropdown Toggle
+				window.toggleUserDropdown = function () {
+					const dropdown = document.getElementById('user-dropdown');
+					dropdown.classList.toggle('show');
+				};
+
+				// Close dropdown when clicking outside
+				document.addEventListener('click', function (event) {
+					const dropdown = document.getElementById('user-dropdown');
+					const trigger = document.querySelector('.user-dropdown-trigger');
+
+					if (dropdown && trigger && !trigger.contains(event.target) && !dropdown.contains(event.target)) {
+						dropdown.classList.remove('show');
+					}
+				});
+			});
+		</script>
+	</div>
+
+	<style>
+		/* LOGIN MODAL STYLES */
+		.login-modal-overlay {
+			display: none;
+			position: fixed;
+			top: 0;
+			left: 0;
+			width: 100%;
+			height: 100%;
+			background: rgba(0, 0, 0, 0.92);
+			backdrop-filter: blur(12px);
+			z-index: 10001;
+			align-items: center;
+			justify-content: center;
+			opacity: 0;
+			transition: opacity 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+		}
+
+		.login-modal-overlay.active {
+			display: flex;
+			opacity: 1;
+		}
+
+		.login-modal {
+			background: linear-gradient(145deg, rgba(30, 30, 30, 0.95), rgba(20, 20, 20, 0.98));
+			backdrop-filter: blur(20px);
+			padding: 50px 45px;
+			border-radius: 24px;
+			width: 90%;
+			max-width: 480px;
+			position: relative;
+			border: 1px solid rgba(229, 9, 20, 0.2);
+			box-shadow: 0 25px 60px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.05);
+			transform: scale(0.9) translateY(30px);
+			transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+		}
+
+		.login-modal-overlay.active .login-modal {
+			transform: scale(1) translateY(0);
+		}
+
+		.close-login-modal {
+			position: absolute;
+			top: 20px;
+			right: 25px;
+			font-size: 32px;
+			color: #888;
+			cursor: pointer;
+			transition: all 0.3s ease;
+			width: 40px;
+			height: 40px;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			border-radius: 50%;
+		}
+
+		.close-login-modal:hover {
+			color: #e50914;
+			background: rgba(229, 9, 20, 0.1);
+			transform: rotate(90deg);
+		}
+
+		.login-modal h2 {
+			color: white;
+			text-align: center;
+			margin-bottom: 12px;
+			font-size: 2.5rem;
+			font-weight: 700;
+			background: linear-gradient(135deg, #fff, #e50914);
+			-webkit-background-clip: text;
+			-webkit-text-fill-color: transparent;
+			background-clip: text;
+		}
+
+		.login-modal-subtitle {
+			text-align: center;
+			color: #999;
+			font-size: 15px;
+			margin-bottom: 35px;
+			font-weight: 400;
+		}
+
+		.login-form-group {
+			margin-bottom: 24px;
+		}
+
+		.login-form-group label {
+			display: block;
+			color: #bbb;
+			margin-bottom: 10px;
+			font-size: 14px;
+			font-weight: 500;
+			text-transform: uppercase;
+			letter-spacing: 0.5px;
+		}
+
+		.login-form-group input {
+			width: 100%;
+			padding: 16px 18px;
+			background: rgba(255, 255, 255, 0.05);
+			border: 1.5px solid rgba(255, 255, 255, 0.1);
+			color: white;
+			border-radius: 12px;
+			font-size: 16px;
+			transition: all 0.3s ease;
+			box-sizing: border-box;
+		}
+
+		.login-form-group input:focus {
+			outline: none;
+			background: rgba(255, 255, 255, 0.08);
+			border-color: #e50914;
+			box-shadow: 0 0 0 3px rgba(229, 9, 20, 0.1);
+		}
+
+		.login-form-group input::placeholder {
+			color: #666;
+		}
+
+		.login-btn {
+			width: 100%;
+			padding: 16px;
+			background: linear-gradient(135deg, #e50914, #ff4757);
+			border: none;
+			color: white;
+			font-weight: 700;
+			border-radius: 12px;
+			font-size: 17px;
+			cursor: pointer;
+			margin-top: 10px;
+			transition: all 0.3s ease;
+			text-transform: uppercase;
+			letter-spacing: 1px;
+			box-shadow: 0 8px 20px rgba(229, 9, 20, 0.3);
+		}
+
+		.login-btn:hover {
+			transform: translateY(-2px);
+			box-shadow: 0 12px 28px rgba(229, 9, 20, 0.4);
+		}
+
+		.login-btn:active {
+			transform: translateY(0);
+		}
+
+		.login-footer {
+			text-align: center;
+			margin-top: 28px;
+			color: #888;
+			font-size: 15px;
+		}
+
+		.login-footer a {
+			color: #e50914;
+			text-decoration: none;
+			font-weight: 600;
+			transition: color 0.3s ease;
+		}
+
+		.login-footer a:hover {
+			color: #ff4757;
+			text-decoration: underline;
+		}
+
+		@media (max-width: 768px) {
+			.login-modal {
+				padding: 40px 30px;
+				max-width: 95%;
+			}
+
+			.login-modal h2 {
+				font-size: 2rem;
+			}
+		}
+	</style>
+
+	<!-- LOGIN MODAL HTML -->
+	<div id="login-modal-overlay" class="login-modal-overlay">
+		<div class="login-modal">
+			<span class="close-login-modal" onclick="closeLoginModal()">&times;</span>
+			<h2>Welcome Back</h2>
+			<p class="login-modal-subtitle">Sign in to continue your cinema experience</p>
+			<form id="ajaxLoginForm">
+				<div class="login-form-group">
+					<label>Mobile Number</label>
+					<input type="text" name="cellNo" placeholder="Enter your mobile number" required>
+				</div>
+				<div class="login-form-group">
+					<label>PIN Code</label>
+					<input type="password" name="pinCode" placeholder="Enter your 4-digit PIN" required>
+					<div style="text-align: right; margin-top: 5px;">
+						<a href="#" onclick="handleForgotPin(); return false;"
+							style="color: #bbb; font-size: 0.85rem;">Forgot User Pin?</a>
+					</div>
+				</div>
+				<button type="submit" class="login-btn">Sign In</button>
+			</form>
+			<div class="login-footer">
+				<p>Don't have an account? <a href="#" onclick="startRegistrationFlow(); return false;">Create
+						Account</a></p>
+			</div>
+		</div>
+	</div>
+
+	<script>
+		async function startRegistrationFlow() {
+			closeLoginModal(); // Close login            // Step 1: Gather Info
+			const { value: formValues } = await Swal.fire({
+				title: 'Join The Club',
+				html:
+					'<div style="text-align:left; font-size: 0.9rem; color: #ccc; margin-bottom: 5px;">Personal Details</div>' +
+					'<div style="display: flex; gap: 10px; margin-bottom: 15px;">' +
+					'<input id="swal-input1" class="swal2-input" placeholder="First Name" style="margin: 0; flex: 1;">' +
+					'<input id="swal-input2" class="swal2-input" placeholder="Last Name" style="margin: 0; flex: 1;">' +
+					'</div>' +
+					'<div style="text-align:left; font-size: 0.9rem; color: #ccc; margin-bottom: 5px;">Account Info</div>' +
+					'<input id="swal-input3" class="swal2-input" placeholder="Mobile Number (03XXXXXXXXX)" type="tel" style="margin-bottom: 15px;">' +
+					'<input id="swal-input4" class="swal2-input" placeholder="Create 4-Digit PIN" type="password" maxlength="4">',
+				focusConfirm: false,
+				confirmButtonText: 'Send OTP <i class="fa fa-arrow-right"></i>',
+				showCancelButton: true,
+				background: '#1a1a1a',
+				color: '#fff',
+				customClass: {
+					input: 'my-swal-inputs',
+					confirmButton: 'login-btn swal-next-btn',
+					cancelButton: 'swal-cancel-btn'
+				},
+				preConfirm: () => {
+					return [
+						document.getElementById('swal-input1').value,
+						document.getElementById('swal-input2').value,
+						document.getElementById('swal-input3').value,
+						document.getElementById('swal-input4').value
+					]
+				}
+			});
+
+			if (formValues) {
+				const [firstName, lastName, cellNo, pinCode] = formValues;
+
+				if (!firstName || !lastName || !cellNo || !pinCode) {
+					Swal.fire('Error', 'All fields are required', 'error');
+					return;
+				}
+
+				// Step 2: Send OTP
+				Swal.fire({
+					title: 'Sending OTP...',
+					allowOutsideClick: false,
+					didOpen: () => { Swal.showLoading(); }
+				});
+
+				try {
+					const fd = new FormData();
+					fd.append('stage', 'generate_otp');
+					fd.append('cellNo', cellNo);
+
+					let resp = await fetch('https://www.chalocinemas.com/auth/register', { method: 'POST', body: fd });
+					let data = await resp.json();
+
+					if (!data.status) throw new Error(data.message);
+
+					// Step 3: Enter OTP
+					const { value: otp } = await Swal.fire({
+						title: 'Enter OTP',
+						text: `Code sent to ${cellNo}`,
+						input: 'text',
+						inputPlaceholder: '1234',
+						confirmButtonText: 'Verify & Register',
+						showCancelButton: true,
+						background: '#121212',
+						color: '#fff'
+					});
+
+					if (otp) {
+						// Step 4: Verify OTP
+						Swal.fire({ title: 'Verifying...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+
+						const verifyFd = new FormData();
+						verifyFd.append('stage', 'verify_otp');
+						verifyFd.append('cellNo', cellNo);
+						verifyFd.append('otp', otp);
+
+						let vResp = await fetch('https://www.chalocinemas.com/auth/register', { method: 'POST', body: verifyFd });
+						let vData = await vResp.json();
+
+						if (!vData.status) throw new Error(vData.message);
+
+						// Step 5: Finalize
+						const finalFd = new FormData();
+						finalFd.append('stage', 'finalize');
+						finalFd.append('firstName', firstName);
+						finalFd.append('lastName', lastName);
+						finalFd.append('cellNo', cellNo);
+						finalFd.append('pinCode', pinCode);
+
+						let fResp = await fetch('https://www.chalocinemas.com/auth/register', { method: 'POST', body: finalFd });
+						let fData = await fResp.json();
+
+						if (!fData.status) throw new Error(fData.message);
+
+						// Success! Save credentials for seamless experience
+						localStorage.setItem('chalo_cell', cellNo);
+						localStorage.setItem('chalo_pin', pinCode);
+						sessionStorage.setItem('skipPreloader', 'true');
+
+						Swal.fire({
+							title: 'Registered!',
+							text: 'Welcome to Chalo Cinema.',
+							icon: 'success',
+							background: '#121212',
+							color: '#fff',
+							timer: 1500,
+							showConfirmButton: false
+						}).then(() => {
+							location.reload();
+						});
+					}
+
+				} catch (e) {
+					Swal.fire('Registration Failed', e.message, 'error');
+				}
+			}
+		}
+	</script>
+
+	<script>
+		function openLoginModal() {
+			document.getElementById('login-modal-overlay').classList.add('active');
+		}
+		function closeLoginModal() {
+			document.getElementById('login-modal-overlay').classList.remove('active');
+		}
+
+		// Quick Ajax Login Logic
+		$(document).ready(function () {
+			// --- AUTO LOGIN / REFRESH SESSION ---
+			const storedCell = localStorage.getItem('chalo_cell');
+			const storedPin = localStorage.getItem('chalo_pin');
+
+			if (storedCell && storedPin) {
+				// Determine if we are visually logged in
+				const isLoggedInVisually = document.querySelector('.user-dropdown-menu') !== null;
+
+				// Silent login/refresh
+				$.ajax({
+					url: 'https://www.chalocinemas.com/auth/login',
+					type: 'POST',
+					data: { cellNo: storedCell, pinCode: storedPin },
+					dataType: 'json',
+					success: function (response) {
+						if (response.status && response.data) {
+							// Valid credentials.
+							// If we were not logged in visually, reload to show logged in state.
+							if (!isLoggedInVisually) {
+								// Set flag to skip preloader
+								sessionStorage.setItem('skipPreloader', 'true');
+								location.reload();
+							} else {
+								// We are already logged in, just update the data (Balance specific)
+								// Update Name
+								$('.user-name').text(response.data.first_name);
+								// Update Balance
+								// Format balance with commas if needed, simple replacement for now
+								const formattedBalance = new Intl.NumberFormat().format(response.data.balance);
+								$('.balance-amount').text('PKR ' + formattedBalance);
+								// Mobile menu updates
+								$('.mobile-nav-link:contains("Balance:")').text('Balance: PKR ' + formattedBalance);
+							}
+						} else {
+							// Credentials invalid or expired -> Clear them
+							localStorage.removeItem('chalo_cell');
+							localStorage.removeItem('chalo_pin');
+						}
+					}
+				});
+			}
+
+			$('#ajaxLoginForm').on('submit', function (e) {
+				e.preventDefault();
+				const btn = $(this).find('button');
+				const originalText = btn.text();
+				const cellInput = $(this).find('input[name="cellNo"]').val();
+				const pinInput = $(this).find('input[name="pinCode"]').val();
+
+				btn.prop('disabled', true).text('Logging in...');
+
+				$.ajax({
+					url: 'https://www.chalocinemas.com/auth/login', // We expect this route to exist now
+					type: 'POST',
+					data: $(this).serialize(),
+					dataType: 'json',
+					success: function (response) {
+						if (response.status) {
+							// Save credentials for auto-login
+							localStorage.setItem('chalo_cell', cellInput);
+							localStorage.setItem('chalo_pin', pinInput);
+
+							// Hide preloader before reload to prevent it from showing again
+							const loadingScreen = document.getElementById('loading-screen');
+							if (loadingScreen) {
+								loadingScreen.style.display = 'none';
+							}
+							// Set a flag in sessionStorage to skip preloader on next load
+							sessionStorage.setItem('skipPreloader', 'true');
+							location.reload();
+						} else {
+							alert(response.message);
+							btn.prop('disabled', false).text(originalText);
+						}
+					},
+					error: function () {
+						// Fallback if route fails (404), maybe we can just simulate for demo? 
+						// But for now let's hope the route is hit.
+						alert('Login Error. Please check your connection.');
+						btn.prop('disabled', false).text(originalText);
+					}
+				});
+			});
+
+			// Close on outside click
+			$('#login-modal-overlay').on('click', function (e) {
+				if (e.target === this) {
+					closeLoginModal();
+				}
+			});
+
+			// Clear credentials on logout
+			$('a[href*="auth/logout"]').on('click', function () {
+				localStorage.removeItem('chalo_cell');
+				localStorage.removeItem('chalo_pin');
+			});
+		});
+
+		function handleForgotPin() {
+			// Get cell number from the login form if user typed it
+			let cellNo = $('input[name="cellNo"]').val();
+
+			Swal.fire({
+				title: 'Reset PIN',
+				text: "Enter your mobile number to receive your PIN via SMS.",
+				input: 'tel',
+				inputValue: cellNo,
+				inputPlaceholder: '03XXXXXXXXX',
+				inputAttributes: {
+					autocapitalize: 'off',
+					autocorrect: 'off'
+				},
+				showCancelButton: true,
+				confirmButtonText: 'Send PIN',
+				confirmButtonColor: '#b90909', // Brand Red
+				cancelButtonColor: '#333',
+				background: '#121212',
+				color: '#fff',
+				backdrop: `rgba(0,0,0,0.8)`,
+				customClass: {
+					input: 'my-swal-input',
+					popup: 'my-swal-popup'
+				},
+				showLoaderOnConfirm: true,
+				preConfirm: async (login) => {
+					if (!login) {
+						Swal.showValidationMessage('Mobile number is required');
+						return false;
+					}
+
+					try {
+						const formData = new FormData();
+						formData.append('cellNo', login);
+
+						const response = await fetch('https://www.chalocinemas.com/auth/forgot_pin', {
+							method: 'POST',
+							body: formData
+						});
+
+						if (!response.ok) {
+							throw new Error(response.statusText);
+						}
+
+						// Force JSON parsing
+						const data = await response.json();
+
+						if (!data.status) {
+							throw new Error(data.message || 'Failed to send SMS');
+						}
+
+						return data;
+					} catch (error) {
+						Swal.showValidationMessage(`Error: ${error.message}`);
+					}
+				},
+				allowOutsideClick: () => !Swal.isLoading()
+			}).then((result) => {
+				if (result.isConfirmed) {
+					Swal.fire({
+						title: 'Success!',
+						text: result.value.message || 'If an account exists, you will receive an SMS.',
+						icon: 'success',
+						background: '#121212',
+						color: '#fff',
+						confirmButtonColor: '#b90909'
+					});
+				}
+			});
+		}
+	</script><!-- Embed CSS for Movies Page and Movie Cards -->
+<style>
+    /* --- From Movies.css --- */
+    .movies-page {
+        padding: 20px;
+        max-width: 1400px;
+        margin: 0 auto;
+        min-height: 100vh;
+        background-color: #000;
+        color: #fff;
+        font-family: 'Poppins', sans-serif;
+    }
+
+    /* Header Section */
+    .movies-header {
+        text-align: center;
+        margin-bottom: 40px;
+        padding: 40px 0;
+        background: linear-gradient(135deg, rgba(229, 9, 20, 0.1) 0%, rgba(0, 0, 0, 0.1) 100%);
+        border-radius: 20px;
+        position: relative;
+        margin-top: 60px;
+        /* Space for navbar */
+    }
+
+    .page-title {
+        font-size: 3rem;
+        font-weight: 800;
+        color: #e50914;
+        margin-bottom: 10px;
+        text-shadow: 0 0 20px rgba(229, 9, 20, 0.5);
+        letter-spacing: 2px;
+        text-transform: uppercase;
+    }
+
+    .page-subtitle {
+        font-size: 1.2rem;
+        color: #ccc;
+        margin: 0;
+        font-weight: 300;
+    }
+
+    /* Controls Section */
+    .movies-controls {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        margin-bottom: 30px;
+        padding: 25px;
+        background: #1e1e1e;
+        border-radius: 15px;
+        box-shadow: 0 5px 20px rgba(0, 0, 0, 0.3);
+    }
+
+    .filters-container {
+        display: flex;
+        gap: 15px;
+        justify-content: center;
+        align-items: center;
+        flex-wrap: wrap;
+    }
+
+    .filter-select {
+        padding: 12px 20px;
+        font-size: 0.95rem;
+        border: 2px solid #333;
+        border-radius: 25px;
+        background: #2a2a2a;
+        color: #fff;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        min-width: 150px;
+    }
+
+    .filter-select:focus {
+        outline: none;
+        border-color: #e50914;
+        box-shadow: 0 0 10px rgba(229, 9, 20, 0.3);
+    }
+
+    /* Date Pills Styling */
+    .date-pills {
+        display: flex;
+        gap: 10px;
+        overflow-x: auto;
+        padding-bottom: 10px;
+        justify-content: center;
+        /* Center if few */
+    }
+
+    .date-pill {
+        padding: 10px 20px;
+        background: #2a2a2a;
+        color: #fff;
+        border: 2px solid #333;
+        border-radius: 25px;
+        cursor: pointer;
+        text-align: center;
+        min-width: 80px;
+        text-decoration: none;
+        transition: all 0.3s ease;
+    }
+
+    .date-pill:hover,
+    .date-pill.active {
+        background: #e50914;
+        border-color: #e50914;
+        color: #fff;
+        transform: translateY(-2px);
+    }
+
+    .date-pill span {
+        display: block;
+        line-height: 1.2;
+    }
+
+    /* Movies Grid */
+    .movies-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 30px;
+        margin-bottom: 40px;
+        animation: fadeIn 0.5s ease-in-out;
+    }
+
+    @keyframes fadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    /* --- From MovieCard.css --- */
+    .movie-card {
+        width: 100%;
+        height: 100%;
+        border-radius: 15px;
+        overflow: hidden;
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.5);
+        transition: all 0.4s ease;
+        background-color: transparent;
+        position: relative;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .movie-poster-container {
+        position: relative;
+        width: 100%;
+        height: 380px;
+        overflow: hidden;
+        border-radius: 15px 15px 0 0;
+    }
+
+    .movie-poster {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.4s ease;
+    }
+
+    .movie-card:hover .movie-poster {
+        transform: scale(1.05);
+    }
+
+    .movie-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: linear-gradient(to top, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.1) 50%, transparent 100%);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 15px;
+    }
+
+    .movie-rating {
+        align-self: flex-start;
+        background: rgba(0, 0, 0, 0.7);
+        padding: 6px 10px;
+        border-radius: 20px;
+        backdrop-filter: blur(5px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
+
+    .rating-star {
+        color: #ffd700;
+        font-size: 1.2rem;
+    }
+
+    .rating-value {
+        color: #fff;
+        font-weight: 600;
+        font-size: 0.9rem;
+    }
+
+    .movie-year {
+        align-self: flex-end;
+        background: rgba(229, 9, 20, 0.9);
+        color: #fff;
+        padding: 6px 12px;
+        border-radius: 15px;
+        font-size: 0.85rem;
+        font-weight: 600;
+    }
+
+    .movie-info {
+        padding: 15px;
+        background-color: #181818;
+        border-radius: 0 0 15px 15px;
+        flex-grow: 1;
+        /* Fill height */
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+    }
+
+    .movie-title {
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: #fff;
+        margin: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .movie-genres {
+        font-size: 0.8rem;
+        color: #888;
+        font-weight: 500;
+        margin-bottom: 10px;
+    }
+
+    /* Showtimes List inside Card */
+    .card-showtimes {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        margin-top: auto;
+        /* Push to bottom */
+    }
+
+    .showtime-badge {
+        background: #333;
+        color: #fff;
+        padding: 4px 8px;
+        border-radius: 4px;
+        font-size: 0.8rem;
+        text-decoration: none;
+        transition: background 0.2s;
+        border: 1px solid #444;
+    }
+
+    .showtime-badge:hover {
+        background: #e50914;
+        border-color: #e50914;
+    }
+
+    .no-results {
+        text-align: center;
+        padding: 50px;
+        color: #ccc;
+        grid-column: 1 / -1;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+        .page-title {
+            font-size: 2rem;
+        }
+
+        .movies-grid {
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        }
+
+        .filters-container {
+            flex-direction: column;
+        }
+    }
+</style>
+
+<div class="movies-page">
+    <!-- Header Section -->
+    <div class="movies-header">
+        <h1 class="page-title">Showtimes</h1>
+        <p class="page-subtitle">Find your next favorite film & book tickets</p>
+    </div>
+
+    <!-- Controls Section -->
+    <div class="movies-controls">
+        <form id="filterForm" class="filters-container">
+            <!-- Branch Selector -->
+            <div class="filter-group">
+                <select id="branchSel" class="filter-select">
+                                                <option value="1" selected>
+                                Fortress Square Mall                            </option>
+                                                    <option value="4" >
+                                Central Park                            </option>
+                                        </select>
+            </div>
+
+            <!-- Date Selector (Pills) -->
+            <div class="date-pills">
+                                    <a href="javascript:;" class="date-pill "
+                        data-date="2026-12-20">
+                        <span>Sun</span>
+                        <span style="font-size:0.8em;">20 Dec</span>
+                    </a>
+                                    <a href="javascript:;" class="date-pill "
+                        data-date="2026-12-21">
+                        <span>Mon</span>
+                        <span style="font-size:0.8em;">21 Dec</span>
+                    </a>
+                                    <a href="javascript:;" class="date-pill "
+                        data-date="2026-12-22">
+                        <span>Tue</span>
+                        <span style="font-size:0.8em;">22 Dec</span>
+                    </a>
+                                    <a href="javascript:;" class="date-pill active"
+                        data-date="2026-12-23">
+                        <span>Wed</span>
+                        <span style="font-size:0.8em;">23 Dec</span>
+                    </a>
+                                    <a href="javascript:;" class="date-pill "
+                        data-date="2026-12-24">
+                        <span>Thu</span>
+                        <span style="font-size:0.8em;">24 Dec</span>
+                    </a>
+                                    <a href="javascript:;" class="date-pill "
+                        data-date="2026-12-25">
+                        <span>Fri</span>
+                        <span style="font-size:0.8em;">25 Dec</span>
+                    </a>
+                                    <a href="javascript:;" class="date-pill "
+                        data-date="2026-12-26">
+                        <span>Sat</span>
+                        <span style="font-size:0.8em;">26 Dec</span>
+                    </a>
+                            </div>
+        </form>
+    </div>
+
+    <!-- Movies Grid -->
+    <div class="movies-grid" id="schedules-list">
+                                    <div class="movie-card">
+                    <!-- Poster -->
+                    <div class="movie-poster-container">
+                        <img src="/movie/mv5bngewywzkn2utotq5mi00mgqzlweznjytmwmyndbkmtkzmwnkxkeyxkfqcgc_v1_1.jpg"
+                            alt="Avengers: Doomsday" class="movie-poster"
+                            onerror="this.src='https://via.placeholder.com/300x450?text=No+Image'">
+                        <div class="movie-overlay">
+                            <div class="movie-rating">
+                                <span class="rating-star">★</span>
+                                <span
+                                    class="rating-value">7.7/10</span>
+                            </div>
+                            <div class="movie-year">2026</div>
+                        </div>
+                    </div>
+
+                    <!-- Info -->
+                    <div class="movie-info">
+                        <h3 class="movie-title">Avengers: Doomsday</h3>
+                        <div class="movie-genres">
+                            2D • Urdu                        </div>
+
+                        <!-- Showtimes -->
+                                                    <div class="card-showtimes">
+                                                                    <a href="javascript:void(0);"
+                                        onclick="openBookingModal('Avengers: Doomsday', '12:30 am', '50027')"
+                                        class="showtime-badge">
+                                        12:30 am                                    </a>
+                                                                    <a href="javascript:void(0);"
+                                        onclick="openBookingModal('Avengers: Doomsday', '11:00 am', '50022')"
+                                        class="showtime-badge">
+                                        11:00 am                                    </a>
+                                                                    <a href="javascript:void(0);"
+                                        onclick="openBookingModal('Avengers: Doomsday', '12:00 pm', '50044')"
+                                        class="showtime-badge">
+                                        12:00 pm                                    </a>
+                                                                    <a href="javascript:void(0);"
+                                        onclick="openBookingModal('Avengers: Doomsday', '01:45 pm', '50023')"
+                                        class="showtime-badge">
+                                        01:45 pm                                    </a>
+                                                                    <a href="javascript:void(0);"
+                                        onclick="openBookingModal('Avengers: Doomsday', '04:30 pm', '50024')"
+                                        class="showtime-badge">
+                                        04:30 pm                                    </a>
+                                                                    <a href="javascript:void(0);"
+                                        onclick="openBookingModal('Avengers: Doomsday', '05:30 pm', '50046')"
+                                        class="showtime-badge">
+                                        05:30 pm                                    </a>
+                                                                    <a href="javascript:void(0);"
+                                        onclick="openBookingModal('Avengers: Doomsday', '07:15 pm', '50025')"
+                                        class="showtime-badge">
+                                        07:15 pm                                    </a>
+                                                                    <a href="javascript:void(0);"
+                                        onclick="openBookingModal('Avengers: Doomsday', '08:15 pm', '50047')"
+                                        class="showtime-badge">
+                                        08:15 pm                                    </a>
+                                                                    <a href="javascript:void(0);"
+                                        onclick="openBookingModal('Avengers: Doomsday', '10:00 pm', '50026')"
+                                        class="showtime-badge">
+                                        10:00 pm                                    </a>
+                                                                    <a href="javascript:void(0);"
+                                        onclick="openBookingModal('Avengers: Doomsday', '11:00 pm', '50048')"
+                                        class="showtime-badge">
+                                        11:00 pm                                    </a>
+                                                            </div>
+                                            </div>
+                </div>
+                            <div class="movie-card">
+                    <!-- Poster -->
+                    <div class="movie-poster-container">
+                        <img src="/movie/mv5bndhiotawmjktzdc0zs00mzvmlwfknzktogezztdlnzcyndaxxkeyxkfqcgc_v1_.jpg"
+                            alt="Dune: Part Three" class="movie-poster"
+                            onerror="this.src='https://via.placeholder.com/300x450?text=No+Image'">
+                        <div class="movie-overlay">
+                            <div class="movie-rating">
+                                <span class="rating-star">★</span>
+                                <span
+                                    class="rating-value">7.7/10</span>
+                            </div>
+                            <div class="movie-year">2026</div>
+                        </div>
+                    </div>
+
+                    <!-- Info -->
+                    <div class="movie-info">
+                        <h3 class="movie-title">Dune: Part Three</h3>
+                        <div class="movie-genres">
+                            2D • Urdu                        </div>
+
+                        <!-- Showtimes -->
+                                                    <div class="card-showtimes">
+                                                                    <a href="javascript:void(0);"
+                                        onclick="openBookingModal('Dune: Part Three', '02:45 pm', '50045')"
+                                        class="showtime-badge">
+                                        02:45 pm                                    </a>
+                                                            </div>
+                                            </div>
+                </div>
+                        </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const branchSel = document.getElementById('branchSel');
+        const datePills = document.querySelectorAll('.date-pill');
+
+        function updateFilters(newDate = null) {
+            const branchId = branchSel ? branchSel.value : '1';
+            const date = newDate || '2026-12-23';
+            window.location.href = 'https://www.chalocinemas.com/showtimes?branch=' + branchId + '&date=' + date;
+        }
+
+        if (branchSel) {
+            branchSel.addEventListener('change', function() {
+                updateFilters();
+            });
+        }
+
+        datePills.forEach(pill => {
+            pill.addEventListener('click', function(e) {
+                e.preventDefault();
+                const selectedDate = this.getAttribute('data-date');
+                updateFilters(selectedDate);
+            });
+        });
+    });
+</script>
+
+<!-- Booking Modal -->
+<div id="booking-modal-overlay" class="modal-overlay">
+    <div class="booking-modal">
+        <span class="close-modal" onclick="closeBookingModal()">&times;</span>
+        <div class="modal-header">
+            <h2 id="modal-movie-title">Select Show</h2>
+            <p id="modal-movie-subtitle">Choose a date and time to proceed</p>
+        </div>
+
+        <!-- Step 1: Showtime Selection -->
+        <div id="step-showtimes" class="modal-step-container">
+            <div id="schedule-loading" class="step-loading">Loading showtimes...</div>
+            <div id="schedule-list" class="schedule-list"></div>
+        </div>
+
+        <!-- Step 2: Seat Selection (Hidden initially) -->
+        <div id="step-seats" class="modal-step-container" style="display: none;">
+            <div class="seat-map-container">
+                <!-- Seats Grid -->
+                <div class="seats-grid" id="seats-grid">
+                    <!-- Seats will be generated by JS -->
+                </div>
+
+                <!-- Screen Visual at Bottom -->
+                <div class="screen-container">
+                    <div class="gallery-label">Gallery</div>
+                    <div class="screen-visual">Screen</div>
+                </div>
+            </div>
+
+            <div class="booking-summary">
+                <div class="summary-details">
+                    <h3>Total: <span id="total-price">0</span> PKR</h3>
+                    <p>Seats: <span id="selected-seats-list">None</span></p>
+                </div>
+                <button id="confirm-booking-btn" class="confirm-btn" disabled onclick="confirmBooking()">Confirm
+                    Booking</button>
+            </div>
+            <button class="back-btn" onclick="goToStep('showtimes')">← Back to Showtimes</button>
+        </div>
+
+        <!-- Step 3: Payment Status -->
+        <div id="step-payment" class="modal-step-container"
+            style="display: none; text-align: center; padding: 50px 20px;">
+            <div class="payment-loading-icon">
+                <i class="fas fa-spinner fa-spin" style="font-size: 3rem; color: #ff0000; margin-bottom: 20px;"></i>
+            </div>
+            <h3 style="color: white; margin-bottom: 10px;">Waiting for Payment...</h3>
+            <p id="payment-status-text" style="color: #aaa; margin-bottom: 20px;">Please complete the transaction in the
+                new tab.</p>
+            <div class="status-indicator"
+                style="background: #222; padding: 15px; border-radius: 8px; margin-bottom: 20px;">
+                <span id="payment-status-badge" style="color: #ffcc00;">Status: Pending</span>
+            </div>
+            <p style="font-size: 0.8rem; color: #666;">This page will automatically update once payment is confirmed.
+            </p>
+            <button class="back-btn" onclick="cancelPaymentPolling()"
+                style="margin-top: 30px; border: 1px solid #444;">Cancel & Reset</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    /* --- BOOKING LOGIC --- */
+    let currentShowId = null;
+    let currentMovieTitle = '';
+    let selectedSeats = []; // Array of seat objects: { completeseatno, rowname, seatno, seatprice }
+    const TICKET_PRICE = 500;
+
+    function showMovieSchedule(title, movieId) {
+                    openLoginModal();
+            return;
+        
+        currentMovieTitle = title;
+        document.getElementById('modal-movie-title').innerText = title;
+        document.getElementById('modal-movie-subtitle').innerText = "Choose a date and time to proceed";
+
+        goToStep('showtimes');
+        document.getElementById('booking-modal-overlay').classList.add('active');
+        document.body.style.overflow = 'hidden';
+
+        fetchMovieSchedule(title, movieId);
+    }
+
+    function fetchMovieSchedule(movieName, movieId) {
+        const listContainer = document.getElementById('schedule-list');
+        const loadingMsg = document.getElementById('schedule-loading');
+
+        listContainer.innerHTML = '';
+        loadingMsg.style.display = 'block';
+
+        $.ajax({
+            url: 'https://www.chalocinemas.com/home/get_movie_schedule',
+            type: 'GET',
+            data: {
+                movieName: movieName,
+                movieId: movieId
+            },
+            dataType: 'json',
+            success: function (response) {
+                loadingMsg.style.display = 'none';
+                renderSchedule(response);
+            },
+            error: function () {
+                loadingMsg.innerText = 'Failed to load showtimes.';
+            }
+        });
+    }
+
+    function renderSchedule(data) {
+        const container = document.getElementById('schedule-list');
+        if (!data || data.length === 0) {
+            container.innerHTML = '<p style="color:#666; text-align:center;">No upcoming shows found for this movie.</p>';
+            return;
+        }
+
+        data.forEach(day => {
+            const daySection = document.createElement('div');
+            daySection.className = 'schedule-day-group';
+            daySection.innerHTML = `<div class="day-label">${day.day}, ${day.date}</div>`;
+
+            const timesGrid = document.createElement('div');
+            timesGrid.className = 'times-grid';
+
+            day.shows.forEach(show => {
+                const badge = document.createElement('div');
+                badge.className = 'time-badge';
+                badge.innerHTML = `
+                    <span class="badg-time">${show.time}</span>
+                    <span class="badg-screen">${show.screen}</span>
+                `;
+                badge.onclick = () => openBookingModal(currentMovieTitle, `${show.time} (${day.day})`, show.id);
+                timesGrid.appendChild(badge);
+            });
+
+            daySection.appendChild(timesGrid);
+            container.appendChild(daySection);
+        });
+    }
+
+    function goToStep(step) {
+        document.getElementById('step-showtimes').style.display = (step === 'showtimes') ? 'block' : 'none';
+        document.getElementById('step-seats').style.display = (step === 'seats') ? 'block' : 'none';
+        document.getElementById('step-payment').style.display = (step === 'payment') ? 'block' : 'none';
+
+        if (step === 'showtimes') {
+            document.getElementById('modal-movie-title').innerText = "Select Show";
+            document.getElementById('modal-movie-subtitle').innerText = "Choose a date and time to proceed";
+        }
+    }
+
+    function openBookingModal(title, time, showId) {
+        currentShowId = showId;
+        document.getElementById('modal-movie-title').innerText = title;
+        document.getElementById('modal-movie-subtitle').innerText = time;
+
+        goToStep('seats');
+
+        selectedSeats = [];
+        updateBookingSummary();
+        document.getElementById('seats-grid').innerHTML = '<p style="color:white; text-align:center; margin-top: 50px;">Loading seats...</p>';
+
+        fetchSeats(showId);
+    }
+
+    function fetchSeats(showId) {
+        $.ajax({
+            url: 'https://www.chalocinemas.com/home/get_show_seats',
+            type: 'GET',
+            data: { showId: showId },
+            dataType: 'json',
+            success: function (response) {
+                renderRealSeats(response);
+            },
+            error: function () {
+                document.getElementById('seats-grid').innerHTML = '<p style="color:red; text-align:center; margin-top: 50px;">Failed to load seats.</p>';
+            }
+        });
+    }
+
+    function renderRealSeats(seatsData) {
+        const grid = document.getElementById('seats-grid');
+        grid.innerHTML = '';
+
+        if (seatsData && seatsData.error) {
+            grid.innerHTML = `<div style="color:#ff4757; text-align:center; margin-top: 50px; font-weight: 600; padding: 25px; border: 1px dashed rgba(229,9,20,0.4); border-radius: 12px; max-width: 400px; background: rgba(229,9,20,0.05); backdrop-filter: blur(10px); box-shadow: 0 4px 15px rgba(0,0,0,0.3); font-family: sans-serif; line-height: 1.5;">${seatsData.error}</div>`;
+            return;
+        }
+
+        if (!seatsData || !Array.isArray(seatsData) || seatsData.length === 0) {
+            grid.innerHTML = '<p style="color:white; text-align:center; margin-top: 50px;">No seats available.</p>';
+            return;
+        }
+
+        // Group seats by rowname
+        const rows = {};
+        seatsData.forEach(seat => {
+            const row = seat.rowname || 'A';
+            if (!rows[row]) rows[row] = [];
+            rows[row].push(seat);
+        });
+
+        // Iterate rows alphabetically
+        Object.keys(rows).sort().forEach(rowLabel => {
+            const rowDiv = document.createElement('div');
+            rowDiv.className = 'seat-row';
+
+            // Calculate Range Label
+            const seatNos = rows[rowLabel].map(s => parseInt(s.seatno));
+            const min = Math.min(...seatNos);
+            const max = Math.max(...seatNos);
+
+            // Row Label Left
+            const labelL = document.createElement('div');
+            labelL.className = 'row-label-wide';
+            labelL.innerText = `${rowLabel} [${min}-${max}]`;
+            rowDiv.appendChild(labelL);
+
+            // Sort columns numerically
+            rows[rowLabel].sort((a, b) => parseInt(a.seatno) - parseInt(b.seatno));
+
+            rows[rowLabel].forEach((seat, index) => {
+                // Handle gaps if necessary (checking seatno sequence)
+                if (index > 0) {
+                    const prevNo = parseInt(rows[rowLabel][index - 1].seatno);
+                    const currNo = parseInt(seat.seatno);
+                    if (currNo - prevNo > 1) {
+                        const spacer = document.createElement('div');
+                        spacer.className = 'seat-spacer';
+                        rowDiv.appendChild(spacer);
+                    }
+                }
+
+                const seatWrapper = document.createElement('div');
+                seatWrapper.className = 'seat-wrapper';
+
+                const seatEl = document.createElement('div');
+                seatEl.className = 'seat-icon';
+
+                // Tooltip Info
+                const tooltipText = `Seat Info: Row ${seat.rowname}, Seat # ${seat.seatno}`;
+                const tooltip = document.createElement('span');
+                tooltip.className = 'seat-tooltip';
+                tooltip.innerText = tooltipText;
+                seatWrapper.appendChild(tooltip);
+
+                const isAvailable = seat.seatStatus === 'Vacant' || seat.seatStatus === 'Available';
+
+                if (!isAvailable) {
+                    seatEl.classList.add('occupied');
+                    if (seat.seatStatus === 'Sold') seatEl.classList.add('sold');
+                    if (seat.seatStatus === 'Hold') seatEl.classList.add('hold');
+                } else {
+                    seatEl.onclick = () => toggleSeat(seat, seatEl);
+                }
+
+                seatWrapper.appendChild(seatEl);
+                rowDiv.appendChild(seatWrapper);
+            });
+
+            grid.appendChild(rowDiv);
+        });
+
+        // Add Legend at top or bottom? Screen 1 doesn't show one, let's keep it subtle at bottom
+        const legend = document.createElement('div');
+        legend.className = 'seat-legend';
+        legend.innerHTML = `
+            <div class="legend-item"><div class="legend-box legend-available"></div> Available</div>
+            <div class="legend-item"><div class="legend-box legend-selected"></div> Selected</div>
+            <div class="legend-item"><div class="legend-box legend-occupied"></div> Occupied/Hold</div>
+        `;
+        grid.appendChild(legend);
+    }
+
+    function closeBookingModal() {
+        document.getElementById('booking-modal-overlay').classList.remove('active');
+        document.body.style.overflow = 'auto';
+    }
+
+    function toggleSeat(seatObj, seatElement) {
+        const id = seatObj.completeseatno;
+        const index = selectedSeats.findIndex(s => s.completeseatno === id);
+
+        if (index === -1) {
+            // Store the full object as required by the ReserveSeats API
+            selectedSeats.push({ ...seatObj });
+            seatElement.classList.add('selected');
+        } else {
+            selectedSeats.splice(index, 1);
+            seatElement.classList.remove('selected');
+        }
+
+        updateBookingSummary();
+    }
+
+    function updateBookingSummary() {
+        let total = 0;
+        selectedSeats.forEach(s => total += parseInt(s.seatprice || 0));
+
+        const seatsList = selectedSeats.length > 0
+            ? selectedSeats.map(s => s.completeseatno).join(', ')
+            : 'None';
+
+        document.getElementById('total-price').innerText = total;
+        document.getElementById('selected-seats-list').innerText = seatsList;
+
+        const confirmBtn = document.getElementById('confirm-booking-btn');
+        confirmBtn.disabled = selectedSeats.length === 0;
+    }
+
+    function confirmBooking() {
+        if (selectedSeats.length === 0) return;
+
+        const totalAmount = parseInt(document.getElementById('total-price').innerText);
+        const confirmBtn = document.getElementById('confirm-booking-btn');
+        const originalText = confirmBtn.innerText;
+
+        const userBalance = 0;
+
+        if (userBalance < totalAmount) {
+            const shortfall = totalAmount - userBalance;
+            if (confirm(`Insufficient Balance!\n\nYou have PKR ${userBalance.toFixed(2)} and need PKR ${totalAmount}.\nShortfall: PKR ${shortfall.toFixed(2)}\n\nRedirect to payment request?`)) {
+                // SAVE INTENT: Store booking details in localStorage to resume after payment
+                const intent = {
+                    movieName: currentMovieTitle,
+                    showId: currentShowId,
+                    seats: selectedSeats,
+                    total: totalAmount
+                };
+                localStorage.setItem('pending_chalo_booking', JSON.stringify(intent));
+
+                // TRIGGER PAYMENT: Call get_topup_link via AJAX to get the URL
+                confirmBtn.disabled = true;
+                confirmBtn.innerText = 'Creating Request...';
+
+                $.ajax({
+                    url: 'https://www.chalocinemas.com/auth/get_topup_link',
+                    type: 'POST',
+                    data: { amount: shortfall },
+                    dataType: 'json',
+                    success: function (response) {
+                        if (response.link) {
+                            const orderId = response.OrderId || response.orderId;
+                            // SAVE INTENT: Store booking details in localStorage with basketId
+                            const intent = {
+                                movieName: currentMovieTitle,
+                                showId: currentShowId,
+                                seats: selectedSeats,
+                                total: totalAmount,
+                                basketId: orderId
+                            };
+                            localStorage.setItem('pending_chalo_booking', JSON.stringify(intent));
+
+                            // 1. Open link in NEW TAB
+                            window.open(response.link, '_blank');
+
+                            // 2. Show Polling Step
+                            goToStep('payment');
+
+                            // 3. Start Polling
+                            startPaymentPolling(orderId);
+                        } else {
+                            alert('Failed to generate payment link: ' + (response.message || 'Unknown Error'));
+                            confirmBtn.disabled = false;
+                            confirmBtn.innerText = originalText;
+                        }
+                    },
+                    error: function () {
+                        alert('Payment API connection error.');
+                        confirmBtn.disabled = false;
+                        confirmBtn.innerText = originalText;
+                    }
+                });
+            }
+            return;
+        }
+
+        // DIRECT RESERVATION (Balance is OK)
+        executeReservation(currentMovieTitle, currentShowId, selectedSeats, confirmBtn, originalText);
+    }
+
+    // Inject SweetAlert2 if not present
+    if (typeof Swal === 'undefined') {
+        const script = document.createElement('script');
+        script.src = 'https://cdn.jsdelivr.net/npm/sweetalert2@11';
+        document.head.appendChild(script);
+    }
+
+    // Force SweetAlert to be on top of everything
+    const style = document.createElement('style');
+    style.innerHTML = '.swal2-container { z-index: 99999 !important; }';
+    document.head.appendChild(style);
+
+    function executeReservation(movieName, showId, seats, btn, originalText, skipConfirmation = false, basketId = '') {
+        let attempt = 0;
+        const maxAttempts = 15; // Retry for up to 30 seconds
+
+        const makeBookingCall = () => {
+            btn.disabled = true;
+            btn.innerText = 'Reserving...';
+
+            if (skipConfirmation) {
+                // Show/update non-closable SweetAlert2 verifying indicator
+                if (!Swal.isVisible() || Swal.getTitle().innerText !== 'Verifying...') {
+                    Swal.fire({
+                        title: 'Verifying...',
+                        text: 'Payment received. Checking reservation status...',
+                        icon: 'info',
+                        showConfirmButton: false,
+                        allowOutsideClick: false,
+                        allowEscapeKey: false,
+                        background: '#1a1a1a',
+                        color: '#fff',
+                        didOpen: () => {
+                            Swal.showLoading();
+                        }
+                    });
+                }
+            }
+
+            $.ajax({
+                url: 'https://www.chalocinemas.com/home/do_confirm_booking',
+                type: 'POST',
+                data: {
+                    movieName: movieName,
+                    showId: showId,
+                    seats: seats,
+                    basketId: basketId
+                },
+                dataType: 'json',
+                success: function (response) {
+                    if (response.status) {
+                        localStorage.removeItem('pending_chalo_booking'); // Clear intent on success
+                        Swal.fire({
+                            title: 'Booking Successful!',
+                            text: response.message || 'Tickets Reserved Successfully!',
+                            icon: 'success',
+                            background: '#1a1a1a',
+                            color: '#fff',
+                            confirmButtonColor: '#28a745',
+                            confirmButtonText: 'Awesome!'
+                        }).then(() => {
+                            location.reload();
+                        });
+                    } else {
+                        if (skipConfirmation && attempt < maxAttempts) {
+                            attempt++;
+                            setTimeout(makeBookingCall, 2000); // Poll again in 2 seconds
+                        } else {
+                            // Exhausted or manual mode failure
+                            if (skipConfirmation) {
+                                localStorage.removeItem('pending_chalo_booking'); // Clear state to avoid infinite loop
+                            }
+                            Swal.fire({
+                                title: 'Booking Failed',
+                                text: response.message || 'Verification timed out. Please try manual checkout.',
+                                icon: 'error',
+                                background: '#1a1a1a',
+                                color: '#fff'
+                            });
+                            btn.disabled = false;
+                            btn.innerText = originalText;
+                        }
+                    }
+                },
+                error: function () {
+                   if (skipConfirmation && attempt < maxAttempts) {
+                        attempt++;
+                        setTimeout(makeBookingCall, 2000); // Retry in 2 seconds
+                   } else {
+                        if (skipConfirmation) {
+                            localStorage.removeItem('pending_chalo_booking');
+                        }
+                        Swal.fire({
+                            title: 'Error',
+                            text: 'An error occurred during reservation. Please try again.',
+                            icon: 'error',
+                            background: '#1a1a1a',
+                            color: '#fff'
+                        });
+                        btn.disabled = false;
+                        btn.innerText = originalText;
+                   }
+                }
+            });
+        };
+
+        if (skipConfirmation) {
+            makeBookingCall();
+        } else {
+            Swal.fire({
+                title: 'Confirm Booking?',
+                text: `Confirm booking for ${seats.length} seats (Total: PKR ${document.getElementById('total-price').innerText})?`,
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#3085d6',
+                cancelButtonColor: '#d33',
+                confirmButtonText: 'Yes, book it!',
+                background: '#1a1a1a',
+                color: '#fff'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    makeBookingCall();
+                }
+            });
+        }
+    }
+
+    // --- PAYMENT POLLING ---
+    let paymentPollInterval = null;
+    let isPaymentProcessing = false; // Guard flag
+
+    function startPaymentPolling(orderId) {
+        if (!orderId) {
+            console.error("Order ID missing for polling");
+            return;
+        }
+
+        if (paymentPollInterval) clearInterval(paymentPollInterval);
+        isPaymentProcessing = false; // Reset flag
+
+        let startTime = Date.now();
+        const maxDuration = 120000; // 2 minutes
+
+        paymentPollInterval = setInterval(function () {
+            // Guard: If we are already processing a success, stop polling logic
+            if (isPaymentProcessing) { 
+                clearInterval(paymentPollInterval);
+                return;
+            }
+
+            // Check timeout
+            if (Date.now() - startTime > maxDuration) {
+                clearInterval(paymentPollInterval);
+                document.getElementById('payment-status-text').innerText = "Polling timed out. If you have paid, please refresh the page.";
+                document.getElementById('payment-status-badge').innerText = "Status: Timeout";
+                document.getElementById('payment-status-badge').style.color = "#ff9900";
+                return;
+            }
+
+            $.ajax({
+                url: 'https://www.chalocinemas.com/auth/check_payment_status',
+                type: 'POST',
+                data: { orderId: orderId },
+                dataType: 'json',
+                success: function (statusRes) {
+                    // Double check guard inside success
+                    if (isPaymentProcessing) return;                    if (statusRes.status == "2") {
+                        // SUCCESS!
+                        isPaymentProcessing = true; // Block further checks
+                        clearInterval(paymentPollInterval); // Stop timer
+
+                        document.getElementById('payment-status-badge').innerText = "Status: PAID";
+                        document.getElementById('payment-status-badge').style.color = "#00ff00";
+                        document.getElementById('payment-status-text').innerText = "Payment confirmed! Finalizing...";
+
+                        // 1. Re-login to update balance in session
+                        const cellNo = localStorage.getItem('chalo_cell');
+                        const pinCode = localStorage.getItem('chalo_pin');
+
+                        if (cellNo && pinCode) {
+                            $.ajax({
+                                url: 'https://www.chalocinemas.com/auth/login',
+                                type: 'POST',
+                                data: { cellNo: cellNo, pinCode: pinCode },
+                                dataType: 'json',
+                                success: function (loginRes) {
+                                     // 2. Login valid? Proceed to book.
+                                     // Even if balance check here is 'iffy', we try to book.
+                                     // The server will stop us if truly insufficient.
+                                     setTimeout(() => {
+                                         const pending = localStorage.getItem('pending_chalo_booking');
+                                         if (pending) {
+                                              const data = JSON.parse(pending);
+                                              executeReservation(data.movieName, data.showId, data.seats, document.getElementById('confirm-booking-btn'), 'Finalizing...', true, data.basketId);
+                                         } else {
+                                             location.reload();
+                                         }
+                                     }, 500); 
+                                },
+                                error: function () {
+                                     // If login fails, just reload. The header script will try again or user enters manually.
+                                     // We know payment is paid, so we can't do much else here.
+                                     location.reload();
+                                }
+                            });
+                        } else {
+                             // Fallback if no credentials stored
+                             location.reload();
+                        }
+                    } else if (statusRes.status == "1") {
+                        // CANCELLED/FAILED
+                        isPaymentProcessing = true;
+                        clearInterval(paymentPollInterval);
+                        document.getElementById('payment-status-badge').innerText = "Status: FAILED";
+                        document.getElementById('payment-status-badge').style.color = "#ff0000";
+                        document.getElementById('payment-status-text').innerText = "Transaction Failed or Cancelled.";
+
+                        Swal.fire({
+                            title: 'Payment Failed',
+                            text: 'The payment transaction was cancelled or failed. Please try again.',
+                            icon: 'error',
+                            background: '#1a1a1a',
+                            color: '#fff'
+                        }).then(() => {
+                            goToStep('seats');
+                        });
+                    } else {
+                        // Still pending (status "0" or null)
+                        document.getElementById('payment-status-text').innerText = "Verifying payment...";
+                    }
+                },
+                error: function (xhr, status, error) {
+                    console.error("Polling error:", error);
+                }
+            });
+        }, 2000); // Polling every 2 seconds as requested
+    }
+
+    function cancelPaymentPolling() {
+        if (paymentPollInterval) clearInterval(paymentPollInterval);
+        goToStep('seats');
+    }
+
+    // --- AUTO-RESUME AFTER PAYMENT ---
+    document.addEventListener('DOMContentLoaded', function () {
+        const pending = localStorage.getItem('pending_chalo_booking');
+        if (pending) {
+            const data = JSON.parse(pending);
+            const currentBalance = 0;
+
+            // If balance is now sufficient, automatically finalize
+            if (currentBalance >= data.total) {
+                // Open modal and state
+                openBookingModal(data.movieName, 'Resuming...', data.showId);
+
+                // Show a non-blocking toast or banner? Or just proceed.
+                // User asked for "instantly". So we bypass the browser confirm() too.
+
+                setTimeout(() => {
+                    selectedSeats = data.seats;
+                    updateBookingSummary();
+                    const btn = document.getElementById('confirm-booking-btn');
+
+                    // Directly execute without confirmation dialog
+                    executeReservation(data.movieName, data.showId, data.seats, btn, 'Confirm Booking', true, data.basketId);
+                }, 500);
+            } else {
+                // Still insufficient, maybe show a reminder?
+                // localStorage.removeItem('pending_chalo_booking'); // Or clear it
+            }
+        }
+    });
+
+    document.getElementById('booking-modal-overlay').addEventListener('click', function (e) {
+        if (e.target === this) {
+            closeBookingModal();
+        }
+    });
+
+</script>
+
+<style>
+    .modal-overlay {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.95);
+        backdrop-filter: blur(10px);
+        z-index: 10000;
+        align-items: center;
+        justify-content: center;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+    }
+
+    .modal-overlay.active {
+        display: flex;
+        opacity: 1;
+    }
+
+    .booking-modal {
+        background: #111;
+        width: 100vw;
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        animation: modalFadeIn 0.3s ease-out;
+        position: relative;
+    }
+
+    @keyframes modalFadeIn {
+        from {
+            opacity: 0;
+        }
+
+        to {
+            opacity: 1;
+        }
+    }
+
+    .close-modal {
+        position: absolute;
+        top: 20px;
+        right: 30px;
+        font-size: 36px;
+        color: #666;
+        cursor: pointer;
+        z-index: 100;
+        transition: color 0.3s;
+    }
+
+    .close-modal:hover {
+        color: #fff;
+    }
+
+    .modal-header {
+        text-align: center;
+        padding: 20px;
+        background: #000;
+        border-bottom: 1px solid #222;
+    }
+
+    .modal-header h2 {
+        font-size: 1.6rem;
+        color: #fff;
+        margin: 0;
+    }
+
+    .modal-header p {
+        margin: 5px 0 0;
+        color: #e50914;
+        font-weight: 600;
+        font-size: 0.9rem;
+    }
+
+    /* Seat Map Container */
+    .seat-map-container {
+        flex: 1;
+        overflow-y: auto;
+        overflow-x: auto;
+        padding: 50px 30px;
+        background: #121212;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        scrollbar-width: thin;
+        scrollbar-color: #333 #121212;
+    }
+
+    .seats-grid {
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+        align-items: flex-start;
+        width: fit-content;
+        margin: 0 auto;
+    }
+
+    .seat-row {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        min-height: 40px;
+    }
+
+    .row-label-wide {
+        color: #999;
+        width: 80px;
+        text-align: left;
+        font-weight: 500;
+        font-size: 0.85rem;
+        margin-right: 20px;
+        font-family: monospace;
+    }
+
+    .seat-wrapper {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .seat-icon {
+        width: 24px;
+        height: 20px;
+        background-color: transparent;
+        border: 2px solid #ccc;
+        /* Available Outline */
+        border-radius: 6px 6px 2px 2px;
+        position: relative;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+    /* Rendering individual chair parts with CSS */
+    .seat-icon::after {
+        content: '';
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        right: 3px;
+        bottom: 3px;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 2px;
+    }
+
+    .seat-icon:hover {
+        border-color: #fff;
+        transform: scale(1.2);
+    }
+
+    .seat-icon.selected {
+        border-color: #e50914;
+        background: #e50914;
+    }
+
+    .seat-icon.occupied {
+        border-color: #444;
+        background: #222;
+        cursor: not-allowed;
+        opacity: 0.7;
+    }
+
+    .seat-icon.sold {
+        border-color: #500;
+        background: #300;
+    }
+
+    .seat-icon.hold {
+        border-color: #550;
+        background: #330;
+    }
+
+    /* Tooltip */
+    .seat-tooltip {
+        visibility: hidden;
+        width: 160px;
+        background-color: #000;
+        color: #fff;
+        text-align: center;
+        border-radius: 6px;
+        padding: 5px 10px;
+        position: absolute;
+        z-index: 10;
+        bottom: 150%;
+        left: 50%;
+        margin-left: -80px;
+        opacity: 0;
+        transition: opacity 0.3s;
+        font-size: 0.75rem;
+        border: 1px solid #333;
+        pointer-events: none;
+    }
+
+    .seat-wrapper:hover .seat-tooltip {
+        visibility: visible;
+        opacity: 1;
+    }
+
+    .seat-spacer {
+        width: 20px;
+    }
+
+    /* Screen at Bottom */
+    .screen-container {
+        margin-top: 80px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        width: 100%;
+        padding-bottom: 50px;
+    }
+
+    .gallery-label {
+        color: #999;
+        font-size: 0.9rem;
+        margin-bottom: 10px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+    }
+
+    .screen-visual {
+        width: 80%;
+        max-width: 700px;
+        height: 60px;
+        background: #fff;
+        transform: perspective(600px) rotateX(45deg);
+        box-shadow: 0 -30px 60px rgba(255, 255, 255, 0.3);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #000;
+        text-transform: uppercase;
+        font-weight: 900;
+        letter-spacing: 8px;
+        font-size: 1.2rem;
+        border-radius: 4px;
+        border: 1px solid #ddd;
+    }
+
+    /* Legend */
+    .seat-legend {
+        display: flex;
+        gap: 30px;
+        margin: 40px 0;
+        justify-content: center;
+        width: 100%;
+    }
+
+    .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: #777;
+        font-size: 0.8rem;
+    }
+
+    .legend-box {
+        width: 16px;
+        height: 16px;
+        border-radius: 3px;
+        border: 1px solid #444;
+    }
+
+    .legend-available {
+        border-color: #ccc;
+    }
+
+    .legend-selected {
+        background: #e50914;
+        border-color: #e50914;
+    }
+
+    .legend-occupied {
+        background: #222;
+        border-color: #444;
+    }
+
+    /* Footer Summary */
+    .booking-summary {
+        background: #000;
+        border-top: 1px solid #222;
+        padding: 20px 40px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .summary-details h3 {
+        color: #fff;
+        margin: 0 0 5px;
+        font-size: 1.4rem;
+    }
+
+    .summary-details p {
+        color: #666;
+        margin: 0;
+        font-size: 0.85rem;
+    }
+
+    .confirm-btn {
+        background: #e50914;
+        color: white;
+        border: none;
+        padding: 16px 50px;
+        border-radius: 4px;
+        font-size: 1rem;
+        font-weight: 800;
+        cursor: pointer;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        transition: all 0.3s;
+    }
+
+    .confirm-btn:hover:not(:disabled) {
+        background: #f40612;
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(229, 9, 20, 0.4);
+    }
+
+    .confirm-btn:disabled {
+        background: #333;
+        color: #666;
+        cursor: not-allowed;
+    }
+
+    /* Step containers */
+    .modal-step-container {
+        flex: 1;
+        overflow-y: auto;
+        padding: 40px;
+    }
+
+    /* Schedule Selection Styles */
+    .schedule-list {
+        max-width: 800px;
+        margin: 0 auto;
+    }
+
+    .schedule-day-group {
+        margin-bottom: 30px;
+    }
+
+    .day-label {
+        color: #fff;
+        font-size: 1.1rem;
+        font-weight: 700;
+        margin-bottom: 15px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid #333;
+    }
+
+    .times-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+        gap: 15px;
+    }
+
+    .time-badge {
+        background: #1a1a1a;
+        border: 1px solid #333;
+        padding: 12px;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .time-badge:hover {
+        background: rgba(229, 9, 20, 0.1);
+        border-color: #e50914;
+        transform: translateY(-3px);
+    }
+
+    .badg-time {
+        color: #fff;
+        font-weight: 700;
+        font-size: 1rem;
+    }
+
+    .badg-screen {
+        color: #e50914;
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+    }
+
+    .step-loading {
+        color: #666;
+        text-align: center;
+        margin-top: 100px;
+    }
+
+    .back-btn {
+        background: transparent;
+        color: #666;
+        border: 1px solid #333;
+        padding: 10px 20px;
+        border-radius: 4px;
+        cursor: pointer;
+        margin: 20px 40px;
+        align-self: flex-start;
+        transition: all 0.3s;
+    }
+
+    .back-btn:hover {
+        color: #fff;
+        border-color: #fff;
+    }
+</style><div class="general-popup">
+	<div class="modal fade" id="book-showtime" tabindex="-1" role="dialog" aria-labelledby="bookTitle"
+		 aria-hidden="true">
+		<div class="modal-dialog modal-lg modal-dialog-centered" role="document">
+			<div class="modal-content">
+				<div class="modal-header">
+					<h3>Book Ticket</h3>
+					<button type="button" class="close" data-dismiss="modal" aria-label="Close">
+						<span aria-hidden="true" class="fa fa-times-circle-o"></span>
+					</button>
+				</div>
+				<div class="modal-body">
+					<div class="row">
+						<div class="col-12">
+							<form action="#">
+								<ul class="delivery text-sm-center m-0">
+									<li>
+										<div class="custom-control custom-radio custom-control">
+											<a class="btn isl"
+											   href="http://cloud.erpb2b.net/ISLCGERP/CustomerTicketing/login.aspx"
+											   target="_blank">For Islamabad</a>
+										</div>
+									</li>
+									<li>
+										<div class="custom-control custom-radio custom-control">
+											<a class="btn lhr"
+											   href="http://cloud.erpb2b.net/LHRCGERP/customerticketing/login.aspx"
+											   target="_blank">For Lahore</a>
+										</div>
+									</li>
+									<li>
+										<div class="custom-control custom-radio custom-control">
+											<a class="btn khi"
+											   href="http://cloud.erpb2b.net/KHICGERP/customerticketing/login.aspx"
+											   target="_blank">For Karachi</a>
+										</div>
+									</li>
+								</ul>
+							</form>
+						</div>
+					</div>
+				</div>
+				<div class="modal-footer" style="display: none;">
+					<button type="button" onclick="alert('Under Construction')" class="btn">Buy Online</button>
+				</div>
+			</div>
+		</div>
+	</div>
+</div>
+<!--cq.JGj+j;CZf-->
+<!--Gold restuarent temp closed popup-->
+<div class="general-popup">
+	<div class="modal fade" id="temp-closed" tabindex="-1" role="dialog" aria-labelledby="bookTitle"
+		 aria-hidden="true">
+		<div class="modal-dialog modal-lg modal-dialog-centered" role="document">
+			<div class="modal-content">
+				<div class="modal-header">
+					<h3>Announcement!</h3>
+					<button type="button" class="close" data-dismiss="modal" aria-label="Close">
+						<span aria-hidden="true" class="fa fa-times-circle-o"></span>
+					</button>
+				</div>
+				<div class="modal-body">
+					<div class="row">
+						<div class="col-12">
+							<div class="text-center text-sm-center">
+							    <h4><strong>Serving at Lahore site only</strong></h4>
+								<!--<h4><strong>Restaurant is currently closed for food & services</strong></h4>-->
+								<h5>Restaurant space can be used to cater a wider range of events<br/> (Such as Small gatherings, Product Launch & Seminar)</h5>
+							</div>
+						</div>
+					</div>
+				</div>
+<!--				<div class="modal-footer">-->
+<!--					<ul class="delivery">-->
+<!--						<li>-->
+<!--							<div class="custom-control custom-radio custom-control">-->
+<!--								<a class="btn isl" href="tel:051-5706441">For Islamabad</a>-->
+<!--							</div>-->
+<!--						</li>-->
+<!--						<li>-->
+<!--							<div class="custom-control custom-radio custom-control">-->
+<!--								<a class="btn lhr" href="tel:042-35467190">For Lahore</a>-->
+<!--							</div>-->
+<!--						</li>-->
+<!--						<li>-->
+<!--							<div class="custom-control custom-radio custom-control">-->
+<!--								<a class="btn khi" href="tel:021-36435441">For Karachi</a>-->
+<!--							</div>-->
+<!--						</li>-->
+<!--					</ul>-->
+<!--				</div>-->
+			</div>
+		</div>
+	</div>
+</div>
+
+
+<!--Gold restuarent free delivery popup-->
+<div class="general-popup">
+	<div class="modal fade" id="free-delivery" tabindex="-1" role="dialog" aria-labelledby="bookTitle"
+		 aria-hidden="true">
+		<div class="modal-dialog modal-lg modal-dialog-centered" role="document">
+			<div class="modal-content">
+				<div class="modal-header">
+					<h3>Free Home Delivery</h3>
+					<button type="button" class="close" data-dismiss="modal" aria-label="Close">
+						<span aria-hidden="true" class="fa fa-times-circle-o"></span>
+					</button>
+				</div>
+				<div class="modal-body">
+					<div class="row">
+						<div class="col-12">
+							<form action="#">
+								<ul class="delivery text-sm-center m-0">
+									<li>
+										<div class="custom-control custom-radio custom-control">
+											<a class="btn isl" href="tel:051-5706441">For Islamabad</a>
+										</div>
+									</li>
+									<li>
+										<div class="custom-control custom-radio custom-control">
+											<a class="btn lhr" href="tel:042-35467190">For Lahore</a>
+										</div>
+									</li>
+									<li>
+										<div class="custom-control custom-radio custom-control">
+											<a class="btn khi" href="tel:021-36435441">For Karachi</a>
+										</div>
+									</li>
+								</ul>
+							</form>
+						</div>
+					</div>
+				</div>
+				<div class="modal-footer d-none">
+					<button type="button" onclick="alert('Under Construction')" class="btn">Buy Online</button>
+				</div>
+			</div>
+		</div>
+	</div>
+</div>
+
+<!--Gold Careers Apply Form-->
+<div class="general-popup">
+	<div class="modal fade" id="applyNow" tabindex="-1" role="dialog" aria-labelledby="bookTitle"
+		 aria-hidden="true">
+		<div class="modal-dialog modal-lg modal-dialog-centered" role="document">
+			<div class="modal-content">
+				<div class="modal-header">
+					<h3>Apply Online</h3>
+					<button type="button" class="close" data-dismiss="modal" aria-label="Close">
+						<span aria-hidden="true" class="fa fa-times-circle-o"></span>
+					</button>
+				</div>
+				<div class="modal-body">
+					<div class="contact-form">
+						<form action="javascript:void(0);">
+							<div class="form-group">
+								<input type="text" class="form-control" id="name" placeholder="Name" name="name">
+							</div>
+							<div class="form-group">
+								<input type="email" class="form-control" id="email" placeholder="Email" name="email">
+							</div>
+							<div class="form-group">
+								<input type="tel" class="form-control" id="phone" placeholder="Phone" name="Phone">
+							</div>
+							<div class="form-group">
+								<input type="text" class="form-control" id="subject" placeholder="Subject"
+									   name="subject">
+							</div>
+							<div class="form-group">
+								<select class="form-control">
+									<option>Select Category</option>
+									<option>Select Category</option>
+								</select>
+							</div>
+							<div class="form-group">
+								<textarea class="form-control" placeholder="textarea"></textarea>
+							</div>
+							<button type="button" class="btn">Submit</button>
+						</form>
+					</div>
+				</div>
+				<div class="modal-footer d-none">
+					<button type="button" onclick="alert('Under Construction')" class="btn">Buy Online</button>
+				</div>
+			</div>
+		</div>
+	</div>
+</div>
+<div class="general-popup">
+	<div class="modal fade" id="signup" tabindex="-1" role="dialog" aria-labelledby="bookTitle"
+		 aria-hidden="true">
+		<div class="modal-dialog modal-lg modal-dialog-centered" role="document">
+			<div class="modal-content">
+				<div class="modal-header">
+					<h3>Sign up</h3>
+					<button type="button" class="close" data-dismiss="modal" aria-label="Close">
+						<span aria-hidden="true" class="fa fa-times-circle-o"></span>
+					</button>
+				</div>
+				<div class="modal-body">
+					<div class="row">
+						<div class="col-12">
+							<form action="#">
+								<ul class="delivery text-sm-center m-0">
+									<li>
+										<div class="custom-control custom-radio custom-control">
+											<a class="btn isl"
+											   href="http://cloud.erpb2b.net/ISLCGERP/Customers/CustomerRegistration.aspx?CType=Customer"
+											   target="_blank">For Islamabad</a>
+										</div>
+									</li>
+									<li>
+										<div class="custom-control custom-radio custom-control">
+											<a class="btn lhr"
+											   href="http://cloud.erpb2b.net/LHRCGERP/Customers/CustomerRegistration.aspx?CType=Customer"
+											   target="_blank">For Lahore</a>
+										</div>
+									</li>
+									<li>
+										<div class="custom-control custom-radio custom-control">
+											<a class="btn khi"
+											   href="http://cloud.erpb2b.net/KHICGERP/Customers/CustomerRegistration.aspx?CType=Customer"
+											   target="_blank">For Karachi</a>
+										</div>
+									</li>
+								</ul>
+							</form>
+						</div>
+					</div>
+				</div>
+				<div class="modal-footer" style="display: none">
+					<button type="button" onclick="alert('Under Construction')" class="btn">Signup</button>
+				</div>
+			</div>
+		</div>
+	</div>
+</div>
+
+<div class="general-popup">
+	<div class="modal fade" id="signin" tabindex="-1" role="dialog" aria-labelledby="bookTitle"
+		 aria-hidden="true">
+		<div class="modal-dialog modal-lg modal-dialog-centered" role="document">
+			<div class="modal-content">
+				<div class="modal-header">
+					<h3>Sign in</h3>
+					<button type="button" class="close" data-dismiss="modal" aria-label="Close">
+						<span aria-hidden="true" class="fa fa-times-circle-o"></span>
+					</button>
+				</div>
+				<div class="modal-body">
+					<div class="row">
+						<div class="col-12">
+							<form action="#">
+								<ul class="delivery text-sm-center m-0">
+									<li>
+										<div class="custom-control custom-radio custom-control">
+											<a class="btn isl"
+											   href="http://cloud.erpb2b.net/ISLCGERP/CustomerTicketing/login.aspx"
+											   target="_blank">For Islamabad</a>
+										</div>
+									</li>
+									<li>
+										<div class="custom-control custom-radio custom-control">
+											<a class="btn lhr"
+											   href="http://cloud.erpb2b.net/LHRCGERP/customerticketing/login.aspx"
+											   target="_blank">For Lahore</a>
+										</div>
+									</li>
+									<li>
+										<div class="custom-control custom-radio custom-control">
+											<a class="btn khi"
+											   href="http://cloud.erpb2b.net/KHICGERP/customerticketing/login.aspx"
+											   target="_blank">For Karachi</a>
+										</div>
+									</li>
+								</ul>
+							</form>
+						</div>
+					</div>
+				</div>
+				<div class="modal-footer" style="display: none">
+					<button type="button" onclick="alert('Under Construction')" class="btn">Signin</button>
+				</div>
+			</div>
+		</div>
+	</div>
+</div>
+
+<!-- Transfer it to ltr -->
+<style type="text/css">
+	ul.delivery {
+		list-style: none;
+		margin: 0 0 0 25px;
+		padding: 0;
+	}
+
+	ul.delivery li {
+		display: inline-block;
+		font-size: 24px;
+		font-weight: 400;
+		color: #ffffff;
+		margin-right: 20px;
+	}
+
+	a.btn.isl {
+		min-width: 165px;
+	}
+
+	a.btn.lhr {
+		min-width: 165px;
+	}
+
+	a.btn.khi {
+		min-width: 165px;
+	}
+
+	@media screen and (max-width: 991px) {
+		ul.delivery {
+			list-style: none;
+			margin: 0 88px;
+			padding: 0;
+		}
+	}
+</style>
+<footer class="footer-enhanced">
+    <div class="footer-container">
+        <div class="footer-content">
+            <!-- Brand Section -->
+            <div class="footer-brand">
+                <div class="brand-logo">
+                    <div class="logo-container">
+                        <img src="/assets/public/images/logo.png" alt="Chalo Cinema Logo"
+                            class="footer-logo" />
+                    </div>
+                </div>
+                <p class="brand-description">
+                    Your ultimate destination for the latest movies, exclusive screenings, and unforgettable cinematic
+                    experiences.
+                </p>
+                <div class="social-links">
+                    <a href="https://www.instagram.com/chalo.cinema?igsh=MXA2ZW1sOGUwOWt1bw== " class="social-link"
+                        aria-label="Instagram">
+                        <i class="fab fa-instagram social-icon"></i>
+                    </a>
+                    <a href="https://www.facebook.com/ChaloCinemas" class="social-link" aria-label="Facebook">
+                        <i class="fab fa-facebook-f social-icon"></i>
+                    </a>
+                    <a href="https://wa.me/+923344424256" class="social-link" aria-label="whatsapp">
+                        <i class="fab fa-whatsapp social-icon"></i>
+                    </a>
+                    <a href="mailto:customersupport@chalocinemas.com" class="social-link" aria-label="mail">
+                        <i class="fa fa-envelope social-icon"></i>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Quick Links -->
+            <div class="footer-section">
+                <h4 class="section-title">Explore</h4>
+                <ul class="footer-links">
+                    <li><a href="https://www.chalocinemas.com/" class="footer-link">Home</a></li>
+                    <li><a href="https://www.chalocinemas.com/movies" class="footer-link">Now Showing</a></li>
+                    <li><a href="http://108.181.197.34:83/ChaloCinemaERP/CustomerTicketing/Login.aspx"
+                            class="footer-link">Book Tickets</a></li>
+                    <li><a href="https://www.chalocinemas.com/about" class="footer-link">About Us</a></li>
+                    <li><a href="https://www.chalocinemas.com/contact" class="footer-link">Contact</a></li>
+                </ul>
+            </div>
+
+            <!-- Services -->
+            <div class="footer-section">
+                <h4 class="section-title">Services</h4>
+                <ul class="footer-links">
+                    <li><a href="#" class="footer-link">Group Bookings</a></li>
+                    <li><a href="#" class="footer-link">Private Screenings</a></li>
+                    <li><a href="#" class="footer-link">Gift Cards</a></li>
+                    <li><a href="#" class="footer-link">Corporate Events</a></li>
+                    <li><a href="#" class="footer-link">Food & Beverages</a></li>
+                </ul>
+            </div>
+
+            <!-- Contact Info -->
+            <div class="footer-section">
+                <h4 class="section-title">Connect</h4>
+                <div class="contact-info">
+                    <p class="contact-item">
+                        <i class="fa fa-phone contact-icon"></i>
+                        <span>03344424256 -
+03111124256</span>
+                    </p>
+                    <p class="contact-item">
+                        <i class="fa fa-envelope contact-icon"></i>
+                        <span>customersupport@chalocinemas.com</span>
+                    </p>
+                    <p class="contact-item">
+                        <i class="fa fa-map-marker-alt contact-icon"></i>
+                        <span>Fortress Mall Lahore Chalo Cinema</span>
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer-bottom">
+            <div class="footer-bottom-content">
+                <p class="copyright">
+                    &copy; 2025 Chalo Cinema. All rights reserved.
+                </p>
+                <div class="footer-bottom-links">
+                    <a href="https://www.chalocinemas.com/privacy" class="bottom-link">Privacy Policy</a>
+                    <a href="https://www.chalocinemas.com/terms" class="bottom-link">Terms of Service</a>
+                    <a href="https://www.chalocinemas.com/cookies" class="bottom-link">Cookie Policy</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</footer>
+
+<style>
+    /* Enhanced Footer Design - Modern Cinema Theme */
+    .footer-enhanced {
+        background: linear-gradient(135deg, #0a0a0a 0%, #1a1a1a 50%, #0a0a0a 100%);
+        color: #ffffff;
+        padding: 60px 0 0 0;
+        position: relative;
+        overflow: hidden;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+        margin-top: auto;
+    }
+
+    .footer-enhanced::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 1px;
+        background: linear-gradient(90deg, transparent, #e50914, transparent);
+    }
+
+    .footer-container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 0 20px;
+    }
+
+    .footer-content {
+        display: grid;
+        grid-template-columns: 1.5fr 1fr 1fr 1fr;
+        gap: 40px;
+        margin-bottom: 40px;
+    }
+
+    /* Brand Section */
+    .footer-brand {
+        padding-right: 20px;
+        padding-top: 10px;
+    }
+
+    .brand-logo {
+        margin-bottom: 20px;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .footer-logo {
+        max-width: 130px;
+        height: auto;
+    }
+
+    .brand-description {
+        font-size: 14px;
+        line-height: 1.6;
+        color: #a0a0a0;
+        margin-bottom: 20px;
+    }
+
+    /* Footer Sections */
+    .section-title {
+        font-size: 16px;
+        font-weight: 600;
+        color: #ffffff;
+        margin-bottom: 20px;
+        position: relative;
+        letter-spacing: 0.5px;
+        text-transform: uppercase;
+    }
+
+    .section-title::after {
+        content: '';
+        position: absolute;
+        bottom: -8px;
+        left: 0;
+        width: 30px;
+        height: 2px;
+        background: #e50914;
+    }
+
+    .footer-links {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+
+    .footer-link {
+        display: flex;
+        color: #b3b3b3;
+        text-decoration: none;
+        font-size: 14px;
+        line-height: 2;
+        transition: all 0.3s ease;
+        position: relative;
+    }
+
+    .footer-link:hover {
+        color: #e50914;
+    }
+
+    /* Contact Info */
+    .contact-info {
+        margin-bottom: 20px;
+    }
+
+    .contact-item {
+        display: flex;
+        align-items: center;
+        margin-bottom: 12px;
+        font-size: 14px;
+        color: #b3b3b3;
+    }
+
+    .contact-icon {
+        margin-right: 10px;
+        font-size: 16px;
+        color: #e50914;
+        width: 20px;
+        text-align: center;
+    }
+
+    /* Social Links */
+    .social-links {
+        display: flex;
+        gap: 15px;
+    }
+
+    .social-link {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 44px;
+        height: 44px;
+        background: rgba(229, 9, 20, 0.1);
+        border-radius: 50%;
+        transition: all 0.3s ease;
+        color: #ffffff;
+        text-decoration: none;
+    }
+
+    .social-link:hover {
+        background: #e50914;
+        transform: translateY(-2px);
+        color: #ffffff;
+    }
+
+    .social-icon {
+        font-size: 18px;
+    }
+
+    /* Footer Bottom */
+    .footer-bottom {
+        padding: 20px 0;
+        margin-top: 40px;
+        border-top: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .footer-bottom-content {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: center;
+        gap: 20px;
+        width: 100%;
+    }
+
+    .copyright {
+        font-size: 14px;
+        color: #888888;
+        margin: 0;
+    }
+
+    .footer-bottom-links {
+        display: flex;
+        gap: 20px;
+    }
+
+    .bottom-link {
+        color: #888888;
+        text-decoration: none;
+        font-size: 12px;
+        transition: color 0.3s ease;
+    }
+
+    .bottom-link:hover {
+        color: #e50914;
+    }
+
+    /* Responsive Design */
+    @media (max-width: 1024px) {
+        .footer-content {
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .footer-enhanced {
+            padding: 40px 0 0 0;
+        }
+
+        .footer-content {
+            grid-template-columns: 1fr;
+            gap: 20px;
+            text-align: center;
+        }
+
+        .footer-brand {
+            padding-right: 0;
+            padding-top: 10px;
+        }
+
+        .brand-logo {
+            align-items: center;
+        }
+
+        .section-title::after {
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .social-links {
+            justify-content: center;
+        }
+
+        .contact-item {
+            justify-content: center;
+        }
+
+        .footer-bottom-content {
+            display: flex;
+            flex-direction: column;
+            text-align: center;
+        }
+
+        .footer-bottom-links {
+            justify-content: center;
+        }
+    }
+</style>
