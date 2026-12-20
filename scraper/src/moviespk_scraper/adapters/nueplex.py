@@ -38,7 +38,7 @@ from selectolax.lexbor import LexborHTMLParser, LexborNode
 from ..core.config import CinemaConfig
 from ..core.errors import SchemaDriftError
 from .base import FetchMode, RawMovie, RawSeats, RawShowtime, RunContext, ShowRef
-from .listing_seats import listing_count
+from .listing_seats import listing_count, listing_status
 
 BRANCH_PATH = "/branch"
 SHOWTIME_PATH = "/showtime.html"
@@ -62,6 +62,7 @@ class _Show:
     format_text: str | None
     rating: str | None
     seats_available: int | None = None
+    listing_status: str | None = None
 
 
 def _text(node: LexborNode | None) -> str:
@@ -167,7 +168,13 @@ def parse_showtimes(payload: str, day: date, halls: frozenset[str], where: str) 
         )
         shows.append(
             _Show(
-                title, _start(time_text, labels, day, spot), hall, fmt, rating, listing_count(node)
+                title,
+                _start(time_text, labels, day, spot),
+                hall,
+                fmt,
+                rating,
+                listing_count(node),
+                listing_status(node),
             )
         )
     return shows
@@ -256,6 +263,7 @@ class NueplexAdapter:
             RawShowtime(
                 movie_title=show.title,
                 seats_available=show.seats_available if cinema.seats_allowed else None,
+                listing_status=show.listing_status if cinema.seats_allowed else None,
                 starts_at=show.starts_at,
                 hall=show.hall,
                 format_text=show.format_text,

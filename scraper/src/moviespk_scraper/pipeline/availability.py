@@ -108,13 +108,38 @@ def observations(
         return []
     flags = vista_flags(ctx, cinema, shows) if cinema.adapter == "vista" else {}
     records: list[dict[str, object]] = []
-    for show in shows:
+    for index, show in enumerate(shows):
         flag = flags.get(show.external_id or "")
-        if show.seats_available is None and flag is None:
+        status = show.listing_status
+        if (status == "sold_out" and flag is False) or (
+            status in ("limited", "selling_fast") and flag is True
+        ):
+            flag = None
+            status = None
+        if (show.seats_available or 0) > 0 and (status == "sold_out" or flag is True):
+            flag = None
+            status = None
+        if show.seats_available is None and flag is None and status is None:
             continue
         records.append(
             {
-                "source": "quicktickets" if flag is not None else cinema.adapter,
+                "listingIndex": index,
+                "source": cinema.adapter
+                if show.seats_available is not None or status
+                else "quicktickets",
+                "listingStatus": status,
+                "flagSource": "quicktickets"
+                if flag is not None
+                else cinema.adapter
+                if status
+                else None,
+                "scope": "unknown",
+                "total": show.seats_total,
+                "sold": None,
+                "held": None,
+                "blocked": None,
+                "unavailable": None,
+                "providerUpdatedAt": None,
                 "movie": show.movie_title,
                 "screen": show.hall or None,
                 "sessionId": show.external_id,
@@ -127,8 +152,8 @@ def observations(
         "seats.coverage",
         source=cinema.adapter,
         listed=len(shows),
-        counts=len(records) - len(flags),
-        flags=len(flags),
+        counts=sum(r["available"] is not None for r in records),
+        flags=sum(r["flagSource"] is not None for r in records),
         unknown=len(shows) - len(records),
     )
     return records

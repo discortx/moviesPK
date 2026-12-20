@@ -310,6 +310,7 @@ class NormalizedShowtime:
     external_id: str | None
     seats_available: int | None
     seats_total: int | None
+    listing_status: str | None = None
     notes: tuple[str, ...] = field(default=())
 
 
@@ -365,5 +366,6 @@ def normalize_showtime(
         external_id=normalize_text(raw.external_id) or None,
         seats_available=raw.seats_available,
         seats_total=raw.seats_total,
+        listing_status=raw.listing_status,
         notes=tuple(notes),
     )

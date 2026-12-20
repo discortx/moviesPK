@@ -160,3 +160,24 @@ def test_a_malformed_heading_after_a_good_one_is_drift() -> None:
                 block("tomorrow", link("2", "2026-12-20T21:00:00")),
             )
         )
+
+
+def test_grouped_labels_are_local_and_do_not_change_show_identity():
+    def group(label, sid):
+        return (
+            f'<div class="session-times"><div class="session-attributes-list">'
+            f'<img alt="{label}"></div>{link(sid, "2026-12-19T19:00:00")}</div>'
+        )
+
+    content = page(film("HO1", "Film", block(SAT, group("MAXIMUS", "1"), group("Screen 2", "2"))))
+    first, second = VistaAdapter._parse(content, cinema())[0].sessions
+    assert first.attributes == ("MAXIMUS",)
+    assert second.attributes == ("Screen 2",)
+    assert first.hall is None and second.hall is None
+
+
+def test_status_is_never_a_screen_or_quicktickets_label():
+    entry = link("1", "2026-12-19T19:00:00").replace("<time", '<img alt="Sold Out"><time')
+    content = page(film("HO1", "Film", block(SAT, entry)))
+    (show,) = VistaAdapter._parse(content, cinema())[0].sessions
+    assert show.hall is None and show.attributes == () and show.listing_status == "sold_out"
