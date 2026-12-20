@@ -594,3 +594,32 @@
     endpoints:
       - path: /showtimes
         allowed: true
+
+- id: cue-gulberg-lahore
+  chain: cue
+  adapter: vista
+  branch: "1001"
+  fetch_mode: html
+  base_url: https://cuecinemas.com
+  booking_url_template: https://cuecinemas.com/Ticketing/visSelectTickets.aspx?cinemacode={branch}&txtSessionId={sessionId}
+  name: CUE Cinemas Gulberg
+  address: Boulevard 57, 57 Main Boulevard, Gulberg III, Lahore # the cinema's own cinema list, 2026-12-19
+  city: lahore
+  # Yandex Maps (org 210018327247) and Mindtrip agree within ~10 m; OSM has no node for CUE or
+  # Boulevard 57. On Main Boulevard, 185 m south of Gulberg Galleria: about +/- 250 m. The
+  # cinema's own map pin (31.582, 74.3293, old city, 6 km away) is wrong and not used.
+  location: [74.350969, 31.530188]
+  phone: "0423-5761610"
+  min_delay_ms: 1500
+  max_concurrency: 1
+  enabled: false # awaiting the GitHub dry runs and owner approval
+  seats_allowed: false
+  robots_policy: respect # terms verdict Allowed by the owner, 2026-12-20 (docs/cinema-investigation/cue.md)
+  evidence:
+    checked_at: "2026-12-20"
+    robots_sha256: null # robots.txt HTTP 404 → everything allowed
+    terms_url: https://cuecinemas.com/Browsing/General/TermsAndConditions
+    terms_sha256: e3cb0378b3e16e613461239175bdb8f1e4b62d0c74d242032967113c156f660f # unchanged since 2026-11-23
+    endpoints:
+      - path: /browsing/Cinemas/Details/1001
+        allowed: true
