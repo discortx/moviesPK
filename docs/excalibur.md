@@ -1,24 +1,17 @@
 # Excalibur for cinema listings
 
-MoviesPK can use the direct HTTP engine from a separate, trusted Excalibur v1.2.2
-checkout. The checkout stays outside the public repository. The integration
-uses a private TypeScript module, so review and retest the bridge before upgrading.
+MoviesPK includes the private direct HTTP runtime from Excalibur v1.2.2.
+Keep this repository private. No additional GitHub token or separate checkout
+is required. The other engines are excluded.
 
 ## Local setup
 
-From the MoviesPK root in PowerShell, with Node.js, npm, the scraper virtual
-environment and the usual `SCRAPER_USER_AGENT` configured, run the following
-once if the sibling checkout is missing.
+From the repository root in PowerShell with Node.js, npm, the scraper virtual
+environment and `SCRAPER_USER_AGENT` configured, run a dry test.
 
 ```powershell
-git clone --depth 1 --branch v1.2.2 https://github.com/masadawan99/Excalibur.git ..\Excalibur
-npm.cmd ci --prefix ..\Excalibur --ignore-scripts --no-audit --no-fund
-```
-
-Enable it for the current shell and verify one branch without database writes.
-
-```powershell
-$env:MOVIESPK_EXCALIBUR_DIR = (Resolve-Path ..\Excalibur).Path
+npm.cmd ci --prefix vendor/excalibur --ignore-scripts --no-audit --no-fund
+$env:MOVIESPK_EXCALIBUR_DIR = (Resolve-Path vendor/excalibur).Path
 scraper\.venv\Scripts\python.exe -m moviespk_scraper run --job full --cinema cinepax-amanah-mall --dry-run
 ```
 
@@ -31,22 +24,18 @@ The full and canary workflows keep their existing schedules and Cloudflare
 dispatches. Both use the standard transport until `EXCALIBUR_ENABLED` is set
 to `true` or a manual run selects `test_excalibur`.
 
-1. Set the Actions secret `EXCALIBUR_READ_TOKEN` in MoviesPK or the selected
-   scrape environment. Use a credential limited to reading Excalibur contents.
-   Only the private checkout needs it. Keep the private source out of MoviesPK.
-2. From the workflow branch, dispatch `scrape-full.yml` and `scrape-canary.yml`
+1. From the workflow branch, dispatch `scrape-full.yml` and `scrape-canary.yml`
    with `test_excalibur=true`. The test option forces a dry run and skips index
    creation. Runs outside main are also dry runs. Check that listing requests
    report `transport: excalibur`, all enabled cinemas finish successfully and
    the canary reports no new failures.
-3. After review and merge, set the Actions variable `EXCALIBUR_ENABLED=true`
+2. After review and merge, set the Actions variable `EXCALIBUR_ENABLED=true`
    for the selected environment to switch subsequent scheduled runs. Leave
    `MOVIESPK_SEATS_ENABLED` unset or false during the seat pause.
 
-For rollback set `EXCALIBUR_ENABLED=false`. A missing token or failed install
-with Excalibur enabled stops the job before database changes. The shared
-action pins the private checkout to v1.2.2 and installs locked dependencies
-without package scripts. Upgrade the pin and Python version check together.
+For rollback set `EXCALIBUR_ENABLED=false`. A failed engine install stops
+the job before database changes. The shared action installs locked dependencies
+without package scripts. See `vendor/excalibur/README.md` for updates.
 
 ## Request handling
 

@@ -1,35 +1,13 @@
 name: Set up Excalibur direct HTTP
 description: Prepare the private listing engine for this job only
-inputs:
-  read-token:
-    description: Read-only access to the Excalibur repository
-    required: true
 runs:
   using: composite
   steps:
-    - name: Check access configuration
-      shell: bash
-      env:
-        READ_TOKEN: ${{ inputs.read-token }}
-      run: |
-        if [[ -z "$READ_TOKEN" ]]; then
-          echo "::error::Configure EXCALIBUR_READ_TOKEN before enabling Excalibur."
-          exit 1
-        fi
-
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      with:
-        repository: masadawan99/Excalibur
-        ref: 86fd77af079bf355b99347e7dd6d8b9845c243a9 # v1.2.2
-        token: ${{ inputs.read-token }}
-        path: .private-excalibur
-        persist-credentials: false
-
     - name: Install and verify the direct HTTP engine
       shell: bash
-      working-directory: .private-excalibur
+      working-directory: vendor/excalibur
       run: |
-        npm ci --include=dev --ignore-scripts --no-audit --no-fund
+        npm ci --ignore-scripts --no-audit --no-fund
         node --import tsx --input-type=module -e '
           import { directTier } from "./packages/gateway/src/tiers/direct.ts";
           if (!directTier().available()) process.exit(1);

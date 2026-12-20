@@ -70,8 +70,6 @@ jobs:
       - name: Prepare Excalibur
         if: inputs.test_excalibur || vars.EXCALIBUR_ENABLED == 'true'
         uses: ./.github/actions/setup-excalibur
-        with:
-          read-token: ${{ secrets.EXCALIBUR_READ_TOKEN }}
 
       - name: Install
         run: |
