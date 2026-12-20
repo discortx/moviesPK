@@ -14,6 +14,7 @@ export interface ChainLogo {
 
 export const CHAIN_LOGOS: Readonly<Record<string, ChainLogo>> = {
   arena: { src: "/logos/arena.webp", width: 183, height: 168 },
+  chalo: { src: "/logos/chalo.webp", width: 160, height: 78 },
   cinegold: { src: "/logos/cinegold.webp", width: 180, height: 54 },
   cinepax: { src: "/logos/cinepax.webp", width: 429, height: 168 },
   cinestar: { src: "/logos/cinestar.webp", width: 314, height: 98 },
