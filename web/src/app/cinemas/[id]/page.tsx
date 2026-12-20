@@ -8,7 +8,7 @@ import { ShowtimesSkeleton } from "../../../components/Skeleton";
 import { StaleNote } from "../../../components/StaleNote";
 import { serverGet, serverGetOrNull } from "../../../lib/api";
 import { directionsUrl } from "../../../lib/maps";
-import { screeningEventsJsonLd, theaterJsonLd } from "../../../lib/seo";
+import { metaDescription, screeningEventsJsonLd, theaterJsonLd } from "../../../lib/seo";
 import { addDays, nowMs, pktDate } from "../../../lib/time";
 import type { Cinema } from "../../../lib/types";
 import { chainLogo } from "../../../lib/chainLogos";
@@ -67,10 +67,16 @@ async function loadCinema(id: string): Promise<Cinema> {
 export async function generateMetadata({ params }: PageProps<"/cinemas/[id]">): Promise<Metadata> {
   const cinema = await loadCinema((await params).id);
   return {
-    title: cinema.name,
-    description: `Showtimes at ${cinema.name}, ${cinema.address}.`,
+    title: `${cinema.name} Showtimes Today`,
+    description: metaDescription(
+      `Movie showtimes and timings today at ${cinema.name}, ${cinema.address}. See what is playing for the next two weeks.`,
+    ),
     alternates: { canonical: `/cinemas/${cinema.id}` },
-    openGraph: { type: "website", title: cinema.name, url: `/cinemas/${cinema.id}` },
+    openGraph: {
+      type: "website",
+      title: `${cinema.name} Showtimes Today`,
+      url: `/cinemas/${cinema.id}`,
+    },
   };
 }
 
