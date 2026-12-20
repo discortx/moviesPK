@@ -4271,3 +4271,93 @@ mark[class] {
 a.time-chip:hover .time-chip-arrow {
   color: var(--accent);
 }
+
+/* ── Wadi footer strip (GR-UI-7) ─────────────────────────────────────────────
+   Copy into your global stylesheet. Self-contained: no other site tokens needed.
+   It styles only the shared strip (WadiFooterStrip); the rest of your footer is
+   your own design.
+
+   Set your colours here:
+     --w-foot-bg       = the wadi-mark.mjs --ground colour (otherwise a band
+                         shows under the ridge)
+     --w-accent        = the --accent colour: wordmark, ridge line and the
+                         network link. Fixed by GR-UI-7: always the same colour.
+     --w-foot-credits  = the credits text colour: your choice.
+   Everything below the variables is the shared layout: do not change it. */
+.w-foot-mark {
+  --w-foot-bg: #f3ebdd; /* = --sandstone, the generator's --ground */
+  --w-accent: #55612e; /* = --olive-green, the generator's --accent */
+  --w-foot-credits: #505442; /* = --muted */
+  --w-foot-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  position: relative;
+  background: var(--w-foot-bg);
+}
+
+/* 1240px content column (1200px + 20px padding): the wordmark starts at its left edge */
+.w-foot-wrap {
+  max-width: 1240px;
+  margin-inline: auto;
+  padding-inline: 20px;
+}
+
+/* Wordmark behind the ridge: full-bleed, scales with the viewport, sits flush on the footer bottom */
+.w-foot-art {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.w-foot-credits {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  text-align: center;
+  gap: 4px 16px;
+  padding-block: 2px 18px;
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--w-foot-credits);
+}
+
+.w-foot-credits p {
+  margin: 0;
+}
+
+.w-foot-credits p:last-child {
+  display: none; /* "made by | network" line is desktop only */
+  text-transform: uppercase;
+}
+
+.w-foot-sep {
+  opacity: 0.6;
+}
+
+.w-foot-credits a {
+  text-decoration: none;
+}
+
+.w-foot-credits .w-foot-wadi {
+  font-family: var(--w-foot-font-mono);
+  color: var(--w-accent);
+}
+
+@media (min-width: 768px) {
+  /* The art's bottom edge is the footer bottom (no crop):
+     wordmark letter tops 221px above it at 1440. */
+  .w-foot-art {
+    margin-top: 8px;
+  }
+  /* Credits ride on the ridge ground, ~36px above the footer bottom at 1440 */
+  .w-foot-credits {
+    justify-content: space-between;
+    text-align: start;
+    position: absolute;
+    inset-inline: 0;
+    bottom: clamp(10px, 1.8vw, 26px);
+    padding-block: 0;
+    font-size: 12.5px;
+  }
+  .w-foot-credits p:last-child {
+    display: block;
+  }
+}

@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { MARK_SRC } from "../src/components/wadi/mark.generated";
 
 /**
  * P3-04 acceptance (plan): both colour schemes at 360 px and 1280 px (screenshots in
@@ -12,11 +13,18 @@ const SCHEMES = ["light", "dark"] as const;
 const WIDTHS = [360, 1280] as const;
 /** Sandstone stays the same under either system colour preference. */
 const BACKGROUND = "rgb(243, 235, 221)";
+/** The footer strip art's path (its URL also carries a content hash). */
+const WADI_MARK = MARK_SRC.split("?")[0];
 
+/**
+ * Image requests on the page, less the footer's Wadi strip art: one static same-origin file
+ * (public/wadi/mark.svg, GR-UI-7) that every page's footer shows, error pages included. The
+ * rule is about posters and backdrops from the image host.
+ */
 function imageRequests(page: Page): string[] {
   const urls: string[] = [];
   page.on("request", (r) => {
-    if (r.resourceType() === "image") urls.push(r.url());
+    if (r.resourceType() === "image" && new URL(r.url()).pathname !== WADI_MARK) urls.push(r.url());
   });
   return urls;
 }
