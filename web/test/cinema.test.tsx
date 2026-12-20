@@ -381,6 +381,7 @@ describe("chain logos (owner, 2026-12-16)", () => {
       "cinegold",
       "cinepax",
       "cinestar",
+      "cue",
       "nueplex",
       "universal",
     ]);

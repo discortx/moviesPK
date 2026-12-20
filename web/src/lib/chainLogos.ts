@@ -18,6 +18,7 @@ export const CHAIN_LOGOS: Readonly<Record<string, ChainLogo>> = {
   cinegold: { src: "/logos/cinegold.webp", width: 180, height: 54 },
   cinepax: { src: "/logos/cinepax.webp", width: 429, height: 168 },
   cinestar: { src: "/logos/cinestar.webp", width: 314, height: 98 },
+  cue: { src: "/logos/cue.webp", width: 182, height: 87 },
   nueplex: { src: "/logos/nueplex.webp", width: 226, height: 168 },
   universal: { src: "/logos/universal.webp", width: 248, height: 162 },
 };
