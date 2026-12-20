@@ -640,7 +640,7 @@
   phone: "0300-1124256"
   min_delay_ms: 1500
   max_concurrency: 1
-  enabled: false # awaiting the GitHub dry run and owner approval
+  enabled: true # 2026-12-20, owner approved after GitHub dry run 50622881693 (ok: 1 movie, 4 shows)
   seats_allowed: false # no seat data with the listing (seat map is inside the login-only booking flow)
   robots_policy: respect
   evidence:
