@@ -55,7 +55,9 @@ One GET per branch per run: `/browsing/Cinemas/Details/<branch>` (fixtures captu
 | Session id | `txtSessionId` in the session link; its `cinemacode` must equal the branch |
 | Hall, format, language | the session's icon `img[alt]`: `3DX` → 3D (Universal's 3D branding), `Urdu`/`Japanese`/… → language, anything else is the hall (`Screen-9`, `Gold`, `Diamond 11`, `SUPER ULTRA`, `Screen 1`…) |
 
-Drift (`SchemaDriftError`, page saved as `cinema-details.html`): non-200, no `div.film-list` or `div.film-item`, a film with sessions but no id or title, a session without `txtSessionId` or a parseable naive `datetime`, an unparseable heading, another cinema's code.
+Drift (`SchemaDriftError`, page saved as `cinema-details.html`): non-200, no `div.film-list` or `div.film-item`, a film with sessions but no id or title, a session without `txtSessionId` or a parseable naive `datetime`, an unparseable or empty heading, a session block with no heading before it in its film, another cinema's code.
+
+**Date headings (2026-12-20).** Universal and CineStar print an `h4.session-date` in every `div.session` (all 6 fixtures: 125 blocks, none without one). CUE Cinemas, on the same Vista build, prints it only in the first block of a day; the other blocks of that day (one per screen or format) have none. A block without a heading therefore inherits the previous block's heading **within the same film**. The heading resets for each film. The heading only cross-checks each session's own `time[datetime]`, which is what gives the show its date, so an inherited heading can never move a show to another day: a carried-over heading from a different day fails the check above and is drift. Tests: `tests/unit/test_adapter_vista_headings.py`. CUE itself is **not configured**: its terms need permission first (ADR-0001), and no further requests are made to it until then.
 
 Live dry runs 2026-11-28: Universal 23 films / 97 shows, CineStar 9 films / 20 shows, 0 invalid. Both enabled.
 

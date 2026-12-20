@@ -17,6 +17,12 @@ Late-night shows: a show after midnight is listed under the previous evening's
 ``session-date`` heading, but ``time[datetime]`` already carries the real calendar date, so
 it is used as is. A ``datetime`` more than one day after its heading, or before it, is drift.
 
+Headings: Universal and CineStar print an ``h4.session-date`` in every ``div.session``. CUE
+Cinemas (same Vista build, ``cuecinemas.com``) prints it only in the first block of a day;
+the following blocks of that day (one per screen or format) have none. A block without a
+heading therefore inherits the previous block's date. A heading that is present but empty
+or unreadable, or a block before any heading, is still drift.
+
 Films without sessions (coming soon) are skipped. Not used: posters (never mirrored, plan
 D1), the film details pages, seat maps.
 """
@@ -193,8 +199,17 @@ class VistaAdapter:
             rating_src = rating_img.attributes.get("src") if rating_img is not None else None
             rating_match = _RATING.search(rating_src or "")
             sessions = []
-            for block in item.css("div.session"):
-                heading = _heading_date(_text(block.css_first("h4.session-date")))
+            heading: date | None = None
+            for j, block in enumerate(item.css("div.session")):
+                node = block.css_first("h4.session-date")
+                if node is not None:
+                    heading = _heading_date(_text(node))
+                elif heading is None:
+                    raise SchemaDriftError(
+                        f"vista: {where} session block [{j}] has no date heading before it"
+                    )
+                # else: no heading of its own. CUE Cinemas prints the date only on the first
+                # block of a day (one block per screen/format); later blocks inherit it.
                 for link in block.css("a.session-time"):
                     sessions.append(VistaAdapter._session(link, heading, cinema, where))
             if len(sessions) != len(links):
