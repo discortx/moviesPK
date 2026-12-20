@@ -59,9 +59,9 @@ The public showtime pages are different code from CineGold's, so the `schedules`
 
 | Field | Content |
 |---|---|
-| Status | Listed in the branch selector. **No shows** on 2026-12-20 or 2026-12-26 ("No movies found for this date"). |
+| Status | Listed in the branch selector. No shows on 2026-12-19/20 (morning). **Shows from 2026-12-20**: Avengers: Doomsday 03:30, 06:15, 09:00 and 11:45 pm. Configured as `chalo-central-park-lahore` (2026-12-20), `enabled: false` until the GitHub dry run and owner approval. |
 | Address | Central Park Housing Scheme, Ferozepur Road, Lahore. The contact page gives no street address. Phones 0300-1124256 and 0333-8824256. |
-| Coordinates | None official. |
+| Coordinates | `[74.3766762, 31.3438118]`: the owner's Google Maps pin (2026-12-20), about 1 km west of Ferozepur Road (Kahna). Yandex org 217847169661 shows only a map centre 2.7 km south; not used. |
 | Verdict | **CONDITIONAL.** Uses the same adapter. Add it as config only once shows appear and a map pin is confirmed. |
 
 The branch selector on every page lists only two branches: `1` (Fortress) and `4` (Central Park). No other Chalo venue exists on the site.
