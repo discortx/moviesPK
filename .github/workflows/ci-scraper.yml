@@ -94,4 +94,15 @@ jobs:
           --cov=moviespk_scraper.core --cov=moviespk_scraper.pipeline
           --cov-report=term-missing
       - name: pip-audit
-        run: pip-audit --skip-editable
+        run: |
+          ignore=()
+          # CVE-2026-137940 (GHSA-rr9w-vmjp-9cg9, published 2026-12-22): an ImageMath integer
+          # divide/modulo of INT32_MIN by -1 crashes the process. Every Pillow release up to
+          # 13.0.0 is affected and no fixed release exists yet (fix: python-pillow/Pillow#10641).
+          # The scraper never calls ImageMath (services/images.py only opens, converts and
+          # resizes posters), so it cannot be reached. Ignored for 13.0.0 only: once the lock
+          # moves to a newer Pillow this stops applying, and pip-audit judges it afresh.
+          if [ "$(python -c 'import PIL; print(PIL.__version__)')" = "13.0.0" ]; then
+            ignore+=(--ignore-vuln CVE-2026-137940)
+          fi
+          pip-audit --skip-editable "${ignore[@]}"
