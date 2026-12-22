@@ -218,6 +218,7 @@ def _run_full(ctx: RunContext, cinema: CinemaConfig, services: Services) -> Cine
         history,
         upcoming,
         ctx.now - last_listed if last_listed is not None else None,
+        confirmed_empty=ctx.listing_confirmed_empty,
     )
     if reason is not None:  # zero-result / median guard: nothing is written (§8.4)
         result.status = "failed"
@@ -225,7 +226,7 @@ def _run_full(ctx: RunContext, cinema: CinemaConfig, services: Services) -> Cine
         result.error = reason
         return result
     if not checked.showtimes:  # nothing listed and nothing upcoming: ok, nothing to write
-        ctx.log.info("guard.nothing_listed", phase="guard")
+        ctx.log.info("guard.nothing_listed", phase="guard", confirmed=ctx.listing_confirmed_empty)
         result.nothing_listed = True
         return result
     result.seat_records = observations(ctx, cinema, checked.showtimes)

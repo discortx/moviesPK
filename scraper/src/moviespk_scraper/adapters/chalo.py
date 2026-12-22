@@ -12,7 +12,10 @@ The site's own showtimes page is server-rendered, one branch and one day per req
         a.showtime-badge[onclick="openBookingModal('<title>', '<h:mm am>', '<show id>')"]
 
 A day without shows says "No movies found for this date" and has no ``div.movie-card``.
-Anything else unexpected is drift (never guessed).
+Anything else unexpected is drift (never guessed). When every day fetched says so, the run
+sets ``RunContext.listing_confirmed_empty``: the site has said it has nothing scheduled, so
+the zero-result guard keeps the run ``ok`` past its 24 h limit (pipeline/reconcile.py).
+(Central Park listed nothing after 2026-12-20, which failed the hourly runs from 2026-12-21.)
 
 Late-night shows: a time before 06:00 listed under date D is the last show of D's evening,
 so it starts on D + 1. Evidence (2026-12-19/20): each screen's shows for a day are one
@@ -190,6 +193,9 @@ class ChaloAdapter:
             empty_days = 0 if day_shows else empty_days + 1
             if empty_days >= EMPTY_DAYS_STOP:
                 break
+        # parse_day returns no shows only for the site's "No movies found" message (anything
+        # else is drift), so no show on any day fetched is the site saying it has nothing.
+        ctx.listing_confirmed_empty = not shows
         earliest = (ctx.now + PKT).replace(tzinfo=None) - PAST_GRACE
         shows = [s for s in shows if s.starts_at >= earliest]
         ctx.extra[_CACHE_KEY] = shows

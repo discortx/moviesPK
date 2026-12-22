@@ -67,6 +67,27 @@ def test_nothing_listed_is_ok_for_24_hours_only(listed_ago: timedelta | None, fa
         assert reason.startswith("zero result") and "last run that listed shows" in reason
 
 
+def test_a_site_that_says_it_has_nothing_stays_ok_past_24_hours() -> None:
+    """Chalo Central Park, 2026-12-21/22: "No movies found for this date" on every day, the
+    last listing 45 h old. The site said so itself: not a broken scraper."""
+    assert guard_reason(0, [4], 0, timedelta(hours=45), confirmed_empty=True) is None
+    assert guard_reason(0, [4], 0, timedelta(hours=45)) is not None
+
+
+@pytest.mark.parametrize(
+    ("history", "upcoming"),
+    [
+        ([4], 2),  # shows still upcoming: the message contradicts the database
+        ([], 0),  # a cinema that never worked
+        ([4], None),  # no database
+    ],
+)
+def test_a_confirmed_empty_site_lifts_only_the_24_hour_limit(
+    history: list[int], upcoming: int | None
+) -> None:
+    assert guard_reason(0, history, upcoming, None, confirmed_empty=True) is not None
+
+
 def test_messages_explain_the_guard() -> None:
     assert "zero result" in (guard_reason(0, []) or "")
     assert "median" in (guard_reason(1, [19, 19, 19]) or "")
