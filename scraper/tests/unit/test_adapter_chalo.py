@@ -229,6 +229,13 @@ def test_days_window_limits_the_listing() -> None:
 def _run_against(
     shows_on: set[str], *, now: datetime, days: int = 14
 ) -> tuple[list[str], list[RawShowtime]]:
+    asked, shows, _ = _run_with_context(shows_on, now=now, days=days)
+    return asked, shows
+
+
+def _run_with_context(
+    shows_on: set[str], *, now: datetime, days: int = 14
+) -> tuple[list[str], list[RawShowtime], RunContext]:
     asked: list[str] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -252,7 +259,7 @@ def _run_against(
             http=h, job="full", now=now, log=get_logger(), budget=CinemaBudget(cinema.id)
         )
         shows = ChaloAdapter().list_showtimes(ctx, cinema, days=days)
-    return asked, shows
+    return asked, shows, ctx
 
 
 NOON_PKT = datetime(2026, 12, 20, 7, 0, tzinfo=UTC)
@@ -278,6 +285,18 @@ def test_shows_already_over_are_left_out() -> None:
     """At 14:00 PKT the 11:00 show (3 h ago) is gone; the 00:30 late show is kept."""
     _, shows = _run_against({dec(20)}, now=datetime(2026, 12, 20, 9, 0, tzinfo=UTC))
     assert [s.starts_at for s in shows] == [datetime(2026, 12, 21, 0, 30)]
+
+
+def test_no_movies_on_every_day_confirms_an_empty_listing() -> None:
+    """Central Park, 2026-12-21/22: the site says "No movies found" for each day."""
+    asked, shows, ctx = _run_with_context(set(), now=NOON_PKT)
+    assert shows == [] and len(asked) == EMPTY_DAYS_STOP
+    assert ctx.listing_confirmed_empty
+
+
+def test_a_day_with_shows_is_not_a_confirmed_empty_listing() -> None:
+    _, _, ctx = _run_with_context({dec(20)}, now=NOON_PKT)
+    assert not ctx.listing_confirmed_empty
 
 
 def test_a_non_200_answer_is_drift() -> None:

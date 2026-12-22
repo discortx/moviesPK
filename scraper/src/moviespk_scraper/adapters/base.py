@@ -110,6 +110,10 @@ class RunContext:
     #: Where raw payloads go when parsing fails (an Actions artifact); ``None`` = off.
     debug_dir: Path | None = None
     extra: dict[str, object] = field(default_factory=dict)
+    #: Set by an adapter when the site itself said it lists nothing (Chalo's "No movies
+    #: found for this date" on every day fetched), not just when nothing was parsed. The
+    #: zero-result guard then keeps such a run ``ok`` past its 24 h limit (reconcile.py).
+    listing_confirmed_empty: bool = False
     _debug_bytes: int = 0
 
     def fetch(
