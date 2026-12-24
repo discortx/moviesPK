@@ -7,7 +7,9 @@ Both sites load their schedule with the same request their own pages make:
 ``{"status", "message"}`` whose ``message`` is an HTML fragment, in one of two layouts:
 
 - The Arena: ``table.showtimes-table`` → ``tr.showtime-item`` rows; the title is the poster's
-  ``alt``, the ``h3`` reads ``"Title- 3D English"``, times are ``td.movie_times span``.
+  ``alt``, the ``h3`` reads ``"Title- 3D English"``, times are ``td.movie_times``
+  booking buttons (``.showtime-btn``, the clock in ``.showtime-time``) since 2026-12-23, and
+  plain ``td.movie_times span`` before that (still read).
 - CineGold Plex: ``div.movie-section`` blocks; ``p`` holds the title and
   ``span.watch-lang`` (``"3D English"``), times are the ``li`` entries.
 
@@ -89,6 +91,15 @@ def _clock(value: str, day: date, where: str) -> datetime:
     return when
 
 
+def _arena_times(row: LexborNode) -> list[tuple[str, LexborNode]]:
+    """Each show's clock text and the node that carries its seat labels. A booking button
+    without a clock keeps its empty text, so ``_clock`` reports it as drift."""
+    buttons = row.css("td.movie_times .showtime-btn")
+    if buttons:
+        return [(_text(b.css_first(".showtime-time")), b) for b in buttons]
+    return [(_text(s), s) for s in row.css("td.movie_times span") if _text(s)]
+
+
 def parse_schedule(payload: str, day: date, hall: str | None, where: str) -> list[_Show]:
     """One day (and lounge) from the JSON answer. Raises drift on anything unexpected."""
     try:
@@ -117,22 +128,21 @@ def parse_schedule(payload: str, day: date, hall: str | None, where: str) -> lis
             label = heading.rsplit("- ", 1)[1] if "- " in heading else ""
             if not title:
                 title = heading.rsplit("- ", 1)[0].strip()
-            times = row.css("td.movie_times span")
-            if not title or not times:
+            slots = _arena_times(row)
+            if not title or not slots:
                 raise SchemaDriftError(f"schedules: {spot} has no title or no times")
             fmt, lang = _split_label(label)
             shows += [
                 _Show(
                     title,
-                    _clock(_text(t), day, spot),
+                    _clock(clock, day, spot),
                     hall,
                     fmt,
                     lang,
-                    listing_count(t),
-                    listing_status(t),
+                    listing_count(node),
+                    listing_status(node),
                 )
-                for t in times
-                if _text(t)
+                for clock, node in slots
             ]
     elif blocks:
         for i, block in enumerate(blocks):
