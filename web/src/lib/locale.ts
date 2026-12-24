@@ -64,7 +64,14 @@ export const MISSING = "missing";
 const FIXED_PAGES = ["movies", "cinemas", "search", "about", "privacy", "terms", "status"];
 
 /**
- * The rewrites from public addresses to `app/[locale]`. Every known address goes to its page
+ * The home address's own rewrite, which must run before the others (`beforeFiles`). For a link's
+ * background request Vercel renames `/` to `/index…` before the ordinary rewrites, so among them
+ * it missed the home page, ended as a 404 and made every step to Home a full page load.
+ */
+export const HOME_REWRITE = { source: "/", destination: "/en" };
+
+/**
+ * The other rewrites from public addresses to `app/[locale]`. Every known address goes to its page
  * and everything else to that language's 404 page, which is static: a made-up address never
  * becomes a cached page of its own. Next matches sources without regard to case, so the
  * address is passed on as typed and `/LAHORE` still ends as a 404.
@@ -74,7 +81,6 @@ export function localeRewrites(urdu: boolean): { source: string; destination: st
   const known = [`/${one}`, "/:list(movies|cinemas)/:id", "/:e2e(e2e)/:fixture"];
   const to = (source: string) => source.replace(/\([^)]*\)/g, "");
   return [
-    { source: "/", destination: "/en" },
     ...(urdu
       ? [
           { source: "/ur", destination: "/ur" },

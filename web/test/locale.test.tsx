@@ -3,6 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import nextConfig from "../next.config";
 import { Link } from "../src/components/LocaleLink";
 import { LocaleProvider } from "../src/features/locale/LocaleProvider";
 import { usePathname, useRouter } from "../src/features/locale/navigation";
@@ -62,6 +63,13 @@ describe("addresses", () => {
     for (const name of [...pages, ...CITIES.map((c) => c.slug)])
       for (const prefix of ["/", "/ur/"])
         expect(sources.some((s) => s.startsWith(`${prefix}:page(`) && s.includes(name))).toBe(true);
+  });
+
+  it("the home address is rewritten before Vercel renames it for a link's background request", async () => {
+    const all = await nextConfig.rewrites!();
+    if (Array.isArray(all)) throw new Error("rewrites need their beforeFiles list");
+    expect(all.beforeFiles).toEqual([{ source: "/", destination: "/en" }]);
+    expect(all.afterFiles?.some((r) => r.source === "/")).toBe(false);
   });
 
   it("the public site has no Urdu addresses until the owner turns them on", () => {

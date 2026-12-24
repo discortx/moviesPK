@@ -1,5 +1,5 @@
 import type { NextConfig } from "next";
-import { LANGUAGE_COOKIE, localeRewrites, urduEnabled } from "./src/lib/locale";
+import { HOME_REWRITE, LANGUAGE_COOKIE, localeRewrites, urduEnabled } from "./src/lib/locale";
 
 /**
  * Content-Security-Policy (plan §12.3, P4-02). `img-src`: the page itself, `data:` and the
@@ -94,10 +94,14 @@ const nextConfig: NextConfig = {
   // The rest map the public addresses to the two languages' pages (design.md §0.6, M26).
   async rewrites() {
     const origin = process.env.API_ORIGIN?.replace(/\/+$/, "");
-    return [
-      ...(origin ? [{ source: "/api/:path*", destination: `${origin}/api/:path*` }] : []),
-      ...localeRewrites(urduEnabled()),
-    ];
+    return {
+      beforeFiles: [HOME_REWRITE],
+      afterFiles: [
+        ...(origin ? [{ source: "/api/:path*", destination: `${origin}/api/:path*` }] : []),
+        ...localeRewrites(urduEnabled()),
+      ],
+      fallback: [],
+    };
   },
   turbopack: {
     rules: {
