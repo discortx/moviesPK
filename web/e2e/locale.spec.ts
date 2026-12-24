@@ -127,3 +127,23 @@ test("moving around in Urdu: city, search, a movie and Back", async ({ page }) =
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/ur\/search\?q=sanjog/);
 });
+
+test("Home opens without a full page load, in both languages", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  for (const [from, home] of [
+    ["/about", "/"],
+    ["/ur/about", "/ur"],
+  ] as const) {
+    await page.goto(from, { waitUntil: "networkidle" });
+    let loads = 0;
+    const count = (r: { isNavigationRequest(): boolean }) => {
+      if (r.isNavigationRequest()) loads++;
+    };
+    page.on("request", count);
+    await page.locator(".nav-tabs a").first().click();
+    await expect(page.locator(".hero")).toBeVisible();
+    await expect(page).toHaveURL(home);
+    page.off("request", count);
+    expect(loads, from).toBe(0);
+  }
+});
