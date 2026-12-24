@@ -3613,14 +3613,30 @@ body {
   }
 }
 @media (min-width: 1120px) {
+  /* Size one label column per cinema so every format shares the same time grid. */
+  .showtime-card .showtime-groups {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    column-gap: 16px;
+  }
+  .showtime-card .showtime-groups:has(.showtime-group-label) {
+    grid-template-columns: max-content minmax(0, 1fr);
+  }
   .showtime-card .showtime-group {
-    flex-direction: row;
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
     align-items: center;
-    gap: 16px;
+    column-gap: 16px;
   }
   .showtime-card .showtime-group-label {
+    width: auto;
     max-width: 9rem;
     overflow-wrap: anywhere;
+  }
+  .showtime-card .showtime-card-times {
+    grid-column: -2 / -1;
   }
 }
 @media (prefers-reduced-motion: no-preference) and (hover: hover) {
