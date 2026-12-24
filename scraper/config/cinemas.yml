@@ -618,7 +618,6 @@
   address: Fortress Square Mall, Fortress Stadium, Lahore Cantt # from the cinema's contact page, 2026-12-19
   city: lahore
   location: [74.3631271, 31.5323582] # OSM node 5263722491 (Fortress Square Mall); Wikipedia agrees within ~15 m. Not the contact-page embed centre (~240 m west).
-  phone: "0334-4424256"
   min_delay_ms: 1500
   max_concurrency: 1
   enabled: true # 2026-12-20, owner approved after GitHub dry runs 50608437943 (ok) and 50606063162 (robots ConnectTimeout)
@@ -648,7 +647,6 @@
   # Boulevard 57. On Main Boulevard, 185 m south of Gulberg Galleria: about +/- 250 m. The
   # cinema's own map pin (31.582, 74.3293, old city, 6 km away) is wrong and not used.
   location: [74.350969, 31.530188]
-  phone: "0423-5761610"
   min_delay_ms: 1500
   max_concurrency: 1
   enabled: true # 2026-12-20, owner approved after GitHub dry run 50612506430 (ok: 7 movies, 248 shows)
