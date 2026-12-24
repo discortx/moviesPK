@@ -36,6 +36,29 @@ ARENA = answer(
     '<td class="movie_times"><span>07:00 PM</span><span>12:00 AM</span></td></tr></tbody></table>',
 )
 
+
+def arena_button(clock: str, title: str = "Click to Book Ticket") -> str:
+    return (
+        '<a class="showtime-btn" href="https://booking.thearena.com.pk/" target="_blank" '
+        f'rel="noopener noreferrer" title="{title}">{clock}'
+        '<small class="showtime-cta">Book Ticket &#8599;</small></a>'
+    )
+
+
+def arena_buttons(*buttons: str) -> str:
+    """The Arena's layout since 2026-12-23: each time is a booking button."""
+    return answer(
+        "success",
+        '<table class="showtimes-table"><thead><tr><th></th><th>Movie</th><th>Showtimes'
+        '<div class="showtimes-subtext">Click any time below to book tickets</div></th></tr>'
+        '</thead><tbody><tr class="showtime-item"><td class="movie_img">'
+        '<img src="/m/avengers-doomsday.jpg" alt="Avengers: Doomsday"></td>'
+        '<td class="movie_description"><h3>Avengers: Doomsday- 2D English</h3></td>'
+        f'<td class="movie_times">{"".join(buttons)}<div class="movie-times-hint">'
+        "Click any showtime above to reserve seats online</div></td></tr></tbody></table>",
+    )
+
+
 CINEGOLD = answer(
     "success",
     '<div class="row align-items-center movie-section"><div class="col-md-3 popup-title-main">'
@@ -60,6 +83,28 @@ def test_arena_layout() -> None:
         ("The Hunger Games: Sunrise On The Reaping", datetime(2026, 12, 6, 0, 0), "2D", "English"),
     ]
     assert all(s.hall is None for s in shows)
+
+
+def test_arena_booking_buttons() -> None:
+    payload = arena_buttons(
+        arena_button('<strong class="showtime-time">02:00 PM</strong>'),
+        arena_button('<strong class="showtime-time">08:00 PM</strong>', "Sold Out"),
+        arena_button('<strong class="showtime-time">02:00 AM</strong>'),
+    )
+    shows = parse_schedule(payload, DAY, None, "arena")
+    assert [(s.title, s.starts_at, s.format_text, s.listing_status) for s in shows] == [
+        ("Avengers: Doomsday", datetime(2026, 12, 5, 14, 0), "2D", None),
+        ("Avengers: Doomsday", datetime(2026, 12, 5, 20, 0), "2D", "sold_out"),
+        ("Avengers: Doomsday", datetime(2026, 12, 6, 2, 0), "2D", None),
+    ]
+
+
+def test_arena_button_without_a_time_is_drift() -> None:
+    payload = arena_buttons(
+        arena_button('<strong class="showtime-time">02:00 PM</strong>'), arena_button("")
+    )
+    with pytest.raises(SchemaDriftError, match="unreadable time"):
+        parse_schedule(payload, DAY, None, "arena")
 
 
 def test_cinegold_layout_with_lounge_as_hall() -> None:
