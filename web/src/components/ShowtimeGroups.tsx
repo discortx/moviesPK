@@ -46,6 +46,28 @@ export function ShowtimeGroups({
         <div key={g.label} className="showtime-group">
           {g.label && labels ? (
             <p className="showtime-group-label" aria-hidden="true">
+              <svg
+                viewBox="0 0 24 24"
+                width="18"
+                height="18"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                className="hidden"
+              >
+                {g.shows[0]?.format === "3D" ? (
+                  <>
+                    <path d="M2 11 5 5h3m14 6-3-6h-3m-6 8q2-2 4 0" />
+                    <rect x="2" y="11" width="8" height="7" rx="2" />
+                    <rect x="14" y="11" width="8" height="7" rx="2" />
+                  </>
+                ) : (
+                  <>
+                    <rect x="2" y="4" width="20" height="13" rx="2" />
+                    <path d="M7 21h10" />
+                  </>
+                )}
+              </svg>
               {g.label}
             </p>
           ) : null}

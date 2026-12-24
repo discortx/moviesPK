@@ -3400,22 +3400,56 @@ body {
   }
 }
 
-/* One cinema's showtimes for the movie: details, then the time chips (beside them from
-   1024px). */
+/* Movie page tickets. Keep the other uses of ShowtimeGroups unchanged. */
 .showtime-card {
+  --ticket-line: #dcd5c4;
+  --stub: clamp(17rem, 24%, 20rem);
   display: grid;
-  gap: 16px;
-  padding: 16px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-card);
-  background: var(--surface);
+  grid-template-columns: minmax(0, 1fr);
+  border: 1px solid var(--ticket-line);
+  border-radius: 20px;
+  background: #fffdf7;
+  box-shadow: 0 6px 16px #46391714;
 }
 .showtime-card-info {
+  --foreground: #fffdf7;
+  --muted: #edeade;
+  --focus: var(--foreground);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 4px;
   min-width: 0;
+  padding: 18px 20px;
+  border-radius: 19px 19px 0 0;
+  border-bottom: 2px dashed #edeade99;
+  background: radial-gradient(ellipse at right bottom, var(--accent), transparent 72%), #20271f;
+  color: var(--foreground);
+}
+.showtime-card-info::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: repeating-radial-gradient(
+    circle at 120% 135%,
+    #ffffff45 0 1px,
+    transparent 1.5px 8px
+  );
+  mask-image: linear-gradient(130deg, transparent 50%, black);
+}
+.showtime-card-info img {
+  margin-bottom: 12px;
+  transform-origin: left;
+}
+.showtime-card-info .text-muted {
+  color: var(--muted);
+}
+.showtime-card-info .text-foreground {
+  color: var(--foreground);
 }
 .showtime-card-name {
   margin: 0 0 2px;
@@ -3478,16 +3512,139 @@ body {
   padding: 0;
   list-style: none;
 }
+.showtime-card .showtime-groups {
+  justify-content: center;
+  padding: 16px;
+  gap: 20px;
+}
+.showtime-card .showtime-group {
+  gap: 12px;
+}
+.showtime-card .showtime-group + .showtime-group {
+  border-top: 1px dashed var(--ticket-line);
+  padding-top: 20px;
+}
+.showtime-card .showtime-group-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  padding: 6px 10px;
+  border-radius: 8px;
+  color: var(--accent);
+  background: #ebeeda;
+  font-size: 0.875rem;
+  font-weight: 800;
+}
+.showtime-card .showtime-group-label svg {
+  display: block;
+  flex-shrink: 0;
+}
+.showtime-card .showtime-card-times {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 5.5rem), 1fr));
+}
+.showtime-card .time-chip {
+  overflow: hidden;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  min-height: 60px;
+  padding: 15px 3px 10px;
+  border-radius: 12px;
+  text-align: center;
+  overflow-wrap: anywhere;
+  background: transparent;
+}
+.showtime-card .time-chip:not(.time-chip-soldout) {
+  border-color: var(--ticket-line);
+}
+.showtime-card a.time-chip {
+  box-shadow: 0 3px 0 #46391714;
+}
+.showtime-card .time-chip-time {
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+.showtime-card a.time-chip:is(:hover, :focus-visible) {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--surface);
+  box-shadow: 0 7px 14px #46391720;
+}
+.showtime-card a.time-chip:is(:hover, :focus-visible) span {
+  color: inherit;
+}
 @media (min-width: 640px) {
-  .showtime-card {
-    padding: 20px;
+  .showtime-card .showtime-groups {
+    padding: 24px;
+  }
+  .showtime-card .showtime-card-times {
+    grid-template-columns: repeat(auto-fill, minmax(7.25rem, 1fr));
+    gap: 10px;
+  }
+  .showtime-card .time-chip {
+    min-height: 68px;
+    padding: 14px 6px;
+  }
+  .showtime-card .time-chip-time {
+    font-size: 1.125rem;
   }
 }
-@media (min-width: 1024px) {
+@media (min-width: 960px) {
   .showtime-card {
-    grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr);
-    gap: 24px;
-    padding: 20px 24px;
+    grid-template-columns: var(--stub) minmax(0, 1fr);
+    mask:
+      radial-gradient(circle at var(--stub) 0, transparent 9px, black 10px) top / 100% 51% no-repeat,
+      radial-gradient(circle at var(--stub) 100%, transparent 9px, black 10px) bottom / 100% 51%
+        no-repeat;
+  }
+  .showtime-card-info {
+    padding: 24px;
+    border-radius: 19px 0 0 19px;
+    border-bottom: none;
+    border-right: 2px dashed #edeade99;
+  }
+  .showtime-card-name {
+    font-size: 1.25rem;
+    font-weight: 800;
+  }
+}
+@media (min-width: 1120px) {
+  .showtime-card .showtime-group {
+    flex-direction: row;
+    align-items: center;
+    gap: 16px;
+  }
+  .showtime-card .showtime-group-label {
+    max-width: 9rem;
+    overflow-wrap: anywhere;
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .showtime-card-info::before,
+  .showtime-card-info img {
+    transition: transform 650ms var(--motion-ease);
+  }
+  .showtime-card:hover .showtime-card-info::before {
+    transform: scale(1.12);
+  }
+  .showtime-card:hover .showtime-card-info img {
+    transform: scale(1.06);
+  }
+  .showtime-card a.time-chip::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(110deg, transparent 30%, #ffffff45, transparent 70%);
+    transform: translateX(-110%);
+  }
+  .showtime-card a.time-chip:hover::after {
+    transform: translateX(110%);
+    transition: transform 650ms;
   }
 }
 
