@@ -182,7 +182,8 @@ export function HomeRows({
                           chain={cinema.chain}
                           heading="h3"
                           name={cinema.name}
-                          place={`${areaLabel(cinema.address, city)}${citySlug ? "" : ` · ${city}`}`}
+                          area={areaLabel(cinema.address, city)}
+                          city={citySlug ? null : city}
                           km={null}
                           movies={count}
                           dayLabel={rolled ? msg.when.tomorrow : msg.when.today}

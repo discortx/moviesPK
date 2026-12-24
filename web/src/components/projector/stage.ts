@@ -113,10 +113,13 @@ export function startStage(hero: HTMLElement, card: HTMLElement, box: HTMLElemen
     const half = cfg.throwSpread / 2;
     // The cone's point lies behind the glass, so at the glass it is as wide as the lens.
     const back = (9 * drawnSize()) / cfg.size / Math.tan((half * Math.PI) / 180);
-    const x = b.left + lens.x - Math.cos(angle) * back;
+    // Distances from the end edge: on an Urdu page the machine and its light are mirrored whole
+    // (globals.css), so the same numbers hold, measured from the left.
+    const rtl = document.documentElement.dir === "rtl";
+    const fromEnd = rtl ? b.right - lens.x - c.left : c.right - b.left - lens.x;
     const y = b.top + lens.y + Math.sin(angle) * back;
     const values = {
-      lx: `${c.right - x}px`,
+      lx: `${fromEnd + Math.cos(angle) * back * (rtl ? -1 : 1)}px`,
       ly: `${y - c.bottom}px`,
       near: `${back + 4}px`,
       reach: `${c.width * cfg.throwReach}px`,

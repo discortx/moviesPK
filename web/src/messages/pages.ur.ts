@@ -27,8 +27,8 @@ const urPages: Pages = {
   },
   search: { description: "فلم یا سنیما گھر تلاش کریں۔" },
   movie: {
-    title: "{title} کے شو کے اوقات",
-    description: "پاکستان کے سنیما گھروں میں {title} کے شو کے اوقات۔",
+    title: "\u2068{title}\u2069 کے شو کے اوقات",
+    description: "پاکستان کے سنیما گھروں میں \u2068{title}\u2069 کے شو کے اوقات۔",
     trailer: "ٹریلر",
     newTab: "(نئے ٹیب میں کھلے گا)",
     more: "مزید",
@@ -36,9 +36,9 @@ const urPages: Pages = {
     synopsisNote: "کہانی کا خلاصہ انگریزی میں ہے",
   },
   cinema: {
-    title: "{cinema}: آج کے شو کے اوقات",
+    title: "\u2068{cinema}\u2069: آج کے شو کے اوقات",
     description:
-      "{cinema}، {address} میں آج کے شو کے اوقات، اور اگلے دو ہفتوں میں لگنے والی فلمیں۔",
+      "\u2068{cinema}\u2069، \u2068{address}\u2069 میں آج کے شو کے اوقات، اور اگلے دو ہفتوں میں لگنے والی فلمیں۔",
     directions: "راستہ دیکھیں",
     website: "سنیما گھر کی ویب سائٹ",
   },
@@ -82,7 +82,7 @@ const urPages: Pages = {
       asOf: "اوقات کب کے ہیں",
     },
     runs: { one: "آخری جانچ", other: "آخری {n} جانچیں" },
-    run: "{when}: جانچ ({job})، {state}",
+    run: "{when}: جانچ (\u2068{job}\u2069)، {state}",
     notYet: "ابھی نہیں",
     states: {
       ok: "تازہ ترین",
