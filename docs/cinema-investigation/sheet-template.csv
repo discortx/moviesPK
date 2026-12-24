@@ -1,0 +1,2 @@
+cinema_id,date,time,movie_title,hall,format,language,ticket_price_pkr,booking_url,status
+EXAMPLE,2026-12-26,21:30,Example Film,Hall 1,2D,Urdu,600,,on

@@ -185,6 +185,11 @@ class CinemaConfig(_Model):
     def _cross_field_rules(self) -> CinemaConfig:
         if self.robots_policy == "permission_granted" and not (self.permission_ref or "").strip():
             raise ValueError("robots_policy 'permission_granted' requires permission_ref")
+        if self.adapter == "sheet" and self.robots_policy != "permission_granted":
+            raise ValueError(
+                "adapter 'sheet' requires robots_policy 'permission_granted' and a "
+                "permission_ref to the cinema's written consent (ADR-0001)"
+            )
         allowed = {e.path for e in self.evidence.endpoints if e.allowed}
         if self.seats_allowed:
             if not self.seat_path:
