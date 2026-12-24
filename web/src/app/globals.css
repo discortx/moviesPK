@@ -169,6 +169,37 @@
     -webkit-tap-highlight-color: transparent;
   }
 
+  /* Keep native scrollbars on touch screens and in forced colors. */
+  @media (pointer: fine) and (forced-colors: none) {
+    @supports selector(::-webkit-scrollbar) {
+      html::-webkit-scrollbar {
+        width: 12px;
+        background: var(--background);
+      }
+      html::-webkit-scrollbar-thumb {
+        min-height: 44px;
+        border: 3px solid transparent;
+        border-radius: 999px;
+        background: var(--accent) padding-box;
+      }
+      html::-webkit-scrollbar-thumb:hover {
+        background-color: var(--dark-olive);
+      }
+      html::-webkit-scrollbar-button {
+        display: none;
+      }
+    }
+    @supports not selector(::-webkit-scrollbar) {
+      html {
+        scrollbar-width: thin;
+        scrollbar-color: var(--accent) var(--background);
+      }
+      body {
+        scrollbar-color: auto;
+      }
+    }
+  }
+
   /* Smooth scrolling for in-page jumps, but never for Back and Forward: the browser's own
      scroll restore must land at once (EnterPace.tsx sets data-history). */
   @media (prefers-reduced-motion: no-preference) {
@@ -853,6 +884,7 @@ html {
   font-weight: 700;
 }
 .nav-city-pin {
+  position: relative;
   display: grid;
   flex: none;
   place-items: center;
@@ -868,6 +900,72 @@ html {
 @media (hover: hover) and (pointer: fine) {
   .nav-btn.nav-city:hover {
     background-color: #2a2e22;
+  }
+}
+.nav-city[aria-expanded="true"] .nav-city-pin {
+  background-color: var(--surface);
+  box-shadow:
+    0 0 0 2px #fff4d638,
+    0 0 10px #fff4d64d;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .nav-btn.nav-city {
+    transition:
+      background-color var(--nav-feedback),
+      transform var(--nav-reveal);
+  }
+  .nav-city:active {
+    transform: scale(0.96);
+    transition-duration: var(--motion-press);
+  }
+  .nav-city-pin {
+    transition:
+      background-color var(--nav-feedback),
+      box-shadow var(--nav-feedback),
+      transform var(--nav-reveal);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .nav-city[aria-expanded="false"]:hover .nav-city-pin {
+      transform: translateY(-2px);
+      box-shadow: 0 2px 9px #fff4d64d;
+    }
+  }
+  .nav-city[aria-expanded="true"] .nav-city-pin svg {
+    animation: city-pin-drop 420ms ease-in-out;
+  }
+  .nav-city[aria-expanded="true"] .nav-city-pin::before,
+  .nav-city[aria-expanded="true"] .nav-city-pin::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 1px solid var(--sandstone);
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    animation: city-pin-pulse 380ms ease-out backwards;
+  }
+  .nav-city[aria-expanded="true"] .nav-city-pin::after {
+    animation-delay: 110ms;
+  }
+}
+@keyframes city-pin-drop {
+  28% {
+    transform: translateY(-5px);
+  }
+  54% {
+    transform: translateY(2px) scaleY(0.9);
+  }
+  76% {
+    transform: translateY(-1px);
+  }
+}
+@keyframes city-pin-pulse {
+  from {
+    opacity: 0.85;
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.52);
   }
 }
 /* The city and More menus need JavaScript; without it they are hidden (the footer has the
@@ -1274,6 +1372,85 @@ body {
 @starting-style {
   .nav-pop:not([hidden]) {
     opacity: 0;
+  }
+}
+/* City picker */
+[data-pop="city"] .nav-pop {
+  --city-thumb: color-mix(in srgb, var(--accent) 76%, var(--surface));
+  scrollbar-width: thin;
+  scrollbar-color: var(--city-thumb) transparent;
+  scroll-padding-block: 6px;
+}
+@supports selector(::-webkit-scrollbar) {
+  [data-pop="city"] .nav-pop {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+  }
+  [data-pop="city"] .nav-pop::-webkit-scrollbar {
+    width: 12px;
+  }
+  [data-pop="city"] .nav-pop::-webkit-scrollbar-track {
+    margin-block: 12px;
+    border-inline: 3px solid transparent;
+    border-radius: 99px;
+    background: color-mix(in srgb, var(--accent) 10%, transparent) padding-box;
+  }
+  [data-pop="city"] .nav-pop::-webkit-scrollbar-thumb {
+    border-inline: 3px solid transparent;
+    border-radius: 99px;
+    background: var(--city-thumb) padding-box;
+  }
+  [data-pop="city"] .nav-pop::-webkit-scrollbar-thumb:hover {
+    background-color: var(--accent);
+  }
+}
+[data-pop="city"] .nav-item {
+  position: relative;
+  padding-inline-end: 32px;
+}
+[data-pop="city"] .nav-item[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  right: 16px;
+  width: 7px;
+  height: 12px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg) translateY(-1px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-pop="city"] .nav-pop {
+    transform-origin: top right;
+    transition:
+      opacity var(--nav-feedback),
+      transform var(--nav-reveal),
+      display var(--motion-fast) allow-discrete;
+  }
+  [data-pop="city"] .nav-pop[hidden] {
+    transform: translateY(-6px) scale(0.97);
+    transition-duration: var(--motion-fast);
+  }
+  @starting-style {
+    [data-pop="city"] .nav-pop:not([hidden]) {
+      transform: translateY(-10px) scale(0.94);
+    }
+  }
+  [data-pop="city"] .nav-item {
+    transition:
+      background-color var(--nav-feedback),
+      padding-inline-start var(--nav-feedback),
+      transform var(--motion-press) ease-out;
+  }
+  [data-pop="city"] .nav-item:focus-visible {
+    padding-inline-start: 18px;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    [data-pop="city"] .nav-item:hover {
+      padding-inline-start: 18px;
+    }
+  }
+  [data-pop="city"] .nav-item:active {
+    transform: scale(0.97);
   }
 }
 .nav-results {
@@ -3247,22 +3424,56 @@ body {
   }
 }
 
-/* One cinema's showtimes for the movie: details, then the time chips (beside them from
-   1024px). */
+/* Movie page tickets. Keep the other uses of ShowtimeGroups unchanged. */
 .showtime-card {
+  --ticket-line: #dcd5c4;
+  --stub: clamp(17rem, 24%, 20rem);
   display: grid;
-  gap: 16px;
-  padding: 16px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-card);
-  background: var(--surface);
+  grid-template-columns: minmax(0, 1fr);
+  border: 1px solid var(--ticket-line);
+  border-radius: 20px;
+  background: #fffdf7;
+  box-shadow: 0 6px 16px #46391714;
 }
 .showtime-card-info {
+  --foreground: #fffdf7;
+  --muted: #edeade;
+  --focus: var(--foreground);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 4px;
   min-width: 0;
+  padding: 18px 20px;
+  border-radius: 19px 19px 0 0;
+  border-bottom: 2px dashed #edeade99;
+  background: radial-gradient(ellipse at right bottom, var(--accent), transparent 72%), #20271f;
+  color: var(--foreground);
+}
+.showtime-card-info::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: repeating-radial-gradient(
+    circle at 120% 135%,
+    #ffffff45 0 1px,
+    transparent 1.5px 8px
+  );
+  mask-image: linear-gradient(130deg, transparent 50%, black);
+}
+.showtime-card-info img {
+  margin-bottom: 12px;
+  transform-origin: left;
+}
+.showtime-card-info .text-muted {
+  color: var(--muted);
+}
+.showtime-card-info .text-foreground {
+  color: var(--foreground);
 }
 .showtime-card-name {
   margin: 0 0 2px;
@@ -3325,16 +3536,148 @@ body {
   padding: 0;
   list-style: none;
 }
+.showtime-card .showtime-groups {
+  justify-content: center;
+  padding: 16px;
+  gap: 20px;
+}
+.showtime-card .showtime-group {
+  gap: 12px;
+}
+.showtime-card .showtime-group + .showtime-group {
+  border-top: 1px dashed var(--ticket-line);
+  padding-top: 20px;
+}
+.showtime-card .showtime-group-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+.showtime-card .showtime-group-label > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 7px;
+  border-radius: 8px;
+  background: #ebeeda;
+  color: var(--accent);
+  font-size: 0.8125rem;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+.showtime-card .showtime-group-label svg {
+  flex-shrink: 0;
+}
+.showtime-card .showtime-card-times {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 5.5rem), 1fr));
+}
+.showtime-card .time-chip {
+  overflow: hidden;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  min-height: 60px;
+  padding: 15px 3px 10px;
+  border-radius: 12px;
+  text-align: center;
+  overflow-wrap: anywhere;
+  background: transparent;
+}
+.showtime-card .time-chip:not(.time-chip-soldout) {
+  border-color: var(--ticket-line);
+}
+.showtime-card a.time-chip {
+  box-shadow: 0 3px 0 #46391714;
+}
+.showtime-card .time-chip-time {
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+.showtime-card a.time-chip:is(:hover, :focus-visible) {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--surface);
+  box-shadow: 0 7px 14px #46391720;
+}
+.showtime-card a.time-chip:is(:hover, :focus-visible) span {
+  color: inherit;
+}
 @media (min-width: 640px) {
-  .showtime-card {
-    padding: 20px;
+  .showtime-card .showtime-groups {
+    padding: 24px;
+  }
+  .showtime-card .showtime-card-times {
+    grid-template-columns: repeat(auto-fill, minmax(7.25rem, 1fr));
+    gap: 10px;
+  }
+  .showtime-card .time-chip {
+    min-height: 68px;
+    padding: 14px 6px;
+  }
+  .showtime-card .time-chip-time {
+    font-size: 1.125rem;
   }
 }
-@media (min-width: 1024px) {
+@media (min-width: 960px) {
   .showtime-card {
-    grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr);
-    gap: 24px;
-    padding: 20px 24px;
+    grid-template-columns: var(--stub) minmax(0, 1fr);
+    mask:
+      radial-gradient(circle at var(--stub) 0, transparent 9px, black 10px) top / 100% 51% no-repeat,
+      radial-gradient(circle at var(--stub) 100%, transparent 9px, black 10px) bottom / 100% 51%
+        no-repeat;
+  }
+  .showtime-card-info {
+    padding: 24px;
+    border-radius: 19px 0 0 19px;
+    border-bottom: none;
+    border-right: 2px dashed #edeade99;
+  }
+  .showtime-card-name {
+    font-size: 1.25rem;
+    font-weight: 800;
+  }
+}
+@media (min-width: 1120px) {
+  /* Reserve the same label space across cinemas, including rows without a label. */
+  .showtime-card .showtime-group {
+    display: grid;
+    grid-template-columns: 8rem minmax(0, 1fr);
+    align-items: center;
+    column-gap: 16px;
+  }
+  .showtime-card .showtime-group-label {
+    min-width: 0;
+  }
+  .showtime-card .showtime-card-times {
+    grid-column: 2;
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .showtime-card-info::before,
+  .showtime-card-info img {
+    transition: transform 650ms var(--motion-ease);
+  }
+  .showtime-card:hover .showtime-card-info::before {
+    transform: scale(1.12);
+  }
+  .showtime-card:hover .showtime-card-info img {
+    transform: scale(1.06);
+  }
+  .showtime-card a.time-chip::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(110deg, transparent 30%, #ffffff45, transparent 70%);
+    transform: translateX(-110%);
+  }
+  .showtime-card a.time-chip:hover::after {
+    transform: translateX(110%);
+    transition: transform 650ms;
   }
 }
 
