@@ -5,8 +5,8 @@ import urPages from "../src/messages/pages.ur";
 import ur from "../src/messages/ur";
 
 /**
- * The two languages' addresses (design.md §0.6, M26). Urdu is on in this build
- * (`MOVIESPK_E2E`); the public site has it only once `URDU_LIVE` is true (lib/locale.ts).
+ * The two languages' addresses (design.md §0.6, M26). Urdu is always on in this
+ * build (`MOVIESPK_E2E`); on the public site `URDU_LIVE` decides (lib/locale.ts).
  */
 
 const PAGES = [
@@ -145,5 +145,24 @@ test("Home opens without a full page load, in both languages", async ({ page }) 
     await expect(page).toHaveURL(home);
     page.off("request", count);
     expect(loads, from).toBe(0);
+  }
+});
+
+test("each page names itself and its pair in the other language for search engines", async ({
+  request,
+}) => {
+  for (const path of ["/", "/lahore", "/movies", "/movies/sanjog", "/about"]) {
+    const urdu = path === "/" ? "/ur" : `/ur${path}`;
+    for (const at of [path, urdu]) {
+      const html = await (await request.get(at)).text();
+      const link = (rel: string) => {
+        const tag = (html.match(/<link [^>]*>/g) ?? []).find((t) => t.includes(rel));
+        return tag ? new URL(/href="([^"]*)"/.exec(tag)![1]!).pathname : null;
+      };
+      expect(link('rel="canonical"'), at).toBe(at);
+      expect(link('hrefLang="en-PK"'), at).toBe(path);
+      expect(link('hrefLang="ur-PK"'), at).toBe(urdu);
+      expect(link('hrefLang="x-default"'), at).toBe(path);
+    }
   }
 });

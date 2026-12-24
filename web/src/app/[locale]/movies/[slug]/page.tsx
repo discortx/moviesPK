@@ -19,7 +19,7 @@ import { label, shownGenres } from "../../../../features/movies/filters";
 import { hasSharpBackdrop } from "../../../../features/movies/hero";
 import { ApiRequestError, serverGet, serverGetOrNull } from "../../../../lib/api";
 import { posterUrl } from "../../../../lib/images";
-import { metaDescription, movieJsonLd } from "../../../../lib/seo";
+import { alternatesOf, metaDescription, movieJsonLd } from "../../../../lib/seo";
 import { addDays, pktDate } from "../../../../lib/time";
 import type { DayInfo, Envelope, Movie } from "../../../../lib/types";
 import { MAIN_ID } from "../../../../lib/site";
@@ -72,7 +72,7 @@ export async function generateMetadata({
     description: metaDescription(
       `${fill(t.description, { title: movie.title })}${movie.synopsis ? ` ${movie.synopsis}` : ""}`,
     ),
-    alternates: { canonical: url },
+    alternates: alternatesOf(locale, `/movies/${movie.slug}`),
     openGraph: {
       type: "video.movie",
       title: movie.title,

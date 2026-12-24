@@ -747,6 +747,7 @@ describe("/cinemas (browse and near me)", () => {
     const props = { params: Promise.resolve({ locale: "en" }), searchParams: Promise.resolve({}) };
     expect((await cinemasPage.generateMetadata(props)).alternates).toEqual({
       canonical: "/cinemas",
+      languages: { "en-PK": "/cinemas", "ur-PK": "/ur/cinemas", "x-default": "/cinemas" },
     });
     expect(cinemasPage.revalidate).toBe(300);
     vi.stubEnv("API_ORIGIN", "https://api.example.test");

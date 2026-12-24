@@ -1,6 +1,6 @@
 # Urdu wording to review
 
-Every line the site writes, in English and Urdu: 401 lines. The Urdu is a draft and stays hidden from visitors until you approve it.
+Every line the site writes, in English and Urdu: 401 lines. The owner approved the Urdu on 2026-12-24.
 
 **How to review:** note the line number and what it should say, for example "14: کل کے شو". Lines you don't mention are taken as fine.
 

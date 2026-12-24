@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { localeOf, localPath } from "../../lib/locale";
+import { localeOf } from "../../lib/locale";
+import { alternatesOf } from "../../lib/seo";
 import { messagesOf, pagesOf } from "../../messages";
 import { fill } from "../../messages/format";
 import { CityView } from "../../components/CityView";
@@ -18,7 +19,7 @@ export async function generateMetadata({ params }: PageProps<"/[locale]">): Prom
   return {
     title: { absolute: fill(t.home.title, { site: SITE_NAME }) },
     description: t.home.description,
-    alternates: { canonical: localPath(locale, "/") },
+    alternates: alternatesOf(locale, "/"),
   };
 }
 

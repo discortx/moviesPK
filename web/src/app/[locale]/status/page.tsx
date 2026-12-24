@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { localeOf, localPath } from "../../../lib/locale";
+import { localeOf } from "../../../lib/locale";
+import { alternatesOf } from "../../../lib/seo";
 import { messagesOf, pagesOf } from "../../../messages";
 import { fill, plural } from "../../../messages/format";
 import { Link } from "../../../components/LocaleLink";
@@ -27,7 +28,7 @@ export async function generateMetadata({
   return {
     title: t.status.title,
     description: fill(t.status.description, { site: SITE_NAME }),
-    alternates: { canonical: localPath(locale, "/status") },
+    alternates: alternatesOf(locale, "/status"),
   };
 }
 

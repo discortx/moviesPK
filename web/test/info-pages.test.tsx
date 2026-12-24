@@ -95,7 +95,9 @@ describe("/privacy", () => {
     expect(text).toMatch(/only when you press “Use my location”/);
     expect(text).toMatch(/never sent to Cinema Ki Wadi or anyone else: no request contains them/);
     expect(text).toMatch(/local storage/);
-    expect(text).toMatch(/no analytics, no advertising, no cookies and no third-party scripts/);
+    expect(text).toMatch(/no analytics, no advertising and no third-party scripts/);
+    expect(text).toMatch(/a cookie called wadi_lang/);
+    expect(text).not.toMatch(/no cookies/i);
     expect(text).toMatch(/Poster images load from Cloudflare \(a workers\.dev address\)/);
     expect(container.querySelector("img")).toBeNull();
   });

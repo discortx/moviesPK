@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { localeOf, localPath } from "../../../lib/locale";
+import { localeOf } from "../../../lib/locale";
+import { alternatesOf } from "../../../lib/seo";
 import { messagesOf, pagesOf } from "../../../messages";
 import { CinemasDirectory } from "../../../components/CinemasDirectory";
 import { PageHeader } from "../../../components/PageHeader";
@@ -25,7 +26,7 @@ export async function generateMetadata({
   return {
     title: t.cinemas.title,
     description: t.cinemas.description,
-    alternates: { canonical: localPath(locale, "/cinemas") },
+    alternates: alternatesOf(locale, "/cinemas"),
   };
 }
 

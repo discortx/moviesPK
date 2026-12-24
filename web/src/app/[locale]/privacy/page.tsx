@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { LANGUAGE_COOKIE, localeOf, localPath, urduEnabled } from "../../../lib/locale";
+import { LANGUAGE_COOKIE, localeOf, urduEnabled } from "../../../lib/locale";
+import { alternatesOf } from "../../../lib/seo";
 import { pagesOf } from "../../../messages";
 import { fill, rich } from "../../../messages/format";
 import { Link } from "../../../components/LocaleLink";
@@ -25,7 +26,7 @@ export async function generateMetadata({
     description: fill((urduEnabled() ? t.privacy.withSwitch : t.privacy).description, {
       site: SITE_NAME,
     }),
-    alternates: { canonical: localPath(locale, "/privacy") },
+    alternates: alternatesOf(locale, "/privacy"),
   };
 }
 

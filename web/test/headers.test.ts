@@ -87,6 +87,17 @@ describe("redirects (design.md §0.6)", () => {
   it("/near-me is a permanent (308) redirect to /cinemas?near=1", async () => {
     expect(await nextConfig.redirects?.()).toEqual([
       { source: "/near-me", destination: "/cinemas?near=1", permanent: true },
+      { source: "/ur/near-me", destination: "/ur/cinemas?near=1", permanent: true },
+      // Only someone who chose Urdu and opens the home address directly (M29).
+      {
+        source: "/",
+        has: [
+          { type: "cookie", key: "wadi_lang", value: "ur" },
+          { type: "header", key: "sec-fetch-site", value: "none" },
+        ],
+        destination: "/ur",
+        permanent: false,
+      },
       // English pages have one public address each (M26).
       { source: "/en/:path*", destination: "/:path*", permanent: true },
     ]);

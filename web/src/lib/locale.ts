@@ -23,10 +23,11 @@ export const HTML_LANG = {
 } as const satisfies Record<Locale, { lang: string; dir: "ltr" | "rtl" }>;
 
 /**
- * Whether the public site has its Urdu pages. False until the owner has approved the wording:
- * until then `/ur` is a 404 there, and works only in tests and on preview deployments.
+ * Whether the public site has its Urdu pages (the owner approved the wording on 2026-12-24).
+ * False takes them all back: `/ur` is a 404, and the switch, the search engines' links between
+ * the languages and the sitemap's Urdu entries are gone.
  */
-export const URDU_LIVE: boolean = false;
+export const URDU_LIVE: boolean = true;
 
 /** Remembers the language chosen with the switch (components/LanguageScript.tsx). */
 export const LANGUAGE_COOKIE = "wadi_lang";
