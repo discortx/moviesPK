@@ -1,4 +1,8 @@
-import { LANGUAGE_NAMES } from "../features/movies/filters";
+"use client";
+
+import { useMessages } from "../features/locale/LocaleProvider";
+import type { Messages } from "../messages/en";
+import { fill } from "../messages/format";
 import { SEATS_ENABLED } from "../lib/site";
 import { formatPktTime, lateNightOf } from "../lib/time";
 import type { SeatStatusValue, Showtime } from "../lib/types";
@@ -22,24 +26,17 @@ import type { SeatStatusValue, Showtime } from "../lib/types";
  * - sold out: a red edge and the words "Sold out", still a link (the cinema's site decides);
  * - unknown: nothing at all. Never shown or styled as sold out.
  */
-const SPOKEN: Record<SeatStatusValue, string | null> = {
-  available: "seats available",
-  filling: "few seats left",
-  sold_out: "sold out",
-  unknown: null,
-};
-
 const DOT: Partial<Record<SeatStatusValue, string>> = {
   available: "bg-status-available",
   filling: "bg-status-filling",
 };
 
 /** The show's format and language, when known: ["3D", "Urdu"]. */
-export function variantParts(show: Pick<Showtime, "format" | "language">): string[] {
+export function variantParts(show: Pick<Showtime, "format" | "language">, msg: Messages): string[] {
   const format = show.format && show.format !== "other" ? show.format : null;
   const language =
     show.language && show.language !== "other"
-      ? (LANGUAGE_NAMES[show.language] ?? show.language)
+      ? (msg.languages[show.language] ?? show.language)
       : null;
   return [format, language].filter((p): p is string => p !== null);
 }
@@ -55,37 +52,47 @@ export function ShowtimeChip({
   /** Whether the site shows seat status; tests and the tokens page set it. */
   seatsShown?: boolean;
 }) {
+  const msg = useMessages();
+  const spoken: Record<SeatStatusValue, string | null> = {
+    available: msg.chip.available,
+    filling: msg.chip.filling,
+    sold_out: msg.chip.soldOut,
+    unknown: null,
+  };
   const time = formatPktTime(show.startsAt);
   const status: SeatStatusValue = seatsShown ? show.seats.status : "unknown";
-  const night = lateNightOf(show.startsAt);
+  const nightDay = lateNightOf(show.startsAt, msg);
+  const night = nightDay ? fill(msg.chip.night, { day: nightDay }) : null;
   const hall = show.hall?.trim() || null;
-  const second = [night ? `${night} night` : null, hall].filter((d): d is string => d !== null);
+  const second = [night, hall].filter((d): d is string => d !== null);
   const soldOut = status === "sold_out";
   const dot = DOT[status];
   const label = [
     time,
-    night ? `${night} night` : null,
-    ...variantParts(show),
+    night,
+    ...variantParts(show, msg),
     hall,
-    SPOKEN[status],
+    spoken[status],
     cinemaName,
-    "opens the cinema's site in a new tab",
+    msg.chip.opens,
   ]
     .filter(Boolean)
-    .join(", ");
+    .join(msg.listComma);
 
   const body = (
     <>
       <span className="time-chip-time">
         {dot ? <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${dot}`} /> : null}
-        {time}
-        {status === "available" ? <span className="sr-only">, seats available</span> : null}
+        <bdi>{time}</bdi>
+        {status === "available" ? (
+          <span className="sr-only">{`${msg.listComma}${msg.chip.available}`}</span>
+        ) : null}
       </span>{" "}
       {second.length > 0 ? <span className="text-xs text-muted">{second.join(" · ")}</span> : null}{" "}
       {soldOut ? (
-        <span className="text-xs font-medium text-status-soldout">Sold out</span>
+        <span className="text-xs font-medium text-status-soldout">{msg.chip.soldOutLabel}</span>
       ) : status === "filling" ? (
-        <span className="text-xs font-medium text-status-filling">Few seats left</span>
+        <span className="text-xs font-medium text-status-filling">{msg.chip.fillingLabel}</span>
       ) : null}
     </>
   );

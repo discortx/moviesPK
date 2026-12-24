@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import NotFound from "../not-found";
 
-export { metadata } from "../not-found";
+export { generateMetadata } from "../not-found";
 
 function Throw404(): never {
   notFound();

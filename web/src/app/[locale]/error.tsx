@@ -1,5 +1,6 @@
 "use client";
 
+import { useMessages } from "../../features/locale/LocaleProvider";
 import { Link } from "../../components/LocaleLink";
 import { PageHeader } from "../../components/PageHeader";
 import { MAIN_ID, SITE_NAME } from "../../lib/site";
@@ -15,21 +16,18 @@ export default function RouteError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const msg = useMessages();
   return (
     <main id={MAIN_ID} tabIndex={-1} className="page-shell page-shell-center">
       <meta name="robots" content="noindex, nofollow" />
-      <title>{`Something went wrong · ${SITE_NAME}`}</title>
-      <PageHeader
-        label="Error"
-        title="Something went wrong"
-        lead="This part of the page could not be shown. Showtimes are usually back after a retry."
-      >
+      <title>{`${msg.error.title} · ${SITE_NAME}`}</title>
+      <PageHeader label={msg.error.label} title={msg.error.title} lead={msg.error.lead}>
         <div className="page-actions">
           <button type="button" onClick={() => reset()} className="btn btn-primary">
-            Try again
+            {msg.tryAgain}
           </button>
           <Link href="/" className="btn btn-ghost">
-            Go to the home page
+            {msg.notFound.home}
           </Link>
         </div>
       </PageHeader>

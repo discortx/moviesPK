@@ -374,7 +374,11 @@ describe("search", () => {
     setup();
     fireEvent.click(pill());
     fireEvent.change(box(), { target: { value: "zzz" } });
-    expect(await screen.findByText("Nothing matches \u201czzz\u201d")).toBeTruthy();
+    expect(
+      await screen.findByText((_, el) => el?.textContent === "Nothing matches \u201czzz\u201d", {
+        selector: "p",
+      }),
+    ).toBeTruthy();
     expect(screen.getByText("Check the spelling, or try a genre or a cinema.")).toBeTruthy();
     expect(screen.queryByRole("listbox", { name: "Search results" })).toBeNull();
     const chips = within(screen.getByRole("group", { name: "Suggestions" })).getAllByRole("button");

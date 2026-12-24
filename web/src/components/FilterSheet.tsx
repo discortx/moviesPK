@@ -1,5 +1,6 @@
 "use client";
 
+import { useMessages } from "../features/locale/LocaleProvider";
 import { forwardRef, useId, useImperativeHandle } from "react";
 import { useSheetDialog } from "./useSheetDialog";
 
@@ -34,6 +35,7 @@ export const FilterSheet = forwardRef<
   }
 >(function FilterSheet({ groups, onChange, onClear }, ref) {
   const id = useId();
+  const msg = useMessages();
   const { open, close, dialogProps } = useSheetDialog();
   useImperativeHandle(ref, () => ({ open }));
 
@@ -42,7 +44,7 @@ export const FilterSheet = forwardRef<
       <div className="sheet-panel">
         <div className="sheet-content">
           <div className="sheet-head">
-            <h2 id={`${id}-title`}>Filters</h2>
+            <h2 id={`${id}-title`}>{msg.list.filters}</h2>
             {onClear ? (
               <button
                 type="button"
@@ -55,7 +57,7 @@ export const FilterSheet = forwardRef<
                   onClear();
                 }}
               >
-                Clear all
+                {msg.list.clearAll}
               </button>
             ) : null}
           </div>
@@ -85,7 +87,7 @@ export const FilterSheet = forwardRef<
           <div className="sheet-foot">
             <span />
             <button type="button" className="btn btn-primary" onClick={close}>
-              Done
+              {msg.done}
             </button>
           </div>
         </div>

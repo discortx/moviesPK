@@ -1,15 +1,38 @@
 "use client";
 
-import { createContext, useContext, type ReactNode } from "react";
+import { createContext, useContext, useMemo, type ReactNode } from "react";
 import type { Locale } from "../../lib/locale";
+import type { Messages } from "../../messages/en";
+import fallback from "../../messages/fallback";
 
-const LocaleContext = createContext<Locale>("en");
+const LocaleContext = createContext<{ locale: Locale; messages: Messages | null }>({
+  locale: "en",
+  messages: fallback,
+});
 
-/** The page's language for client components (the root layout sets it from the address). */
-export function LocaleProvider({ locale, children }: { locale: Locale; children: ReactNode }) {
-  return <LocaleContext value={locale}>{children}</LocaleContext>;
+/**
+ * The page's language and lines for client components: the root layout sets both from the
+ * address, so a page carries its own language's lines and never the other's.
+ */
+export function LocaleProvider({
+  locale,
+  messages,
+  children,
+}: {
+  locale: Locale;
+  messages: Messages;
+  children: ReactNode;
+}) {
+  const value = useMemo(() => ({ locale, messages }), [locale, messages]);
+  return <LocaleContext value={value}>{children}</LocaleContext>;
 }
 
 export function useLocale(): Locale {
-  return useContext(LocaleContext);
+  return useContext(LocaleContext).locale;
+}
+
+export function useMessages(): Messages {
+  const { messages } = useContext(LocaleContext);
+  if (!messages) throw new Error("useMessages needs a LocaleProvider");
+  return messages;
 }

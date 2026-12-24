@@ -32,7 +32,7 @@ const { LocationProvider } = await import("../src/features/location/LocationProv
 const { STORAGE_KEY } = await import("../src/features/location/storage");
 const { CinemaProgramme } = await import("../src/components/CinemaProgramme");
 const { CinemaShowtimes } = await import("../src/components/CinemaShowtimes");
-const { MIDNIGHT_NOTE } = await import("../src/components/DateTabs");
+const { default: en } = await import("../src/messages/en");
 const { CinemasDirectory } = await import("../src/components/CinemasDirectory");
 const { PageScopeProvider, useCityMenuOpener } = await import("../src/features/location/PageScope");
 const { useLocation } = await import("../src/features/location/useLocation");
@@ -465,7 +465,7 @@ describe("cinema page", () => {
       "_blank",
     );
     expect(screen.queryByText(/^Showtimes as of/)).toBeNull(); // removed (owner, 2026-12-16)
-    expect(screen.queryByText(MIDNIGHT_NOTE)).toBeNull(); // the programme keeps no fixed notes
+    expect(screen.queryByText(en.dates.midnight)).toBeNull(); // the programme keeps no fixed notes
     expect(screen.queryByText(/^Cinema in/)).toBeNull();
     expect(screen.queryByText(/seat/i)).toBeNull(); // seats are off for the site
     expect(screen.getByText(/Confirm when you book/)).toBeTruthy();
@@ -737,20 +737,23 @@ describe("/cinemas (browse and near me)", () => {
     const fetchMock = stubApi(() => ({ data: listAt(PACKAGES.id), meta: {} }));
     nav.search = `date=${day}`;
     render(directory());
-    const label = formatPktShortDay(day);
+    const label = formatPktShortDay(day, en);
     await waitFor(() => expect(screen.getByText(`1 movie · ${label}`)).toBeTruthy());
     expect(fetchMock.mock.calls.map((c) => String(c[0]))).toEqual([`/api/v1/movies?date=${day}`]);
     expect(rows()[0]!.getAttribute("href")).toBe(`/cinemas/cinepax-packages-mall?date=${day}`);
   });
 
   it("the page: one canonical for every query, ISR, all cities and today from the server", async () => {
-    expect(cinemasPage.metadata.alternates).toEqual({ canonical: "/cinemas" });
+    const props = { params: Promise.resolve({ locale: "en" }), searchParams: Promise.resolve({}) };
+    expect((await cinemasPage.generateMetadata(props)).alternates).toEqual({
+      canonical: "/cinemas",
+    });
     expect(cinemasPage.revalidate).toBe(300);
     vi.stubEnv("API_ORIGIN", "https://api.example.test");
     const fetchMock = stubApi((url) =>
       url.includes("/movies?") ? { data: listAt(OCEAN.id), meta: {} } : { data: [OCEAN], meta: {} },
     );
-    render(providers()(await cinemasPage.default()));
+    render(providers()(await cinemasPage.default(props)));
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Cinemas");
     expect(screen.getByText("1 movie · today")).toBeTruthy();
     expect(fetchMock.mock.calls.map((c) => String(c[0]))).toEqual([

@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import { localeOf, localPath } from "../../lib/locale";
+import { messagesOf, pagesOf } from "../../messages";
+import { fill } from "../../messages/format";
 import { CityView } from "../../components/CityView";
 import { SITE_NAME } from "../../lib/site";
 
@@ -9,13 +12,17 @@ import { SITE_NAME } from "../../lib/site";
  */
 export const revalidate = 300;
 
-export const metadata: Metadata = {
-  title: { absolute: `${SITE_NAME} · Movie Showtimes in Pakistan Today` },
-  description:
-    "Movie showtimes today at Cinepax, Cinestar, CineGold and more cinemas in Lahore, Karachi, Islamabad and other cities, for the next two weeks.",
-  alternates: { canonical: "/" },
-};
+export async function generateMetadata({ params }: PageProps<"/[locale]">): Promise<Metadata> {
+  const locale = localeOf(await params);
+  const t = pagesOf(locale);
+  return {
+    title: { absolute: fill(t.home.title, { site: SITE_NAME }) },
+    description: t.home.description,
+    alternates: { canonical: localPath(locale, "/") },
+  };
+}
 
-export default async function Home() {
-  return <CityView city={null} heading="Now showing" />;
+export default async function Home({ params }: PageProps<"/[locale]">) {
+  const locale = localeOf(await params);
+  return <CityView city={null} heading={messagesOf(locale).home.now} locale={locale} />;
 }

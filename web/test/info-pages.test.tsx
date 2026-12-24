@@ -2,11 +2,13 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import AboutPage, { metadata as aboutMetadata } from "../src/app/[locale]/about/page";
+import AboutPage, { generateMetadata as aboutMetadata } from "../src/app/[locale]/about/page";
 import PrivacyPage from "../src/app/[locale]/privacy/page";
 import StatusPage from "../src/app/[locale]/status/page";
 import TermsPage from "../src/app/[locale]/terms/page";
 import { CONTACT_EMAIL, SITE_NAME } from "../src/lib/site";
+
+const PROPS = { params: Promise.resolve({ locale: "en" }), searchParams: Promise.resolve({}) };
 
 /** P3-11: /about, /privacy and /status render the required content (plan §9.3), and the
  * privacy text matches what the code does. */
@@ -29,7 +31,7 @@ describe("/about", () => {
       "fetch",
       vi.fn(() => Promise.resolve(Response.json({ data: CINEMAS, meta: {} }))),
     );
-    const { container } = render(await AboutPage());
+    const { container } = render(await AboutPage(PROPS));
     const text = container.textContent ?? "";
     expect(text).toMatch(/each cinema's own public website, refreshed several times a day/);
     expect(text).not.toMatch(/once an hour/);
@@ -60,7 +62,7 @@ describe("/about", () => {
       "fetch",
       vi.fn(() => Promise.reject(new Error("down"))),
     );
-    const { container } = render(await AboutPage());
+    const { container } = render(await AboutPage(PROPS));
     const last = [...container.querySelectorAll("main section")].at(-1)!;
     expect(last.querySelector("h2")?.textContent).toBe("More from Wadi");
     expect([...last.querySelectorAll("a")].map((a) => [a.textContent, a.href])).toEqual([
@@ -76,19 +78,19 @@ describe("/about", () => {
       "fetch",
       vi.fn(() => Promise.reject(new Error("down"))),
     );
-    render(await AboutPage());
+    render(await AboutPage(PROPS));
     expect(screen.getByRole("heading", { level: 1 }).textContent).toMatch(/^About /);
     expect(screen.queryByRole("heading", { name: "Cities and cinemas covered" })).toBeNull();
   });
 
-  it("names the site once in its title (the layout template is bypassed)", () => {
-    expect(aboutMetadata.title).toEqual({ absolute: `About ${SITE_NAME}` });
+  it("names the site once in its title (the layout template is bypassed)", async () => {
+    expect((await aboutMetadata(PROPS)).title).toEqual({ absolute: `About ${SITE_NAME}` });
   });
 });
 
 describe("/privacy", () => {
-  it("says what the site does", () => {
-    const { container } = render(<PrivacyPage />);
+  it("says what the site does", async () => {
+    const { container } = render(await PrivacyPage(PROPS));
     const text = container.textContent ?? "";
     expect(text).toMatch(/only when you press “Use my location”/);
     expect(text).toMatch(/never sent to Cinema Ki Wadi or anyone else: no request contains them/);
@@ -128,8 +130,8 @@ describe("/privacy", () => {
 });
 
 describe("/terms", () => {
-  it("links the Wadi terms and adds what is particular to showtimes", () => {
-    const { container } = render(<TermsPage />);
+  it("links the Wadi terms and adds what is particular to showtimes", async () => {
+    const { container } = render(await TermsPage(PROPS));
     const text = container.textContent ?? "";
     expect(screen.getByRole("link", { name: "Wadi Terms of Service" }).getAttribute("href")).toBe(
       "https://auth.wadi.pk/terms",
@@ -173,7 +175,7 @@ describe("/status", () => {
     vi.stubEnv("API_ORIGIN", "https://api.example.test");
     const fetchMock = vi.fn(() => Promise.resolve(Response.json({ data: STATUS, meta: {} })));
     vi.stubGlobal("fetch", fetchMock);
-    render(await StatusPage());
+    render(await StatusPage(PROPS));
     expect(screen.getByRole("link", { name: "CineStar Township" }).getAttribute("href")).toBe(
       "/cinemas/cinestar-township-lahore",
     );
@@ -198,7 +200,7 @@ describe("/status", () => {
       "fetch",
       vi.fn(() => Promise.reject(new Error("down"))),
     );
-    render(await StatusPage());
+    render(await StatusPage(PROPS));
     expect(screen.getByText(/^The status is not available right now\./)).toBeTruthy();
   });
 });

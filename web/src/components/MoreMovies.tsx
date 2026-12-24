@@ -1,5 +1,7 @@
 "use client";
 
+import { useMessages } from "../features/locale/LocaleProvider";
+import { fill } from "../messages/format";
 import { useQuery } from "@tanstack/react-query";
 import { useId } from "react";
 import { browserGet } from "../lib/api";
@@ -29,6 +31,7 @@ export function MoreMovies({
   date: string;
 }) {
   const id = useId();
+  const msg = useMessages();
   const q = useQuery({
     queryKey: ["city-movies", citySlug, date],
     queryFn: () => browserGet<MovieListItem[]>(`movies?${cityAnd(citySlug)}date=${date}`),
@@ -40,7 +43,7 @@ export function MoreMovies({
     .sort((a, b) => b.cinemaIds.length - a.cinemaIds.length)
     .slice(0, MAX);
   if (movies.length === 0) return null;
-  const heading = cityName ? `More movies in ${cityName}` : "More movies showing";
+  const heading = cityName ? fill(msg.movie.moreIn, { city: cityName }) : msg.movie.more;
   return (
     <section aria-labelledby={id} className="more-movies flex flex-col gap-3 pt-4">
       <h3 id={id} className="text-xl font-bold tracking-tight">

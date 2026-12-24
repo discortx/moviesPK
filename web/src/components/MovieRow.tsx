@@ -1,5 +1,7 @@
 "use client";
 
+import { useMessages } from "../features/locale/LocaleProvider";
+import { fill } from "../messages/format";
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useReveal } from "./useReveal";
 
@@ -21,6 +23,7 @@ export function MovieRow({
   children: ReactNode;
 }) {
   const id = useId();
+  const msg = useMessages();
   const list = useRef<HTMLUListElement>(null);
   const [ends, setEnds] = useState({ start: true, end: false }); // the arrows are in the HTML; hidden once all fits
   useReveal(list, ":scope > li");
@@ -65,24 +68,36 @@ export function MovieRow({
               <button
                 type="button"
                 className="row-arrow"
-                aria-label={`${title}: back`}
+                aria-label={fill(msg.home.rowBack, { title })}
                 aria-controls={`${id}-list`}
                 disabled={ends.start}
                 onClick={() => slide(-1)}
               >
-                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                <svg
+                  className="flip-rtl"
+                  viewBox="0 0 24 24"
+                  width="20"
+                  height="20"
+                  aria-hidden="true"
+                >
                   <path d="M15 6l-6 6 6 6" />
                 </svg>
               </button>
               <button
                 type="button"
                 className="row-arrow"
-                aria-label={`${title}: more`}
+                aria-label={fill(msg.home.rowMore, { title })}
                 aria-controls={`${id}-list`}
                 disabled={ends.end}
                 onClick={() => slide(1)}
               >
-                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                <svg
+                  className="flip-rtl"
+                  viewBox="0 0 24 24"
+                  width="20"
+                  height="20"
+                  aria-hidden="true"
+                >
                   <path d="M9 6l6 6-6 6" />
                 </svg>
               </button>

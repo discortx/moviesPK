@@ -1,5 +1,7 @@
 "use client";
 
+import { useMessages } from "../features/locale/LocaleProvider";
+import { fill, rich } from "../messages/format";
 import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import { usePathname, useRouter } from "../features/locale/navigation";
@@ -96,6 +98,7 @@ export function MovieShowtimesStatic(props: Props) {
 }
 
 function ShowtimesView({ slug, title, initial, params }: Props & { params: Query }) {
+  const msg = useMessages();
   const router = useRouter();
   const pathname = usePathname();
   const id = useId();
@@ -123,7 +126,8 @@ function ShowtimesView({ slug, title, initial, params }: Props & { params: Query
     setParam("city", slug);
     heading.current?.focus();
   });
-  const inPlace = city ? `in ${city.name}` : "in any city";
+  const cityName = city ? (msg.cities[city.slug] ?? city.name) : null;
+  const inPlace = cityName ? fill(msg.place.city, { city: cityName }) : msg.place.any;
   const load = (d: string) => () =>
     browserGet<Payload>(`movies/${slug}/showtimes?${cityAnd(citySlug)}date=${d}`);
   // The server rendered "All cities" only: its data seeds that view, for the days it loaded.
@@ -179,7 +183,7 @@ function ShowtimesView({ slug, title, initial, params }: Props & { params: Query
   }, [cinemas, location.source, location.point]);
   const asOf = newestScrape(groups.map((g) => g.cinema));
 
-  const when = dayPhrase(date, today);
+  const when = dayPhrase(date, today, msg);
 
   return (
     <section
@@ -188,7 +192,7 @@ function ShowtimesView({ slug, title, initial, params }: Props & { params: Query
       className="flex scroll-mt-24 flex-col gap-5"
     >
       <h2 id={`${id}-h`} ref={heading} tabIndex={-1} className="section-title">
-        {city ? `Showtimes in ${city.name}` : "Showtimes in all cities"}
+        {cityName ? fill(msg.movie.inCity, { city: cityName }) : msg.movie.inAll}
       </h2>
 
       <div className="flex flex-col gap-3">
@@ -204,19 +208,16 @@ function ShowtimesView({ slug, title, initial, params }: Props & { params: Query
         />
         {rolled ? (
           <p className="m-0 text-sm font-medium">
-            No more shows of {title} today {inPlace}. Showing tomorrow&apos;s.
+            {rich(msg.movie.rolled, { title: <bdi>{title}</bdi>, place: inPlace })}
           </p>
         ) : null}
         {groups.length > 0 ? (
           <p className="showtimes-note">
-            Times from each cinema&apos;s website
-            {asOf ? (
-              <>
-                {" "}
-                · as of <time dateTime={asOf}>{formatPktTime(asOf)}</time> PKT
-              </>
-            ) : null}{" "}
-            · confirm when you book
+            {asOf
+              ? rich(msg.movie.noteAsOf, {
+                  time: <time dateTime={asOf}>{formatPktTime(asOf)}</time>,
+                })
+              : msg.movie.note}
           </p>
         ) : null}
       </div>
@@ -225,30 +226,33 @@ function ShowtimesView({ slug, title, initial, params }: Props & { params: Query
         <ShowtimesSkeleton />
       ) : query.isError ? (
         <p role="status">
-          Couldn&apos;t load showtimes.{" "}
+          {msg.loadFailed}{" "}
           <button type="button" className="underline" onClick={() => void query.refetch()}>
-            Try again
+            {msg.tryAgain}
           </button>
         </p>
       ) : groups.length === 0 ? (
         <p role="status">
-          {title} has no showtimes listed {inPlace} {when}. Cinemas publish their schedules at
-          different times, so try another day.
+          {rich(msg.movie.none, { title: <bdi>{title}</bdi>, place: inPlace, when })}
         </p>
       ) : city ? (
-        <CinemaShowtimeList groups={groups} cityName={city.name} />
+        <CinemaShowtimeList groups={groups} cityName={cityName ?? city.name} />
       ) : (
         byCity(groups).map((g) => (
           <section key={g.city.slug} aria-labelledby={`${id}-${g.city.slug}`}>
             <h3 id={`${id}-${g.city.slug}`} className="mb-3 text-xl font-bold tracking-tight">
-              {g.city.name}
+              {msg.cities[g.city.slug] ?? g.city.name}
             </h3>
-            <CinemaShowtimeList groups={g.groups} cityName={g.city.name} level={4} />
+            <CinemaShowtimeList
+              groups={g.groups}
+              cityName={msg.cities[g.city.slug] ?? g.city.name}
+              level={4}
+            />
           </section>
         ))
       )}
 
-      <MoreMovies slug={slug} citySlug={citySlug} cityName={city?.name ?? null} date={date} />
+      <MoreMovies slug={slug} citySlug={citySlug} cityName={cityName} date={date} />
     </section>
   );
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import { useMessages } from "../features/locale/LocaleProvider";
+import { fill, plural } from "../messages/format";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "./LocaleLink";
 import { usePathname, useRouter } from "../features/locale/navigation";
@@ -7,7 +9,6 @@ import { useRef, useState, type ReactNode } from "react";
 import {
   FILTER_KEYS,
   SORTS,
-  SORT_LABELS,
   applyFilters,
   filterOptions,
   label,
@@ -15,7 +16,6 @@ import {
   parseSort,
   sortMovies,
   withFilter,
-  type FilterKey,
 } from "../features/movies/filters";
 import { usePktToday } from "../features/time/usePktToday";
 import { useUrlQuery } from "../features/url/useUrlQuery";
@@ -30,12 +30,6 @@ import { FIRST_PAGE, MORE_PAGE, MovieGrid } from "./MovieGrid";
 
 /** How many genres sit in the toolbar; the rest are in the filter sheet (design.md M6). */
 export const TOP_GENRES = 3;
-
-const FILTER_LABELS: Record<FilterKey, string> = {
-  genre: "Genre",
-  lang: "Language",
-  format: "Format",
-};
 
 interface Props {
   /** The city, or null for all cities. */
@@ -97,6 +91,7 @@ export function Programme({
   header,
   query,
 }: Props & { query: string }) {
+  const msg = useMessages();
   const router = useRouter();
   const pathname = usePathname();
   const params = new URLSearchParams(query);
@@ -113,7 +108,7 @@ export function Programme({
   const day = picked === null ? defaultDay : validDate(picked, today);
   const rolled = picked === null && day !== today;
   const fromServer = day === serverDate && citySlug === serverCity;
-  const inPlace = citySlug ? `in ${cityName}` : "in any city";
+  const inPlace = citySlug ? fill(msg.place.city, { city: cityName }) : msg.place.any;
   const dayQuery = useQuery({
     queryKey: ["city-movies", citySlug, day],
     queryFn: () => browserGet<MovieListItem[]>(`movies?${cityAnd(citySlug)}date=${day}`),
@@ -128,9 +123,9 @@ export function Programme({
       : dayQuery.isError && picked === null && citySlug === serverCity
         ? movies // today's list failed after midnight: keep the server's
         : null;
-  const when = dayPhrase(day, today);
+  const when = dayPhrase(day, today, msg);
 
-  const options = filterOptions(list ?? []);
+  const options = filterOptions(list ?? [], msg);
   const filters = parseFilters(params, options);
   const sort = parseSort(params);
   const shown = sortMovies(applyFilters(list ?? [], filters), sort);
@@ -141,11 +136,11 @@ export function Programme({
   // The active filters shown as removable chips: a genre already on the toolbar is not repeated.
   const active: { key: string; text: string }[] = [
     ...(filters.genre && !topGenres.includes(filters.genre)
-      ? [{ key: "genre", text: label("genre", filters.genre) }]
+      ? [{ key: "genre", text: label("genre", filters.genre, msg) }]
       : []),
-    ...(filters.lang ? [{ key: "lang", text: label("lang", filters.lang) }] : []),
+    ...(filters.lang ? [{ key: "lang", text: label("lang", filters.lang, msg) }] : []),
     ...(filters.format ? [{ key: "format", text: filters.format }] : []),
-    ...(sort !== "cinemas" ? [{ key: "sort", text: SORT_LABELS[sort] }] : []),
+    ...(sort !== "cinemas" ? [{ key: "sort", text: msg.list.sorts[sort] }] : []),
   ];
   const setCount =
     FILTER_KEYS.filter((k) => filters[k] !== null).length + (sort !== "cinemas" ? 1 : 0);
@@ -192,17 +187,24 @@ export function Programme({
           {(list?.length ?? 0) > 0 ? (
             <div className="city-filters">
               {topGenres.length > 1 ? (
-                <div ref={genreRow} role="group" aria-label="Genre" className="city-genres glide">
+                <div
+                  ref={genreRow}
+                  role="group"
+                  aria-label={msg.list.genre}
+                  className="city-genres glide"
+                >
                   <span className="glider" aria-hidden="true" />
-                  {genreChip(null, "All")}
-                  {topGenres.map((g) => genreChip(g, label("genre", g)))}
+                  {genreChip(null, msg.list.all)}
+                  {topGenres.map((g) => genreChip(g, label("genre", g, msg)))}
                 </div>
               ) : null}
               <button
                 type="button"
                 className="chip filters-btn"
                 aria-haspopup="dialog"
-                aria-label={setCount > 0 ? `Filters, ${setCount} active` : undefined}
+                aria-label={
+                  setCount > 0 ? fill(msg.list.filtersActive, { n: setCount }) : undefined
+                }
                 onClick={(e) => sheet.current?.open(e.currentTarget)}
               >
                 <svg
@@ -217,19 +219,19 @@ export function Programme({
                 >
                   <path d="M4 6h16M7 12h10M10 18h4" />
                 </svg>
-                Filters
+                {msg.list.filters}
                 {setCount > 0 ? <span className="chip-count">{setCount}</span> : null}
               </button>
             </div>
           ) : null}
           {active.length > 0 ? (
-            <div className="city-active" role="group" aria-label="Active filters">
+            <div className="city-active" role="group" aria-label={msg.list.active}>
               {active.map((a) => (
                 <button
                   key={a.key}
                   type="button"
                   className="chip chip-remove"
-                  aria-label={`Remove ${a.text}`}
+                  aria-label={fill(msg.list.remove, { name: a.text })}
                   onClick={() => setParam(a.key, null)}
                 >
                   {a.text}
@@ -252,19 +254,19 @@ export function Programme({
                 onClick={clearAll}
                 className="min-h-11 shrink-0 px-2 text-sm underline"
               >
-                Clear all
+                {msg.list.clearAll}
               </button>
             </div>
           ) : null}
           {/* Read out, not shown: the day's count and loading (design.md §I.8). */}
           <p role="status" aria-live="polite" className="sr-only">
             {loading
-              ? `Loading showtimes ${when}…`
+              ? fill(msg.list.loading, { when })
               : list === null || list.length === 0
                 ? ""
                 : shown.length === list.length
-                  ? `${list.length} ${list.length === 1 ? "movie" : "movies"} ${when}`
-                  : `${shown.length} of ${list.length} movies match`}
+                  ? plural(msg.list.count, list.length, { when })
+                  : fill(msg.list.match, { shown: shown.length, n: list.length })}
           </p>
         </div>
       </div>
@@ -275,38 +277,32 @@ export function Programme({
           className="flex scroll-mt-24 flex-col gap-4"
         >
           <h2 id="movies-heading" className="sr-only">
-            Movies
+            {msg.movies}
           </h2>
           {rolled ? (
-            <p className="text-sm font-medium">
-              No more shows today {inPlace}, so this is tomorrow&apos;s list.
-            </p>
+            <p className="text-sm font-medium">{fill(msg.list.rolled, { place: inPlace })}</p>
           ) : null}
 
           {loading ? null : list === null ? (
-            <p>Showtimes are not available right now. Please try again shortly.</p>
+            <p>{msg.unavailable}</p>
           ) : list.length === 0 ? (
             day === today ? (
-              <p>
-                No more shows today {inPlace}. Try tomorrow: times are usually published a few days
-                ahead.
-              </p>
+              <p>{fill(msg.list.empty, { place: inPlace })}</p>
             ) : (
               <div className="flex flex-col items-start gap-3">
                 <p className="m-0">
-                  No showtimes are listed for {formatPktShortDay(day)} yet. Cinemas publish their
-                  schedules at different times, so later days can fill in.
+                  {fill(msg.list.emptyDay, { day: formatPktShortDay(day, msg) })}
                 </p>
                 <button type="button" className="btn btn-secondary" onClick={() => toDay(null)}>
-                  Back to today
+                  {msg.list.backToday}
                 </button>
               </div>
             )
           ) : shown.length === 0 ? (
             <div className="flex flex-col items-start gap-3">
-              <p className="m-0">No movies match these filters.</p>
+              <p className="m-0">{msg.list.noMatch}</p>
               <button type="button" className="btn btn-secondary" onClick={clearAll}>
-                Clear filters
+                {msg.list.clear}
               </button>
             </div>
           ) : (
@@ -324,8 +320,11 @@ export function Programme({
         {cinemaCount > 0 ? (
           <p className="m-0">
             <Link href={cinemasHref} className="font-semibold">
-              All {cinemaCount} {cinemaCount === 1 ? "cinema" : "cinemas"}
-              <span aria-hidden="true"> →</span>
+              {plural(msg.allCinemasCount, cinemaCount)}
+              <span aria-hidden="true" className="flip-rtl">
+                {" "}
+                →
+              </span>
             </Link>
           </p>
         ) : null}
@@ -338,24 +337,27 @@ export function Programme({
         groups={[
           {
             key: "genre",
-            legend: FILTER_LABELS.genre,
+            legend: msg.list.genre,
             value: filters.genre ?? "",
-            choices: [["", "All"], ...options.genre.map((g) => [g, label("genre", g)] as const)],
+            choices: [
+              ["", msg.list.all],
+              ...options.genre.map((g) => [g, label("genre", g, msg)] as const),
+            ],
           },
           ...(["lang", "format"] as const).map((key) => ({
             key,
-            legend: FILTER_LABELS[key],
+            legend: msg.list[key],
             value: filters[key] ?? "",
             choices: [
-              ["", "All"],
-              ...options[key].map((v) => [v, label(key, v)] as const),
+              ["", msg.list.all],
+              ...options[key].map((v) => [v, label(key, v, msg)] as const),
             ] as const,
           })),
           {
             key: "sort",
-            legend: "Sort",
+            legend: msg.list.sort,
             value: sort === "cinemas" ? "" : sort,
-            choices: SORTS.map((s) => [s === "cinemas" ? "" : s, SORT_LABELS[s]] as const),
+            choices: SORTS.map((s) => [s === "cinemas" ? "" : s, msg.list.sorts[s]] as const),
           },
         ]}
       />

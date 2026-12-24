@@ -32,7 +32,7 @@ const { ShowtimeGroups, byVariant } = await import("../src/components/ShowtimeGr
 const { CinemaShowtimeList } = await import("../src/components/CinemaShowtimeList");
 const { MovieShowtimes } = await import("../src/components/MovieShowtimes");
 const { PageScopeProvider, usePageScope } = await import("../src/features/location/PageScope");
-const { MIDNIGHT_NOTE } = await import("../src/components/DateTabs");
+const { default: en } = await import("../src/messages/en");
 const { addDays, pktDate } = await import("../src/lib/time");
 const moviePage = await import("../src/app/[locale]/movies/[slug]/page");
 type Showtime = import("../src/lib/types").Showtime;
@@ -329,7 +329,7 @@ describe("ShowtimeChip and seat rules (§9.3, §10.6)", () => {
       show("2026-11-30T16:30:00Z", { bookingUrl: "https://x/3" }),
       show("2026-11-30T18:30:00Z", { format: "other", language: "other" }),
     ];
-    expect(byVariant(shows).map((g) => [g.label, g.shows.length])).toEqual([
+    expect(byVariant(shows, en).map((g) => [g.label, g.shows.length])).toEqual([
       ["2D · Urdu", 2],
       ["3D · English", 1],
       ["", 1], // nothing known: no label, never a blank one
@@ -364,7 +364,7 @@ describe("StaleNote and StaleFlag (ui.md §5.5; design.md M11)", () => {
     const { container, rerender } = render(<StaleFlag lastScrapedAt={hoursAgo(1)} />);
     expect(container.textContent).toBe("");
     rerender(<StaleFlag lastScrapedAt={hoursAgo(7)} />);
-    expect(container.textContent).toMatch(/^ \(times may be old: last updated .+ PKT\)$/);
+    expect(container.textContent).toMatch(/^ \(times may be old\) Last updated .+ PKT$/);
   });
 
   it("says when a cinema's showtimes are more than 6 hours old, and nothing otherwise", () => {
@@ -541,7 +541,7 @@ describe("MovieShowtimes (client)", () => {
       "cinepax packages mall", // 7:30 PM
     ]);
     expect(screen.queryByRole("combobox")).toBeNull();
-    expect(screen.queryByText(MIDNIGHT_NOTE)).toBeNull();
+    expect(screen.queryByText(en.dates.midnight)).toBeNull();
     expect(screen.queryByText(/^By cinema/)).toBeNull();
     // One line: the source, the newest update among the listed cinemas, the reminder.
     expect(screen.getByText(/^Times from each cinema/).textContent).toBe(
@@ -590,7 +590,10 @@ describe("MovieShowtimes (client)", () => {
     render(ui(<MovieShowtimes slug="sanjog-2026" title="Sanjog" />));
     expect(
       await screen.findByText(
-        "Sanjog has no showtimes listed in Lahore today. Cinemas publish their schedules at different times, so try another day.",
+        (_, el) =>
+          el?.textContent ===
+          "Sanjog has no showtimes listed in Lahore today. Cinemas publish their schedules at different times, so try another day.",
+        { selector: "p" },
       ),
     ).toBeTruthy();
     expect(screen.queryByText(/^Times from each cinema/)).toBeNull();
@@ -620,7 +623,11 @@ describe("MovieShowtimes (client)", () => {
       </QueryClientProvider>,
     );
     expect(
-      await screen.findByText("No more shows of Sanjog today in Lahore. Showing tomorrow's."),
+      await screen.findByText(
+        (_, el) =>
+          el?.textContent === "No more shows of Sanjog today in Lahore. Showing tomorrow's.",
+        { selector: "p" },
+      ),
     ).toBeTruthy();
     expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(2);
     expect(screen.getByRole("button", { name: "Tomorrow" }).getAttribute("aria-pressed")).toBe(

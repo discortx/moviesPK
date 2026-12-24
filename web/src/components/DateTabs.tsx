@@ -1,5 +1,8 @@
 "use client";
 
+import { useMessages } from "../features/locale/LocaleProvider";
+import type { Messages } from "../messages/en";
+import { fill } from "../messages/format";
 import { useId, type ReactNode } from "react";
 import { addDays, formatPktDay, formatPktShortDay, pktDate } from "../lib/time";
 import { useSheetDialog } from "./useSheetDialog";
@@ -28,19 +31,18 @@ export function validDate(raw: string | null, today = pktDate()): string {
 }
 
 /** "today", "tomorrow" or "on Sat 12", for sentences about the chosen day. */
-export function dayPhrase(date: string, today: string): string {
-  if (date === today) return "today";
-  if (date === addDays(today, 1)) return "tomorrow";
-  return `on ${formatPktShortDay(date)}`;
+export function dayPhrase(date: string, today: string, msg: Messages): string {
+  if (date === today) return msg.when.today;
+  if (date === addDays(today, 1)) return msg.when.tomorrow;
+  return fill(msg.when.on, { day: formatPktShortDay(date, msg) });
 }
 
-export const MIDNIGHT_NOTE = "Shows after midnight are listed under the next day.";
-
 function DayName({ date, index }: { date: string; index: number }) {
-  const [name, num] = formatPktShortDay(date).split(" ");
+  const msg = useMessages();
+  const [name, num] = formatPktShortDay(date, msg).split(" ");
   return index < 2 ? (
     <>
-      <span>{index === 0 ? "Today" : "Tomorrow"}</span>
+      <span>{index === 0 ? msg.dates.today : msg.dates.tomorrow}</span>
       <span aria-hidden="true" className="day-tab-date">
         {num}
       </span>
@@ -72,6 +74,7 @@ export function DateTabs({
   status?: ReactNode;
 }) {
   const id = useId();
+  const msg = useMessages();
   const { open: openPicker, close: closePicker, dialogProps } = useSheetDialog();
   const all = Array.from({ length: DAYS_AHEAD + 1 }, (_, i) => addDays(today, i));
   const has = days ? new Set(days) : null;
@@ -84,7 +87,7 @@ export function DateTabs({
         className={`flex flex-col gap-2 ${midnightNote ? "lg:flex-row lg:items-center lg:justify-between lg:gap-6" : ""}`}
       >
         <nav
-          aria-label="Date"
+          aria-label={msg.dates.nav}
           className="glide -mx-(--page-x) -my-1 scroll-px-(--page-x) overflow-x-auto px-(--page-x) pt-1 pb-2 [scrollbar-width:none]"
         >
           <ul className="flex snap-x gap-2">
@@ -95,7 +98,7 @@ export function DateTabs({
                   <button
                     type="button"
                     aria-pressed={d === value}
-                    title={i > 1 ? formatPktDay(d) : undefined}
+                    title={i > 1 ? formatPktDay(d, msg) : undefined}
                     onClick={onChange ? () => pick(d) : undefined}
                     className="day-tab"
                   >
@@ -107,9 +110,9 @@ export function DateTabs({
             <li className="shrink-0 snap-start">
               <button
                 type="button"
-                aria-label="More dates"
+                aria-label={msg.dates.more}
                 aria-haspopup="dialog"
-                title="More dates"
+                title={msg.dates.more}
                 onClick={(e) => openPicker(e.currentTarget)}
                 className="day-tab day-tab-more"
               >
@@ -132,9 +135,9 @@ export function DateTabs({
           </ul>
         </nav>
         {midnightNote || status ? (
-          <div className="flex flex-col gap-1 text-sm text-muted lg:shrink-0 lg:items-end lg:text-right">
+          <div className="flex flex-col gap-1 text-sm text-muted lg:shrink-0 lg:items-end lg:text-end">
             {status}
-            {midnightNote ? <p>{MIDNIGHT_NOTE}</p> : null}
+            {midnightNote ? <p>{msg.dates.midnight}</p> : null}
           </div>
         ) : null}
       </div>
@@ -142,10 +145,10 @@ export function DateTabs({
         <div className="sheet-panel">
           <div className="sheet-content">
             <div className="sheet-head">
-              <h2 id={`${id}-title`}>Choose a date</h2>
+              <h2 id={`${id}-title`}>{msg.dates.choose}</h2>
             </div>
             <div className="sheet-body">
-              <ul aria-label="Every date" className="day-list">
+              <ul aria-label={msg.dates.every} className="day-list">
                 {all.map((d, i) => (
                   <li key={d}>
                     <button
@@ -158,10 +161,14 @@ export function DateTabs({
                       className="day-list-item"
                     >
                       <span className="font-semibold">
-                        {i === 0 ? "Today" : i === 1 ? "Tomorrow" : formatPktDay(d)}
+                        {i === 0
+                          ? msg.dates.today
+                          : i === 1
+                            ? msg.dates.tomorrow
+                            : formatPktDay(d, msg)}
                       </span>
                       {has === null || has.has(d) ? null : (
-                        <span className="text-muted">no shows listed yet</span>
+                        <span className="text-muted">{msg.dates.none}</span>
                       )}
                     </button>
                   </li>
@@ -171,7 +178,7 @@ export function DateTabs({
             <div className="sheet-foot">
               <span />
               <button type="button" className="btn btn-primary" onClick={closePicker}>
-                Close
+                {msg.close}
               </button>
             </div>
           </div>

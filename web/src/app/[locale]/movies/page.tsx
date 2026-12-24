@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { localeOf, localPath } from "../../../lib/locale";
+import { messagesOf, pagesOf } from "../../../messages";
 import { MoviesBrowser } from "../../../components/MoviesBrowser";
 import { serverGetOrNull } from "../../../lib/api";
 import { MAIN_ID } from "../../../lib/site";
@@ -13,12 +15,17 @@ import type { DayInfo, MovieListItem } from "../../../lib/types";
  */
 export const revalidate = 300;
 
-export const metadata: Metadata = {
-  title: "Movies",
-  description:
-    "Every movie showing at cinemas in Lahore, Karachi, Islamabad and more, with showtimes for the next two weeks.",
-  alternates: { canonical: "/movies" },
-};
+export async function generateMetadata({
+  params,
+}: PageProps<"/[locale]/movies">): Promise<Metadata> {
+  const locale = localeOf(await params);
+  const t = pagesOf(locale);
+  return {
+    title: messagesOf(locale).movies,
+    description: t.movies.description,
+    alternates: { canonical: localPath(locale, "/movies") },
+  };
+}
 
 export default async function MoviesPage() {
   const today = pktDate();

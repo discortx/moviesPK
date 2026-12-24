@@ -1,4 +1,8 @@
-import type { ReactNode } from "react";
+"use client";
+
+import { Fragment, type ReactNode } from "react";
+import { useMessages } from "../features/locale/LocaleProvider";
+import { fill } from "../messages/format";
 import { InView } from "./InView";
 
 /**
@@ -22,20 +26,42 @@ const brush = (
   </svg>
 );
 
-/** "All of Pakistan's showtimes, in one place" (a city page names its city). */
-export function Tagline({ place }: { place: string }) {
+/** One line's words. A word of the script is never split: Urdu letters join. */
+function Words({
+  words,
+  from,
+  accent,
+  accentClass,
+}: {
+  words: readonly string[];
+  /** The first word's place in the whole headline. */
+  from: number;
+  accent?: number;
+  accentClass?: string;
+}) {
+  return words.map((w, k) => (
+    <Fragment key={k}>
+      {k > 0 ? " " : null}
+      <Word i={from + k} className={from + k === accent ? accentClass : undefined}>
+        {w}
+      </Word>
+    </Fragment>
+  ));
+}
+
+/** "All of Pakistan's showtimes, in one place"; a city page names its city (`place`). */
+export function Tagline({ place }: { place: string | null }) {
+  const { top, pakistan } = useMessages().taglines;
+  const first = top.first.map((w) => fill(w, { place: place ?? pakistan }));
   return (
     <InView as="section" held className="tagline tagline-top">
       <h2>
         <span className="tag-line">
-          <Word i={0}>All</Word> <Word i={1}>of</Word> <Word i={2}>{place}&apos;s</Word>{" "}
-          <Word i={3} className="tag-drift">
-            showtimes,
-          </Word>
+          <Words words={first} from={0} accent={top.accent} accentClass="tag-drift" />
         </span>{" "}
         <span className="tag-line">
           <span className="tag-brush">
-            <Word i={4}>in</Word> <Word i={5}>one</Word> <Word i={6}>place</Word>
+            <Words words={top.second} from={first.length} />
             {brush}
           </span>
         </span>
@@ -46,18 +72,16 @@ export function Tagline({ place }: { place: string }) {
 
 /** "Find the screen closest to you", over the cinema tickets. */
 export function CinemaTagline() {
+  const text = useMessages().taglines.cinemas;
   return (
     <InView as="section" held className="tagline tagline-cinemas">
       <h2>
         <span className="tag-line">
-          <Word i={0}>Find</Word> <Word i={1}>the</Word>{" "}
-          <Word i={2} className="tag-shine">
-            screen
-          </Word>
+          <Words words={text.first} from={0} accent={text.accent} accentClass="tag-shine" />
         </span>{" "}
         <span className="tag-line">
           <span className="tag-brush">
-            <Word i={3}>closest</Word> <Word i={4}>to</Word> <Word i={5}>you</Word>
+            <Words words={text.second} from={text.first.length} />
             {brush}
           </span>
           <span className="tag-pin" aria-hidden="true">

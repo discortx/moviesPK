@@ -1,3 +1,7 @@
+"use client";
+
+import { useMessages } from "../features/locale/LocaleProvider";
+import type { Messages } from "../messages/en";
 import type { Showtime } from "../lib/types";
 import { ShowtimeChip, variantParts } from "./ShowtimeChip";
 
@@ -14,10 +18,10 @@ export interface VariantGroup {
   shows: Showtime[];
 }
 
-export function byVariant(shows: readonly Showtime[]): VariantGroup[] {
+export function byVariant(shows: readonly Showtime[], msg: Messages): VariantGroup[] {
   const groups = new Map<string, VariantGroup>();
   for (const s of [...shows].sort((a, b) => a.startsAt.localeCompare(b.startsAt))) {
-    const label = variantParts(s).join(" · ");
+    const label = variantParts(s, msg).join(" · ");
     const group = groups.get(label) ?? { label, shows: [] };
     group.shows.push(s);
     groups.set(label, group);
@@ -40,9 +44,10 @@ export function ShowtimeGroups({
   /** Show each group's label; false when the card head already names the one variant. */
   labels?: boolean;
 }) {
+  const msg = useMessages();
   return (
     <div className="showtime-groups">
-      {byVariant(shows).map((g) => (
+      {byVariant(shows, msg).map((g) => (
         <div key={g.label} className="showtime-group">
           {g.label && labels ? (
             <p className="showtime-group-label" aria-hidden="true">
@@ -51,7 +56,7 @@ export function ShowtimeGroups({
           ) : null}
           <ul
             className="showtime-card-times"
-            aria-label={g.label ? `${listLabel}, ${g.label}` : listLabel}
+            aria-label={g.label ? [listLabel, g.label].join(msg.listComma) : listLabel}
           >
             {g.shows.map((show) => (
               <ShowtimeChip key={show.id} show={show} cinemaName={cinemaName} />

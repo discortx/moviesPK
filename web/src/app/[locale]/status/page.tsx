@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
+import { localeOf, localPath } from "../../../lib/locale";
+import { messagesOf, pagesOf } from "../../../messages";
+import { fill, plural } from "../../../messages/format";
 import { Link } from "../../../components/LocaleLink";
 import { serverGetOrNull } from "../../../lib/api";
-import { CITIES } from "../../../lib/cities";
+import type { Messages } from "../../../messages/en";
 import { MAIN_ID, SITE_NAME } from "../../../lib/site";
 import { formatPktDay, formatPktTime, pktDate } from "../../../lib/time";
 import type { HealthStatus } from "../../../lib/types";
 import { PageHeader } from "../../../components/PageHeader";
-import { STATUS_LABELS, StatusBadge } from "../../../components/StatusBadge";
+import { StatusBadge } from "../../../components/StatusBadge";
 
 /**
  * `/status` (plan §9.3, F9, P3-11; ui.md §4.8): ISR 300 s. A table, one row per cinema: its
@@ -16,11 +19,17 @@ import { STATUS_LABELS, StatusBadge } from "../../../components/StatusBadge";
  */
 export const revalidate = 300;
 
-export const metadata: Metadata = {
-  title: "Scraper status",
-  description: `How fresh the showtimes are for each cinema on ${SITE_NAME}.`,
-  alternates: { canonical: "/status" },
-};
+export async function generateMetadata({
+  params,
+}: PageProps<"/[locale]/status">): Promise<Metadata> {
+  const locale = localeOf(await params);
+  const t = pagesOf(locale);
+  return {
+    title: t.status.title,
+    description: fill(t.status.description, { site: SITE_NAME }),
+    alternates: { canonical: localPath(locale, "/status") },
+  };
+}
 
 interface StatusRun {
   job: string;
@@ -40,40 +49,42 @@ interface StatusCinema {
   runs: StatusRun[];
 }
 
-function when(iso: string): string {
+function when(iso: string, msg: Messages): string {
   const day = pktDate(new Date(iso));
-  return `${day === pktDate() ? "Today" : formatPktDay(day)}, ${formatPktTime(iso)} PKT`;
+  return fill(msg.dates.dayTime, {
+    day: day === pktDate() ? msg.dates.today : formatPktDay(day, msg),
+    time: fill(msg.dates.time, { time: formatPktTime(iso) }),
+  });
 }
 
-export default async function StatusPage() {
+export default async function StatusPage({ params }: PageProps<"/[locale]/status">) {
+  const locale = localeOf(await params);
+  const msg = messagesOf(locale);
+  const t = pagesOf(locale).status;
   const body = await serverGetOrNull<StatusCinema[]>("status", revalidate);
-  const cityName = (slug: string) => CITIES.find((c) => c.slug === slug)?.name ?? slug;
+  const cityName = (slug: string) => msg.cities[slug] ?? slug;
   return (
     <main id={MAIN_ID} tabIndex={-1} className="page-shell">
-      <PageHeader
-        label="Data status"
-        title="Scraper status"
-        lead={`${SITE_NAME} reads each cinema's public website several times a day. If a cinema is not up to date, its last good showtimes stay on the site with the time they were updated.`}
-      />
+      <PageHeader label={t.label} title={t.title} lead={fill(t.lead, { site: SITE_NAME })} />
       {body === null ? (
-        <p role="status">The status is not available right now. Try again in a few minutes.</p>
+        <p role="status">{t.unavailable}</p>
       ) : (
         <div className="overflow-x-auto rounded-(--radius-card) border border-border bg-surface">
           <table className="w-full min-w-[40rem] border-collapse text-left text-sm">
-            <caption className="sr-only">Each cinema&apos;s state and when it was updated</caption>
+            <caption className="sr-only">{t.caption}</caption>
             <thead className="text-muted">
               <tr className="border-b border-border">
                 <th scope="col" className="px-4 py-3 font-medium">
-                  Cinema
+                  {t.columns.cinema}
                 </th>
                 <th scope="col" className="px-4 py-3 font-medium">
-                  State
+                  {t.columns.state}
                 </th>
                 <th scope="col" className="px-4 py-3 font-medium">
-                  Last successful update
+                  {t.columns.success}
                 </th>
                 <th scope="col" className="px-4 py-3 font-medium">
-                  Showtimes as of
+                  {t.columns.asOf}
                 </th>
               </tr>
             </thead>
@@ -82,22 +93,28 @@ export default async function StatusPage() {
                 <tr key={c.id} className="border-b border-border align-top last:border-b-0">
                   <th scope="row" className="px-4 py-3 font-normal">
                     <Link href={`/cinemas/${c.id}`} className="font-semibold">
-                      {c.name}
+                      <bdi>{c.name}</bdi>
                     </Link>
                     <span className="block text-muted">{cityName(c.city)}</span>
                     {c.runs.length > 0 ? (
                       <details className="mt-1">
                         <summary className="cursor-pointer text-muted">
-                          {c.runs.length === 1 ? "Last run" : `Last ${c.runs.length} runs`}
+                          {plural(t.runs, c.runs.length)}
                         </summary>
                         <ol className="mt-2 flex flex-col gap-1">
                           {c.runs.map((r) => (
                             <li key={`${r.job}-${r.startedAt}`}>
-                              {when(r.startedAt)}: {r.job} run, {STATUS_LABELS[r.status].text}
+                              {fill(t.run, {
+                                when: when(r.startedAt, msg),
+                                job: r.job,
+                                state: t.states[r.status],
+                              })}
                               {r.errors[0] ? (
                                 <span className="text-muted">
                                   {" "}
-                                  ({r.errors[0].type}: {r.errors[0].summary})
+                                  <bdi>
+                                    ({r.errors[0].type}: {r.errors[0].summary})
+                                  </bdi>
                                 </span>
                               ) : null}
                             </li>
@@ -107,13 +124,13 @@ export default async function StatusPage() {
                     ) : null}
                   </th>
                   <td className="px-4 py-3">
-                    <StatusBadge status={c.status} />
+                    <StatusBadge status={c.status} text={t.states[c.status]} />
                   </td>
                   <td className="px-4 py-3 tabular-nums">
-                    {c.lastSuccessAt ? when(c.lastSuccessAt) : "Not yet"}
+                    {c.lastSuccessAt ? when(c.lastSuccessAt, msg) : t.notYet}
                   </td>
                   <td className="px-4 py-3 tabular-nums">
-                    {c.lastScrapedAt ? when(c.lastScrapedAt) : "Not yet"}
+                    {c.lastScrapedAt ? when(c.lastScrapedAt, msg) : t.notYet}
                   </td>
                 </tr>
               ))}

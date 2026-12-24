@@ -1,16 +1,18 @@
 "use client";
 
+import { useMessages } from "../features/locale/LocaleProvider";
+import { fill, plural } from "../messages/format";
 import { Link } from "./LocaleLink";
 import { useEffect, useRef, useState } from "react";
 import { label, shownGenres } from "../features/movies/filters";
 import type { NextShow } from "../features/movies/hero";
-import { cityNameOf, moviePageQuery } from "../lib/cities";
+import { moviePageQuery } from "../lib/cities";
 import { BACKDROP_PHONE_MEDIA, backdropSources, posterSources, posterUrl } from "../lib/images";
 import { formatPktTime } from "../lib/time";
 import type { MovieListItem } from "../lib/types";
 import { BackdropPicture } from "./BackdropPicture";
 import { HeroProjector } from "./HeroProjector";
-import { runtimeLabel } from "./MovieCard";
+import { runtimeLabel } from "../features/movies/facts";
 
 /**
  * The home and city pages' hero (design.md §0.6, M22; owner, 2026-12-23): one rounded picture
@@ -163,6 +165,7 @@ export function Hero({
   /** High fetch priority: true for the server's day, where the picture is the LCP element. */
   priority?: boolean;
 }) {
+  const msg = useMessages();
   const hero = useRef<HTMLElement>(null);
   const card = useRef<HTMLDivElement>(null);
   /** The slide on show, and the one the text is for: the text follows after its fade. */
@@ -213,17 +216,20 @@ export function Hero({
   const facts = [
     ...shownGenres(movie.genres)
       .slice(0, 2)
-      .map((g) => label("genre", g)),
-    runtimeLabel(movie.runtimeMin),
+      .map((g) => label("genre", g, msg)),
+    runtimeLabel(movie.runtimeMin, msg),
   ].filter((t): t is string => Boolean(t));
   const languages = movie.languages
     .filter((l) => l !== "other")
     .slice(0, 2)
-    .map((l) => label("lang", l));
+    .map((l) => label("lang", l, msg));
   const stats = [
-    { name: "Cinemas", value: String(movie.cinemaIds.length) },
-    { name: "Formats", value: movie.formats.slice(0, 3).join(" · ") },
-    { name: languages.length > 1 ? "Languages" : "Language", value: languages.join(", ") },
+    { name: msg.cinemas, value: String(movie.cinemaIds.length) },
+    { name: msg.formats, value: movie.formats.slice(0, 3).join(" · ") },
+    {
+      name: languages.length > 1 ? msg.hero.language.other : msg.hero.language.one,
+      value: languages.join(msg.listComma),
+    },
   ].filter((s) => s.value !== "");
   const next = upcoming(movie, shows[movie.id], now);
   const when = day ? "tomorrow" : "today";
@@ -233,7 +239,7 @@ export function Hero({
   return (
     <section
       ref={hero}
-      aria-label="Featured movies"
+      aria-label={msg.hero.label}
       aria-roledescription={count > 1 ? "carousel" : undefined}
       className="hero"
       data-play={playing ? "" : undefined}
@@ -250,14 +256,16 @@ export function Hero({
         <div className="throw" aria-hidden="true" />
         <div className={`hero-copy ${swap}`}>
           <h2 className={movie.title.length > 24 ? "hero-title hero-title-long" : "hero-title"}>
-            <Link href={href}>{movie.title}</Link>
+            <Link href={href}>
+              <bdi>{movie.title}</bdi>
+            </Link>
           </h2>
           {cert || facts.length > 0 ? (
-            <ul className="hero-meta" aria-label="About the movie">
+            <ul className="hero-meta" aria-label={msg.hero.about}>
               {cert ? (
                 <li className="hero-cert">
-                  <span className="sr-only">Rated </span>
-                  {cert}
+                  <span className="sr-only">{fill(msg.rated, { certificate: cert })}</span>
+                  <span aria-hidden="true">{cert}</span>
                 </li>
               ) : null}
               {facts.map((t) => (
@@ -269,7 +277,7 @@ export function Hero({
           ) : null}
         </div>
         {count > 1 ? (
-          <div className="hero-progress" role="group" aria-label="Choose a movie">
+          <div className="hero-progress" role="group" aria-label={msg.hero.choose}>
             {movies.map((m, k) => (
               <button
                 key={m.id}
@@ -289,7 +297,7 @@ export function Hero({
             <button
               type="button"
               className="hero-pause"
-              aria-label={paused ? "Play the slideshow" : "Pause the slideshow"}
+              aria-label={paused ? msg.hero.play : msg.hero.pause}
               onClick={() => setPaused((p) => !p)}
             >
               <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
@@ -313,27 +321,30 @@ export function Hero({
 
       <div className="hero-next">
         <div className={swap}>
-          <p className="hero-next-label">{next ? `Next show ${when}` : `Showing ${when}`}</p>
+          <p className="hero-next-label">{next ? msg.hero.next[when] : msg.hero.showing[when]}</p>
           <p className="hero-next-time">
             {next ? (
               <time dateTime={next.startsAt}>{formatPktTime(next.startsAt)}</time>
             ) : (
-              `${movie.cinemaIds.length} ${movie.cinemaIds.length === 1 ? "cinema" : "cinemas"}`
+              plural(msg.cinemaCount, movie.cinemaIds.length)
             )}
           </p>
           {next?.show ? (
             <>
-              <p className="hero-next-where">{next.show.cinema}</p>
-              <ul className="hero-next-tags" aria-label="City and format">
-                {[cityNameOf(next.show.city), next.show.format].filter(Boolean).map((t) => (
+              <p className="hero-next-where">
+                <bdi>{next.show.cinema}</bdi>
+              </p>
+              <ul className="hero-next-tags" aria-label={msg.hero.where}>
+                {[msg.cities[next.show.city], next.show.format].filter(Boolean).map((t) => (
                   <li key={t}>{t}</li>
                 ))}
               </ul>
             </>
           ) : null}
           <Link href={`${href}#showtimes`} className="hero-cta">
-            Showtimes<span className="sr-only"> for {movie.title}</span>
-            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <span aria-hidden="true">{msg.showtimes}</span>
+            <span className="sr-only">{fill(msg.hero.showtimesFor, { title: movie.title })}</span>
+            <svg className="flip-rtl" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
               <path d="M5 12h14M13 6l6 6-6 6" />
             </svg>
           </Link>

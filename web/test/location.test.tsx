@@ -1,3 +1,4 @@
+import en from "../src/messages/en";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -69,9 +70,9 @@ describe("distance", () => {
   });
 
   it("formats distances", () => {
-    expect(formatDistance(0.34)).toBe("350 m");
-    expect(formatDistance(3.66)).toBe("3.7 km");
-    expect(formatDistance(1031.4)).toBe("1031 km");
+    expect(formatDistance(0.34, en)).toBe("350 m");
+    expect(formatDistance(3.66, en)).toBe("3.7 km");
+    expect(formatDistance(1031.4, en)).toBe("1031 km");
   });
 });
 

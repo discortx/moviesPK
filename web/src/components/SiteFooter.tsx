@@ -1,5 +1,8 @@
 import { Link } from "./LocaleLink";
 import type { ReactNode } from "react";
+import type { Locale } from "../lib/locale";
+import { messagesOf, pagesOf } from "../messages";
+import { fill } from "../messages/format";
 import { CITIES } from "../lib/cities";
 import { CONTACT_EMAIL, SITE_NAME } from "../lib/site";
 import { InView } from "./InView";
@@ -49,7 +52,9 @@ const item = (href: string, text: string) => (
   </li>
 );
 
-export function SiteFooter() {
+export function SiteFooter({ locale = "en" }: { locale?: Locale }) {
+  const msg = messagesOf(locale);
+  const t = pagesOf(locale).footer;
   return (
     <InView as="footer" className="site-footer">
       <div className="footer-in">
@@ -59,31 +64,28 @@ export function SiteFooter() {
             <span aria-hidden="true" />
             <Link href="/">{SITE_NAME}</Link>
           </p>
-          <p className="footer-tag">Pakistan&apos;s cinema showtimes, in one place</p>
-          <p className="footer-about">
-            Showtimes from cinemas in {CITIES.length} cities, checked every day. Pick a movie, pick
-            a time, then book with the cinema.
-          </p>
+          <p className="footer-tag">{t.tag}</p>
+          <p className="footer-about">{fill(t.about, { n: CITIES.length })}</p>
         </div>
-        <Column title="Browse">
-          {item("/movies", "All Movies")}
-          {item("/", "Now Showing")}
-          {item("/cinemas", "All Cinemas")}
+        <Column title={t.browse}>
+          {item("/movies", t.allMovies)}
+          {item("/", t.now)}
+          {item("/cinemas", t.allCinemas)}
           <li>
-            <TomorrowLink className={LINK}>Tomorrow&apos;s Movies</TomorrowLink>
+            <TomorrowLink className={LINK}>{t.tomorrow}</TomorrowLink>
           </li>
         </Column>
-        <Column title="Cities" className="footer-cities">
-          {CITIES.map((c) => item(`/${c.slug}`, c.name))}
+        <Column title={t.cities} className="footer-cities">
+          {CITIES.map((c) => item(`/${c.slug}`, msg.cities[c.slug] ?? c.name))}
         </Column>
-        <Column title="Company">
-          {item("/about", "About")}
-          {item("/privacy", "Privacy")}
-          {item("/terms", "Terms")}
-          {item("/status", "Status")}
+        <Column title={t.company}>
+          {item("/about", t.links.about)}
+          {item("/privacy", t.links.privacy)}
+          {item("/terms", t.links.terms)}
+          {item("/status", t.links.status)}
           <li>
             <a href={`mailto:${CONTACT_EMAIL}`} className={LINK}>
-              Contact
+              {t.links.contact}
             </a>
           </li>
         </Column>
@@ -97,13 +99,16 @@ export function SiteFooter() {
           >
             <TmdbLogo idSuffix="footer" className="h-3 w-auto" />
           </a>
-          <p className="m-0">{TMDB_NOTICE}</p>
+          {/* TMDB asks for this sentence as it is, so it stays in English on Urdu pages. */}
+          <p className="m-0" lang="en" dir="ltr">
+            {TMDB_NOTICE}
+          </p>
         </div>
       </div>
       <WadiFooterStrip
         armName="Cinema ki Wadi"
         siteHost="cinema.wadi.pk"
-        madeBy="For Pakistanis by Pakistanis"
+        madeBy={t.madeBy}
         networkUrl="https://wadi.pk"
         networkLabel="WADI.PK"
       />

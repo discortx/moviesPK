@@ -1,5 +1,9 @@
+"use client";
+
+import { useMessages } from "../features/locale/LocaleProvider";
+import { fill } from "../messages/format";
 import { SEATS_ENABLED } from "../lib/site";
-import { asOfLabel } from "../lib/time";
+import { formatPktTime } from "../lib/time";
 import type { Showtime } from "../lib/types";
 
 /**
@@ -21,10 +25,11 @@ export function SeatLine({
   /** Whether the site shows seat status; tests and the tokens page set it. */
   shown?: boolean;
 }) {
+  const msg = useMessages();
   if (!shown) return null;
   const known = seatsEnabled ? showtimes.filter((s) => s.seats.status !== "unknown") : [];
   if (known.length === 0) {
-    return <p className="text-sm text-muted">Seat status not available</p>;
+    return <p className="text-sm text-muted">{msg.seats.none}</p>;
   }
   const asOf = known
     .map((s) => s.seats.asOf)
@@ -37,10 +42,10 @@ export function SeatLine({
       {anyAvailable ? (
         <span className="inline-flex items-center gap-1.5 text-foreground">
           <span aria-hidden="true" className="size-2 rounded-full bg-status-available" />
-          Seats available
+          {msg.seats.available}
         </span>
       ) : null}
-      {asOf ? <span>Seat info {asOfLabel(asOf)}</span> : null}
+      {asOf ? <span>{fill(msg.seats.info, { time: formatPktTime(asOf) })}</span> : null}
     </p>
   );
 }

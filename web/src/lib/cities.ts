@@ -4,9 +4,6 @@
 // by scripts/gen_constants.py); web/test/cities.test.ts fails CI if they differ. A city
 // change edits cities.yml, cities.json, api/src/lib/cities.ts and this file in one PR.
 
-/** What the site shows when no city is chosen: every city's listings. */
-export const ALL_CITIES = "All cities";
-
 /** The `city` query parameter for an API path, or nothing for all cities: `?city=x` / `&city=x`. */
 export function cityParam(slug: string | null | undefined, sep: "?" | "&" = "&"): string {
   return slug ? `${sep}city=${slug}` : "";

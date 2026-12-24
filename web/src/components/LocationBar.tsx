@@ -1,3 +1,5 @@
+import type { Messages } from "../messages/en";
+import { plural, rich } from "../messages/format";
 import { formatPktTime } from "../lib/time";
 
 /**
@@ -15,6 +17,7 @@ export function LocationBar({
   asOf,
   cinemaCount = 0,
   cityCount = null,
+  msg,
 }: {
   heading: string;
   /** The newest scrape among the listed cinemas. */
@@ -23,10 +26,15 @@ export function LocationBar({
   cinemaCount?: number;
   /** In how many cities, on "All cities"; null on a city page. */
   cityCount?: number | null;
+  msg: Messages;
 }) {
-  const cinemas = `${cinemaCount} ${cinemaCount === 1 ? "cinema" : "cinemas"}`;
-  const cities = cityCount ? ` in ${cityCount} ${cityCount === 1 ? "city" : "cities"}` : "";
-  const where = cinemaCount > 0 ? `${cinemas}${cities}` : null;
+  const cinemas = plural(msg.cinemaCount, cinemaCount);
+  const where =
+    cinemaCount === 0
+      ? null
+      : cityCount
+        ? plural(msg.home.inCities, cityCount, { cinemas })
+        : cinemas;
   return (
     <header className="locbar">
       <h1 className="locbar-title">{heading}</h1>
@@ -34,11 +42,9 @@ export function LocationBar({
         <p className="locbar-line">
           {where}
           {where && asOf ? " · " : null}
-          {asOf ? (
-            <>
-              Updated <time dateTime={asOf}>{formatPktTime(asOf)}</time> PKT
-            </>
-          ) : null}
+          {asOf
+            ? rich(msg.home.updated, { time: <time dateTime={asOf}>{formatPktTime(asOf)}</time> })
+            : null}
         </p>
       ) : null}
     </header>
