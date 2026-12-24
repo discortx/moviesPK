@@ -176,6 +176,34 @@ describe("directions link", () => {
 });
 
 describe("poster budget", () => {
+  it("loads the smallest decorative still only on eligible cards and hides failed artwork", () => {
+    const groups = [1, 2, 3, 4].map((i) => ({
+      movie: {
+        ...movie(i),
+        backdrop:
+          i === 3
+            ? undefined
+            : {
+                key: KEY(i).replace("poster-", "backdrop-"),
+                width: 1280,
+                height: 720,
+                phone: i === 1,
+              },
+      },
+      showtimes: [show()],
+    }));
+    const { container } = render(
+      <CinemaProgramme groups={groups} posterSet="list" posters={3} cinemaName="CineStar" />,
+    );
+    const images = container.querySelectorAll<HTMLImageElement>(".cine-card-backdrop img");
+    expect(images).toHaveLength(2);
+    expect(images[0].src).toContain("-w640.webp");
+    expect(images[1].src).toContain("-w780.webp");
+    expect(images[0].alt).toBe("");
+    fireEvent.error(images[0]);
+    expect(images[0].hidden).toBe(true);
+  });
+
   it("CinemaProgramme shows at most `posters` images, w185 and w342", () => {
     const groups = Array.from({ length: 14 }, (_, i) => ({
       movie: movie(i + 1),

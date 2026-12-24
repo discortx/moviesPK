@@ -3974,6 +3974,8 @@ body {
   list-style: none;
 }
 .cine-card {
+  position: relative;
+  isolation: isolate;
   display: grid;
   grid-template-areas:
     "poster info"
@@ -3994,6 +3996,29 @@ body {
     "times"
     "more";
   grid-template-columns: minmax(0, 1fr);
+}
+/* Anchor the wash to the first grid row so it ends before the time pills. */
+.cine-card-backdrop {
+  position: absolute;
+  grid-area: info;
+  inset-block: -16px 0;
+  inset-inline: 0 -16px;
+  z-index: -1;
+  overflow: hidden;
+  border-start-end-radius: 23px;
+  pointer-events: none;
+  opacity: 0.2;
+  mask-image: radial-gradient(ellipse 100% 100% at top right, black 15%, transparent 100%);
+}
+.cine-card-backdrop:dir(rtl) {
+  mask-image: radial-gradient(ellipse 100% 100% at top left, black 15%, transparent 100%);
+}
+.cine-card-backdrop img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(9px);
+  transform: scale(1.15);
 }
 .cine-card-poster {
   grid-area: poster;
@@ -4195,6 +4220,10 @@ body {
   }
   .cine-card:not([data-poster]) {
     padding-top: 24px;
+  }
+  .cine-card-backdrop {
+    inset-block-start: 0;
+    inset-inline-end: -24px;
   }
   /* The poster rises above the card's top edge (not in the dialog). */
   .cine-card > .cine-card-poster {
