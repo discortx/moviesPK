@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import { localeOf, localPath } from "../../../lib/locale";
+import { messagesOf, pagesOf } from "../../../messages";
+import { fill, rich } from "../../../messages/format";
 import { Link } from "../../../components/LocaleLink";
 import { TMDB_NOTICE } from "../../../components/SiteFooter";
 import { PageHeader } from "../../../components/PageHeader";
@@ -16,21 +19,23 @@ import { WADI_SITES } from "../../../lib/wadi";
  */
 export const revalidate = 3600;
 
-export const metadata: Metadata = {
-  // absolute: the layout template would add " · ${SITE_NAME}" again after the name.
-  title: { absolute: `About ${SITE_NAME}` },
-  description: `Why ${SITE_NAME} exists, which cinemas in Pakistan it covers, where its showtimes come from, and how to contact us.`,
-  alternates: { canonical: "/about" },
-};
+export async function generateMetadata({
+  params,
+}: PageProps<"/[locale]/about">): Promise<Metadata> {
+  const locale = localeOf(await params);
+  const t = pagesOf(locale);
+  return {
+    // absolute: the layout template would add " · ${SITE_NAME}" again after the name.
+    title: { absolute: fill(t.about.title, { site: SITE_NAME }) },
+    description: fill(t.about.description, { site: SITE_NAME }),
+    alternates: { canonical: localPath(locale, "/about") },
+  };
+}
 
-const STEPS = [
-  ["Collect", "We read each cinema's own website several times a day."],
-  ["Match", "The same movie at different cinemas goes on one page, with its poster and details."],
-  ["Compare", "Pick a city and a day, and see every cinema showing it, up to two weeks ahead."],
-  ["Book", "Tap a time to open the cinema's own website, and buy your ticket there."],
-] as const;
-
-export default async function AboutPage() {
+export default async function AboutPage({ params }: PageProps<"/[locale]/about">) {
+  const locale = localeOf(await params);
+  const t = pagesOf(locale).about;
+  const msg = messagesOf(locale);
   const cinemas = (await serverGetOrNull<Cinema[]>("cinemas", revalidate))?.data ?? null;
   const covered = CITIES.map((city) => ({
     city,
@@ -39,31 +44,25 @@ export default async function AboutPage() {
   return (
     <main id={MAIN_ID} tabIndex={-1} className="page-shell">
       <PageHeader
-        label="About"
-        title={`About ${SITE_NAME}`}
-        lead={`What is playing at cinemas across Pakistan, with showtimes, in one place. ${SITE_NAME} is free to use: no ads, no tracking, no ticket sales.`}
+        label={t.label}
+        title={fill(t.title, { site: SITE_NAME })}
+        lead={fill(t.lead, { site: SITE_NAME })}
       />
 
       <div className="prose-grid">
         <section className="prose-section">
-          <h2>Why it exists</h2>
-          <p>
-            Cinemas in Pakistan list their showtimes on their own separate websites. Finding out
-            where a movie is playing tonight can mean opening them one by one.
-          </p>
-          <p>
-            {SITE_NAME} puts them side by side, so you can choose the movie first and then the
-            cinema and time that suit you. It is made in Pakistan, for people in Pakistan.
-          </p>
+          <h2>{t.why.title}</h2>
+          <p>{t.why.one}</p>
+          <p>{fill(t.why.two, { site: SITE_NAME })}</p>
         </section>
 
         <section className="prose-section">
-          <h2>How it works</h2>
+          <h2>{t.how.title}</h2>
           <ol className="about-steps">
-            {STEPS.map(([name, text]) => (
-              <li key={name}>
-                <strong>{name}</strong>
-                <span>{text}</span>
+            {t.how.steps.map((s) => (
+              <li key={s.name}>
+                <strong>{s.name}</strong>
+                <span>{s.text}</span>
               </li>
             ))}
           </ol>
@@ -71,18 +70,18 @@ export default async function AboutPage() {
 
         {covered.length > 0 ? (
           <section className="prose-section prose-wide" aria-labelledby="covered">
-            <h2 id="covered">Cities and cinemas covered</h2>
+            <h2 id="covered">{t.covered}</h2>
             <ul className="grid gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
               {covered.map(({ city, cinemas: list }) => (
                 <li key={city.slug} className="flex flex-col gap-1">
                   <Link href={`/${city.slug}`} className="font-semibold text-foreground">
-                    {city.name}
+                    {msg.cities[city.slug] ?? city.name}
                   </Link>
                   <ul className="flex flex-col gap-0.5 text-sm text-muted">
                     {list.map((c) => (
                       <li key={c.id}>
                         <Link href={`/cinemas/${c.id}`} className="text-muted">
-                          {c.name}
+                          <bdi>{c.name}</bdi>
                         </Link>
                       </li>
                     ))}
@@ -94,107 +93,78 @@ export default async function AboutPage() {
         ) : null}
 
         <section className="prose-section">
-          <h2>Where the showtimes come from</h2>
-          <ul className="flex list-disc flex-col gap-1 pl-5">
+          <h2>{t.source.title}</h2>
+          <ul className="flex list-disc flex-col gap-1 ps-5">
+            <li>{rich(t.source.read, { robots: <code>robots.txt</code> })}</li>
+            <li>{t.source.change}</li>
+            {SEATS_ENABLED ? <li>{t.source.seats}</li> : null}
             <li>
-              From each cinema&apos;s own public website, refreshed several times a day, slowly, and
-              only where the site&apos;s <code>robots.txt</code> allows it. A site that refuses us
-              is never worked around; that cinema is left out.
-            </li>
-            <li>
-              Times can change at short notice. Always check the cinema&apos;s booking page before
-              you go; each showtime links to it.
-            </li>
-            {SEATS_ENABLED ? (
-              <li>
-                Seat availability is shown only where a cinema publishes it on a public page we can
-                read. Many cinemas show seats only once you start booking, so you will often see
-                &ldquo;Seat status not available&rdquo;. The cinema&apos;s own site is always the
-                source of truth.
-              </li>
-            ) : null}
-            <li>
-              How fresh each cinema&apos;s data is: <Link href="/status">status page</Link>.
+              {rich(t.source.fresh, { link: <Link href="/status">{t.source.freshLink}</Link> })}
             </li>
           </ul>
         </section>
 
         <section className="prose-section">
-          <h2>Movie information and posters</h2>
+          <h2>{t.info.title}</h2>
           <p>
-            Titles, synopses, genres and posters come from{" "}
-            <a href="https://www.themoviedb.org/" target="_blank" rel="noopener noreferrer">
-              The Movie Database (TMDB)
-            </a>
-            . {TMDB_NOTICE}
+            {rich(t.info.text, {
+              link: (
+                <a href="https://www.themoviedb.org/" target="_blank" rel="noopener noreferrer">
+                  <bdi>{t.info.link}</bdi>
+                </a>
+              ),
+            })}{" "}
+            {/* TMDB asks for this sentence as it is, so it stays in English on Urdu pages. */}
+            <bdi lang="en">{TMDB_NOTICE}</bdi>
           </p>
           <TmdbLogo idSuffix="about" className="h-5 w-auto self-start" />
         </section>
 
         <section className="prose-section prose-wide">
-          <h2>Common questions</h2>
+          <h2>{t.faq.title}</h2>
           <dl className="about-faq">
-            <div>
-              <dt>Can I book a ticket here?</dt>
-              <dd>
-                No. We never sell tickets or take payments. You book and pay on the cinema&apos;s
-                own website.
-              </dd>
-            </div>
-            <div>
-              <dt>How fresh are the showtimes?</dt>
-              <dd>
-                They are checked several times a day. If a cinema has not been updated for more than
-                six hours, its page says so.
-              </dd>
-            </div>
-            <div>
-              <dt>Why is my cinema missing?</dt>
-              <dd>
-                Its website may not publish showtimes, may not allow them to be read automatically,
-                or we may not have added it yet. Email us its name and city.
-              </dd>
-            </div>
-            <div>
-              <dt>Something is wrong. How do I report it?</dt>
-              <dd>
-                Email us the movie, the cinema and the time, and we will check it against the
-                cinema&apos;s website. The address is <a href="#contact">below</a>.
-              </dd>
-            </div>
+            {t.faq.items.map((f) => (
+              <div key={f.q}>
+                <dt>{f.q}</dt>
+                <dd>{rich(f.a, { below: <a href="#contact">{t.faq.below}</a> })}</dd>
+              </div>
+            ))}
           </dl>
         </section>
 
         <section className="prose-section" id="contact">
-          <h2>Contact and data removal</h2>
+          <h2>{t.contact.title}</h2>
           <p>
-            Questions, corrections, or a cinema that wants its listings removed: email{" "}
-            <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>. Removal requests are acted on
-            promptly and confirmed by reply.
+            {rich(t.contact.text, {
+              email: (
+                <a href={`mailto:${CONTACT_EMAIL}`}>
+                  <bdi>{CONTACT_EMAIL}</bdi>
+                </a>
+              ),
+            })}
           </p>
           <p>
-            <Link href="/privacy">Privacy</Link> and <Link href="/terms">Terms of use</Link>
+            {rich(t.contact.links, {
+              privacy: <Link href="/privacy">{t.contact.privacy}</Link>,
+              terms: <Link href="/terms">{t.contact.terms}</Link>,
+            })}
           </p>
         </section>
 
         <section className="prose-section">
-          <h2>Part of Wadi</h2>
-          <p>
-            {SITE_NAME} is one of the Wadi sites: free, informational websites made for Pakistan, by
-            Pakistanis. Each one covers a single subject and aims to be a source you can trust on
-            it.
-          </p>
+          <h2>{t.part.title}</h2>
+          <p>{fill(t.part.text, { site: SITE_NAME })}</p>
         </section>
 
         <section className="prose-section prose-wide" aria-labelledby="more-from-wadi">
-          <h2 id="more-from-wadi">More from Wadi</h2>
+          <h2 id="more-from-wadi">{t.more.title}</h2>
           <ul className="wadi-sites">
             {WADI_SITES.map((site) => (
               <li key={site.url}>
                 <a href={site.url} translate="no">
-                  {site.name}
+                  <bdi>{site.name}</bdi>
                 </a>
-                <p>{site.about}</p>
+                <p>{t.more.sites[site.key]}</p>
               </li>
             ))}
           </ul>

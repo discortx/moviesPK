@@ -1,3 +1,4 @@
+import ur from "../src/messages/ur";
 import { cleanup, render, screen } from "@testing-library/react";
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -88,7 +89,7 @@ describe("links and moves keep the language", () => {
   it("on an Urdu page", () => {
     next.path = "/ur/cinemas";
     render(
-      <LocaleProvider locale="ur">
+      <LocaleProvider locale="ur" messages={ur}>
         <Probe />
       </LocaleProvider>,
     );

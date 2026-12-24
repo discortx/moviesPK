@@ -1,8 +1,9 @@
+import en from "../src/messages/en";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import NotFound, { metadata as notFoundMetadata } from "../src/app/[locale]/not-found";
+import NotFound, { generateMetadata as notFoundMetadata } from "../src/app/[locale]/not-found";
 import { BackdropPicture } from "../src/components/BackdropPicture";
 import { Poster } from "../src/components/Poster";
 import { SiteFooter, TMDB_NOTICE } from "../src/components/SiteFooter";
@@ -179,14 +180,14 @@ describe("lib/time (PKT)", () => {
   it("formats instants in PKT whatever the device zone", () => {
     expect(formatPktTime("2026-11-30T14:30:00Z")).toBe("7:30 PM");
     expect(formatPktTime("2026-11-30T19:15:00Z")).toBe("12:15 AM"); // next PKT day
-    expect(asOfLabel("2026-11-30T03:05:00Z")).toBe("as of 8:05 AM PKT");
+    expect(asOfLabel("2026-11-30T03:05:00Z", en)).toBe("as of 8:05 AM PKT");
   });
 
   it("PKT dates and day labels", () => {
     expect(pktDate(new Date("2026-11-30T18:59:59Z"))).toBe("2026-11-30");
     expect(pktDate(new Date("2026-11-30T19:00:00Z"))).toBe("2026-12-01");
     expect(addDays("2026-11-30", 2)).toBe("2026-12-02");
-    expect(formatPktDay("2026-11-30")).toMatch(/Mon.*30.*Nov/);
+    expect(formatPktDay("2026-11-30", en)).toMatch(/Mon.*30.*Nov/);
   });
 });
 
@@ -242,12 +243,12 @@ describe("footer and 404", () => {
     expect(screen.queryByText(/Always confirm/)).toBeNull();
   });
 
-  it("404 page: link home, noindex, no images", () => {
+  it("404 page: link home, noindex, no images", async () => {
     const { container } = render(<NotFound />);
     expect(screen.getByRole("link", { name: "Go to the home page" }).getAttribute("href")).toBe(
       "/",
     );
-    expect(notFoundMetadata.robots).toEqual({ index: false, follow: false });
+    expect((await notFoundMetadata({})).robots).toEqual({ index: false, follow: false });
     expect(container.querySelector("img")).toBeNull();
   });
 });

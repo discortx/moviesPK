@@ -1,5 +1,7 @@
 "use client";
 
+import { useMessages } from "../features/locale/LocaleProvider";
+import { fill } from "../messages/format";
 import { useQuery } from "@tanstack/react-query";
 import { usePathname, useRouter } from "../features/locale/navigation";
 import { useEffect, useRef } from "react";
@@ -10,10 +12,10 @@ import { usePktToday } from "../features/time/usePktToday";
 import { useUrlQuery } from "../features/url/useUrlQuery";
 import { browserGet } from "../lib/api";
 import { areaLabel } from "../lib/area";
-import { CITIES, cityNameOf } from "../lib/cities";
+import { CITIES } from "../lib/cities";
 import { addDays, formatPktShortDay } from "../lib/time";
 import type { Cinema, MovieListItem } from "../lib/types";
-import { DateTabs, validDate } from "./DateTabs";
+import { DateTabs, dayPhrase, validDate } from "./DateTabs";
 import { Ticket } from "./Ticket";
 
 /**
@@ -39,12 +41,6 @@ import { Ticket } from "./Ticket";
  * The server's HTML is all cities, today (ISR); the URL's state arrives after hydration
  * (`useUrlQuery`), so the HTML is reused, not rebuilt.
  */
-
-const FAILED: Partial<Record<string, string>> = {
-  denied: "Location permission was denied.",
-  timeout: "Finding your location took too long.",
-  unavailable: "Your location isn't available on this device.",
-};
 
 interface Props {
   cinemas: readonly Cinema[];
@@ -73,6 +69,7 @@ function Directory({
   days = null,
   query,
 }: Props & { query: string }) {
+  const msg = useMessages();
   const router = useRouter();
   const pathname = usePathname();
   const loc = useLocation();
@@ -81,7 +78,7 @@ function Directory({
 
   const urlCity = params.get("city");
   const scopeSlug = CITIES.some((c) => c.slug === urlCity) ? urlCity : (loc.city?.slug ?? null);
-  const scopeName = scopeSlug ? (cityNameOf(scopeSlug) ?? null) : null;
+  const scopeName = scopeSlug ? (msg.cities[scopeSlug] ?? null) : null;
 
   const replace = (next: URLSearchParams) => {
     const qs = next.toString();
@@ -110,7 +107,7 @@ function Directory({
   const counts = new Map<string, number>();
   for (const m of list ?? [])
     for (const id of m.cinemaIds) counts.set(id, (counts.get(id) ?? 0) + 1);
-  const dayLabel = day === today ? "today" : formatPktShortDay(day);
+  const dayLabel = day === today ? msg.when.today : formatPktShortDay(day, msg);
 
   const gps = loc.source === "gps" ? loc.point : null;
   const inScope = cinemas.filter((c) => scopeSlug === null || c.city === scopeSlug);
@@ -122,7 +119,7 @@ function Directory({
     scopeSlug === null && !gps
       ? CITIES.map((c) => ({
           slug: c.slug,
-          name: c.name as string | null,
+          name: (msg.cities[c.slug] ?? c.name) as string | null,
           cinemas: sorted.filter((x) => x.city === c.slug),
         })).filter((g) => g.cinemas.length > 0)
       : [{ slug: "one", name: null, cinemas: sorted }];
@@ -137,7 +134,14 @@ function Directory({
     useBtn.current?.focus();
   }, [near, loc.restored, gps]);
 
-  const failed = FAILED[loc.status];
+  const failed =
+    loc.status === "denied"
+      ? msg.location.denied
+      : loc.status === "timeout"
+        ? msg.location.timeout
+        : loc.status === "unavailable"
+          ? msg.location.missing
+          : null;
   const dateHref = (id: string) => `/cinemas/${id}${picked && day !== today ? `?date=${day}` : ""}`;
 
   return (
@@ -157,9 +161,9 @@ function Directory({
         <div className="directory-location">
           {gps ? (
             <p className="m-0 text-sm text-muted">
-              Nearest first, from your location.{" "}
+              {msg.location.nearest}{" "}
               <button type="button" className="underline" onClick={openCityMenu}>
-                Change
+                {msg.location.change}
               </button>
             </p>
           ) : (
@@ -171,12 +175,10 @@ function Directory({
                 disabled={loc.status === "locating"}
                 onClick={() => loc.requestLocation()}
               >
-                {loc.status === "locating" ? "Finding your location…" : "Use my location"}
+                {loc.status === "locating" ? msg.location.finding : msg.location.use}
               </button>
               <p className="m-0 text-sm text-muted">
-                {failed
-                  ? `${failed} Choose a city from the menu at the top instead.`
-                  : "To list the nearest first. Your location stays on this device."}
+                {failed ? `${failed} ${msg.location.pickMenu}` : msg.location.why}
               </p>
             </>
           )}
@@ -185,15 +187,17 @@ function Directory({
 
       {!fromServer && dayQuery.isError ? (
         <p role="status">
-          Couldn&apos;t load {dayLabel}&apos;s showtimes.{" "}
+          {fill(msg.cinema.loadDayFailed, { when: dayPhrase(day, today, msg) })}{" "}
           <button type="button" className="underline" onClick={() => void dayQuery.refetch()}>
-            Try again
+            {msg.tryAgain}
           </button>
         </p>
       ) : null}
 
       {sorted.length === 0 ? (
-        <p>No cinemas are listed {scopeName ? `in ${scopeName}` : ""} yet.</p>
+        <p>
+          {scopeName ? fill(msg.cinema.noneListedIn, { city: scopeName }) : msg.cinema.noneListed}
+        </p>
       ) : (
         groups.map((g) => (
           <section key={g.slug} aria-label={g.name ?? undefined} className="flex flex-col gap-2">
@@ -202,7 +206,7 @@ function Directory({
               {g.cinemas.map((c) => {
                 const n = counts.get(c.id) ?? 0;
                 const km = "distanceKm" in c ? (c.distanceKm as number) : null;
-                const city = cityNameOf(c.city) ?? "";
+                const city = msg.cities[c.city] ?? "";
                 const Name = g.name ? "h3" : "h2";
                 return (
                   <li key={c.id}>

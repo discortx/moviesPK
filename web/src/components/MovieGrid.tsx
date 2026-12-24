@@ -1,5 +1,7 @@
 "use client";
 
+import { useMessages } from "../features/locale/LocaleProvider";
+import { fill } from "../messages/format";
 import { useRef } from "react";
 import { moviePageQuery } from "../lib/cities";
 import type { MovieListItem } from "../lib/types";
@@ -35,6 +37,7 @@ export function MovieGrid({
   priorityFirst?: boolean;
 }) {
   const grid = useRef<HTMLUListElement>(null);
+  const msg = useMessages();
   useReveal(grid, ":scope > li");
   return (
     <div className="flex flex-col gap-6">
@@ -60,7 +63,7 @@ export function MovieGrid({
           onClick={onMore ?? undefined}
           className="min-h-11 self-center rounded-full border border-control px-5 font-medium hover:bg-foreground/5 active:scale-[0.98]"
         >
-          Show more ({movies.length - limit} more)
+          {fill(msg.list.more, { n: movies.length - limit })}
         </button>
       ) : null}
     </div>

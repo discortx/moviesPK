@@ -234,7 +234,11 @@ describe("SearchPage", () => {
     });
     nav.search = "q=zzz";
     renderSearch();
-    expect(await screen.findByText("No movies or cinemas match “zzz”.")).toBeTruthy();
+    expect(
+      await screen.findByText((_, el) => el?.textContent === "No movies or cinemas match “zzz”.", {
+        selector: "p",
+      }),
+    ).toBeTruthy();
     expect(screen.getByRole("link", { name: /browse what's showing in Lahore/ })).toBeTruthy();
   });
 

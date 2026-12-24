@@ -1,9 +1,11 @@
 "use client";
 
+import { fill, plural, rich } from "../messages/format";
+import { label, shownGenres } from "../features/movies/filters";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "./LocaleLink";
 import { useSearchParams } from "next/navigation";
-import { useLocale } from "../features/locale/LocaleProvider";
+import { useLocale, useMessages } from "../features/locale/LocaleProvider";
 import { useRouter } from "../features/locale/navigation";
 import { Fragment, useEffect, useMemo, useRef, type FormEvent } from "react";
 import { useRegisterPageScope } from "../features/location/PageScope";
@@ -19,7 +21,7 @@ import {
 import { useSearchableMovies } from "../features/movies/useSearchableMovies";
 import { browserGet } from "../lib/api";
 import { areaLabel } from "../lib/area";
-import { CITIES, cityParam } from "../lib/cities";
+import { cityParam } from "../lib/cities";
 import { localPath } from "../lib/locale";
 import type { Cinema, Movie } from "../lib/types";
 import { CinemaFlight } from "./CinemaFlight";
@@ -38,8 +40,6 @@ import { armRecede } from "./cardMotion";
  */
 export const SEARCH_POSTERS = 18;
 
-const count = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
-
 interface ApiResults {
   query: string;
   movies: Movie[];
@@ -47,7 +47,9 @@ interface ApiResults {
 }
 
 export function SearchPage() {
+  const msg = useMessages();
   const params = useSearchParams();
+  const locale = useLocale();
   const router = useRouter();
   const location = useLocation();
   const query = normalizeQuery(params.get("q") ?? "");
@@ -55,6 +57,7 @@ export function SearchPage() {
   const urlCity = params.get("city");
   const city = location.cities.find((c) => c.slug === urlCity) ?? location.city;
   const slug = city?.slug ?? null;
+  const cityName = city ? (msg.cities[city.slug] ?? city.name) : null;
   // A city chosen in the nav re-scopes the search here instead of leaving the page (design.md
   // §G.2): the nav saves the choice, this sets `?city=` (or drops it for every city).
   useRegisterPageScope(slug, (to) => {
@@ -80,13 +83,24 @@ export function SearchPage() {
   const local = useMemo(
     () => ({
       movies: moviesQuery.movies.filter(
-        (m) => wordPrefixMatch(m.title, query) || wordPrefixMatch(m.originalTitle, query),
+        (m) =>
+          wordPrefixMatch(m.title, query) ||
+          wordPrefixMatch(m.originalTitle, query) ||
+          (locale === "ur" &&
+            shownGenres(m.genres).some((g) => wordPrefixMatch(label("genre", g, msg), query))),
       ),
-      cinemas: (cinemasQuery.data?.data ?? []).filter((c) => wordPrefixMatch(c.name, query)),
+      cinemas: (cinemasQuery.data?.data ?? []).filter(
+        (c) =>
+          wordPrefixMatch(c.name, query) ||
+          (locale === "ur" && wordPrefixMatch(msg.cities[c.city], query)),
+      ),
     }),
-    [moviesQuery.movies, cinemasQuery.data, query],
+    [moviesQuery.movies, cinemasQuery.data, query, locale, msg],
   );
-  const results = apiQuery.data ? apiQuery.data.data : local;
+  // The API knows names in Latin script only: an Urdu genre or city is matched here.
+  const found = apiQuery.data?.data;
+  const results =
+    !found || (locale === "ur" && found.movies.length + found.cinemas.length === 0) ? local : found;
   const pending = apiQuery.isPending && local.movies.length + local.cinemas.length === 0;
 
   // A new query (from the nav's box) moves focus to the heading, so a screen reader reads the
@@ -107,7 +121,7 @@ export function SearchPage() {
     };
     return (
       <SearchStart
-        placeholder={city ? `Movie or cinema in ${city.name}` : undefined}
+        placeholder={cityName ? fill(msg.search.placeholderIn, { city: cityName }) : undefined}
         onSubmit={onSubmit}
       />
     );
@@ -117,16 +131,18 @@ export function SearchPage() {
   return (
     <div className="flex flex-col gap-8">
       <h1 ref={heading} tabIndex={-1} className="page-title">
-        Results for &ldquo;{query}&rdquo;{" "}
-        <span className="text-muted">{city ? `in ${city.name}` : "in all cities"}</span>
+        {rich(msg.search.results, { q: <bdi>{query}</bdi> })}{" "}
+        <span className="text-muted">
+          {cityName ? fill(msg.place.city, { city: cityName }) : msg.place.all}
+        </span>
       </h1>
       {apiQuery.isError ? (
         <p role="status" className="text-sm text-muted">
-          Search is not available right now; showing today&apos;s matches.
+          {msg.search.down}
         </p>
       ) : (
         <p role="status" aria-live="polite" className="sr-only">
-          {pending ? "Searching…" : count(total, "result", "results")}
+          {pending ? msg.search.searching : plural(msg.search.count, total)}
         </p>
       )}
       {pending ? null : (
@@ -141,16 +157,17 @@ export function SearchPage() {
  * fallback, so it works without JavaScript (a GET to /search?q=).
  */
 export function SearchStart({
-  placeholder = "Movie or cinema",
+  placeholder,
   onSubmit,
 }: {
   placeholder?: string;
   onSubmit?: (e: FormEvent<HTMLFormElement>) => void;
 }) {
   const locale = useLocale();
+  const msg = useMessages();
   return (
     <div className="flex flex-col gap-8">
-      <h1 className="page-title">Search</h1>
+      <h1 className="page-title">{msg.search.title}</h1>
       <form
         role="search"
         action={localPath(locale, "/search")}
@@ -177,13 +194,13 @@ export function SearchStart({
             name="q"
             minLength={Q_MIN}
             maxLength={Q_MAX}
-            aria-label="Movie or cinema"
-            placeholder={placeholder}
+            aria-label={msg.search.placeholder}
+            placeholder={placeholder ?? msg.search.placeholder}
             autoComplete="off"
             required
           />
           <button type="submit" className="btn btn-primary">
-            Search
+            {msg.search.title}
           </button>
         </div>
       </form>
@@ -220,16 +237,22 @@ function Results({
   /** Null for all cities. */
   city: { slug: string; name: string } | null;
 }) {
+  const msg = useMessages();
+  const cityName = city ? (msg.cities[city.slug] ?? city.name) : null;
   if (movies.length === 0 && cinemas.length === 0) {
     return (
       <div className="flex flex-col gap-2">
-        <p className="font-medium">No movies or cinemas match &ldquo;{query}&rdquo;.</p>
+        <p className="font-medium">{rich(msg.search.none, { q: <bdi>{query}</bdi> })}</p>
         <p className="text-muted">
-          Check the spelling, try a shorter word, or{" "}
-          <Link href={`/${city?.slug ?? ""}`}>
-            browse what&apos;s showing {city ? `in ${city.name}` : "in every city"}
-          </Link>
-          .
+          {rich(msg.search.help, {
+            link: (
+              <Link href={`/${city?.slug ?? ""}`}>
+                {fill(msg.search.browse, {
+                  place: cityName ? fill(msg.place.city, { city: cityName }) : msg.place.every,
+                })}
+              </Link>
+            ),
+          })}
         </p>
       </div>
     );
@@ -239,7 +262,7 @@ function Results({
       {movies.length > 0 ? (
         <section aria-labelledby="search-movies" className="flex flex-col gap-3">
           <h2 id="search-movies" className="text-xl font-bold tracking-tight">
-            Movies <span className="font-normal text-muted">({movies.length})</span>
+            {msg.movies} <span className="font-normal text-muted">({movies.length})</span>
           </h2>
           <ul className="panel result-list">
             {movies.map((m, i) => (
@@ -260,7 +283,9 @@ function Results({
                     className="font-semibold text-foreground"
                     onClick={(e) => armRecede(e.currentTarget.closest("li"), e)}
                   >
-                    <Highlight text={m.title} query={query} />
+                    <bdi>
+                      <Highlight text={m.title} query={query} />
+                    </bdi>
                   </Link>
                   {m.year ? <span className="text-sm text-muted">{m.year}</span> : null}
                 </div>
@@ -272,7 +297,7 @@ function Results({
       {cinemas.length > 0 ? (
         <section aria-labelledby="search-cinemas" className="flex flex-col gap-3">
           <h2 id="search-cinemas" className="text-xl font-bold tracking-tight">
-            Cinemas <span className="font-normal text-muted">({cinemas.length})</span>
+            {msg.cinemas} <span className="font-normal text-muted">({cinemas.length})</span>
           </h2>
           <ul className="panel result-list">
             {cinemas.map((c) => (
@@ -282,14 +307,13 @@ function Results({
                     href={`/cinemas/${c.id}`}
                     className="inline-block font-semibold text-foreground"
                   >
-                    <Highlight text={c.name} query={query} />
+                    <bdi>
+                      <Highlight text={c.name} query={query} />
+                    </bdi>
                   </Link>
                 </CinemaFlight>
                 <span className="text-sm text-muted">
-                  {areaLabel(
-                    c.address,
-                    CITIES.find((x) => x.slug === c.city)?.name ?? city?.name ?? "",
-                  )}
+                  {areaLabel(c.address, msg.cities[c.city] ?? cityName ?? "")}
                 </span>
               </li>
             ))}

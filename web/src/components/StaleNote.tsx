@@ -1,5 +1,7 @@
 "use client";
 
+import { useMessages } from "../features/locale/LocaleProvider";
+import { fill } from "../messages/format";
 import { useSyncExternalStore } from "react";
 import { STALE_AFTER_MS } from "../lib/booking";
 import { formatPktDay, formatPktTime, pktDate } from "../lib/time";
@@ -20,6 +22,7 @@ const noMinute = () => null;
 
 /** "9:10 AM PKT" (or "Mon, 7 Dec, 9:10 AM PKT") when `iso` is over 6 hours old, else null. */
 function useStaleSince(iso: string | undefined, renderedAt?: number): string | null {
+  const msg = useMessages();
   const minute = useSyncExternalStore(
     subscribe,
     clientMinute,
@@ -29,7 +32,10 @@ function useStaleSince(iso: string | undefined, renderedAt?: number): string | n
   const at = Date.parse(iso);
   if (Number.isNaN(at) || minute * MINUTE - at <= STALE_AFTER_MS) return null;
   const sameDay = pktDate(new Date(at)) === pktDate(new Date(minute * MINUTE));
-  return `${sameDay ? "" : `${formatPktDay(pktDate(new Date(at)))}, `}${formatPktTime(iso)} PKT`;
+  const time = fill(msg.dates.time, { time: formatPktTime(iso) });
+  return sameDay
+    ? time
+    : fill(msg.dates.dayTime, { day: formatPktDay(pktDate(new Date(at)), msg), time });
 }
 
 export function StaleNote({
@@ -39,11 +45,12 @@ export function StaleNote({
   lastScrapedAt?: string;
   renderedAt?: number;
 }) {
+  const msg = useMessages();
   const when = useStaleSince(lastScrapedAt, renderedAt);
   if (when === null) return null;
   return (
     <p role="note" className="text-sm text-foreground">
-      Last updated {when}. Times may have changed, so check the cinema&apos;s website.
+      {fill(msg.stale.note, { when })}
     </p>
   );
 }
@@ -53,12 +60,14 @@ export function StaleNote({
  * are over 6 hours old. Judged in the browser only (the lists are client-rendered anyway).
  */
 export function StaleFlag({ lastScrapedAt }: { lastScrapedAt?: string }) {
+  const msg = useMessages();
   const when = useStaleSince(lastScrapedAt);
   if (when === null) return null;
   return (
-    <span className="stale-flag" title={`Last updated ${when}`}>
+    <span className="stale-flag" title={fill(msg.stale.title, { when })}>
       {" "}
-      (times may be old<span className="sr-only">: last updated {when}</span>)
+      {msg.stale.flag}
+      <span className="sr-only"> {fill(msg.stale.flagMore, { when })}</span>
     </span>
   );
 }
@@ -68,6 +77,7 @@ export function StaleFlag({ lastScrapedAt }: { lastScrapedAt?: string }) {
  * (`dataAsOf` is the newest one), so the whole page may be out of date.
  */
 export function DataAgeBar({ dataAsOf, renderedAt }: { dataAsOf?: string; renderedAt?: number }) {
+  const msg = useMessages();
   const when = useStaleSince(dataAsOf, renderedAt);
   if (when === null) return null;
   return (
@@ -75,7 +85,7 @@ export function DataAgeBar({ dataAsOf, renderedAt }: { dataAsOf?: string; render
       role="note"
       className="rounded-md border border-status-filling/60 bg-seat-filling-bg px-4 py-3 text-sm text-seat-filling-fg"
     >
-      Showtimes may be out of date. Last updated {when}.
+      {fill(msg.stale.bar, { when })}
     </p>
   );
 }

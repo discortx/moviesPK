@@ -1,3 +1,7 @@
+"use client";
+
+import { useMessages } from "../features/locale/LocaleProvider";
+
 /**
  * Loading placeholders for the parts that load in the browser (ui.md §5.1): olive blocks in
  * the shape of what is coming, so nothing jumps when it arrives. The pulse is opacity only
@@ -5,10 +9,11 @@
  */
 const block = "rounded-md bg-foreground/20 animate-pulse motion-reduce:animate-none";
 
-export function ShowtimesSkeleton({ label = "Loading showtimes…", groups = 2 }) {
+export function ShowtimesSkeleton({ groups = 2 }: { groups?: number }) {
+  const msg = useMessages();
   return (
     <div role="status" className="flex flex-col gap-4">
-      <span className="sr-only">{label}</span>
+      <span className="sr-only">{msg.loading}</span>
       {Array.from({ length: groups }, (_, i) => (
         <div key={i} aria-hidden="true" className="flex flex-col gap-3 py-2">
           <div className={`${block} h-5 w-48`} />

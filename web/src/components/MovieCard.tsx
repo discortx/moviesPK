@@ -1,4 +1,9 @@
+"use client";
+
+import { useMessages } from "../features/locale/LocaleProvider";
+import { plural } from "../messages/format";
 import { Link } from "./LocaleLink";
+import { runtimeLabel } from "../features/movies/facts";
 import { label, shownGenres } from "../features/movies/filters";
 import { addDays } from "../lib/time";
 import type { MovieListItem } from "../lib/types";
@@ -22,16 +27,6 @@ import { Poster } from "./Poster";
  * back to that card. `lcp`: the first card, the page's likely LCP element when there is no
  * hero, loads with high priority.
  */
-
-/** The poster's shared View Transition name; slugs are unique and start with a letter. */
-export const posterTransitionName = (slug: string) => `movie-poster-${slug}`;
-
-export function runtimeLabel(min: number | undefined): string | null {
-  if (!min) return null;
-  const h = Math.floor(min / 60);
-  const m = min % 60;
-  return h === 0 ? `${m}m` : m === 0 ? `${h}h` : `${h}h ${m}m`;
-}
 
 /** Released within the 7 days up to `day` (PKT dates; unknown dates are never new). */
 export function isNew(releaseDate: string | undefined, day: string): boolean {
@@ -58,16 +53,17 @@ export function MovieCard({
   /** Where the card sits on the page (the grid, a row's key): one card per movie per place. */
   place?: string;
 }) {
+  const msg = useMessages();
   const genre = shownGenres(movie.genres)[0];
   const cinemas = movie.cinemaIds.length;
   const meta = [
-    genre ? label("genre", genre) : null,
-    cinemas > 0 ? (cinemas === 1 ? "1 cinema" : `${cinemas} cinemas`) : null,
+    genre ? label("genre", genre, msg) : null,
+    cinemas > 0 ? plural(msg.cinemaCount, cinemas) : null,
   ].filter((t): t is string => t !== null);
   const fresh = isNew(movie.releaseDate, day);
   const hoverInfo = [
-    runtimeLabel(movie.runtimeMin),
-    ...movie.languages.slice(0, 2).map((l) => label("lang", l)),
+    runtimeLabel(movie.runtimeMin, msg),
+    ...movie.languages.slice(0, 2).map((l) => label("lang", l, msg)),
   ].filter((t): t is string => t !== null);
   const frame = (
     <span className="movie-card-poster relative block overflow-hidden rounded-(--radius-poster) bg-surface [&_img]:transition-transform [&_img]:duration-(--motion-slow) group-hover:[&_img]:scale-[1.06]">
@@ -80,8 +76,8 @@ export function MovieCard({
         priority={lcp}
       />
       {fresh ? (
-        <span className="absolute top-2 left-2 rounded-full bg-background px-2.5 py-0.5 text-xs font-bold text-foreground">
-          New
+        <span className="absolute start-2 top-2 rounded-full bg-background px-2.5 py-0.5 text-xs font-bold text-foreground">
+          {msg.card.new}
         </span>
       ) : null}
       {hoverInfo.length > 0 ? (
@@ -104,7 +100,7 @@ export function MovieCard({
           {frame}
         </FlightPoster>
         <span className="movie-card-title pt-1 font-bold leading-snug tracking-tight">
-          {movie.title}
+          <bdi>{movie.title}</bdi>
         </span>
         {meta.length > 0 ? (
           <span className="movie-card-meta">

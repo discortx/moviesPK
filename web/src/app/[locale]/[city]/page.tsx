@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import { localeOf, localPath } from "../../../lib/locale";
+import { messagesOf, pagesOf } from "../../../messages";
+import { fill } from "../../../messages/format";
 import { notFound } from "next/navigation";
 import { CityView } from "../../../components/CityView";
 import { CITIES } from "../../../lib/cities";
@@ -20,18 +23,28 @@ const findCity = (slug: string) => CITIES.find((c) => c.slug === slug);
 export async function generateMetadata({
   params,
 }: PageProps<"/[locale]/[city]">): Promise<Metadata> {
-  const city = findCity((await params).city);
+  const { city: slug, ...rest } = await params;
+  const city = findCity(slug);
   if (!city) return {};
+  const locale = localeOf(rest);
+  const t = pagesOf(locale).city;
+  const name = { city: messagesOf(locale).cities[city.slug] ?? city.name };
+  const title = fill(t.title, name);
+  const url = localPath(locale, `/${city.slug}`);
   return {
-    title: `Movies in ${city.name} Today · Cinema Showtimes`,
-    description: `Movies playing today at every cinema in ${city.name}, with showtimes and timings for the next two weeks.`,
-    alternates: { canonical: `/${city.slug}` },
-    openGraph: { title: `Movies in ${city.name} Today · Cinema Showtimes`, url: `/${city.slug}` },
+    title,
+    description: fill(t.description, name),
+    alternates: { canonical: url },
+    openGraph: { title, url },
   };
 }
 
 export default async function CityPage({ params }: PageProps<"/[locale]/[city]">) {
-  const city = findCity((await params).city);
+  const { city: slug, ...rest } = await params;
+  const city = findCity(slug);
   if (!city) notFound();
-  return <CityView city={city} heading={`Now showing in ${city.name}`} />;
+  const locale = localeOf(rest);
+  const msg = messagesOf(locale);
+  const heading = fill(msg.home.nowIn, { city: msg.cities[city.slug] ?? city.name });
+  return <CityView city={city} heading={heading} locale={locale} />;
 }

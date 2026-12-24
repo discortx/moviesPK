@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import { localeOf, localPath } from "../../../../lib/locale";
+import { messagesOf, pagesOf } from "../../../../messages";
+import { fill } from "../../../../messages/format";
 import { notFound } from "next/navigation";
 import { Suspense, ViewTransition } from "react";
 import { DetailBackdrop } from "../../../../components/DetailBackdrop";
@@ -9,10 +12,10 @@ import {
   type MovieShowtimesInitial,
   type MovieShowtimesPayload,
 } from "../../../../components/MovieShowtimes";
-import { posterTransitionName, runtimeLabel } from "../../../../components/MovieCard";
+import { posterTransitionName, runtimeLabel } from "../../../../features/movies/facts";
 import { BackLink, ShareButton } from "../../../../components/MovieHeroActions";
 import { Poster } from "../../../../components/Poster";
-import { LANGUAGE_NAMES, label, shownGenres } from "../../../../features/movies/filters";
+import { label, shownGenres } from "../../../../features/movies/filters";
 import { hasSharpBackdrop } from "../../../../features/movies/hero";
 import { ApiRequestError, serverGet, serverGetOrNull } from "../../../../lib/api";
 import { posterUrl } from "../../../../lib/images";
@@ -55,19 +58,25 @@ async function loadMovie(slug: string): Promise<Movie> {
 export async function generateMetadata({
   params,
 }: PageProps<"/[locale]/movies/[slug]">): Promise<Metadata> {
-  const movie = await loadMovie((await params).slug);
+  const { slug, ...rest } = await params;
+  const movie = await loadMovie(slug);
+  const locale = localeOf(rest);
+  const t = pagesOf(locale).movie;
+  const url = localPath(locale, `/movies/${movie.slug}`);
   // w342, not w780: social crawlers fetch it from the image Worker too (§11.3.4 budget).
   const image = movie.poster ? posterUrl(movie.poster.key, 342) : null;
   return {
-    title: `${movie.year ? `${movie.title} (${movie.year})` : movie.title} Showtimes`,
+    title: fill(t.title, {
+      title: movie.year ? `${movie.title} (${movie.year})` : movie.title,
+    }),
     description: metaDescription(
-      `${movie.title} showtimes at cinemas in Pakistan.${movie.synopsis ? ` ${movie.synopsis}` : ""}`,
+      `${fill(t.description, { title: movie.title })}${movie.synopsis ? ` ${movie.synopsis}` : ""}`,
     ),
-    alternates: { canonical: `/movies/${movie.slug}` },
+    alternates: { canonical: url },
     openGraph: {
       type: "video.movie",
       title: movie.title,
-      url: `/movies/${movie.slug}`,
+      url,
       ...(movie.synopsis ? { description: movie.synopsis.slice(0, 200) } : {}),
       ...(image ? { images: [{ url: image, width: 342 }] } : {}),
     },
@@ -107,15 +116,19 @@ const ICON = {
 } as const;
 
 export default async function MoviePage({ params }: PageProps<"/[locale]/movies/[slug]">) {
-  const movie = await loadMovie((await params).slug);
+  const { slug, ...rest } = await params;
+  const movie = await loadMovie(slug);
+  const locale = localeOf(rest);
+  const msg = messagesOf(locale);
+  const t = pagesOf(locale).movie;
   const initial = await loadShowtimes(movie.slug);
-  const languages = movie.languages.filter((l) => l !== "other").map((l) => LANGUAGE_NAMES[l] ?? l);
+  const languages = movie.languages.filter((l) => l !== "other").map((l) => msg.languages[l] ?? l);
   const pills = [
-    runtimeLabel(movie.runtimeMin),
+    runtimeLabel(movie.runtimeMin, msg),
     movie.year ? String(movie.year) : null,
     ...shownGenres(movie.genres)
       .slice(0, 3)
-      .map((g) => label("genre", g)),
+      .map((g) => label("genre", g, msg)),
     ...languages,
   ].filter((f): f is string => f !== null);
   const certificate = movie.rating.certification;
@@ -161,15 +174,19 @@ export default async function MoviePage({ params }: PageProps<"/[locale]/movies/
           <div className="detail-copy">
             <div className="detail-head">
               <h1 id="movie-title" className="detail-title">
-                {words.map((w, i) =>
-                  /^\s+$/.test(w) ? (
-                    w
-                  ) : (
-                    <span key={i} className="detail-word">
-                      {w}
-                    </span>
-                  ),
-                )}
+                {/* <bdi>: the words are boxes of their own, and an Urdu page would set them
+                    out from the right. */}
+                <bdi>
+                  {words.map((w, i) =>
+                    /^\s+$/.test(w) ? (
+                      w
+                    ) : (
+                      <span key={i} className="detail-word">
+                        {w}
+                      </span>
+                    ),
+                  )}
+                </bdi>
               </h1>
               {movie.originalTitle && movie.originalTitle !== movie.title ? (
                 <p className="detail-original" lang="und" dir="auto">
@@ -178,11 +195,11 @@ export default async function MoviePage({ params }: PageProps<"/[locale]/movies/
               ) : null}
             </div>
             {certificate || pills.length > 0 ? (
-              <ul className="detail-pills" aria-label="Details">
+              <ul className="detail-pills" aria-label={msg.details}>
                 {certificate ? (
                   <li className="detail-pill-cert">
-                    <span className="sr-only">Rated </span>
-                    {certificate}
+                    <span className="sr-only">{fill(msg.rated, { certificate })}</span>
+                    <span aria-hidden="true">{certificate}</span>
                   </li>
                 ) : null}
                 {pills.map((p, i) => (
@@ -192,13 +209,19 @@ export default async function MoviePage({ params }: PageProps<"/[locale]/movies/
             ) : null}
             {movie.synopsis ? (
               <div className="detail-synopsis">
-                <p>{movie.synopsis}</p>
+                {t.synopsisNote ? <p className="synopsis-note">{t.synopsisNote}</p> : null}
+                <p
+                  dir={locale === "ur" ? "auto" : undefined}
+                  lang={locale === "ur" ? "en" : undefined}
+                >
+                  {movie.synopsis}
+                </p>
                 {movie.synopsis.length > SYNOPSIS_FOLD ? (
                   // CSS unclamps the text above while this is open (no script needed).
                   <details>
                     <summary>
-                      <span className="synopsis-more">More</span>
-                      <span className="synopsis-less">Less</span>
+                      <span className="synopsis-more">{t.more}</span>
+                      <span className="synopsis-less">{t.less}</span>
                     </summary>
                   </details>
                 ) : null}
@@ -210,7 +233,7 @@ export default async function MoviePage({ params }: PageProps<"/[locale]/movies/
                   <circle cx="12" cy="12" r="9" />
                   <path d="M12 7v5l3 2" />
                 </svg>
-                Showtimes
+                {msg.showtimes}
               </a>
               {movie.trailerUrl ? (
                 <a
@@ -224,7 +247,8 @@ export default async function MoviePage({ params }: PageProps<"/[locale]/movies/
                       <path d="M0 0l10 6-10 6z" fill="currentColor" />
                     </svg>
                   </span>
-                  Trailer<span className="sr-only"> (opens in a new tab)</span>
+                  {t.trailer}
+                  <span className="sr-only"> {t.newTab}</span>
                 </a>
               ) : null}
               <ShareButton title={movie.title} />

@@ -4,6 +4,8 @@
  * "approx. straight-line distance": travel distance is not known.
  */
 
+import type { Messages } from "../../messages/en";
+import { fill } from "../../messages/format";
 import type { City, LatLng } from "../../lib/types";
 
 const EARTH_RADIUS_KM = 6371.0088; // mean Earth radius
@@ -45,9 +47,7 @@ export function sortByDistance<T extends { location: LatLng }>(
 }
 
 /** "1.2 km", "12 km", "350 m" (one decimal under 10 km). */
-export function formatDistance(km: number): string {
-  if (km < 1) return `${Math.max(50, Math.round((km * 1000) / 50) * 50)} m`;
-  return km < 10 ? `${km.toFixed(1)} km` : `${Math.round(km)} km`;
+export function formatDistance(km: number, msg: Messages): string {
+  if (km < 1) return fill(msg.distance.m, { n: Math.max(50, Math.round((km * 1000) / 50) * 50) });
+  return fill(msg.distance.km, { n: km < 10 ? km.toFixed(1) : Math.round(km) });
 }
-
-export const DISTANCE_LABEL = "approx. straight-line distance";

@@ -2,7 +2,7 @@
 
 import { ViewTransition, useSyncExternalStore, type ReactNode } from "react";
 import { flies, subscribeFlies } from "./cardMotion";
-import { posterTransitionName } from "./MovieCard";
+import { posterTransitionName } from "../features/movies/facts";
 
 /**
  * A card's poster frame, named `movie-poster-{slug}` (shared with the movie page's poster, so

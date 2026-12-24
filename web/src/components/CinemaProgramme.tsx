@@ -1,11 +1,14 @@
 "use client";
 
+import { useMessages } from "../features/locale/LocaleProvider";
+import type { Messages } from "../messages/en";
+import { fill } from "../messages/format";
 import { Link } from "./LocaleLink";
 import { useId, useRef, type MouseEvent } from "react";
-import { label, LANGUAGE_NAMES, shownGenres } from "../features/movies/filters";
+import { label, shownGenres } from "../features/movies/filters";
 import type { PosterSet } from "../lib/images";
 import type { Movie, Showtime } from "../lib/types";
-import { runtimeLabel } from "./MovieCard";
+import { runtimeLabel } from "../features/movies/facts";
 import { Poster } from "./Poster";
 import { canMorph, morphFrames, playMorph, stopMorph } from "./cardMorph";
 import { armRecede } from "./cardMotion";
@@ -45,23 +48,28 @@ export interface MovieShows {
 export const CARD_TIMES = 3;
 
 /** "Rated U", "2h 6m", "Comedy": certification, runtime and top genre, when known. */
-function facts(movie: Movie): string[] {
+function facts(movie: Movie, msg: Messages): string[] {
   const genre = shownGenres(movie.genres)[0];
   return [
-    movie.rating.certification ? `Rated ${movie.rating.certification}` : null,
-    runtimeLabel(movie.runtimeMin),
-    genre ? label("genre", genre) : null,
+    movie.rating.certification
+      ? fill(msg.rated, { certificate: movie.rating.certification })
+      : null,
+    runtimeLabel(movie.runtimeMin, msg),
+    genre ? label("genre", genre, msg) : null,
   ].filter((f): f is string => f !== null && f !== "");
 }
 
 /** The distinct known formats and languages of the shows, in the order of their first show. */
-export function variantsOf(shows: readonly Showtime[]): { formats: string[]; languages: string[] } {
+export function variantsOf(
+  shows: readonly Showtime[],
+  msg: Messages,
+): { formats: string[]; languages: string[] } {
   const formats = new Set<string>();
   const languages = new Set<string>();
   for (const s of [...shows].sort((a, b) => a.startsAt.localeCompare(b.startsAt))) {
     if (s.format && s.format !== "other") formats.add(s.format);
     if (s.language && s.language !== "other")
-      languages.add(LANGUAGE_NAMES[s.language] ?? s.language);
+      languages.add(msg.languages[s.language] ?? s.language);
   }
   return { formats: [...formats], languages: [...languages] };
 }
@@ -85,8 +93,9 @@ function CardHead({
   /** The card (not the dialog's copy): its links start the poster's flight. */
   morph?: boolean;
 }) {
-  const { formats, languages } = variantsOf(shows);
-  const meta = facts(movie);
+  const msg = useMessages();
+  const { formats, languages } = variantsOf(shows, msg);
+  const meta = facts(movie, msg);
   const href = `/movies/${movie.slug}`;
   // A plain click on either link notes this card as the one the poster leaves from.
   const arm = morph
@@ -129,11 +138,11 @@ function CardHead({
       <div className="cine-card-info">
         <Heading id={headingId} className="cine-card-title">
           <Link href={href} onClick={arm}>
-            {movie.title}
+            <bdi>{movie.title}</bdi>
           </Link>
         </Heading>
         {formats.length > 0 ? (
-          <ul aria-label="Formats" className="cine-card-badges">
+          <ul aria-label={msg.formats} className="cine-card-badges">
             {formats.map((f) => (
               <li key={f} className="format-badge">
                 {f}
@@ -143,11 +152,12 @@ function CardHead({
         ) : null}
         {languages.length > 0 ? (
           <p className="cine-card-language">
-            <span className="text-muted">Language:</span> {languages.join(", ")}
+            <span className="text-muted">{msg.cinema.language}</span>{" "}
+            {languages.join(msg.listComma)}
           </p>
         ) : null}
         {meta.length > 0 ? (
-          <ul aria-label="Details" className="programme-card-meta">
+          <ul aria-label={msg.details} className="programme-card-meta">
             {meta.map((f) => (
               <li key={f}>{f}</li>
             ))}
@@ -172,14 +182,15 @@ function CinemaMovieCard({
   cinemaName: string;
 }) {
   const id = useId();
+  const msg = useMessages();
   const dialog = useRef<HTMLDialogElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const card = useRef<HTMLLIElement>(null);
   const closing = useRef(false);
   const sorted = [...showtimes].sort((a, b) => a.startsAt.localeCompare(b.startsAt));
-  const labels = byVariant(sorted).length > 1;
+  const labels = byVariant(sorted, msg).length > 1;
   const more = sorted.length > CARD_TIMES;
-  const listLabel = `Showtimes of ${movie.title}`;
+  const listLabel = fill(msg.cinema.listOf, { title: movie.title });
 
   // Opening and closing carry the card to the dialog and back (cardMorph.ts).
   const open = () => {
@@ -251,10 +262,10 @@ function CinemaMovieCard({
             type="button"
             className="cine-card-more"
             aria-haspopup="dialog"
-            aria-label={`All ${sorted.length} showtimes of ${movie.title}`}
+            aria-label={fill(msg.cinema.allOf, { n: sorted.length, title: movie.title })}
             onClick={open}
           >
-            All {sorted.length} showtimes
+            {fill(msg.cinema.all, { n: sorted.length })}
           </button>
           <dialog
             ref={dialog}
@@ -295,7 +306,7 @@ function CinemaMovieCard({
                 <span />
                 {/* Focus starts on Close, not on the title's link. */}
                 <button type="button" className="btn btn-primary" onClick={close} autoFocus>
-                  Close
+                  {msg.close}
                 </button>
               </div>
             </div>

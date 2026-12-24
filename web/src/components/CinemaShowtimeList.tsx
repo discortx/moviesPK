@@ -1,11 +1,12 @@
 "use client";
 
+import { useMessages } from "../features/locale/LocaleProvider";
+import { fill } from "../messages/format";
 import { Link } from "./LocaleLink";
 import { CinemaFlight } from "./CinemaFlight";
 import { useEffect, useRef, useState } from "react";
 import { areaLabel } from "../lib/area";
 import { chainLogo, logoDrawSize } from "../lib/chainLogos";
-import { cityNameOf } from "../lib/cities";
 import type { Cinema, Showtime } from "../lib/types";
 import { DistanceLabel } from "./DistanceLabel";
 import { SeatLine } from "./SeatLine";
@@ -49,6 +50,7 @@ export function CinemaShowtimeList({
   /** The cinema headings' level: 4 when the list sits under a city heading. */
   level?: 3 | 4;
 }) {
+  const msg = useMessages();
   const Name = level === 4 ? "h4" : "h3";
   const [all, setAll] = useState(false);
   const list = useRef<HTMLUListElement>(null);
@@ -69,7 +71,9 @@ export function CinemaShowtimeList({
               <CinemaMark cinema={cinema} />
               <Name className="showtime-card-name">
                 <CinemaFlight id={cinema.id} part="name">
-                  <Link href={`/cinemas/${cinema.id}`}>{cinema.name}</Link>
+                  <Link href={`/cinemas/${cinema.id}`}>
+                    <bdi>{cinema.name}</bdi>
+                  </Link>
                 </CinemaFlight>
                 <StaleFlag lastScrapedAt={cinema.lastScrapedAt} />
               </Name>
@@ -87,7 +91,7 @@ export function CinemaShowtimeList({
                   <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" />
                   <circle cx="12" cy="10" r="2.7" />
                 </svg>
-                {areaLabel(cinema.address, cityNameOf(cinema.city) ?? cityName)}
+                <bdi>{areaLabel(cinema.address, msg.cities[cinema.city] ?? cityName)}</bdi>
               </p>
               {distanceKm !== undefined ? <DistanceLabel km={distanceKm} /> : null}
               <SeatLine seatsEnabled={cinema.seatsEnabled} showtimes={showtimes} />
@@ -96,7 +100,7 @@ export function CinemaShowtimeList({
               badges
               shows={showtimes}
               cinemaName={cinema.name}
-              listLabel={`Showtimes at ${cinema.name}`}
+              listLabel={fill(msg.movie.listAt, { cinema: cinema.name })}
             />
           </li>
         ))}
@@ -104,7 +108,7 @@ export function CinemaShowtimeList({
       {shown.length < groups.length ? (
         <p className="m-0">
           <button type="button" className="btn btn-secondary" onClick={() => setAll(true)}>
-            Show all {groups.length} cinemas
+            {fill(msg.movie.showAll, { n: groups.length })}
           </button>
         </p>
       ) : null}

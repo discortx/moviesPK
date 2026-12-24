@@ -1,5 +1,6 @@
 "use client";
 
+import { fill, rich } from "../messages/format";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "./LocaleLink";
 import { usePathname, useRouter } from "../features/locale/navigation";
@@ -19,10 +20,10 @@ import { normalizeQuery, searchable, wordPrefixMatch } from "../features/search/
 import { useSearchableMovies } from "../features/movies/useSearchableMovies";
 import { label, shownGenres } from "../features/movies/filters";
 import { localPath } from "../lib/locale";
-import { useLocale } from "../features/locale/LocaleProvider";
+import { useLocale, useMessages } from "../features/locale/LocaleProvider";
 import { posterUrl } from "../lib/images";
 import { browserGet } from "../lib/api";
-import { ALL_CITIES, CITIES, cityParam } from "../lib/cities";
+import { CITIES, cityParam } from "../lib/cities";
 import { SITE_NAME } from "../lib/site";
 import type { Cinema, Movie } from "../lib/types";
 
@@ -86,14 +87,15 @@ const SCROLLS_AWAY = "(min-width: 761px)";
 const FLOAT_AFTER = 24;
 const FLOAT_AFTER_WIDE = 88;
 
-function Icon({ d, size = 15, fill }: { d: ReactNode; size?: number; fill?: boolean }) {
+function Icon({ d, size = 15, flip }: { d: ReactNode; size?: number; flip?: boolean }) {
   return (
     <svg
       width={size}
       height={size}
       viewBox="0 0 24 24"
-      fill={fill ? "currentColor" : "none"}
-      stroke={fill ? "none" : "currentColor"}
+      className={flip ? "flip-rtl" : undefined}
+      fill="none"
+      stroke="currentColor"
       strokeWidth="2"
       strokeLinecap="round"
       strokeLinejoin="round"
@@ -128,6 +130,7 @@ const ICONS: Record<string, ReactNode> = {
 
 export function SiteNav() {
   const locale = useLocale();
+  const msg = useMessages();
   const pathname = usePathname();
   const router = useRouter();
   const loc = useLocation();
@@ -143,8 +146,9 @@ export function SiteNav() {
       ? null
       : (pageCity ?? (scope ? (CITIES.find((c) => c.slug === scope.city) ?? null) : loc.city));
   const home = pathname === "/" || pageCity !== undefined;
+  const cityName = (c: { slug: string; name: string }) => msg.cities[c.slug] ?? c.name;
   const slug = city?.slug ?? null;
-  const place = city?.name ?? ALL_CITIES;
+  const place = city ? cityName(city) : msg.allCities;
   const current =
     pathname === "/movies" || pathname.startsWith("/movies/")
       ? "movies"
@@ -156,9 +160,9 @@ export function SiteNav() {
             ? "home"
             : null;
   const tabs = [
-    { key: "home", label: "Home", href: "/" },
-    { key: "movies", label: "Movies", href: city ? `/movies?city=${city.slug}` : "/movies" },
-    { key: "cinemas", label: "Cinemas", href: city ? `/cinemas?city=${city.slug}` : "/cinemas" },
+    { key: "home", label: msg.nav.homeTab, href: "/" },
+    { key: "movies", label: msg.movies, href: city ? `/movies?city=${city.slug}` : "/movies" },
+    { key: "cinemas", label: msg.cinemas, href: city ? `/cinemas?city=${city.slug}` : "/cinemas" },
   ];
 
   /** The search field is open in the bar. */
@@ -359,8 +363,8 @@ export function SiteNav() {
         m.year,
         shownGenres(m.genres)
           .slice(0, 2)
-          .map((g) => label("genre", g))
-          .join(", "),
+          .map((g) => label("genre", g, msg))
+          .join(msg.listComma),
       ]
         .filter(Boolean)
         .join(" · ") || undefined,
@@ -369,7 +373,7 @@ export function SiteNav() {
   // Titles first, then movies whose genre matches ("hor" finds the horror films).
   const byTitle = (m: Movie) => wordPrefixMatch(m.title, q) || wordPrefixMatch(m.originalTitle, q);
   const byGenre = (m: Movie) =>
-    shownGenres(m.genres).some((g) => wordPrefixMatch(label("genre", g), q));
+    shownGenres(m.genres).some((g) => wordPrefixMatch(label("genre", g, msg), q));
   const localMovies: Option[] = ready
     ? [
         ...moviesQ.movies.filter(byTitle),
@@ -403,7 +407,11 @@ export function SiteNav() {
       : (apiQ.data?.data.movies ?? []).slice(0, MAX_MOVIES).map(toOption);
   const cinemas: Option[] = ready
     ? (cinemasQ.data?.data ?? [])
-        .filter((c) => wordPrefixMatch(c.name, q))
+        .filter(
+          (c) =>
+            wordPrefixMatch(c.name, q) ||
+            (locale === "ur" && wordPrefixMatch(msg.cities[c.city], q)),
+        )
         .slice(0, MAX_CINEMAS)
         .map((c) => ({ href: `/cinemas/${c.id}`, title: c.name, sub: c.address }))
     : [];
@@ -435,7 +443,7 @@ export function SiteNav() {
     mode === "popular"
       ? popular
       : mode === "results"
-        ? [...movies, ...cinemas, { href: allHref, title: "See all results" }]
+        ? [...movies, ...cinemas, { href: allHref, title: msg.nav.seeAll }]
         : [];
   // "Nothing matches": the day's two biggest genres and a cinema chain, to try instead.
   const suggestions = (() => {
@@ -445,7 +453,7 @@ export function SiteNav() {
     const genres = [...count.entries()]
       .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
       .slice(0, 2)
-      .map(([g]) => label("genre", g));
+      .map(([g]) => label("genre", g, msg));
     const chain = cinemasQ.data?.data[0]?.name.split(" ")[0];
     return [...new Set([...genres, ...(chain ? [chain] : [])])].filter(
       (s) => s.toLowerCase() !== term,
@@ -512,7 +520,9 @@ export function SiteNav() {
         </span>
       )}
       <span className="nav-item-text">
-        <span className="nav-title">{o.title}</span>
+        <span className="nav-title">
+          <bdi>{o.title}</bdi>
+        </span>
         {o.sub ? <span className="nav-sub">{o.sub}</span> : null}
       </span>
     </Link>
@@ -520,13 +530,13 @@ export function SiteNav() {
 
   const geoNote =
     loc.status === "locating"
-      ? "Finding your location…"
+      ? msg.location.finding
       : loc.status === "denied"
-        ? "Location permission was denied. Choose a city from the list."
+        ? `${msg.location.denied} ${msg.location.pickList}`
         : loc.status === "timeout"
-          ? "Finding your location took too long. Choose a city from the list."
+          ? `${msg.location.timeout} ${msg.location.pickList}`
           : loc.status === "unavailable"
-            ? "Your location isn't available on this device. Choose a city from the list."
+            ? `${msg.location.missing} ${msg.location.pickList}`
             : "";
 
   return (
@@ -540,13 +550,18 @@ export function SiteNav() {
       >
         <div className="site-bar">
           <div className="nav-main">
-            <Link href="/" className="site-brand" translate="no" aria-label={`${SITE_NAME}, home`}>
+            <Link
+              href="/"
+              className="site-brand"
+              translate="no"
+              aria-label={fill(msg.nav.home, { site: SITE_NAME })}
+            >
               {/* A stand-in until there is a logo (brand is temporary). */}
               <span className="nav-mark" aria-hidden="true" />
               <span className="nav-wordmark">{SITE_NAME}</span>
             </Link>
 
-            <nav aria-label="Primary" className="nav-tabs">
+            <nav aria-label={msg.nav.primary} className="nav-tabs">
               {tabs.map((t) => (
                 <Link
                   key={t.key}
@@ -567,10 +582,10 @@ export function SiteNav() {
                 inert={searching}
                 href="/search"
                 className="nav-btn nav-search-link nav-search-pill"
-                aria-label="Search"
+                aria-label={msg.nav.search}
                 aria-current={current === "search" ? "page" : undefined}
                 aria-expanded={searching}
-                title="Search (/)"
+                title={msg.nav.searchTitle}
                 onClick={onSearchLink}
               >
                 <Icon d={glass} />
@@ -593,10 +608,10 @@ export function SiteNav() {
                   <button
                     type="button"
                     className="nav-btn nav-icon nav-back"
-                    aria-label="Close search"
+                    aria-label={msg.nav.closeSearch}
                     onClick={() => closeSearch()}
                   >
-                    <Icon d={<path d="M15 18l-6-6 6-6" />} size={18} />
+                    <Icon d={<path d="M15 18l-6-6 6-6" />} size={18} flip />
                   </button>
                   <span className="nav-field-icon nav-chevron">
                     <Icon d={glass} />
@@ -606,8 +621,8 @@ export function SiteNav() {
                     type="search"
                     name="q"
                     role="combobox"
-                    aria-label="Search movies or cinemas"
-                    placeholder="Movies, genres or cinemas"
+                    aria-label={msg.nav.searchLabel}
+                    placeholder={msg.nav.placeholder}
                     autoComplete="off"
                     spellCheck={false}
                     aria-autocomplete="list"
@@ -626,7 +641,7 @@ export function SiteNav() {
                   <button
                     type="button"
                     className="nav-btn nav-icon nav-close"
-                    aria-label={q ? "Clear search" : "Close search"}
+                    aria-label={q ? msg.nav.clearSearch : msg.nav.closeSearch}
                     onClick={() => {
                       if (!q) return closeSearch();
                       setQ("");
@@ -640,7 +655,9 @@ export function SiteNav() {
                   <div className="nav-results-view">
                     {mode === "loading" ? (
                       <p className="nav-note" role="status">
-                        Searching {city ? city.name : "all cities"}…
+                        {city
+                          ? fill(msg.nav.searching, { city: cityName(city) })
+                          : msg.nav.searchingAll}
                       </p>
                     ) : null}
                     {mode === "empty" ? (
@@ -650,14 +667,16 @@ export function SiteNav() {
                         </span>
                         <div role="status">
                           <p className="nav-empty-title">
-                            Nothing matches &ldquo;{q.trim()}&rdquo;
+                            {rich(msg.nav.nothing, { q: <bdi>{q.trim()}</bdi> })}
                           </p>
-                          <p className="nav-empty-help">
-                            Check the spelling, or try a genre or a cinema.
-                          </p>
+                          <p className="nav-empty-help">{msg.nav.help}</p>
                         </div>
                         {suggestions.length > 0 ? (
-                          <div className="nav-suggest" aria-label="Suggestions" role="group">
+                          <div
+                            className="nav-suggest"
+                            aria-label={msg.nav.suggestions}
+                            role="group"
+                          >
                             {suggestions.map((s) => (
                               <button
                                 key={s}
@@ -675,14 +694,16 @@ export function SiteNav() {
                     <div
                       id={`${id}-results`}
                       role="listbox"
-                      aria-label="Search results"
+                      aria-label={msg.nav.results}
                       className="nav-listbox"
                       hidden={options.length === 0}
                     >
                       {mode === "popular" ? (
                         <div role="group" aria-labelledby={`${id}-gp`}>
                           <p id={`${id}-gp`} className="nav-group">
-                            Popular in {city ? city.name : "all cities"}
+                            {city
+                              ? fill(msg.nav.popular, { city: cityName(city) })
+                              : msg.nav.popularAll}
                           </p>
                           {popular.map((o, i) => option(o, i))}
                         </div>
@@ -690,7 +711,7 @@ export function SiteNav() {
                       {mode === "results" && movies.length > 0 ? (
                         <div role="group" aria-labelledby={`${id}-gm`}>
                           <p id={`${id}-gm`} className="nav-group">
-                            Movies
+                            {msg.movies}
                           </p>
                           {movies.map((o, i) => option(o, i))}
                         </div>
@@ -698,7 +719,7 @@ export function SiteNav() {
                       {mode === "results" && cinemas.length > 0 ? (
                         <div role="group" aria-labelledby={`${id}-gc`}>
                           <p id={`${id}-gc`} className="nav-group">
-                            Cinemas
+                            {msg.cinemas}
                           </p>
                           {cinemas.map((o, i) => option(o, movies.length + i))}
                         </div>
@@ -721,7 +742,7 @@ export function SiteNav() {
                   ref={cityBtn}
                   type="button"
                   className="nav-btn nav-city"
-                  aria-label={`City: ${place}`}
+                  aria-label={fill(msg.nav.city, { city: place })}
                   aria-haspopup="listbox"
                   aria-expanded={pop === "city"}
                   aria-controls={`${id}-city`}
@@ -743,7 +764,7 @@ export function SiteNav() {
                 <div
                   id={`${id}-city`}
                   role="listbox"
-                  aria-label="Choose a city"
+                  aria-label={msg.nav.chooseCity}
                   className="nav-pop"
                   hidden={pop !== "city"}
                   onKeyDown={onMenuKey}
@@ -755,7 +776,7 @@ export function SiteNav() {
                     className="nav-item"
                     onClick={() => loc.requestLocation((slug) => go(slug))}
                   >
-                    Use my location
+                    {msg.location.use}
                   </button>
                   <p className="nav-note" aria-live="polite" hidden={!geoNote}>
                     {geoNote}
@@ -771,7 +792,7 @@ export function SiteNav() {
                       go(null);
                     }}
                   >
-                    {ALL_CITIES}
+                    {msg.allCities}
                   </button>
                   {CITIES.map((c) => (
                     <button
@@ -785,7 +806,7 @@ export function SiteNav() {
                         go(c.slug);
                       }}
                     >
-                      {c.name}
+                      {cityName(c)}
                     </button>
                   ))}
                 </div>
@@ -795,7 +816,7 @@ export function SiteNav() {
         </div>
       </header>
 
-      <nav aria-label="Sections" className="tabbar">
+      <nav aria-label={msg.nav.sections} className="tabbar">
         {tabs.map((t) => (
           <Link
             key={t.key}

@@ -1,4 +1,8 @@
 import { expect, test } from "@playwright/test";
+import en from "../src/messages/en";
+import enPages from "../src/messages/pages.en";
+import urPages from "../src/messages/pages.ur";
+import ur from "../src/messages/ur";
 
 /**
  * The two languages' addresses (design.md §0.6, M26). Urdu is on in this build
@@ -17,6 +21,19 @@ const PAGES = [
   "/terms",
   "/status",
 ];
+
+/** Every line's fixed text: the parts between its slots. */
+function parts(value: unknown): string[] {
+  if (typeof value === "string")
+    return value
+      .split(/\{\w+\}/)
+      .map((p) => p.trim())
+      .filter((p) => /[a-z]{2}/i.test(p));
+  return value && typeof value === "object" ? Object.values(value).flatMap(parts) : [];
+}
+const SHARED = new Set([...parts(ur), ...parts(urPages)]);
+const ENGLISH = [...parts(en), ...parts(enPages)].filter((p) => !SHARED.has(p));
+
 const urdu = (path: string) => (path === "/" ? "/ur" : `/ur${path}`);
 
 test("each page's language and direction are in its HTML, before any script", async ({
@@ -65,7 +82,7 @@ test("the internal /en address is never public", async ({ request }) => {
 });
 
 for (const path of PAGES) {
-  test(`every link on ${urdu(path)} stays in Urdu`, async ({ page }) => {
+  test(`${urdu(path)} is in Urdu and so is every link on it`, async ({ page }) => {
     const problems: string[] = [];
     page.on("pageerror", (e) => problems.push(e.message));
     await page.goto(urdu(path));
@@ -74,6 +91,21 @@ for (const path of PAGES) {
     await expect(page.getByRole("option").first()).toBeVisible();
     expect(await page.locator('a[href^="/ur"]').count()).toBeGreaterThan(5);
     await expect(page.locator('a[href^="/"]:not([href^="/ur"])')).toHaveCount(0);
+    // None of the site's own English lines is left, in the text or in a label.
+    const left = await page.evaluate((lines) => {
+      const texts: string[] = [document.title];
+      const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      while (walk.nextNode())
+        if (!walk.currentNode.parentElement?.closest("script, style, bdi, [lang=en]"))
+          texts.push(walk.currentNode.textContent ?? "");
+      for (const attr of ["aria-label", "title", "placeholder", "alt"])
+        for (const el of document.querySelectorAll(`[${attr}]`))
+          texts.push(el.getAttribute(attr) ?? "");
+      return texts
+        .map((t) => t.trim())
+        .filter((t) => lines.some((l) => t === l || (l.length > 12 && t.includes(l))));
+    }, ENGLISH);
+    expect(left).toEqual([]);
     expect(problems).toEqual([]);
   });
 }
@@ -81,7 +113,7 @@ for (const path of PAGES) {
 test("moving around in Urdu: city, search, a movie and Back", async ({ page }) => {
   await page.goto("/ur");
   await page.locator('[data-pop="city"] button').first().click();
-  await page.getByRole("option", { name: "Lahore" }).click();
+  await page.getByRole("option", { name: ur.cities.lahore }).click();
   await expect(page).toHaveURL(/\/ur\/lahore$/);
   const city = page.url();
   await page.locator('main a[href^="/ur/movies/"]').first().click();

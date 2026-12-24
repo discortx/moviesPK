@@ -1,3 +1,7 @@
+"use client";
+
+import { useMessages } from "../features/locale/LocaleProvider";
+import { fill, plural } from "../messages/format";
 import { Link } from "./LocaleLink";
 import { chainLogo, logoDrawSize } from "../lib/chainLogos";
 import { CinemaFlight } from "./CinemaFlight";
@@ -31,6 +35,7 @@ export function Ticket({
   movies: number | null;
   dayLabel: string;
 }) {
+  const msg = useMessages();
   const logo = chainLogo(chain);
   const size = logo ? logoDrawSize(logo) : null;
   return (
@@ -72,7 +77,9 @@ export function Ticket({
             )}
           </span>
           <CinemaFlight id={id} part="name">
-            <Heading className="ticket-name">{name}</Heading>
+            <Heading className="ticket-name">
+              <bdi>{name}</bdi>
+            </Heading>
           </CinemaFlight>
           <span className="ticket-place">
             <svg
@@ -89,7 +96,7 @@ export function Ticket({
               <path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z" />
               <circle cx="12" cy="10" r="3" />
             </svg>
-            <span>{place}</span>
+            <bdi>{place}</bdi>
           </span>
           {km !== null ? <DistanceLabel km={km} /> : null}
         </span>
@@ -98,8 +105,8 @@ export function Ticket({
             <span className="ticket-count">
               <span className="sr-only">
                 {movies === 0
-                  ? `No shows listed · ${dayLabel}`
-                  : `${movies === 1 ? "1 movie" : `${movies} movies`} · ${dayLabel}`}
+                  ? fill(msg.ticket.none, { when: dayLabel })
+                  : plural(msg.ticket.count, movies, { when: dayLabel })}
               </span>
               <span
                 className="ticket-num"
@@ -109,13 +116,16 @@ export function Ticket({
                 {movies === 0 ? "–" : movies}
               </span>
               <span className="ticket-label" aria-hidden="true">
-                {movies === 0 ? "no shows listed" : movies === 1 ? "movie" : "movies"} {dayLabel}
+                {movies === 0
+                  ? fill(msg.ticket.noneLabel, { when: dayLabel })
+                  : plural(msg.ticket.label, movies, { when: dayLabel })}
               </span>
             </span>
           )}
           <span className="ticket-go">
-            View showtimes
+            {msg.ticket.go}
             <svg
+              className="flip-rtl"
               width="16"
               height="16"
               viewBox="0 0 24 24"

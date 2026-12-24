@@ -1,5 +1,7 @@
 "use client";
 
+import { useMessages } from "../features/locale/LocaleProvider";
+import { fill } from "../messages/format";
 import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import { usePathname, useRouter } from "../features/locale/navigation";
@@ -35,6 +37,7 @@ export function CinemaShowtimes({
 }) {
   const cinemaId = cinema.id;
   const params = useSearchParams();
+  const msg = useMessages();
   const router = useRouter();
   const pathname = usePathname();
   const todayDate = pktDate();
@@ -66,30 +69,25 @@ export function CinemaShowtimes({
     <section aria-labelledby="programme" className="flex flex-col gap-5">
       <div className="section-head">
         <div>
-          <h2 id="programme">Showtimes</h2>
+          <h2 id="programme">{msg.showtimes}</h2>
         </div>
       </div>
       {/* Sticky under the nav on a phone, so the day stays in reach down a long programme. */}
       <div className="sticky top-(--nav-float) z-10 -mx-(--page-x) bg-background px-(--page-x) pt-2 sm:static sm:mx-0 sm:bg-transparent sm:px-0 sm:pt-0">
         <DateTabs value={date} today={todayDate} onChange={setDate} />
-        {rolled ? (
-          <p className="pt-2 text-sm font-medium">No more shows today. Showing tomorrow&apos;s.</p>
-        ) : null}
+        {rolled ? <p className="pt-2 text-sm font-medium">{msg.cinema.rolled}</p> : null}
       </div>
       {query.isPending ? (
         <ShowtimesSkeleton />
       ) : query.isError ? (
         <p role="status">
-          Couldn&apos;t load showtimes.{" "}
+          {msg.loadFailed}{" "}
           <button type="button" className="underline" onClick={() => void query.refetch()}>
-            Try again
+            {msg.tryAgain}
           </button>
         </p>
       ) : movies.length === 0 ? (
-        <p role="status">
-          No shows {dayPhrase(date, todayDate)} yet. Times are usually published a few days ahead.
-          Try another day.
-        </p>
+        <p role="status">{fill(msg.cinema.none, { when: dayPhrase(date, todayDate, msg) })}</p>
       ) : (
         <>
           <div className="flex flex-col gap-2">

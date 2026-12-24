@@ -1,6 +1,8 @@
 import { featuredPicks, nextShows, type NextShow } from "../features/movies/hero";
 import { serverGetOrNull } from "../lib/api";
-import { ALL_CITIES, cityAnd, cityParam, type City } from "../lib/cities";
+import { type Locale } from "../lib/locale";
+import { messagesOf } from "../messages";
+import { cityAnd, cityParam, type City } from "../lib/cities";
 import { addDays, nowMs, pktDate } from "../lib/time";
 import type { Cinema, MovieListItem } from "../lib/types";
 import { LocationBar } from "./LocationBar";
@@ -31,7 +33,16 @@ import { MAIN_ID } from "../lib/site";
  */
 export const SHOWTIMES_REVALIDATE = 300;
 
-export async function CityView({ city, heading }: { city: City | null; heading: string }) {
+export async function CityView({
+  city,
+  heading,
+  locale = "en",
+}: {
+  city: City | null;
+  heading: string;
+  locale?: Locale;
+}) {
+  const msg = messagesOf(locale);
   const today = pktDate();
   const load = (date: string) =>
     serverGetOrNull<MovieListItem[]>(
@@ -82,7 +93,7 @@ export async function CityView({ city, heading }: { city: City | null; heading: 
     >
       <HomeRows
         citySlug={city?.slug ?? null}
-        cityName={city?.name ?? ALL_CITIES}
+        cityName={city ? (msg.cities[city.slug] ?? city.name) : msg.allCities}
         serverDate={day}
         serverToday={today}
         movies={movies?.data ?? null}
@@ -95,6 +106,7 @@ export async function CityView({ city, heading }: { city: City | null; heading: 
             asOf={asOf}
             cinemaCount={open.length}
             cityCount={cityCount}
+            msg={msg}
           />
         }
         notice={<DataAgeBar dataAsOf={asOf} renderedAt={renderedAt} />}

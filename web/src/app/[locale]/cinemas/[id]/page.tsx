@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import { localeOf, localPath } from "../../../../lib/locale";
+import { pagesOf } from "../../../../messages";
+import { fill } from "../../../../messages/format";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import {
@@ -70,23 +73,30 @@ async function loadCinema(id: string): Promise<Cinema> {
 export async function generateMetadata({
   params,
 }: PageProps<"/[locale]/cinemas/[id]">): Promise<Metadata> {
-  const cinema = await loadCinema((await params).id);
+  const { id, ...rest } = await params;
+  const cinema = await loadCinema(id);
+  const locale = localeOf(rest);
+  const t = pagesOf(locale).cinema;
+  const title = fill(t.title, { cinema: cinema.name });
+  const url = localPath(locale, `/cinemas/${cinema.id}`);
   return {
-    title: `${cinema.name} Showtimes Today`,
+    title,
     description: metaDescription(
-      `Movie showtimes and timings today at ${cinema.name}, ${cinema.address}. See what is playing for the next two weeks.`,
+      fill(t.description, { cinema: cinema.name, address: cinema.address }),
     ),
-    alternates: { canonical: `/cinemas/${cinema.id}` },
+    alternates: { canonical: url },
     openGraph: {
       type: "website",
-      title: `${cinema.name} Showtimes Today`,
-      url: `/cinemas/${cinema.id}`,
+      title,
+      url,
     },
   };
 }
 
 export default async function CinemaPage({ params }: PageProps<"/[locale]/cinemas/[id]">) {
-  const cinema = await loadCinema((await params).id);
+  const { id, ...rest } = await params;
+  const cinema = await loadCinema(id);
+  const t = pagesOf(localeOf(rest)).cinema;
   // A cache entry per PKT day. After the evening's last show, today's programme is empty
   // (past shows are not listed): the page then opens on tomorrow's.
   const load = (date: string) =>
@@ -129,11 +139,13 @@ export default async function CinemaPage({ params }: PageProps<"/[locale]/cinema
               </CinemaFlight>
             ) : null}
             <CinemaFlight id={cinema.id} part="name">
-              <h1 className="detail-title">{cinema.name}</h1>
+              <h1 className="detail-title">
+                <bdi>{cinema.name}</bdi>
+              </h1>
             </CinemaFlight>
             <p className="cinema-hero-address">
               <Icon d={PIN} />
-              {cinema.address}
+              <bdi>{cinema.address}</bdi>
             </p>
             {/* No "Showtimes as of" line (owner, 2026-12-16): the stale note still shows when
                 this cinema's times are over 6 hours old. */}
@@ -148,7 +160,7 @@ export default async function CinemaPage({ params }: PageProps<"/[locale]/cinema
                   rel="noopener noreferrer"
                   className="btn btn-primary"
                 >
-                  Directions
+                  {t.directions}
                   <Icon d={EXTERNAL} />
                 </a>
               </li>
@@ -159,7 +171,7 @@ export default async function CinemaPage({ params }: PageProps<"/[locale]/cinema
                   rel="noopener noreferrer"
                   className="btn btn-ghost"
                 >
-                  Cinema website
+                  {t.website}
                   <Icon d={EXTERNAL} />
                 </a>
               </li>
@@ -167,7 +179,7 @@ export default async function CinemaPage({ params }: PageProps<"/[locale]/cinema
                 <li>
                   <a href={`tel:${cinema.phone.replace(/[^\d+]/g, "")}`} className="btn btn-ghost">
                     <Icon d={PHONE} />
-                    {cinema.phone}
+                    <bdi dir="ltr">{cinema.phone}</bdi>
                   </a>
                 </li>
               ) : null}

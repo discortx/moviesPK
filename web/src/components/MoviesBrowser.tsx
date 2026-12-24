@@ -1,12 +1,14 @@
 "use client";
 
+import { useMessages } from "../features/locale/LocaleProvider";
+import { fill } from "../messages/format";
 import { useQuery } from "@tanstack/react-query";
 import { usePathname, useRouter } from "../features/locale/navigation";
 import { useRegisterPageScope } from "../features/location/PageScope";
 import { useLocation } from "../features/location/useLocation";
 import { useUrlQuery } from "../features/url/useUrlQuery";
 import { browserGet } from "../lib/api";
-import { ALL_CITIES, CITIES, cityNameOf } from "../lib/cities";
+import { CITIES } from "../lib/cities";
 import type { DayInfo, MovieListItem } from "../lib/types";
 import { Programme } from "./CityMovies";
 import { PageHeader } from "./PageHeader";
@@ -43,6 +45,7 @@ export function MoviesBrowser(props: Props) {
 }
 
 function Browser({ movies, serverDate, serverToday, days, query }: Props & { query: string }) {
+  const msg = useMessages();
   const router = useRouter();
   const pathname = usePathname();
   const loc = useLocation();
@@ -50,7 +53,7 @@ function Browser({ movies, serverDate, serverToday, days, query }: Props & { que
 
   const urlCity = params.get("city");
   const citySlug = CITIES.some((c) => c.slug === urlCity) ? urlCity : (loc.city?.slug ?? null);
-  const cityName = citySlug ? (cityNameOf(citySlug) ?? ALL_CITIES) : ALL_CITIES;
+  const cityName = citySlug ? (msg.cities[citySlug] ?? citySlug) : msg.allCities;
 
   // A city picked in the nav becomes this page's scope; the day and filters stay.
   useRegisterPageScope(citySlug, (slug) => {
@@ -81,7 +84,9 @@ function Browser({ movies, serverDate, serverToday, days, query }: Props & { que
       serverCity={null}
       days={shownDays}
       cinemaCount={0}
-      header={<PageHeader title={citySlug ? `Movies in ${cityName}` : "Movies"} />}
+      header={
+        <PageHeader title={citySlug ? fill(msg.list.inCity, { city: cityName }) : msg.movies} />
+      }
       query={query}
     />
   );

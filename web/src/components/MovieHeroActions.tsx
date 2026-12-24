@@ -1,5 +1,6 @@
 "use client";
 
+import { useMessages } from "../features/locale/LocaleProvider";
 import { Link } from "./LocaleLink";
 import { useRouter } from "../features/locale/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -29,6 +30,7 @@ const icon = {
 } as const;
 
 export function BackLink() {
+  const msg = useMessages();
   const router = useRouter();
   return (
     <Link
@@ -40,15 +42,16 @@ export function BackLink() {
         router.back();
       }}
     >
-      <svg {...icon}>
+      <svg {...icon} className="flip-rtl">
         <path d="M19 12H5M11 6l-6 6 6 6" />
       </svg>
-      Back
+      {msg.movie.back}
     </Link>
   );
 }
 
 export function ShareButton({ title }: { title: string }) {
+  const msg = useMessages();
   const [copied, setCopied] = useState(false);
   const timer = useRef(0);
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -57,7 +60,7 @@ export function ShareButton({ title }: { title: string }) {
       <button
         type="button"
         className="detail-btn detail-btn-glass detail-btn-icon"
-        aria-label={copied ? "Link copied" : "Share"}
+        aria-label={copied ? msg.movie.copied : msg.movie.share}
         onClick={async () => {
           const url = location.href;
           if (typeof navigator.share === "function") {
@@ -90,7 +93,7 @@ export function ShareButton({ title }: { title: string }) {
         )}
       </button>
       <span role="status" className="sr-only">
-        {copied ? "Link copied" : ""}
+        {copied ? msg.movie.copied : ""}
       </span>
     </>
   );

@@ -4,6 +4,7 @@
  * payload already loaded. Unknown values in the URL are ignored, never an error.
  */
 
+import type { Messages } from "../../messages/en";
 import type { MovieListItem } from "../../lib/types";
 
 export interface Filters {
@@ -15,16 +16,6 @@ export interface Filters {
 export const FILTER_KEYS = ["genre", "lang", "format"] as const;
 export type FilterKey = (typeof FILTER_KEYS)[number];
 
-export const LANGUAGE_NAMES: Record<string, string> = {
-  ur: "Urdu",
-  en: "English",
-  pa: "Punjabi",
-  hi: "Hindi",
-  ps: "Pashto",
-  sd: "Sindhi",
-  other: "Other",
-};
-
 /**
  * The genres worth showing on a movie: "other" is the scraper's catch-all and says nothing
  * about the film, so it is never shown as a movie's genre (it stays a filter value).
@@ -32,14 +23,15 @@ export const LANGUAGE_NAMES: Record<string, string> = {
 export const shownGenres = (genres: readonly string[]): string[] =>
   genres.filter((g) => g !== "other");
 
-export const label = (key: FilterKey, value: string): string =>
+/** A filter value in the page's language: "Horror", "Urdu or Punjabi", "3D". */
+export const label = (key: FilterKey, value: string, msg: Messages): string =>
   key === "lang"
     ? value
         .split(",")
-        .map((l) => LANGUAGE_NAMES[l] ?? l)
-        .join(" or ")
+        .map((l) => msg.languages[l] ?? l)
+        .join(msg.or)
     : key === "genre"
-      ? value.replace(/-/g, " ").replace(/^\w/, (c) => c.toUpperCase())
+      ? (msg.genres[value] ?? value.replace(/-/g, " ").replace(/^\w/, (c) => c.toUpperCase()))
       : value;
 
 export interface FilterOptions {
@@ -49,7 +41,7 @@ export interface FilterOptions {
 }
 
 /** The values present in the payload, sorted, for each filter. */
-export function filterOptions(movies: readonly MovieListItem[]): FilterOptions {
+export function filterOptions(movies: readonly MovieListItem[], msg: Messages): FilterOptions {
   const sets = { genre: new Set<string>(), lang: new Set<string>(), format: new Set<string>() };
   for (const m of movies) {
     m.genres.forEach((g) => sets.genre.add(g));
@@ -58,7 +50,7 @@ export function filterOptions(movies: readonly MovieListItem[]): FilterOptions {
   }
   return {
     genre: [...sets.genre].sort(),
-    lang: [...sets.lang].sort((a, b) => label("lang", a).localeCompare(label("lang", b))),
+    lang: [...sets.lang].sort((a, b) => label("lang", a, msg).localeCompare(label("lang", b, msg))),
     format: [...sets.format].sort(),
   };
 }
@@ -100,11 +92,6 @@ export function withFilter(params: URLSearchParams, key: string, value: string |
  */
 export const SORTS = ["cinemas", "newest", "az"] as const;
 export type Sort = (typeof SORTS)[number];
-export const SORT_LABELS: Record<Sort, string> = {
-  cinemas: "Most cinemas",
-  newest: "Newest",
-  az: "A–Z",
-};
 
 export function parseSort(params: URLSearchParams): Sort {
   const value = params.get("sort");

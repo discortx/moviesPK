@@ -15,7 +15,8 @@ import { PageScopeProvider } from "../../features/location/PageScope";
 import { CITIES } from "../../lib/cities";
 import { imageBase, imagesEnabled } from "../../lib/images";
 import { siteUrl } from "../../lib/seo";
-import { HTML_LANG, isLocale, LOCALES, urduEnabled, type Locale } from "../../lib/locale";
+import { HTML_LANG, isLocale, localeOf, LOCALES, urduEnabled, type Locale } from "../../lib/locale";
+import { messagesOf, pagesOf } from "../../messages";
 import { MAIN_ID, SITE_NAME } from "../../lib/site";
 import "../globals.css";
 
@@ -27,13 +28,20 @@ import "../globals.css";
  */
 const manrope = Manrope({ subsets: ["latin"], display: "swap", variable: "--font-manrope" });
 
-export const metadata: Metadata = {
-  title: { default: SITE_NAME, template: `%s · ${SITE_NAME}` },
-  description: "Movies playing at cinemas near you in Pakistan.",
-  metadataBase: new URL(siteUrl()),
-  openGraph: { siteName: SITE_NAME, locale: "en_PK", type: "website" },
-  twitter: { card: "summary" },
-};
+export async function generateMetadata({ params }: LayoutProps<"/[locale]">): Promise<Metadata> {
+  const locale = localeOf(await params);
+  return {
+    title: { default: SITE_NAME, template: `%s · ${SITE_NAME}` },
+    description: pagesOf(locale).site.description,
+    metadataBase: new URL(siteUrl()),
+    openGraph: {
+      siteName: SITE_NAME,
+      locale: locale === "ur" ? "ur_PK" : "en_PK",
+      type: "website",
+    },
+    twitter: { card: "summary" },
+  };
+}
 
 // One light theme on every device.
 export const viewport: Viewport = {
@@ -76,15 +84,15 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[lo
         </Suspense>
         {/* The first stop for the keyboard (design.md §D.2); every page's <main> is the target. */}
         <a href={`#${MAIN_ID}`} className="skip-link btn btn-primary">
-          Skip to main content
+          {pagesOf(locale).site.skip}
         </a>
-        <LocaleProvider locale={locale}>
+        <LocaleProvider locale={locale} messages={messagesOf(locale)}>
           <Providers>
             <LocationProvider cities={CITIES}>
               <PageScopeProvider>
                 <SiteHeader />
                 <div className="flex flex-1 flex-col">{children}</div>
-                <SiteFooter />
+                <SiteFooter locale={locale} />
               </PageScopeProvider>
             </LocationProvider>
           </Providers>

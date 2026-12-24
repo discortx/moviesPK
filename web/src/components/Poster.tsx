@@ -1,5 +1,7 @@
 "use client";
 
+import { useMessages } from "../features/locale/LocaleProvider";
+import { fill } from "../messages/format";
 import { useCallback, useState } from "react";
 import { posterSources, type PosterRef, type PosterSet } from "../lib/images";
 
@@ -37,6 +39,7 @@ export function Poster({
   eager = false,
   className,
 }: PosterProps) {
+  const msg = useMessages();
   const [failed, setFailed] = useState(false);
   // An image that failed before React hydrated fired its error event with no handler
   // attached (the server sent the <img>, the browser tried it first). On mount, a finished
@@ -57,7 +60,7 @@ export function Poster({
     return (
       <div
         role="img"
-        aria-label={`${title} (no poster)`}
+        aria-label={fill(msg.card.noPosterFor, { title })}
         data-placeholder=""
         // A class, not `style`: the CSP (style-src 'self') blocks a server-rendered style
         // attribute, and the placeholder then lost its poster shape (audit F-017).
@@ -75,7 +78,7 @@ export function Poster({
           <rect x="4" y="14" width="40" height="28" rx="4" />
           <path d="M16 14 11 4M32 14l5-10" />
         </svg>
-        <span className="text-xs">No poster</span>
+        <span className="text-xs">{msg.card.noPoster}</span>
       </div>
     );
   }
@@ -86,7 +89,7 @@ export function Poster({
       src={sources.src}
       srcSet={sources.srcSet}
       sizes={sizes}
-      alt={`Poster: ${title}`}
+      alt={fill(msg.card.poster, { title })}
       loading={priority || eager ? "eager" : "lazy"}
       decoding="async"
       fetchPriority={priority ? "high" : undefined}

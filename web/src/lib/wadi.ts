@@ -10,23 +10,24 @@ export const WADI_TERMS_URL = "https://auth.wadi.pk/terms";
 export interface WadiSite {
   name: string;
   url: string;
-  about: string;
+  /** The key of its description in the page texts (`about.more.sites`). */
+  key: "mobile" | "tekken" | "internet";
 }
 
 export const WADI_SITES: WadiSite[] = [
   {
     name: "Mobile ki Wadi",
     url: "https://mobile.wadi.pk/",
-    about: "Smartphone prices, specs and benchmarks for buyers in Pakistan.",
+    key: "mobile",
   },
   {
     name: "Tekken ki Wadi",
     url: "https://tekken.wadi.pk/",
-    about: "Pakistan's Tekken players, with their matches and results.",
+    key: "tekken",
   },
   {
     name: "Internet ki Wadi",
     url: "https://internet.wadi.pk/",
-    about: "Internet providers in Pakistan, compared by area, with reviews.",
+    key: "internet",
   },
 ];

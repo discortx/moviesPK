@@ -1,3 +1,4 @@
+import en from "../src/messages/en";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -106,7 +107,7 @@ describe("cities", () => {
 
 describe("filters", () => {
   it("options come from the payload; unknown URL values are ignored", () => {
-    const options = filters.filterOptions(SAMPLE);
+    const options = filters.filterOptions(SAMPLE, en);
     expect(options).toEqual({
       genre: ["animation", "comedy", "horror", "romance"],
       lang: ["en", "pa", "ur"],
@@ -119,7 +120,7 @@ describe("filters", () => {
     const both = filters.parseFilters(new URLSearchParams("lang=ur,pa,xx"), options);
     expect(both.lang).toBe("ur,pa");
     expect(filters.applyFilters(SAMPLE, both).map((m) => m.title)).toEqual(["Sanjog", "Hexed"]);
-    expect(filters.label("lang", "ur,pa")).toBe("Urdu or Punjabi");
+    expect(filters.label("lang", "ur,pa", en)).toBe("Urdu or Punjabi");
     expect(filters.withFilter(new URLSearchParams("a=1&genre=x"), "genre", null)).toBe("?a=1");
   });
 });
@@ -287,7 +288,7 @@ describe("the hero (design.md M22)", () => {
     });
     draw([m], { shows: { [m.id]: [show("09:59", "Gone"), show("14:30", "CUE Gulberg")] } });
     const text = region().textContent ?? "";
-    expect(text).toContain("Rated PGActionDrama2h 10m"); // two genres at most, never "other"
+    expect(text).toContain("Rated PGPGActionDrama2h 10m"); // two genres at most, never "other"
     expect(text).toContain("Cinemas2Formats2D · 3DLanguagesEnglish, Urdu");
     expect(text).toContain("Next show today7:30 PMCUE GulbergLahore3D");
     expect(text).not.toContain("Gone");
@@ -832,7 +833,7 @@ describe("CityView (server) and the heading", () => {
   });
 
   it("the heading has no control of its own (the city is the nav's)", () => {
-    render(<LocationBar heading="Now showing in all cities" />);
+    render(<LocationBar msg={en} heading="Now showing in all cities" />);
     const bar = screen.getByRole("banner");
     expect(within(bar).queryAllByRole("button")).toEqual([]);
     expect(within(bar).queryAllByRole("link")).toEqual([]);
@@ -841,12 +842,14 @@ describe("CityView (server) and the heading", () => {
 
   it("the heading's line: cinemas (and cities on All cities), then the update time", () => {
     const asOf = "2026-11-30T14:08:00Z";
-    render(<LocationBar heading="Now showing" asOf={asOf} cinemaCount={24} cityCount={9} />);
+    render(
+      <LocationBar msg={en} heading="Now showing" asOf={asOf} cinemaCount={24} cityCount={9} />,
+    );
     expect(screen.getByText(/^24 cinemas/).textContent).toBe(
       "24 cinemas in 9 cities · Updated 7:08 PM PKT",
     );
     cleanup();
-    render(<LocationBar heading="Now showing in Lahore" cinemaCount={1} />);
+    render(<LocationBar msg={en} heading="Now showing in Lahore" cinemaCount={1} />);
     expect(screen.getByText(/^1 cinema/).textContent).toBe("1 cinema");
   });
 });
@@ -978,7 +981,8 @@ describe("/movies (owner, 2026-12-17)", () => {
   it("is ISR with one canonical", async () => {
     const page = await import("../src/app/[locale]/movies/page");
     expect(page.revalidate).toBe(300);
-    expect(page.metadata.alternates?.canonical).toBe("/movies");
+    const props = { params: Promise.resolve({ locale: "en" }), searchParams: Promise.resolve({}) };
+    expect((await page.generateMetadata(props)).alternates?.canonical).toBe("/movies");
   });
 });
 
@@ -1001,10 +1005,10 @@ describe("home rows (design.md M19)", () => {
       movie(3, { languages: ["en"], genres: ["horror", "action"], cinemaIds: ["a", "b"] }),
       movie(4, { languages: ["en"], genres: ["drama"] }),
     ];
-    expect(themeRows(list).map((r) => [r.title, r.movies.map((m) => m.slug)])).toEqual([
-      ["In Urdu and Punjabi", ["film-1", "film-2"]],
-      ["Horror nights", ["film-3"]],
-      ["Action", ["film-3", "film-1"]],
+    expect(themeRows(list).map((r) => [r.key, r.movies.map((m) => m.slug)])).toEqual([
+      ["urdu-punjabi", ["film-1", "film-2"]],
+      ["horror", ["film-3"]],
+      ["action", ["film-3", "film-1"]],
     ]);
     expect(themeRows([movie(4, { languages: ["en"], genres: ["drama"] })])).toEqual([]);
   });

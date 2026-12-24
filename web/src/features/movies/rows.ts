@@ -13,10 +13,9 @@ export const NOW_SHOWING_MAX = 12;
 export const CINEMA_CARDS = 6;
 
 export interface ThemeRow {
+  /** Its title and button are `home.rows[key]` in the messages. */
   key: string;
-  title: string;
-  /** What the row's button names ("All horror movies") and the `/movies` filter it opens. */
-  kind: string;
+  /** The `/movies` filter its button opens. */
   filter: string;
   movies: MovieListItem[];
 }
@@ -24,29 +23,21 @@ export interface ThemeRow {
 /** The owner's rows, in order. A movie can be in more than one. */
 const THEMES: readonly {
   key: string;
-  title: string;
-  kind: string;
   filter: string;
   match: (m: MovieListItem) => boolean;
 }[] = [
   {
     key: "urdu-punjabi",
-    title: "In Urdu and Punjabi",
-    kind: "Urdu and Punjabi movies",
     filter: "lang=ur,pa",
     match: (m) => m.languages.some((l) => l === "ur" || l === "pa"),
   },
   {
     key: "horror",
-    title: "Horror nights",
-    kind: "horror movies",
     filter: "genre=horror",
     match: (m) => m.genres.includes("horror"),
   },
   {
     key: "action",
-    title: "Action",
-    kind: "action movies",
     filter: "genre=action",
     match: (m) => m.genres.includes("action"),
   },
@@ -61,8 +52,6 @@ export function nowShowing(movies: readonly MovieListItem[]): MovieListItem[] {
 export function themeRows(movies: readonly MovieListItem[]): ThemeRow[] {
   return THEMES.map((t) => ({
     key: t.key,
-    title: t.title,
-    kind: t.kind,
     filter: t.filter,
     movies: sortMovies(movies.filter(t.match), "cinemas"),
   })).filter((r) => r.movies.length > 0);

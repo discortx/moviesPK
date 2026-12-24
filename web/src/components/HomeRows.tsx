@@ -1,13 +1,15 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { useMessages } from "../features/locale/LocaleProvider";
+import { fill, plural } from "../messages/format";
 import { Link } from "./LocaleLink";
 import { useId, useRef, type ReactNode } from "react";
 import { featuredPicks, type NextShow } from "../features/movies/hero";
 import { nowShowing, themeRows, topCinemas } from "../features/movies/rows";
 import { usePktToday } from "../features/time/usePktToday";
 import { browserGet } from "../lib/api";
-import { cityAnd, cityNameOf, moviePageQuery } from "../lib/cities";
+import { cityAnd, moviePageQuery } from "../lib/cities";
 import { areaLabel } from "../lib/area";
 import { addDays } from "../lib/time";
 import type { Cinema, MovieListItem } from "../lib/types";
@@ -22,7 +24,7 @@ import { useReveal } from "./useReveal";
 interface Props {
   /** The city, or null for all cities. */
   citySlug: string | null;
-  /** The city's name, or "All cities". */
+  /** The city's name in the page's language, or "All cities". */
   cityName: string;
   /** The PKT date the server's list is for (tomorrow once today has no shows left). */
   serverDate: string;
@@ -66,6 +68,7 @@ export function HomeRows({
   header,
   notice,
 }: Props) {
+  const msg = useMessages();
   const clientToday = usePktToday(serverToday);
   const today = clientToday === addDays(serverToday, 1) ? clientToday : serverToday;
   const day = serverDate > today ? serverDate : today;
@@ -79,7 +82,7 @@ export function HomeRows({
   // A new day that cannot be loaded keeps the server's list.
   const list = fromServer ? movies : dayQuery.isSuccess ? dayQuery.data.data : movies;
   const rolled = day !== today;
-  const inPlace = citySlug ? `in ${cityName}` : "in any city";
+  const inPlace = citySlug ? fill(msg.place.city, { city: cityName }) : msg.place.any;
 
   const featured = featuredPicks(list ?? []);
   const now = nowShowing(list ?? []);
@@ -108,26 +111,26 @@ export function HomeRows({
           priority={fromServer}
         />
       ) : null}
-      <Tagline place={citySlug ? cityName : "Pakistan"} />
+      <Tagline place={citySlug ? cityName : null} />
       <div className="home-rows mx-auto flex w-full max-w-(--container-max) flex-col px-(--page-x)">
-        <section aria-label="Now showing" className="flex flex-col gap-4">
+        <section aria-label={msg.home.now} className="flex flex-col gap-4">
           <div className="row-head row-head-top">
             {header}
-            {list && list.length > 0 ? <SeeAll href={allMovies} text="See all movies" /> : null}
+            {list && list.length > 0 ? (
+              <SeeAll href={allMovies} text={msg.home.seeAllMovies} />
+            ) : null}
           </div>
           {notice}
           {rolled && list && list.length > 0 ? (
-            <p className="m-0 text-sm font-medium">
-              No more shows today {inPlace}, so these are tomorrow&apos;s.
-            </p>
+            <p className="m-0 text-sm font-medium">{fill(msg.home.rolled, { place: inPlace })}</p>
           ) : null}
           {list === null ? (
-            <p className="m-0">Showtimes are not available right now. Please try again shortly.</p>
+            <p className="m-0">{msg.unavailable}</p>
           ) : list.length === 0 ? (
             <p className="m-0">
-              No more shows today {inPlace}.{" "}
+              {fill(msg.home.empty, { place: inPlace })}{" "}
               <Link href={`${allMovies}${citySlug ? "&" : "?"}date=${addDays(today, 1)}`}>
-                See tomorrow&apos;s movies
+                {msg.home.seeTomorrow}
               </Link>
             </p>
           ) : (
@@ -142,12 +145,12 @@ export function HomeRows({
         {rows.map((r) => (
           <MovieRow
             key={r.key}
-            title={r.title}
+            title={msg.home.rows[r.key]?.title ?? r.key}
             action={
               <SeeAll
                 href={`${allMovies}${citySlug ? "&" : "?"}${r.filter}`}
-                text={`All ${r.kind}`}
-                short={{ text: "See all", rest: r.kind }}
+                text={msg.home.rows[r.key]?.all ?? msg.seeAll}
+                short={{ text: msg.seeAll, rest: msg.home.rows[r.key]?.rest ?? "" }}
               />
             }
           >
@@ -163,17 +166,14 @@ export function HomeRows({
             <section aria-labelledby={cinemasId} className="flex flex-col gap-4">
               <div className="row-head">
                 <h2 id={cinemasId} className="row-title">
-                  Cinemas
+                  {msg.cinemas}
                 </h2>
-                <SeeAll
-                  href={allCinemas}
-                  text={`All ${cinemaCount} ${cinemaCount === 1 ? "cinema" : "cinemas"}`}
-                />
+                <SeeAll href={allCinemas} text={plural(msg.allCinemasCount, cinemaCount)} />
               </div>
               {cards.length > 0 ? (
                 <ul className="directory-list home-tickets">
                   {cards.map(({ cinema, count }) => {
-                    const city = cityNameOf(cinema.city) ?? "";
+                    const city = msg.cities[cinema.city] ?? "";
                     return (
                       <li key={cinema.id}>
                         <Ticket
@@ -185,7 +185,7 @@ export function HomeRows({
                           place={`${areaLabel(cinema.address, city)}${citySlug ? "" : ` · ${city}`}`}
                           km={null}
                           movies={count}
-                          dayLabel={rolled ? "tomorrow" : "today"}
+                          dayLabel={rolled ? msg.when.tomorrow : msg.when.today}
                         />
                       </li>
                     );
