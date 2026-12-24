@@ -560,3 +560,20 @@ test("Back on a movie page opened directly goes to the home page", async ({ page
   await page.getByRole("link", { name: "Back" }).click();
   await expect(page).toHaveURL(/\/$/);
 });
+
+test("a movie page takes presses while its showtimes are still arriving", async ({ page }) => {
+  await page.addInitScript(() => {
+    const native = Document.prototype.startViewTransition;
+    Document.prototype.startViewTransition = function (...args) {
+      document.documentElement.dataset.transition = "ran";
+      return native.apply(this, args);
+    };
+  });
+  await page.goto("/movies/sanjog");
+  await expect(page.locator(".showtime-card").first()).toBeVisible();
+  await expect(page.locator("html")).not.toHaveAttribute("data-transition");
+  // A move to another page is still animated.
+  await page.locator(".showtime-card-name a").first().click();
+  await expect(page).toHaveURL(/\/cinemas\//);
+  await expect(page.locator("html")).toHaveAttribute("data-transition", "ran");
+});
