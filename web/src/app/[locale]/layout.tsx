@@ -7,6 +7,7 @@ import { EnterPace } from "../../components/EnterPace";
 import { HistoryHold, HistoryScroll } from "../../components/HistoryTransition";
 import { Intro } from "../../components/Intro";
 import { LanguageScript } from "../../components/LanguageScript";
+import { LiveOnLoad } from "../../components/LiveOnLoad";
 import { Providers } from "../../components/Providers";
 import { SiteFooter } from "../../components/SiteFooter";
 import { SiteHeader } from "../../components/SiteHeader";
@@ -83,6 +84,8 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[lo
       <body className="flex min-h-full flex-col">
         {/* The opening animation, on a tab's first load; it covers the page, never delays it. */}
         <Intro />
+        {/* No page-wide transition while the page loads: it would swallow the first taps. */}
+        <LiveOnLoad />
         <EnterPace />
         {/* Outside any Suspense boundary, so its popstate listener comes before Next's. */}
         <HistoryHold />

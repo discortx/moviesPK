@@ -126,8 +126,6 @@ test("one language fades into the other; no other page load does", async ({ page
   // Firefox has no transitions between pages yet: there the language simply changes.
   test.skip(!(await page.evaluate(() => "onpagereveal" in window)), "no cross-page transitions");
   await expect(html).toHaveAttribute("data-carried", "no");
-  // The showtimes arrive with a transition of their own, which takes no presses.
-  await settled(page);
   await press(page);
   await urdu(page);
   await expect(html).toHaveAttribute("data-carried", "language");
