@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "./LocaleLink";
 import { chainLogo, logoDrawSize } from "../lib/chainLogos";
 import { CinemaFlight } from "./CinemaFlight";
 import { DistanceLabel } from "./DistanceLabel";

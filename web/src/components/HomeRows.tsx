@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import Link from "next/link";
+import { Link } from "./LocaleLink";
 import { useId, useRef, type ReactNode } from "react";
 import { featuredPicks, type NextShow } from "../features/movies/hero";
 import { nowShowing, themeRows, topCinemas } from "../features/movies/rows";

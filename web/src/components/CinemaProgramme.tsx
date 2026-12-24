@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { Link } from "./LocaleLink";
 import { useId, useRef, type MouseEvent } from "react";
 import { label, LANGUAGE_NAMES, shownGenres } from "../features/movies/filters";
 import type { PosterSet } from "../lib/images";

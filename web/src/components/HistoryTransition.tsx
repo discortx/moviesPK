@@ -177,18 +177,18 @@ export function HistoryScroll() {
     addEventListener("touchstart", stop, { passive: true });
     addEventListener("keydown", stop);
     // The card that was clicked, not another card of the same movie (cardMotion.ts).
-    const slug = /^\/movies\/([^/?]+)/.exec(left)?.[1];
+    const slug = /^(?:\/ur)?\/movies\/([^/?]+)/.exec(left)?.[1];
     if (slug)
       returnCard(decodeURIComponent(slug))
         ?.querySelector<HTMLElement>('a:not([aria-hidden="true"])') // a cinema card's poster link is hidden
         ?.focus({ preventScroll: true });
     // Back from a cinema page: that cinema's link (a cinema is on a page once).
-    const cinema = /^\/cinemas\/([^/?]+)/.exec(left)?.[1];
+    const cinema = /^(?:\/ur)?\/cinemas\/([^/?]+)/.exec(left)?.[1];
     if (cinema) {
       const id = decodeURIComponent(cinema);
       document
         .querySelector<HTMLElement>(
-          `main :is(a[href="/cinemas/${id}"], a[href^="/cinemas/${id}?"])`,
+          `main :is(a[href$="/cinemas/${id}"], a[href*="/cinemas/${id}?"])`,
         )
         ?.focus({ preventScroll: true });
     }

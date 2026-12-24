@@ -1,8 +1,8 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { Link } from "./LocaleLink";
+import { usePathname, useRouter } from "../features/locale/navigation";
 import { useRef, useState, type ReactNode } from "react";
 import {
   FILTER_KEYS,

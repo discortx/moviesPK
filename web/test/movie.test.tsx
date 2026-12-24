@@ -34,7 +34,7 @@ const { MovieShowtimes } = await import("../src/components/MovieShowtimes");
 const { PageScopeProvider, usePageScope } = await import("../src/features/location/PageScope");
 const { MIDNIGHT_NOTE } = await import("../src/components/DateTabs");
 const { addDays, pktDate } = await import("../src/lib/time");
-const moviePage = await import("../src/app/movies/[slug]/page");
+const moviePage = await import("../src/app/[locale]/movies/[slug]/page");
 type Showtime = import("../src/lib/types").Showtime;
 type Cinema = import("../src/lib/types").Cinema;
 

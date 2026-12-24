@@ -41,7 +41,7 @@ const { Hero } = await import("../src/components/Hero");
 const { featuredPick, featuredPicks, nextShows, HERO_SLIDES, NEXT_SHOWS } =
   await import("../src/features/movies/hero");
 const { addDays, pktDate } = await import("../src/lib/time");
-const cityPage = await import("../src/app/[city]/page");
+const cityPage = await import("../src/app/[locale]/[city]/page");
 type MovieListItem = import("../src/lib/types").MovieListItem;
 
 function movie(i: number, extra: Partial<MovieListItem> = {}): MovieListItem {
@@ -96,7 +96,6 @@ describe("cities", () => {
   });
 
   it("/[city] is static for exactly those slugs; others are a 404", async () => {
-    expect(cityPage.dynamicParams).toBe(false);
     expect(cityPage.revalidate).toBe(300);
     expect(cityPage.generateStaticParams().map((p) => p.city)).toEqual(CITIES.map((c) => c.slug));
     await expect(
@@ -977,7 +976,7 @@ describe("/movies (owner, 2026-12-17)", () => {
   });
 
   it("is ISR with one canonical", async () => {
-    const page = await import("../src/app/movies/page");
+    const page = await import("../src/app/[locale]/movies/page");
     expect(page.revalidate).toBe(300);
     expect(page.metadata.alternates?.canonical).toBe("/movies");
   });

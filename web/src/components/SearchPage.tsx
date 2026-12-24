@@ -1,8 +1,10 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { Link } from "./LocaleLink";
+import { useSearchParams } from "next/navigation";
+import { useLocale } from "../features/locale/LocaleProvider";
+import { useRouter } from "../features/locale/navigation";
 import { Fragment, useEffect, useMemo, useRef, type FormEvent } from "react";
 import { useRegisterPageScope } from "../features/location/PageScope";
 import { useLocation } from "../features/location/useLocation";
@@ -18,6 +20,7 @@ import { useSearchableMovies } from "../features/movies/useSearchableMovies";
 import { browserGet } from "../lib/api";
 import { areaLabel } from "../lib/area";
 import { CITIES, cityParam } from "../lib/cities";
+import { localPath } from "../lib/locale";
 import type { Cinema, Movie } from "../lib/types";
 import { CinemaFlight } from "./CinemaFlight";
 import { FlightPoster } from "./FlightPoster";
@@ -144,10 +147,16 @@ export function SearchStart({
   placeholder?: string;
   onSubmit?: (e: FormEvent<HTMLFormElement>) => void;
 }) {
+  const locale = useLocale();
   return (
     <div className="flex flex-col gap-8">
       <h1 className="page-title">Search</h1>
-      <form role="search" action="/search" onSubmit={onSubmit} className="max-w-3xl">
+      <form
+        role="search"
+        action={localPath(locale, "/search")}
+        onSubmit={onSubmit}
+        className="max-w-3xl"
+      >
         <div className="search-field">
           <svg
             width="20"

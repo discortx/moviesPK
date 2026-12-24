@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "./LocaleLink";
 import type { ReactNode } from "react";
 import { CITIES } from "../lib/cities";
 import { CONTACT_EMAIL, SITE_NAME } from "../lib/site";
