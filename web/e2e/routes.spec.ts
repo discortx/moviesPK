@@ -9,6 +9,7 @@ import { expect, test, type APIRequestContext, type Locator, type Page } from "@
 const RESERVED = [
   ["/about", "About Cinema Ki Wadi"],
   ["/privacy", "Privacy"],
+  ["/terms", "Terms of use"],
   ["/status", "Scraper status"],
   ["/search", "Search"],
   ["/cinemas", "Cinemas"],
@@ -433,13 +434,13 @@ test("robots.txt and sitemap.xml are served", async ({ request }) => {
   }
 });
 
-test("about, privacy and status: AA contrast in both schemes, linked from the footer", async ({
+test("about, privacy, terms and status: AA contrast in both schemes, linked from the footer", async ({
   page,
 }) => {
   const { default: AxeBuilder } = await import("@axe-core/playwright");
   for (const scheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" }); // no words mid-fade
-    for (const path of ["/about", "/privacy", "/status"]) {
+    for (const path of ["/about", "/privacy", "/terms", "/status"]) {
       await page.goto(path);
       const r = await new AxeBuilder({ page }).withRules(["color-contrast"]).analyze();
       expect(r.violations, `${path} ${scheme}`).toEqual([]);
@@ -449,6 +450,7 @@ test("about, privacy and status: AA contrast in both schemes, linked from the fo
   for (const [name, path] of [
     ["About", "/about"],
     ["Privacy", "/privacy"],
+    ["Terms", "/terms"],
     ["Status", "/status"],
   ]) {
     await page.getByRole("contentinfo").getByRole("link", { name, exact: true }).click();

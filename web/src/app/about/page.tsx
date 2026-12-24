@@ -173,7 +173,7 @@ export default async function AboutPage() {
             promptly and confirmed by reply.
           </p>
           <p>
-            <Link href="/privacy">Privacy</Link>
+            <Link href="/privacy">Privacy</Link> and <Link href="/terms">Terms of use</Link>
           </p>
         </section>
 

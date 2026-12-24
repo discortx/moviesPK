@@ -12,7 +12,7 @@ import WadiFooterStrip from "./wadi/WadiFooterStrip";
  * on olive, laid out like the other Wadi sites' footers.
  * - WADI | the site's name, one line and one sentence about it.
  * - Browse; the cities, as plain links (the city menu is a button list, so these are the
- *   crawlable links to the city pages); About, Privacy, Status and Contact (their only place).
+ *   crawlable links to the city pages); About, Privacy, Terms, Status and Contact (their main place).
  * - The TMDB logo and the notice TMDB's API terms (§3) require, naming the site; the logo
  *   stays smaller than the site's name.
  *
@@ -79,6 +79,7 @@ export function SiteFooter() {
         <Column title="Company">
           {item("/about", "About")}
           {item("/privacy", "Privacy")}
+          {item("/terms", "Terms")}
           {item("/status", "Status")}
           <li>
             <a href={`mailto:${CONTACT_EMAIL}`} className={LINK}>

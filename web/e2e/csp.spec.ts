@@ -23,6 +23,7 @@ const ROUTES = [
   "/search?q=fixture",
   "/about",
   "/privacy",
+  "/terms",
   "/status",
   "/no-such-page",
 ];

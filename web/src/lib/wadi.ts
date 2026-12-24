@@ -1,3 +1,6 @@
+/** The one set of terms for every Wadi site (rulebook GR-PV-5); /terms adds to it. */
+export const WADI_TERMS_URL = "https://auth.wadi.pk/terms";
+
 /**
  * The other launched Wadi sites, for the About page's "More from Wadi" block (rulebook
  * GR-UI-8). The list follows `arms/registry.csv` in the rulebook repo (commit 663dd0a): add or

@@ -40,7 +40,7 @@ for (const scheme of SCHEMES) {
       // The footer is flat lines at every width (design.md §0.6): nothing to unfold.
       const footer = page.getByRole("contentinfo");
       await expect(footer.locator("details")).toHaveCount(0);
-      for (const name of ["About", "Privacy", "Status", "Contact"])
+      for (const name of ["About", "Privacy", "Terms", "Status", "Contact"])
         await expect(footer.getByRole("link", { name, exact: true })).toBeVisible();
       const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
       expect(bg).toBe(BACKGROUND);
