@@ -216,7 +216,8 @@ function Directory({
                       chain={c.chain}
                       heading={Name}
                       name={c.name}
-                      place={`${areaLabel(c.address, city)}${scopeSlug === null && gps ? ` · ${city}` : ""}`}
+                      area={areaLabel(c.address, city)}
+                      city={scopeSlug === null && gps ? city : null}
                       km={km}
                       movies={list === null ? null : n}
                       dayLabel={dayLabel}

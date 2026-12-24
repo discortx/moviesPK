@@ -313,7 +313,7 @@ function Results({
                   </Link>
                 </CinemaFlight>
                 <span className="text-sm text-muted">
-                  {areaLabel(c.address, msg.cities[c.city] ?? cityName ?? "")}
+                  <bdi>{areaLabel(c.address, msg.cities[c.city] ?? cityName ?? "")}</bdi>
                 </span>
               </li>
             ))}

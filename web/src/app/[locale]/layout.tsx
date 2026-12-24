@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Manrope } from "next/font/google";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { preconnect } from "react-dom";
+import { preconnect, preload } from "react-dom";
 import { EnterPace } from "../../components/EnterPace";
 import { HistoryHold, HistoryScroll } from "../../components/HistoryTransition";
 import { Intro } from "../../components/Intro";
@@ -61,6 +61,13 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[lo
   // is still arriving, so the first poster (the LCP element on list pages) does not wait for
   // DNS, TCP and TLS. A hint, not a request: nothing is fetched, and none with the kill switch.
   const base = imageBase();
+  // Urdu's reading face, on Urdu pages only; an English page never fetches it (globals.css).
+  if (locale === "ur")
+    preload("/fonts/noto-naskh-urdu.woff2", {
+      as: "font",
+      type: "font/woff2",
+      crossOrigin: "anonymous",
+    });
   if (imagesEnabled() && base !== null) preconnect(new URL(base).origin);
   return (
     // The intro's inline script may set `data-intro` on <html> before React hydrates it.

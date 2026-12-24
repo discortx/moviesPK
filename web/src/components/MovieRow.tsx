@@ -8,9 +8,10 @@ import { useReveal } from "./useReveal";
 /**
  * One themed row on the home and city pages (design.md M19; owner, 2026-12-17): a heading and
  * poster cards in one line that scrolls sideways, snapping to each card. On a phone it is
- * swiped. From 768px, ‹ and › beside the heading slide it by about a screen's width with a
- * smooth scroll (none with reduced motion); each is disabled at its end, and both are left
- * out while every card fits. Cards that start off screen fade in as they come into view.
+ * swiped. From 768px, back and on (‹ and ›, turned round in Urdu) beside the heading slide it by
+ * about a screen's width with a smooth scroll (none with reduced motion); each is disabled at
+ * its end, and both are left out while every card fits. Cards that start off screen fade in as
+ * they come into view.
  */
 export function MovieRow({
   title,
@@ -32,7 +33,8 @@ export function MovieRow({
     const el = list.current;
     if (!el) return;
     const max = el.scrollWidth - el.clientWidth;
-    setEnds({ start: el.scrollLeft <= 1, end: el.scrollLeft >= max - 1 });
+    const gone = Math.abs(el.scrollLeft); // Urdu rows start at 0 and scroll to negative places
+    setEnds({ start: gone <= 1, end: gone >= max - 1 });
   }, []);
 
   useEffect(() => {
@@ -52,7 +54,8 @@ export function MovieRow({
     const el = list.current;
     if (!el) return;
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    el.scrollBy({ left: dir * el.clientWidth * 0.85, behavior: still ? "auto" : "smooth" });
+    const line = getComputedStyle(el).direction === "rtl" ? -1 : 1;
+    el.scrollBy({ left: line * dir * el.clientWidth * 0.85, behavior: still ? "auto" : "smooth" });
   };
 
   const fits = ends.start && ends.end;

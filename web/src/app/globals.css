@@ -63,6 +63,15 @@
   --container-max: 96rem;
   --page-x: 16px;
   --touch-min: 44px;
+  /* The reading direction, for what CSS has no logical form of: moves along the line and
+     gradient or picture positions. Urdu turns both round (the Urdu section, at the end). */
+  --dir: 1;
+  /* The line's start and end as gradient and background positions. */
+  --start-x: calc(50% - 50% * var(--dir));
+  --end-x: calc(50% + 50% * var(--dir));
+  --start: left;
+  /* How far letters reach over their box, for entrances that uncover text. */
+  --ink: 0.2em;
 }
 @media (min-width: 640px) {
   :root {
@@ -436,7 +445,7 @@
     background: transparent;
     color: var(--foreground);
     font-size: 0.875rem;
-    text-align: left;
+    text-align: start;
     cursor: pointer;
   }
   .day-list-item[aria-pressed="true"] .text-muted {
@@ -460,7 +469,7 @@
   }
   /* Room for the ↗, which is always shown on a bookable chip (touch has no hover). */
   a.time-chip {
-    padding-right: 22px;
+    padding-inline-end: 22px;
   }
   a.time-chip:hover {
     border-color: var(--accent);
@@ -489,7 +498,7 @@
   .time-chip-arrow {
     position: absolute;
     top: 4px;
-    right: 6px;
+    inset-inline-end: 6px;
     color: var(--muted);
     font-size: 0.75rem;
     line-height: 1;
@@ -572,7 +581,7 @@ html {
 .skip-link {
   position: fixed;
   top: 10px;
-  left: 10px;
+  inset-inline-start: 10px;
   z-index: 80;
   transform: translateY(calc(-100% - 20px));
 }
@@ -623,7 +632,8 @@ html {
   width: calc(100% - 2 * var(--page-x));
   max-width: 940px;
   height: var(--float-h);
-  padding: 0 6px 0 2px;
+  padding-block: 0;
+  padding-inline: 2px 6px;
   border-radius: 999px;
   background: var(--dark-olive);
   color: var(--sandstone);
@@ -779,13 +789,14 @@ html {
     opacity var(--nav-feedback);
 }
 .nav-tabs::before {
-  inset: 0 auto 0 0;
+  inset-block: 0;
+  inset-inline: 0 auto;
   width: calc((100% - 8px) / 3);
 }
 .tabbar::before {
   top: 6px;
   bottom: calc(6px + env(safe-area-inset-bottom));
-  left: 6px;
+  inset-inline-start: 6px;
   width: calc((100% - 12px) / 3);
   border-radius: 14px;
 }
@@ -806,19 +817,19 @@ html {
   }
   .nav-tabs:has(> :nth-child(2)[aria-current="page"])::before {
     opacity: 1;
-    transform: translateX(calc(100% + 4px));
+    transform: translateX(calc(var(--dir) * (100% + 4px)));
   }
   .nav-tabs:has(> :nth-child(3)[aria-current="page"])::before {
     opacity: 1;
-    transform: translateX(calc(200% + 8px));
+    transform: translateX(calc(var(--dir) * (200% + 8px)));
   }
   .tabbar:has(> :nth-child(2)[aria-current="page"])::before {
     opacity: 1;
-    transform: translateX(100%);
+    transform: translateX(calc(var(--dir) * 100%));
   }
   .tabbar:has(> :nth-child(3)[aria-current="page"])::before {
     opacity: 1;
-    transform: translateX(200%);
+    transform: translateX(calc(var(--dir) * 200%));
   }
 }
 .nav-chevron {
@@ -847,7 +858,7 @@ html {
 /* At rest: a quiet translucent pill with a hairline edge. */
 .nav-search-pill {
   width: var(--nav-search-w);
-  margin-left: auto;
+  margin-inline-start: auto;
   padding: 0;
   border: 1px solid var(--control);
   background: color-mix(in srgb, var(--night-700) 72%, transparent);
@@ -866,7 +877,8 @@ html {
 /* The city: an olive pill with a pin (owner, 2026-12-23). */
 .nav-city {
   gap: 10px;
-  padding: 0 6px 0 16px;
+  padding-block: 0;
+  padding-inline: 16px 6px;
   background: var(--dark-olive);
   color: var(--sandstone);
   font-weight: 700;
@@ -1016,7 +1028,7 @@ html {
   height: 36px;
 }
 .nav-field-icon {
-  padding-left: 8px;
+  padding-inline-start: 8px;
 }
 
 .site-header[data-search] .nav-search {
@@ -1072,7 +1084,8 @@ html {
 
 @media (max-width: 639px) {
   .site-header[data-top] .site-bar {
-    padding: 0 var(--page-x) 0 8px;
+    padding-block: 0;
+    padding-inline: 8px var(--page-x);
   }
   .site-brand {
     padding-inline: 8px 4px;
@@ -1082,7 +1095,7 @@ html {
     gap: 4px;
   }
   .nav-city {
-    padding-left: 12px;
+    padding-inline-start: 12px;
   }
 }
 /* The mark alone where the name, Search and a city name do not fit on one line. */
@@ -1124,7 +1137,7 @@ body {
     grid-template-columns: repeat(3, 1fr);
   }
   .nav-tools {
-    margin-left: 16px;
+    margin-inline-start: 16px;
   }
   .nav-finder {
     display: grid;
@@ -1198,7 +1211,7 @@ body {
     position: relative;
     isolation: isolate;
     height: var(--strip-h);
-    padding-right: 8px;
+    padding-inline-end: 8px;
   }
   /* The pill. */
   .site-header[data-top] .nav-main::before {
@@ -1215,22 +1228,27 @@ body {
   .site-header[data-home][data-top] .nav-main::after {
     --r: var(--notch-r);
     --join: radial-gradient(
-      circle at 100% 100%,
+      circle at var(--end-x) 100%,
       transparent calc(var(--r) - 0.5px),
       var(--background) var(--r)
     );
     --page: linear-gradient(var(--background), var(--background));
     content: "";
     position: absolute;
-    inset: 0 calc(-12px - var(--r)) calc(-12px - var(--r)) 0;
+    inset-block: 0 calc(-12px - var(--r));
+    inset-inline: 0 calc(-12px - var(--r));
     z-index: -2;
     background:
-      var(--join) right 0 top 0 / var(--r) var(--r),
-      var(--join) left 0 bottom 0 / var(--r) var(--r),
-      radial-gradient(circle at 0 0, var(--background) calc(var(--r) - 0.5px), transparent var(--r))
-        right var(--r) bottom var(--r) / var(--r) var(--r),
-      var(--page) 0 0 / calc(100% - 2 * var(--r)) calc(100% - var(--r)),
-      var(--page) 0 0 / calc(100% - var(--r)) calc(100% - 2 * var(--r));
+      var(--join) var(--end-x) 0 / var(--r) var(--r),
+      var(--join) var(--start-x) 100% / var(--r) var(--r),
+      radial-gradient(
+          circle at var(--start-x) 0,
+          var(--background) calc(var(--r) - 0.5px),
+          transparent var(--r)
+        )
+        calc(var(--end-x) - var(--dir) * var(--r)) calc(100% - var(--r)) / var(--r) var(--r),
+      var(--page) var(--start-x) 0 / calc(100% - 2 * var(--r)) calc(100% - var(--r)),
+      var(--page) var(--start-x) 0 / calc(100% - var(--r)) calc(100% - 2 * var(--r));
     background-repeat: no-repeat;
     pointer-events: none;
   }
@@ -1239,16 +1257,18 @@ body {
     padding: 0 var(--page-x);
   }
   .site-header[data-top] .site-brand {
-    margin: 0 6px 0 8px;
+    margin-block: 0;
+    margin-inline: 8px 6px;
   }
   .site-header[data-top] .nav-tools {
     position: relative;
     flex: none;
-    margin-left: auto;
-    padding: 8px 0 20px 14px; /* on the name and tabs' line */
+    margin-inline-start: auto;
+    padding-block: 8px 20px;
+    padding-inline: 14px 0; /* on the name and tabs' line */
   }
   .site-header[data-home][data-top] .nav-tools {
-    border-bottom-left-radius: var(--notch-r);
+    border-end-start-radius: var(--notch-r);
     background: var(--background);
   }
   .site-header[data-home][data-top] .nav-tools::before,
@@ -1258,7 +1278,7 @@ body {
     width: var(--notch-r);
     height: var(--notch-r);
     background: radial-gradient(
-      circle at 0 100%,
+      circle at var(--start-x) 100%,
       transparent calc(var(--notch-r) - 0.5px),
       var(--background) var(--notch-r)
     );
@@ -1266,11 +1286,11 @@ body {
   }
   .site-header[data-home][data-top] .nav-tools::before {
     top: 0;
-    right: 100%;
+    inset-inline-end: 100%;
   }
   .site-header[data-home][data-top] .nav-tools::after {
     top: 100%;
-    right: 0;
+    inset-inline-end: 0;
   }
   .site-header[data-top] .nav-search-pill {
     background: var(--surface);
@@ -1296,7 +1316,8 @@ body {
 /* 761px to 899px: the field covers the notch's width instead of the whole bar. */
 @media (min-width: 761px) and (max-width: 899px) {
   .site-header[data-top] .nav-search {
-    inset: 8px 0 20px 14px;
+    inset-block: 8px 20px;
+    inset-inline: 14px 0;
   }
   .site-header[data-top][data-search] .site-brand {
     visibility: visible;
@@ -1307,9 +1328,9 @@ body {
 /* Search open on a small window: the two notches nearly meet, so they become one. */
 @media (min-width: 900px) and (max-width: 1160px) {
   .site-header[data-home][data-top][data-search] .nav-main::after {
-    right: -110px;
+    inset-inline-end: -110px;
     background:
-      var(--join) left 0 bottom 0 / var(--r) var(--r),
+      var(--join) var(--start-x) 100% / var(--r) var(--r),
       var(--page) 0 0 / 100% calc(100% - var(--r));
     background-repeat: no-repeat;
   }
@@ -1325,7 +1346,7 @@ body {
 .nav-pop {
   position: absolute;
   top: calc(100% + 10px);
-  right: 0;
+  inset-inline-end: 0;
   z-index: 70;
   display: flex;
   flex-direction: column;
@@ -1390,7 +1411,7 @@ body {
 [data-pop="city"] .nav-item[aria-selected="true"]::after {
   content: "";
   position: absolute;
-  right: 16px;
+  inset-inline-end: 16px;
   width: 7px;
   height: 12px;
   border: solid currentColor;
@@ -1399,7 +1420,7 @@ body {
 }
 @media (prefers-reduced-motion: no-preference) {
   [data-pop="city"] .nav-pop {
-    transform-origin: top right;
+    transform-origin: var(--end-x) 0;
     transition:
       opacity var(--nav-feedback),
       transform var(--nav-reveal),
@@ -1540,7 +1561,7 @@ body {
   border-radius: var(--radius-control);
   color: var(--foreground);
   font-size: 0.875rem;
-  text-align: left;
+  text-align: start;
   text-decoration: none;
 }
 .nav-sub,
@@ -1665,8 +1686,8 @@ body {
 }
 .footer-link {
   padding-bottom: 2px;
-  background: linear-gradient(var(--footer-accent), var(--footer-accent)) left bottom / 0 1px
-    no-repeat;
+  background: linear-gradient(var(--footer-accent), var(--footer-accent)) var(--start) bottom / 0
+    1px no-repeat;
   color: var(--footer-text);
   font-size: 0.9375rem;
   font-weight: 500;
@@ -1679,7 +1700,7 @@ body {
 .footer-link:is(:hover, :focus-visible) {
   background-size: 100% 1px;
   color: var(--sandstone);
-  transform: translateX(4px);
+  transform: translateX(calc(var(--dir) * 4px));
 }
 .footer-legal {
   display: flex;
@@ -1901,7 +1922,7 @@ body {
   padding: 10px 18px;
 }
 .hero-stats > div + div {
-  border-left: 1px solid color-mix(in srgb, var(--border) 30%, transparent);
+  border-inline-start: 1px solid color-mix(in srgb, var(--border) 30%, transparent);
 }
 .hero-stats dt {
   color: var(--muted);
@@ -2084,9 +2105,10 @@ body {
   }
   .hero-progress {
     top: 12px;
-    right: 12px;
+    inset-inline-end: 12px;
     align-items: center;
-    padding: 2px 6px 2px 12px;
+    padding-block: 2px;
+    padding-inline: 12px 6px;
     border-radius: 999px;
     background: rgb(var(--shade) / 0.5);
   }
@@ -2101,7 +2123,7 @@ body {
   }
   .hero-progress i {
     scale: 0 1;
-    transform-origin: left;
+    transform-origin: var(--start);
   }
   .hero-stats > div {
     flex: 1 1 auto;
@@ -2133,7 +2155,7 @@ body {
   .hero-copy {
     position: absolute;
     top: 50%;
-    left: clamp(26px, 4vw, 56px);
+    inset-inline-start: clamp(26px, 4vw, 56px);
     z-index: 2;
     max-width: min(46%, 620px);
     transform: translateY(-58%);
@@ -2141,10 +2163,11 @@ body {
   .hero-notch {
     position: absolute;
     bottom: 0;
-    left: 0;
+    inset-inline-start: 0;
     z-index: 3;
-    padding: 14px 14px 0 0;
-    border-top-right-radius: var(--notch-r);
+    padding-block: 14px 0;
+    padding-inline: 0 14px;
+    border-start-end-radius: var(--notch-r);
     background: var(--background);
   }
   .hero-notch::before,
@@ -2154,7 +2177,7 @@ body {
     width: var(--notch-r);
     height: var(--notch-r);
     background: radial-gradient(
-      circle at 100% 0,
+      circle at var(--end-x) 0,
       transparent calc(var(--notch-r) - 0.5px),
       var(--background) var(--notch-r)
     );
@@ -2162,15 +2185,15 @@ body {
   }
   .hero-notch::before {
     bottom: 100%;
-    left: 0;
+    inset-inline-start: 0;
   }
   .hero-notch::after {
     bottom: 0;
-    left: 100%;
+    inset-inline-start: 100%;
   }
   .hero-next {
     position: absolute;
-    right: 22px;
+    inset-inline-end: 22px;
     bottom: 22px;
     z-index: 4;
     width: 300px;
@@ -2181,7 +2204,7 @@ body {
   }
   .hero-progress {
     top: 84px;
-    right: 20px;
+    inset-inline-end: 20px;
     flex-direction: column;
   }
   .hero-progress button {
@@ -2204,7 +2227,7 @@ body {
     display: block;
     position: absolute;
     top: 50%;
-    right: 370px;
+    inset-inline-end: 370px;
     height: 62%;
     aspect-ratio: 2 / 3;
     border-radius: var(--radius-poster);
@@ -2234,7 +2257,7 @@ body {
 .projector {
   position: absolute;
   top: calc(100% + var(--pj-y, 4px));
-  right: var(--pj-x, 2px);
+  inset-inline-end: var(--pj-x, 2px);
   z-index: 1;
   opacity: 0;
   pointer-events: none;
@@ -2425,7 +2448,7 @@ body {
   display: inline-block;
   width: 0.62em;
   height: 0.8em;
-  margin-left: 0.2em;
+  margin-inline-start: 0.2em;
   color: var(--olive-green);
   vertical-align: -0.04em;
 }
@@ -2448,7 +2471,7 @@ body {
 }
 @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
   .tag-word > span {
-    transform-origin: 0 100%;
+    transform-origin: var(--start) bottom;
     transition: transform 900ms cubic-bezier(0.16, 1, 0.3, 1) calc(var(--i, 0) * 90ms);
   }
   .tag-brush path {
@@ -2676,7 +2699,7 @@ body {
   background: color-mix(in srgb, var(--foreground) 13%, transparent);
 }
 .see-all:hover svg {
-  transform: translateX(3px);
+  transform: translateX(calc(var(--dir) * 3px));
 }
 .see-all-short {
   display: none;
@@ -3150,7 +3173,8 @@ body {
   align-items: center;
   gap: 8px;
   min-height: 44px;
-  padding: 0 16px 0 12px;
+  padding-block: 0;
+  padding-inline: 12px 16px;
   border-radius: 999px;
   background: var(--art-scrim);
   box-shadow: inset 0 0 0 1px var(--control);
@@ -3173,7 +3197,7 @@ body {
   outline-offset: -5px;
 }
 .detail-back:hover svg {
-  transform: translateX(-3px);
+  transform: translateX(calc(var(--dir) * -3px));
 }
 .detail-back:active {
   transform: scale(0.96);
@@ -3404,6 +3428,8 @@ body {
 .showtime-card {
   --ticket-line: #dcd5c4;
   --stub: clamp(17rem, 24%, 20rem);
+  /* Where the stub is torn off, from the left. */
+  --perf: calc(var(--start-x) + var(--dir) * var(--stub));
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   border: 1px solid var(--ticket-line);
@@ -3426,7 +3452,8 @@ body {
   padding: 18px 20px;
   border-radius: 19px 19px 0 0;
   border-bottom: 2px dashed #edeade99;
-  background: radial-gradient(ellipse at right bottom, var(--accent), transparent 72%), #20271f;
+  background:
+    radial-gradient(ellipse at var(--end-x) 100%, var(--accent), transparent 72%), #20271f;
   color: var(--foreground);
 }
 .showtime-card-info::before {
@@ -3443,7 +3470,7 @@ body {
 }
 .showtime-card-info img {
   margin-bottom: 12px;
-  transform-origin: left;
+  transform-origin: var(--start);
 }
 .showtime-card-info .text-muted {
   color: var(--muted);
@@ -3602,15 +3629,17 @@ body {
   .showtime-card {
     grid-template-columns: var(--stub) minmax(0, 1fr);
     mask:
-      radial-gradient(circle at var(--stub) 0, transparent 9px, black 10px) top / 100% 51% no-repeat,
-      radial-gradient(circle at var(--stub) 100%, transparent 9px, black 10px) bottom / 100% 51%
+      radial-gradient(circle at var(--perf) 0, transparent 9px, black 10px) top / 100% 51% no-repeat,
+      radial-gradient(circle at var(--perf) 100%, transparent 9px, black 10px) bottom / 100% 51%
         no-repeat;
   }
   .showtime-card-info {
     padding: 24px;
-    border-radius: 19px 0 0 19px;
+    border-radius: 0;
+    border-start-start-radius: 19px;
+    border-end-start-radius: 19px;
     border-bottom: none;
-    border-right: 2px dashed #edeade99;
+    border-inline-end: 2px dashed #edeade99;
   }
   .showtime-card-name {
     font-size: 1.25rem;
@@ -3649,10 +3678,10 @@ body {
     inset: 0;
     pointer-events: none;
     background: linear-gradient(110deg, transparent 30%, #ffffff45, transparent 70%);
-    transform: translateX(-110%);
+    transform: translateX(calc(var(--dir) * -110%));
   }
   .showtime-card a.time-chip:hover::after {
-    transform: translateX(110%);
+    transform: translateX(calc(var(--dir) * 110%));
     transition: transform 650ms;
   }
 }
@@ -3706,7 +3735,7 @@ body {
   max-width: 200px;
   margin-bottom: 6px;
   object-fit: contain;
-  object-position: left center;
+  object-position: var(--start) center;
 }
 .cinema-hero-address {
   display: flex;
@@ -3904,7 +3933,8 @@ body {
 /* The time pills use the same contrast pair as primary buttons. */
 .cine-card-times a.time-chip {
   min-height: 52px;
-  padding: 8px 26px 8px 20px;
+  padding-block: 8px;
+  padding-inline: 20px 26px;
   border-color: var(--accent);
   border-radius: 999px;
   background: var(--foreground);
@@ -3921,7 +3951,7 @@ body {
 /* The ↗ inside the pill's curve, not on its corner. */
 .cine-card-times a.time-chip .time-chip-arrow {
   top: 9px;
-  right: 12px;
+  inset-inline-end: 12px;
 }
 .cine-card-times .time-chip-static {
   border-radius: 999px;
@@ -4214,7 +4244,8 @@ body {
 /* The whole card is the link; its text stays the site's name alone (GR-UI-8). */
 .wadi-sites li {
   position: relative;
-  padding: 20px 60px 20px 20px;
+  padding-block: 20px;
+  padding-inline: 20px 60px;
   border: 1px solid var(--accent);
   border-radius: var(--radius-card);
   background: var(--surface);
@@ -4238,7 +4269,7 @@ body {
 .wadi-sites a::before {
   position: absolute;
   top: 18px;
-  right: 20px;
+  inset-inline-end: 20px;
   color: var(--accent);
   content: "→" / "";
   transition: transform var(--motion-fast) var(--motion-ease);
@@ -4261,7 +4292,7 @@ body {
     background: var(--raised);
   }
   .wadi-sites li:hover a::before {
-    transform: translateX(4px);
+    transform: translateX(calc(var(--dir) * 4px));
   }
 }
 @media (min-width: 768px) {
@@ -4279,7 +4310,8 @@ body {
   align-items: center;
   gap: 10px;
   min-height: 56px;
-  padding: 4px 4px 4px 16px;
+  padding-block: 4px;
+  padding-inline: 16px 4px;
   border: 1px solid var(--control);
   border-radius: var(--radius-card);
   background: var(--background);
@@ -4445,7 +4477,7 @@ body {
   content: "";
   position: absolute;
   z-index: 1;
-  left: calc(100% - var(--ticket-stub) - 8px);
+  inset-inline-start: calc(100% - var(--ticket-stub) - 8px);
   box-sizing: border-box;
   width: 16px;
   height: 16px;
@@ -4469,7 +4501,8 @@ body {
   flex-direction: column;
   gap: 4px;
   min-width: 0;
-  padding: 16px 16px 16px 18px;
+  padding-block: 16px;
+  padding-inline: 18px 16px;
 }
 .ticket-logo {
   display: flex;
@@ -4522,13 +4555,16 @@ body {
   justify-content: space-between;
   gap: 12px;
   width: var(--ticket-stub);
-  padding: 14px 14px 14px 16px;
+  padding-block: 14px;
+  padding-inline: 16px 14px;
   /*
    * The stub paints its own fill, perforation and half of each notch, so the contrast check
    * (axe) reads its text against the cream it sits on, not the main part's dark fill.
    */
-  border-left: 1px dashed var(--ticket-perforation);
-  border-radius: 0 var(--ticket-radius) var(--ticket-radius) 0;
+  border-inline-start: 1px dashed var(--ticket-perforation);
+  border-radius: 0;
+  border-start-end-radius: var(--ticket-radius);
+  border-end-end-radius: var(--ticket-radius);
   background-color: var(--ticket-well);
   -webkit-mask:
     radial-gradient(circle 8px at 0 0, transparent 7.5px, var(--background) 8px),
@@ -4635,12 +4671,12 @@ body {
     bottom: calc(var(--ticket-stub-h) - 8px);
   }
   .ticket::before {
-    left: -8px;
+    inset-inline-start: -8px;
     clip-path: inset(50% 0 0 50%);
   }
   .ticket::after {
-    right: -8px;
-    left: auto;
+    inset-inline-end: -8px;
+    inset-inline-start: auto;
     clip-path: inset(50% 50% 0 0);
   }
   .ticket-stub {
@@ -4649,9 +4685,10 @@ body {
     justify-content: space-between;
     width: auto;
     height: var(--ticket-stub-h);
-    padding: 0 16px 0 18px;
+    padding-block: 0;
+    padding-inline: 18px 16px;
     border-top: 1px dashed var(--ticket-perforation);
-    border-left: 0;
+    border-inline-start: 0;
     border-radius: 0 0 var(--ticket-radius) var(--ticket-radius);
     box-shadow:
       inset 0.5px 0 0 var(--accent),
@@ -4674,7 +4711,8 @@ body {
   .ticket-go {
     align-items: center;
     width: auto;
-    margin: 0 0 0 auto;
+    margin-block: 0;
+    margin-inline: auto 0;
     font-size: 0.875rem;
     white-space: nowrap;
   }
@@ -5190,21 +5228,21 @@ html[data-nav] {
 }
 @keyframes enter-wipe-up {
   from {
-    clip-path: inset(0 -0.2em 100% -0.2em);
+    clip-path: inset(0 calc(-1 * var(--ink)) 100%);
     transform: translateY(0.5em);
   }
   to {
-    clip-path: inset(-0.2em -0.2em -0.2em -0.2em);
+    clip-path: inset(calc(-1 * var(--ink)));
     transform: none;
   }
 }
 @keyframes enter-wipe-right {
   from {
-    clip-path: inset(-0.2em 100% -0.2em -0.2em);
-    transform: translateX(-0.4em);
+    clip-path: var(--wipe-text, inset(-0.2em 100% -0.2em -0.2em));
+    transform: translateX(calc(var(--dir) * -0.4em));
   }
   to {
-    clip-path: inset(-0.2em -0.2em -0.2em -0.2em);
+    clip-path: inset(calc(-1 * var(--ink)));
     transform: none;
   }
 }
@@ -5242,13 +5280,14 @@ html[data-nav] {
 }
 @keyframes enter-flip {
   from {
-    transform: perspective(900px) translateX(-24px) rotateY(-38deg);
+    transform: perspective(900px) translateX(calc(var(--dir) * -24px))
+      rotateY(calc(var(--dir) * -38deg));
   }
 }
 @keyframes enter-left {
   from {
     clip-path: inset(0 0 100%);
-    transform: translateX(-24px);
+    transform: translateX(calc(var(--dir) * -24px));
   }
   65%,
   to {
@@ -5257,7 +5296,7 @@ html[data-nav] {
 }
 @keyframes enter-pill {
   from {
-    clip-path: inset(0 100% 0 0);
+    clip-path: var(--wipe, inset(0 100% 0 0));
   }
   to {
     clip-path: inset(-8px);
@@ -5771,7 +5810,7 @@ html:active-view-transition .group .movie-card-poster img {
   width: 100%;
   height: 100%;
   object-fit: none;
-  object-position: left top;
+  object-position: var(--start) top;
 }
 
 /* Contrast pairs for selected controls and their nested labels. */
@@ -5878,5 +5917,146 @@ a.time-chip:hover .time-chip-arrow {
   }
   .w-foot-credits p:last-child {
     display: block;
+  }
+}
+
+/* ── Urdu (design.md §0.6, M28) ──────────────────────────────────────────────
+   Everything that is only for the Urdu pages, `<html lang="ur-PK" dir="rtl">`. The rest of this
+   file serves both languages: it says start and end, never left and right, so it turns round
+   by itself. Here are the two typefaces, the room their letters need, and the few shapes that
+   have a left and a right of their own.
+
+   Naskh is the reading face; Nastaliq is for the big headlines (owner, 2026-12-24). Both files
+   hold Urdu's letters only: `unicode-range` leaves names, times and digits to Manrope, and an
+   English page never downloads either. Nastaliq words slope down from the right and reach far
+   above and below the line, so its headlines have open lines and nothing clips them close. */
+@font-face {
+  font-family: "Wadi Naskh";
+  src: url("/fonts/noto-naskh-urdu.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+  size-adjust: 112%;
+  unicode-range: U+0600-06FF, U+200C-200D;
+}
+@font-face {
+  font-family: "Wadi Nastaliq";
+  src: url("/fonts/noto-nastaliq-urdu.woff2") format("woff2");
+  font-weight: 400 900;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+200C-200D;
+}
+:root[dir="rtl"] {
+  --dir: -1;
+  --start: right;
+  --ink: 1em;
+  --wipe: inset(0 0 0 100%);
+  --wipe-text: inset(-1em -1em -1em 100%);
+  --font-headline: "Wadi Nastaliq", "Wadi Naskh", var(--font-manrope, system-ui), var(--font-sans);
+}
+[dir="rtl"] body {
+  font-family: "Wadi Naskh", var(--font-manrope, system-ui), var(--font-sans);
+  line-height: 1.85;
+}
+/* Joined letters never take spacing; the network's name keeps its own. */
+[dir="rtl"] body :not(.footer-brand *) {
+  letter-spacing: 0 !important;
+}
+[dir="rtl"] .flip-rtl {
+  scale: -1 1;
+}
+
+/* Headlines. */
+[dir="rtl"]
+  :is(
+    .tagline h2,
+    .page-title,
+    .locbar-title,
+    .row-title,
+    .section-title,
+    .prose-section h2,
+    .section-head h2
+  ) {
+  font-family: var(--font-headline);
+  font-weight: 700;
+  line-height: 2.1;
+  text-wrap: balance;
+}
+[dir="rtl"] .tagline h2 {
+  font-size: clamp(2rem, 1rem + 3.6vw, 4.25rem);
+  line-height: 2.3;
+}
+/* Each word still rises out of its mask, which has room for the letters round it. */
+[dir="rtl"] .tag-word {
+  margin: -0.6em -0.4em;
+  padding: 0.6em 0.4em;
+}
+
+/* Names and descriptions in another script keep their own direction. A name still stands on the
+   page's side; only a paragraph of English is set from the left. */
+[dir="rtl"] :is(.detail-original, .cinema-hero-address bdi) {
+  text-align: right;
+}
+.detail-synopsis > .synopsis-note {
+  margin-bottom: 4px;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+/* "Cinema website" is a longer line in Urdu: a wider stub. */
+@media (min-width: 560px) {
+  [dir="rtl"] .ticket.cinema-hero {
+    --ticket-stub: 264px;
+  }
+}
+@media (min-width: 1024px) {
+  [dir="rtl"] .ticket.cinema-hero {
+    --ticket-stub: 284px;
+  }
+}
+
+/* Times and phone numbers read from the left inside an Urdu line. */
+[dir="rtl"] time {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+/* No capitals to set in this script, and no Urdu in a typewriter face. */
+[dir="rtl"] .footer-intro .footer-tag {
+  font-family: inherit;
+  font-size: 0.9375rem;
+}
+[dir="rtl"] .footer-legal p {
+  text-align: right;
+}
+
+/* Shapes with a left and a right. */
+[dir="rtl"] .hero-scrim,
+[dir="rtl"] .projector > *,
+[dir="rtl"] .throw,
+[dir="rtl"] .tag-brush > svg,
+[dir="rtl"] .ticket-shape,
+[dir="rtl"] .showtime-card-info::before,
+[dir="rtl"] .ticket::before,
+[dir="rtl"] .ticket::after {
+  scale: -1 1;
+}
+@media (min-width: 560px) {
+  [dir="rtl"] .ticket-stub {
+    -webkit-mask:
+      radial-gradient(circle 8px at 100% 0, transparent 7.5px, var(--background) 8px),
+      radial-gradient(circle 8px at 100% 100%, transparent 7.5px, var(--background) 8px);
+    -webkit-mask-composite: source-in;
+    mask:
+      radial-gradient(circle 8px at 100% 0, transparent 7.5px, var(--background) 8px),
+      radial-gradient(circle 8px at 100% 100%, transparent 7.5px, var(--background) 8px);
+    mask-composite: intersect;
+    box-shadow:
+      inset 0 0.5px 0 var(--accent),
+      inset 0.5px 0 0 var(--accent),
+      inset 0 -0.5px 0 var(--accent);
+  }
+}
+@media (min-width: 900px) {
+  /* The search field uncovers itself from its button, at the line's end. */
+  [dir="rtl"] .site-header:not([data-search]) .nav-field {
+    clip-path: inset(0 calc(100% - var(--nav-search-w)) 0 0 round 999px);
   }
 }

@@ -3,7 +3,8 @@ import type { Messages } from "./en";
 /**
  * The site's lines in Urdu (design.md §0.6, M26). DRAFT until the owner has read every line;
  * `docs/urdu-wording.md` is the list to review. Movie and cinema names, formats (2D, IMAX),
- * times and digits stay in Latin script.
+ * times and digits stay in Latin script. The marks round `{time}`, `{title}` and `{cinema}`
+ * (U+2066, U+2068, U+2069) are invisible: they keep "7:30 PM" and an English name in order.
  */
 const ur: Messages = {
   cities: {
@@ -77,9 +78,9 @@ const ur: Messages = {
       "دسمبر",
     ],
     long: "{weekday}، {day} {month}",
-    time: "{time}",
-    dayTime: "{day}، {time}",
-    asOf: "{time} تک",
+    time: "\u2066{time}\u2069",
+    dayTime: "{day}، \u2066{time}\u2069",
+    asOf: "\u2066{time}\u2069 تک",
     today: "آج",
     tomorrow: "کل",
     nav: "تاریخ",
@@ -155,7 +156,7 @@ const ur: Messages = {
     next: { today: "آج کا اگلا شو", tomorrow: "کل کا پہلا شو" },
     showing: { today: "آج لگی ہے", tomorrow: "کل لگے گی" },
     where: "شہر اور فارمیٹ",
-    showtimesFor: "{title} کے شو کے اوقات",
+    showtimesFor: "\u2068{title}\u2069 کے شو کے اوقات",
   },
   taglines: {
     top: {
@@ -170,7 +171,7 @@ const ur: Messages = {
     now: "اب سنیما گھروں میں",
     nowIn: "اب {city} کے سنیما گھروں میں",
     inCities: { one: "{n} شہر میں {cinemas}", other: "{n} شہروں میں {cinemas}" },
-    updated: "آخری اپ ڈیٹ {time}",
+    updated: "آخری اپ ڈیٹ \u2066{time}\u2069",
     seeAllMovies: "تمام فلمیں دیکھیں",
     rolled: "آج {place} مزید کوئی شو نہیں، اس لیے یہ کل کی فلمیں ہیں۔",
     empty: "آج {place} مزید کوئی شو نہیں۔",
@@ -184,14 +185,14 @@ const ur: Messages = {
       horror: { title: "خوف کی راتیں", all: "تمام ڈراؤنی فلمیں", rest: "ڈراؤنی فلمیں" },
       action: { title: "ایکشن", all: "تمام ایکشن فلمیں", rest: "ایکشن فلمیں" },
     },
-    rowBack: "{title}: پیچھے",
-    rowMore: "{title}: مزید",
+    rowBack: "\u2068{title}\u2069: پیچھے",
+    rowMore: "\u2068{title}\u2069: مزید",
   },
   card: {
     new: "نئی",
     noPoster: "پوسٹر دستیاب نہیں",
-    noPosterFor: "{title} (پوسٹر دستیاب نہیں)",
-    poster: "پوسٹر: {title}",
+    noPosterFor: "\u2068{title}\u2069 (پوسٹر دستیاب نہیں)",
+    poster: "پوسٹر: \u2068{title}\u2069",
   },
   list: {
     inCity: "{city} میں فلمیں",
@@ -224,14 +225,15 @@ const ur: Messages = {
     copied: "لنک کاپی ہو گیا",
     inCity: "{city} میں شو کے اوقات",
     inAll: "تمام شہروں میں شو کے اوقات",
-    rolled: "آج {place} {title} کا مزید کوئی شو نہیں۔ کل کے شو دکھائے جا رہے ہیں۔",
+    rolled: "آج {place} \u2068{title}\u2069 کا مزید کوئی شو نہیں۔ کل کے شو دکھائے جا رہے ہیں۔",
     note: "اوقات ہر سنیما گھر کی ویب سائٹ سے · بکنگ کے وقت تصدیق کریں",
-    noteAsOf: "اوقات ہر سنیما گھر کی ویب سائٹ سے · آخری اپ ڈیٹ {time} · بکنگ کے وقت تصدیق کریں",
-    none: "{when} {place} {title} کا کوئی شو درج نہیں۔ سنیما گھر اپنے اوقات الگ الگ وقت پر جاری کرتے ہیں، اس لیے کوئی اور دن دیکھیں۔",
+    noteAsOf:
+      "اوقات ہر سنیما گھر کی ویب سائٹ سے · آخری اپ ڈیٹ \u2066{time}\u2069 · بکنگ کے وقت تصدیق کریں",
+    none: "{when} {place} \u2068{title}\u2069 کا کوئی شو درج نہیں۔ سنیما گھر اپنے اوقات الگ الگ وقت پر جاری کرتے ہیں، اس لیے کوئی اور دن دیکھیں۔",
     moreIn: "{city} میں مزید فلمیں",
     more: "مزید فلمیں",
     showAll: "تمام {n} سنیما گھر دکھائیں",
-    listAt: "{cinema} میں شو کے اوقات",
+    listAt: "\u2068{cinema}\u2069 میں شو کے اوقات",
   },
   cinema: {
     rolled: "آج کے تمام شو ختم ہو چکے ہیں۔ کل کے شو دکھائے جا رہے ہیں۔",
@@ -239,8 +241,8 @@ const ur: Messages = {
     note: "اوقات ہر سنیما گھر کی ویب سائٹ سے لیے جاتے ہیں۔ بکنگ کے وقت تصدیق کر لیں۔",
     language: "زبان:",
     all: "تمام {n} شو",
-    allOf: "{title} کے تمام {n} شو",
-    listOf: "{title} کے شو کے اوقات",
+    allOf: "\u2068{title}\u2069 کے تمام {n} شو",
+    listOf: "\u2068{title}\u2069 کے شو کے اوقات",
     loadDayFailed: "شو کے اوقات نہیں کھل سکے ({when})۔",
     noneListed: "ابھی کوئی سنیما گھر درج نہیں۔",
     noneListedIn: "{city} میں ابھی کوئی سنیما گھر درج نہیں۔",
@@ -264,7 +266,7 @@ const ur: Messages = {
   seats: {
     none: "نشستوں کی معلومات دستیاب نہیں",
     available: "نشستیں دستیاب ہیں",
-    info: "نشستوں کی معلومات {time} تک کی ہیں",
+    info: "نشستوں کی معلومات \u2066{time}\u2069 تک کی ہیں",
   },
   stale: {
     note: "آخری اپ ڈیٹ: {when}۔ اوقات بدل چکے ہو سکتے ہیں، سنیما گھر کی ویب سائٹ دیکھ لیں۔",

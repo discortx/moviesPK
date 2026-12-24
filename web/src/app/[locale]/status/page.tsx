@@ -70,7 +70,7 @@ export default async function StatusPage({ params }: PageProps<"/[locale]/status
         <p role="status">{t.unavailable}</p>
       ) : (
         <div className="overflow-x-auto rounded-(--radius-card) border border-border bg-surface">
-          <table className="w-full min-w-[40rem] border-collapse text-left text-sm">
+          <table className="w-full min-w-[40rem] border-collapse text-start text-sm [&_th]:text-start">
             <caption className="sr-only">{t.caption}</caption>
             <thead className="text-muted">
               <tr className="border-b border-border">

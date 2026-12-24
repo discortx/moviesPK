@@ -20,7 +20,8 @@ export function Ticket({
   chain,
   heading: Heading,
   name,
-  place,
+  area,
+  city,
   km,
   movies,
   dayLabel,
@@ -30,7 +31,9 @@ export function Ticket({
   chain: string;
   heading: "h2" | "h3";
   name: string;
-  place: string;
+  area: string;
+  /** The city's name in the page's language, when the list has more than one. */
+  city?: string | null;
   km: number | null;
   movies: number | null;
   dayLabel: string;
@@ -96,7 +99,10 @@ export function Ticket({
               <path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z" />
               <circle cx="12" cy="10" r="3" />
             </svg>
-            <bdi>{place}</bdi>
+            <span>
+              <bdi>{area}</bdi>
+              {city ? ` · ${city}` : null}
+            </span>
           </span>
           {km !== null ? <DistanceLabel km={km} /> : null}
         </span>
