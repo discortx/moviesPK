@@ -11,8 +11,8 @@ import { ViewTransition, type ReactNode } from "react";
  *   text is stretched;
  * - `logo` and `name`: the chain's logo and the cinema's name, which fly on top.
  *
- * Where a cinema is only a row (the cinema rows on a movie page, search results) just the name
- * flies. Names are `cinema-{part}-{id}`. A cinema is on a page once, so every card is named and
+ * Movie showtime cards share the logo and name. Search results share only the name.
+ * Names are `cinema-{part}-{id}`. A cinema is on a page once, so every card is named and
  * the browser pairs the one that was clicked with the header (the others have no partner and do
  * not move). globals.css, "Cinema flights", says how each piece is drawn.
  *
