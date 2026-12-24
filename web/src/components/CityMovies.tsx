@@ -17,7 +17,6 @@ import {
   withFilter,
   type FilterKey,
 } from "../features/movies/filters";
-import { featuredPick } from "../features/movies/hero";
 import { usePktToday } from "../features/time/usePktToday";
 import { useUrlQuery } from "../features/url/useUrlQuery";
 import { browserGet } from "../lib/api";
@@ -27,7 +26,6 @@ import type { MovieListItem } from "../lib/types";
 import { DateTabs, dayPhrase, validDate } from "./DateTabs";
 import { FilterSheet, type FilterSheetHandle } from "./FilterSheet";
 import { useGlide } from "./useGlide";
-import { Hero } from "./Hero";
 import { FIRST_PAGE, MORE_PAGE, MovieGrid } from "./MovieGrid";
 
 /** How many genres sit in the toolbar; the rest are in the filter sheet (design.md M6). */
@@ -53,23 +51,20 @@ interface Props {
   /** The city the server's list is for, when it differs from `citySlug` (`/movies`: the
    * server renders all cities, and a city chosen in the browser loads its own list). */
   serverCity?: string | null;
-  /** Draw the featured movie above the heading (home and city pages); `/movies` has none. */
-  hero?: boolean;
   /** The dates with shows in this scope (`/api/v1/days`); null shows every day. */
   days: readonly string[] | null;
   /** How many cinemas the scope lists (the link to /cinemas). */
   cinemaCount: number;
-  /** The page's heading (server-rendered), drawn under the featured movie. */
+  /** The page's heading (server-rendered), drawn above the toolbar. */
   header: ReactNode;
 }
 
 /**
- * The home and city pages' programme (design.md §0.6, M5–M9): the featured movie, the page's
- * heading (passed in), the toolbar (day strip; All, the day's top genres and a
- * Filters button; the active filters as removable chips), the poster grid, and one link to the
- * scope's cinemas. The day, sort and filters live in the URL
- * (`?date=&sort=&genre=&lang=&format=`), so a reload or a shared link keeps them; the featured
- * movie follows the day.
+ * The programme on `/movies` (design.md §0.6, M6–M9, M19): the page's heading (passed in), the
+ * toolbar (day strip; All, the day's top genres and a Filters button; the active filters as
+ * removable chips), the poster grid, and one link to the scope's cinemas. The day, sort and
+ * filters live in the URL (`?date=&sort=&genre=&lang=&format=`), so a reload or a shared link
+ * keeps them.
  *
  * The server render (ISR, every 5 min) carries the list for the PKT day it was built on
  * (`serverDate`); other days load from the same-origin API by date. Just after midnight the
@@ -78,8 +73,7 @@ interface Props {
  * keeps the server's day. If the new day cannot be loaded, the server's list is shown.
  *
  * The page HTML is the programme with no URL state; it hydrates as it is, and the URL's state
- * (`useUrlQuery`) arrives just after, so the server's HTML (the featured movie, the page's
- * LCP element, included) is reused instead of rebuilt.
+ * (`useUrlQuery`) arrives just after, so the server's HTML is reused instead of rebuilt.
  */
 export function CityProgramme(props: Props) {
   const { query, reader } = useUrlQuery();
@@ -98,7 +92,6 @@ export function Programme({
   serverToday = serverDate,
   movies,
   serverCity = citySlug,
-  hero = true,
   days,
   cinemaCount,
   header,
@@ -136,11 +129,6 @@ export function Programme({
         ? movies // today's list failed after midnight: keep the server's
         : null;
   const when = dayPhrase(day, today);
-
-  // The featured movie follows the day; while another day loads, the last one stays.
-  const [lastList, setLastList] = useState(list);
-  if (list !== null && list !== lastList) setLastList(list);
-  const featured = hero ? featuredPick(list ?? lastList ?? []) : null;
 
   const options = filterOptions(list ?? []);
   const filters = parseFilters(params, options);
@@ -197,99 +185,87 @@ export function Programme({
 
   return (
     <>
-      {/* The first screen (design.md §0.6): the featured movie's card fills one screen; the
-          heading, the day strip and the genre row start just below the fold. */}
-      <div className={featured ? "city-first" : undefined}>
-        {featured ? (
-          <Hero
-            movie={featured}
-            citySlug={citySlug}
-            day={day !== today ? day : null}
-            priority={day === serverDate}
-          />
-        ) : null}
-        <div className="city-body mx-auto flex w-full max-w-(--container-max) flex-col gap-6 px-(--page-x) sm:gap-8">
-          {header}
-          <div className="city-toolbar">
-            <DateTabs value={day} today={today} days={days} onChange={toDay} />
-            {(list?.length ?? 0) > 0 ? (
-              <div className="city-filters">
-                {topGenres.length > 1 ? (
-                  <div ref={genreRow} role="group" aria-label="Genre" className="city-genres glide">
-                    <span className="glider" aria-hidden="true" />
-                    {genreChip(null, "All")}
-                    {topGenres.map((g) => genreChip(g, label("genre", g)))}
-                  </div>
-                ) : null}
-                <button
-                  type="button"
-                  className="chip filters-btn"
-                  aria-haspopup="dialog"
-                  aria-label={setCount > 0 ? `Filters, ${setCount} active` : undefined}
-                  onClick={(e) => sheet.current?.open(e.currentTarget)}
+      <div className="city-body mx-auto flex w-full max-w-(--container-max) flex-col gap-6 px-(--page-x) sm:gap-8">
+        {header}
+        <div className="city-toolbar">
+          <DateTabs value={day} today={today} days={days} onChange={toDay} />
+          {(list?.length ?? 0) > 0 ? (
+            <div className="city-filters">
+              {topGenres.length > 1 ? (
+                <div ref={genreRow} role="group" aria-label="Genre" className="city-genres glide">
+                  <span className="glider" aria-hidden="true" />
+                  {genreChip(null, "All")}
+                  {topGenres.map((g) => genreChip(g, label("genre", g)))}
+                </div>
+              ) : null}
+              <button
+                type="button"
+                className="chip filters-btn"
+                aria-haspopup="dialog"
+                aria-label={setCount > 0 ? `Filters, ${setCount} active` : undefined}
+                onClick={(e) => sheet.current?.open(e.currentTarget)}
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  aria-hidden="true"
                 >
+                  <path d="M4 6h16M7 12h10M10 18h4" />
+                </svg>
+                Filters
+                {setCount > 0 ? <span className="chip-count">{setCount}</span> : null}
+              </button>
+            </div>
+          ) : null}
+          {active.length > 0 ? (
+            <div className="city-active" role="group" aria-label="Active filters">
+              {active.map((a) => (
+                <button
+                  key={a.key}
+                  type="button"
+                  className="chip chip-remove"
+                  aria-label={`Remove ${a.text}`}
+                  onClick={() => setParam(a.key, null)}
+                >
+                  {a.text}
                   <svg
-                    width="16"
-                    height="16"
+                    width="14"
+                    height="14"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
-                    strokeWidth="2"
+                    strokeWidth="2.5"
                     strokeLinecap="round"
                     aria-hidden="true"
                   >
-                    <path d="M4 6h16M7 12h10M10 18h4" />
+                    <path d="M18 6L6 18M6 6l12 12" />
                   </svg>
-                  Filters
-                  {setCount > 0 ? <span className="chip-count">{setCount}</span> : null}
                 </button>
-              </div>
-            ) : null}
-            {active.length > 0 ? (
-              <div className="city-active" role="group" aria-label="Active filters">
-                {active.map((a) => (
-                  <button
-                    key={a.key}
-                    type="button"
-                    className="chip chip-remove"
-                    aria-label={`Remove ${a.text}`}
-                    onClick={() => setParam(a.key, null)}
-                  >
-                    {a.text}
-                    <svg
-                      width="14"
-                      height="14"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2.5"
-                      strokeLinecap="round"
-                      aria-hidden="true"
-                    >
-                      <path d="M18 6L6 18M6 6l12 12" />
-                    </svg>
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  onClick={clearAll}
-                  className="min-h-11 shrink-0 px-2 text-sm underline"
-                >
-                  Clear all
-                </button>
-              </div>
-            ) : null}
-            {/* Read out, not shown: the day's count and loading (design.md §I.8). */}
-            <p role="status" aria-live="polite" className="sr-only">
-              {loading
-                ? `Loading showtimes ${when}…`
-                : list === null || list.length === 0
-                  ? ""
-                  : shown.length === list.length
-                    ? `${list.length} ${list.length === 1 ? "movie" : "movies"} ${when}`
-                    : `${shown.length} of ${list.length} movies match`}
-            </p>
-          </div>
+              ))}
+              <button
+                type="button"
+                onClick={clearAll}
+                className="min-h-11 shrink-0 px-2 text-sm underline"
+              >
+                Clear all
+              </button>
+            </div>
+          ) : null}
+          {/* Read out, not shown: the day's count and loading (design.md §I.8). */}
+          <p role="status" aria-live="polite" className="sr-only">
+            {loading
+              ? `Loading showtimes ${when}…`
+              : list === null || list.length === 0
+                ? ""
+                : shown.length === list.length
+                  ? `${list.length} ${list.length === 1 ? "movie" : "movies"} ${when}`
+                  : `${shown.length} of ${list.length} movies match`}
+          </p>
         </div>
       </div>
       <div className="city-body city-rest mx-auto flex w-full max-w-(--container-max) flex-col gap-6 px-(--page-x) sm:gap-8">
@@ -337,7 +313,7 @@ export function Programme({
             <MovieGrid
               movies={shown}
               citySlug={citySlug}
-              priorityFirst={!featured}
+              priorityFirst
               limit={limit}
               day={day}
               onMore={() => setPaging({ key: query, limit: limit + MORE_PAGE })}

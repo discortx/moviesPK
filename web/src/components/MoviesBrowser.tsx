@@ -79,7 +79,6 @@ function Browser({ movies, serverDate, serverToday, days, query }: Props & { que
       serverToday={serverToday}
       movies={movies}
       serverCity={null}
-      hero={false}
       days={shownDays}
       cinemaCount={0}
       header={<PageHeader title={citySlug ? `Movies in ${cityName}` : "Movies"} />}

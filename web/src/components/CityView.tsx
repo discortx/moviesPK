@@ -1,9 +1,11 @@
+import { featuredPicks, nextShows, type NextShow } from "../features/movies/hero";
 import { serverGetOrNull } from "../lib/api";
 import { ALL_CITIES, cityAnd, cityParam, type City } from "../lib/cities";
 import { addDays, nowMs, pktDate } from "../lib/time";
 import type { Cinema, MovieListItem } from "../lib/types";
 import { LocationBar } from "./LocationBar";
 import { HomeRows } from "./HomeRows";
+import type { MovieShowtimesPayload } from "./MovieShowtimes";
 import { DataAgeBar } from "./StaleNote";
 import { MAIN_ID } from "../lib/site";
 
@@ -15,6 +17,10 @@ import { MAIN_ID } from "../lib/site";
  * time; ISR refreshes it every 5 minutes. The request carries that date, so each PKT day has
  * its own cache entry (the API's edge cache and Next's data cache) and a new day never gets
  * the previous day's cached answer; the browser covers the rest (`CityProgramme`).
+ *
+ * The hero's "Next show" card needs each featured movie's coming shows, which the list does not
+ * have: they come from the same showtimes request the movie page makes (at most
+ * `HERO_SLIDES`). One that fails only leaves that card with less to say.
  *
  * Also read here, under the same ISR: the scope's cinemas (the heading's counts, the cinema
  * cards and the link to /cinemas).
@@ -42,6 +48,21 @@ export async function CityView({ city, heading }: { city: City | null; heading: 
   const tomorrows = todays?.data.length === 0 ? await load(tomorrow) : null;
   const rolled = tomorrows !== null && tomorrows.data.length > 0;
   const movies = rolled ? tomorrows : todays;
+  const day = rolled ? tomorrow : today;
+  const picks = featuredPicks(movies?.data ?? []);
+  const payloads = await Promise.all(
+    picks.map((m) =>
+      serverGetOrNull<MovieShowtimesPayload>(
+        `movies/${m.slug}/showtimes?${cityAnd(city?.slug)}date=${day}`,
+        SHOWTIMES_REVALIDATE,
+      ),
+    ),
+  );
+  const shows: Record<string, NextShow[]> = {};
+  picks.forEach((m, i) => {
+    const cinemasWithShows = payloads[i]?.data.cinemas;
+    if (cinemasWithShows) shows[m.id] = nextShows(cinemasWithShows);
+  });
   const asOf = cinemas?.meta.dataAsOf;
   // The heading's counts (design.md Δ17): the listed cinemas that show something on the
   // page's day, and on "All cities" how many cities they are in.
@@ -49,28 +70,34 @@ export async function CityView({ city, heading }: { city: City | null; heading: 
   const open = (cinemas?.data ?? []).filter((c) => showing.has(c.id));
   const cityCount = city ? null : new Set(open.map((c) => c.city)).size;
 
+  const renderedAt = nowMs();
+
   // Everything here hydrates from the server's HTML, so the featured movie, the page's largest
   // element, paints once.
   return (
-    <main id={MAIN_ID} tabIndex={-1} className="flex w-full flex-col pb-8">
+    <main
+      id={MAIN_ID}
+      tabIndex={-1}
+      className={`home-main flex w-full flex-col${picks.length > 0 ? "" : " home-bare"}`}
+    >
       <HomeRows
         citySlug={city?.slug ?? null}
         cityName={city?.name ?? ALL_CITIES}
-        serverDate={rolled ? tomorrow : today}
+        serverDate={day}
         serverToday={today}
         movies={movies?.data ?? null}
         cinemas={cinemas?.data ?? null}
+        shows={shows}
+        renderedAt={renderedAt}
         header={
-          <div className="flex flex-col gap-3">
-            <LocationBar
-              heading={heading}
-              asOf={asOf}
-              cinemaCount={open.length}
-              cityCount={cityCount}
-            />
-            <DataAgeBar dataAsOf={asOf} renderedAt={nowMs()} />
-          </div>
+          <LocationBar
+            heading={heading}
+            asOf={asOf}
+            cinemaCount={open.length}
+            cityCount={cityCount}
+          />
         }
+        notice={<DataAgeBar dataAsOf={asOf} renderedAt={renderedAt} />}
       />
     </main>
   );

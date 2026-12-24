@@ -4,11 +4,11 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 /**
- * The nav in a real browser (design.md §D, restyled 2026-12-14). A full-width bar that stays at
- * the top of the screen: from 900px it holds the tabs (Home, Movies, Cinema), a Search pill and the
- * city; under 900px the name, Search and city, with the same tabs along the
- * bottom of the screen. No More menu (design.md §0.6). Search opens
- * inside the bar, in the pill's place (or, on a phone, over the whole bar).
+ * The nav in a real browser (design.md §0.6, M22). At the top of a page it has no surface; once
+ * the page has moved it is a floating olive bar that stays on screen. From 900px it holds the tabs
+ * (Home, Movies, Cinemas), Search and the city; under 900px the name, Search and city, with the
+ * same tabs along the bottom of the screen. No More menu. Search opens inside the bar, in the
+ * button's place (or, on a phone, over the whole bar).
  */
 
 const header = (page: Page) => page.locator(".site-header");
@@ -16,13 +16,22 @@ const bar = (page: Page) => page.getByRole("navigation", { name: "Primary" });
 const tabbar = (page: Page) => page.getByRole("navigation", { name: "Sections" });
 const box = (page: Page) => page.getByRole("combobox", { name: "Search movies or cinemas" });
 const pill = (page: Page) => header(page).getByRole("link", { name: "Search" });
-/** Waits for the hero's entrance (globals.css, "Entrances") to end before measuring or clicking it. */
+/**
+ * Waits for the hero's entrance (globals.css, "Entrances") to end before measuring or clicking it.
+ * Not for its running progress line, which is the slideshow's 8-second timer.
+ */
 const settled = (page: Page) =>
-  page
-    .locator(".hero")
-    .evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
+  page.locator(".hero").evaluate((el) =>
+    // allSettled: a transition cut short by the next one rejects.
+    Promise.allSettled(
+      el
+        .getAnimations({ subtree: true })
+        .filter((a) => !(a as CSSAnimation).animationName?.startsWith("hero-fill"))
+        .map((a) => a.finished),
+    ),
+  );
 
-test("wide: a full-width bar with tabs, Search and city, that stays on scroll", async ({
+test("wide: tabs, Search and city; on scroll they float along in an olive bar", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -31,7 +40,7 @@ test("wide: a full-width bar with tabs, Search and city, that stays on scroll", 
     "aria-current",
     "page",
   );
-  await expect(bar(page).getByRole("link")).toHaveText(["Home", "Movies", "Cinema"]);
+  await expect(bar(page).getByRole("link")).toHaveText(["Home", "Movies", "Cinemas"]);
   await expect(header(page).getByRole("button", { name: "More" })).toHaveCount(0);
   await expect(pill(page)).toBeVisible();
   await expect(box(page)).toBeHidden();
@@ -61,7 +70,12 @@ test("wide: a full-width bar with tabs, Search and city, that stays on scroll", 
 
   await page.mouse.wheel(0, 1500);
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(500);
-  expect((await header(page).boundingBox())?.y).toBe(0); // stays on screen
+  // The floating bar: 940px wide, centred, 12px from the top, with everything still in it.
+  const float = page.locator(".site-bar");
+  await expect.poll(() => float.boundingBox()).toEqual({ x: 170, y: 12, width: 940, height: 60 });
+  await expect(bar(page).getByRole("link", { name: "Cinemas" })).toBeInViewport();
+  await expect(pill(page)).toBeInViewport();
+  await expect(page.getByRole("button", { name: "City: Lahore" })).toBeInViewport();
 });
 
 test("wide: Search opens in the pill's place, wider, and nothing else moves; Escape undoes it", async ({
@@ -123,7 +137,7 @@ test("phone: a top bar and a tab bar along the bottom edge", async ({ page }) =>
   expect(Math.round(tb?.x ?? 0)).toBe(0);
   expect(Math.round(tb?.width ?? 0)).toBe(375);
   await expect(tabbar(page).getByRole("link")).toHaveCount(3);
-  for (const name of ["Home", "Movies", "Cinema"]) {
+  for (const name of ["Home", "Movies", "Cinemas"]) {
     const link = tabbar(page).getByRole("link", { name });
     await expect(link).toBeVisible();
     expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44); // touch target
@@ -263,7 +277,7 @@ test("without JavaScript the links work and Search goes to the search page", asy
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
   await page.goto("/lahore");
-  for (const name of ["Home", "Movies", "Cinema"])
+  for (const name of ["Home", "Movies", "Cinemas"])
     await expect(bar(page).getByRole("link", { name })).toBeVisible();
   await pill(page).click();
   await expect(page).toHaveURL(/\/search$/);
@@ -274,28 +288,68 @@ test("without JavaScript the links work and Search goes to the search page", asy
   await context.close();
 });
 
-test("featured movie: one card, one link, one high-priority image; no slideshow", async ({
+test("featured movies: a slideshow; one high-priority image; the lines and Showtimes work", async ({
   page,
 }) => {
   const image = readFileSync(join(__dirname, "fixtures", "poster.webp"));
   await page.route("https://img.e2e.invalid/**", (route) =>
     route.fulfill({ status: 200, contentType: "image/webp", body: image }),
   );
-  await page.goto("/lahore");
-  const hero = page.getByRole("region", { name: "Featured movie" });
+  // The pointer rests on the hero from the start, so the slideshow waits however slow the load.
+  await page.mouse.move(640, 300);
+  await page.goto("/lahore", { waitUntil: "commit" });
+  await page.mouse.move(640, 310);
+  const hero = page.getByRole("region", { name: "Featured movies" });
+  const title = hero.getByRole("heading", { level: 2 });
   // At the most Lahore cinemas (3), then first A–Z.
-  await expect(hero.getByRole("heading", { level: 2 })).toHaveText("Fixture Film 03");
-  await expect(hero.getByRole("button")).toHaveCount(0);
-  const link = hero.getByRole("link");
-  await expect(link).toHaveCount(1);
-  await expect(link).toHaveAttribute("href", "/movies/fixture-film-03?city=lahore#showtimes");
+  await expect(title).toHaveText("Fixture Film 03");
   expect(await page.locator('img[fetchpriority="high"]').count()).toBe(1);
-  await expect(page.locator("img.hero-backdrop")).toHaveAttribute("fetchpriority", "high");
-  // The whole card is the link: a click on the backdrop opens the movie.
-  await settled(page);
-  const card = (await hero.boundingBox())!;
-  await page.mouse.click(card.x + card.width * 0.75, card.y + 20);
+  await expect(page.locator("img.hero-backdrop").first()).toHaveAttribute("fetchpriority", "high");
+  await expect(title.getByRole("link")).toHaveAttribute(
+    "href",
+    "/movies/fixture-film-03?city=lahore",
+  );
+  const lines = hero.getByRole("group", { name: "Choose a movie" }).getByRole("button");
+  await expect(lines).toHaveCount(5); // four movies and Pause
+  await page.waitForLoadState("networkidle"); // hydrated
+  await hero.getByRole("button", { name: "Pause the slideshow" }).click();
+  await expect(hero).not.toHaveAttribute("data-play", "");
+  const second = lines.nth(1);
+  const name = (await second.getAttribute("aria-label"))!;
+  await second.click();
+  await expect(title).toHaveText(name);
+  await expect(second).toHaveAttribute("aria-current", "true");
+  await lines.first().click();
+  await expect(title).toHaveText("Fixture Film 03");
+  await hero.getByRole("link", { name: "Showtimes for Fixture Film 03" }).click();
   await expect(page).toHaveURL(/\/movies\/fixture-film-03\?city=lahore#showtimes$/);
+});
+
+test("featured movies: the slideshow moves on by itself, not under the pointer or with reduced motion", async ({
+  page,
+}) => {
+  await page.goto("/lahore");
+  await page.waitForLoadState("networkidle");
+  const hero = page.getByRole("region", { name: "Featured movies" });
+  const line = () =>
+    hero
+      .locator('[aria-current="true"] i')
+      .evaluate((el) => el.getAnimations().map((a) => a.playState));
+  await expect(hero).toHaveAttribute("data-play", "");
+  await expect.poll(line).toEqual(["running"]);
+  await hero.hover();
+  await expect.poll(line).toEqual(["paused"]);
+  await page.mouse.move(5, 5);
+  await expect.poll(line).toEqual(["running"]);
+  await hero
+    .locator('[aria-current="true"] i')
+    .evaluate((el) => el.getAnimations().forEach((a) => a.finish()));
+  await expect(hero.getByRole("heading", { level: 2 })).not.toHaveText("Fixture Film 03");
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.reload();
+  await expect(hero).toHaveAttribute("data-play", "");
+  expect(await line()).toEqual([]);
 });
 
 test("home rows: Now showing is two lines; a themed row slides with its arrows", async ({
@@ -423,18 +477,31 @@ for (const [width, height] of [
   [390, 844],
   [360, 740],
 ] as const) {
-  test(`${width}×${height}: the featured movie's card fills the first screen`, async ({ page }) => {
+  test(`${width}×${height}: the hero's size, its notch round Search and the city, nothing cut off`, async ({
+    page,
+  }) => {
     await page.setViewportSize({ width, height });
     await page.goto("/lahore");
     await settled(page);
-    const card = (await page.getByRole("region", { name: "Featured movie" }).boundingBox())!;
-    const tabbar = page.getByRole("navigation", { name: "Sections" });
-    const bottom = (await tabbar.isVisible()) ? (await tabbar.boundingBox())!.y : height;
-    // The card ends 16px above the fold (the top of the tab bar on a phone), so its corners
-    // and shadow show; the heading starts below the fold.
-    expect(Math.abs(card.y + card.height - (bottom - 16))).toBeLessThanOrEqual(1);
-    const heading = (await page.getByRole("heading", { level: 1 }).boundingBox())!;
-    expect(heading.y).toBeGreaterThanOrEqual(bottom);
+    const card = (await page.locator(".hero-card").boundingBox())!;
+    const wide = width > 760;
+    const tall = wide ? Math.min(760, Math.max(520, height * 0.78)) : Math.max(420, height * 0.62);
+    expect(Math.abs(card.height - tall)).toBeLessThanOrEqual(1);
+    expect(card.y + card.height).toBeLessThanOrEqual(height); // whole on the first screen
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    // The title is inside the card; from 761px so is "Next show", and the bar lies over it.
+    const inside = async (selector: string) => {
+      const b = (await page.locator(selector).boundingBox())!;
+      expect(b.x, selector).toBeGreaterThanOrEqual(card.x);
+      expect(b.x + b.width, selector).toBeLessThanOrEqual(card.x + card.width);
+      expect(b.y, selector).toBeGreaterThanOrEqual(card.y);
+      expect(b.y + b.height, selector).toBeLessThanOrEqual(card.y + card.height);
+    };
+    await inside(".hero-title");
+    if (wide) {
+      await inside(".hero-next");
+      await inside(".site-brand");
+    } else expect(card.y).toBeGreaterThanOrEqual(56); // under the bar
     await page.screenshot({ path: `test-results/screenshots/first-screen-${width}x${height}.png` });
   });
 }

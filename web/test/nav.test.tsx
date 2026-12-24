@@ -118,7 +118,7 @@ describe("bar", () => {
       expect(links.map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
         ["Home", "/"],
         ["Movies", "/movies?city=karachi"],
-        ["Cinema", "/cinemas?city=karachi"],
+        ["Cinemas", "/cinemas?city=karachi"],
       ]);
       expect(links.map((a) => a.getAttribute("aria-current"))).toEqual([null, null, null]);
     }
@@ -130,11 +130,11 @@ describe("bar", () => {
       Array.from(document.querySelectorAll('[aria-current="page"]')).map((a) => a.textContent);
     nav.path = "/cinemas/cinestar-township-lahore";
     const first = setup();
-    expect(marked()).toEqual(["Cinema", "Cinema"]);
+    expect(marked()).toEqual(["Cinemas", "Cinemas"]);
     first.unmount();
     nav.path = "/cinemas";
     const second = setup();
-    expect(marked()).toEqual(["Cinema", "Cinema"]);
+    expect(marked()).toEqual(["Cinemas", "Cinemas"]);
     second.unmount();
     nav.path = "/search";
     const third = setup();
@@ -158,7 +158,7 @@ describe("bar", () => {
       Array.from(screen.getByRole("navigation", { name: "Sections" }).querySelectorAll("a")).map(
         (a) => a.textContent,
       ),
-    ).toEqual(["Home", "Movies", "Cinema"]);
+    ).toEqual(["Home", "Movies", "Cinemas"]);
   });
 });
 

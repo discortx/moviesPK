@@ -233,9 +233,11 @@ describe("footer and 404", () => {
       ["Lahore", "/lahore"],
     ])
       expect(screen.getByRole("link", { name }).getAttribute("href")).toBe(href);
-    // Flat lines (design.md §0.6): no collapsible groups, and the nav's links are not repeated.
+    // Tomorrow's date is worked out in the browser: the pages are cached.
+    expect(screen.getByRole("link", { name: "Tomorrow's Movies" }).getAttribute("href")).toBe(
+      `/movies?date=${addDays(pktDate(), 1)}`,
+    );
     expect(document.querySelector("footer details")).toBeNull();
-    expect(screen.queryByRole("link", { name: "Movies" })).toBeNull();
     expect(screen.queryByText(/Always confirm/)).toBeNull();
   });
 

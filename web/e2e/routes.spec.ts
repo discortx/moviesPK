@@ -438,7 +438,7 @@ test("about, privacy and status: AA contrast in both schemes, linked from the fo
 }) => {
   const { default: AxeBuilder } = await import("@axe-core/playwright");
   for (const scheme of ["light", "dark"] as const) {
-    await page.emulateMedia({ colorScheme: scheme });
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" }); // no words mid-fade
     for (const path of ["/about", "/privacy", "/status"]) {
       await page.goto(path);
       const r = await new AxeBuilder({ page }).withRules(["color-contrast"]).analyze();

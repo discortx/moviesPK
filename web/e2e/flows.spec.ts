@@ -81,7 +81,7 @@ test("flow 1: /near-me → grant geolocation → nearest cinemas → showtimes",
   expect(await asked()).toBe(1);
 
   // The nearest city becomes the scope, nearest first, one link row per cinema.
-  const cinemas = page.getByRole("heading", { level: 2 });
+  const cinemas = page.getByRole("main").getByRole("heading", { level: 2 });
   await expect(cinemas).toHaveText([
     "CineStar Township",
     "Universal Cinemas Emporium Mall",

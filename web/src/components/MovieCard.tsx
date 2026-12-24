@@ -8,8 +8,8 @@ import { Poster } from "./Poster";
 
 /**
  * One movie in the grid (design.md §0.6, M8). The whole card is one link: the poster (w185 or
- * w342 only), the title and one muted line, "Drama · 7 cinemas" (top genre and how many
- * cinemas show it that day). The one flag is "New", for a release in the last 7 days (never
+ * w342 only), the title and two small chips, "Drama" and "7 cinemas" (top genre and how many
+ * cinemas show it that day; owner, 2026-12-23: chips, no dots). The one flag is "New", for a release in the last 7 days (never
  * for an unknown date). Certificate, runtime and formats are on the movie page; no score
  * (no ratings). With a mouse, hovering lifts the poster, zooms it a little inside its frame
  * and fades in its runtime and language over the poster's foot (owner, 2026-12-17; that line is
@@ -63,16 +63,12 @@ export function MovieCard({
   const meta = [
     genre ? label("genre", genre) : null,
     cinemas > 0 ? (cinemas === 1 ? "1 cinema" : `${cinemas} cinemas`) : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  ].filter((t): t is string => t !== null);
   const fresh = isNew(movie.releaseDate, day);
   const hoverInfo = [
     runtimeLabel(movie.runtimeMin),
     ...movie.languages.slice(0, 2).map((l) => label("lang", l)),
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  ].filter((t): t is string => t !== null);
   const frame = (
     <span className="movie-card-poster relative block overflow-hidden rounded-(--radius-poster) bg-surface [&_img]:transition-transform [&_img]:duration-(--motion-slow) group-hover:[&_img]:scale-[1.06]">
       <Poster
@@ -84,13 +80,15 @@ export function MovieCard({
         priority={lcp}
       />
       {fresh ? (
-        <span className="absolute top-2 left-2 rounded bg-[var(--night-900)]/85 px-1.5 py-0.5 text-xs font-semibold text-[var(--night-50)]">
+        <span className="absolute top-2 left-2 rounded-full bg-background px-2.5 py-0.5 text-xs font-bold text-foreground">
           New
         </span>
       ) : null}
-      {hoverInfo ? (
+      {hoverInfo.length > 0 ? (
         <span aria-hidden="true" className="movie-card-hover">
-          {hoverInfo}
+          {hoverInfo.map((t) => (
+            <span key={t}>{t}</span>
+          ))}
         </span>
       ) : null}
     </span>
@@ -108,7 +106,16 @@ export function MovieCard({
         <span className="movie-card-title pt-1 font-bold leading-snug tracking-tight">
           {movie.title}
         </span>
-        {meta ? <span className="text-sm text-muted">{meta}</span> : null}
+        {meta.length > 0 ? (
+          <span className="movie-card-meta">
+            {meta.map((t, k) => (
+              <span key={t} className="movie-card-chip">
+                {k > 0 ? <span className="sr-only">, </span> : null}
+                {t}
+              </span>
+            ))}
+          </span>
+        ) : null}
       </Link>
     </li>
   );

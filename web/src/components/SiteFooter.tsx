@@ -1,18 +1,20 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { CITIES } from "../lib/cities";
 import { CONTACT_EMAIL, SITE_NAME } from "../lib/site";
+import { InView } from "./InView";
 import { TmdbLogo } from "./TmdbLogo";
+import { TomorrowLink } from "./TomorrowLink";
 import WadiFooterStrip from "./wadi/WadiFooterStrip";
 
 /**
- * Site footer (design.md §0.6): three quiet lines, no collapsible groups.
- * - The cities, as plain links: the city menu is a button list, so these are the crawlable
- *   links to the city pages.
- * - About, Privacy, Status and Contact: their only place (the nav has no More menu).
+ * Site footer (design.md §0.6, M22; owner, 2026-12-23): the page's colours inverted, sandstone
+ * on olive, laid out like the other Wadi sites' footers.
+ * - WADI | the site's name, one line and one sentence about it.
+ * - Browse; the cities, as plain links (the city menu is a button list, so these are the
+ *   crawlable links to the city pages); About, Privacy, Status and Contact (their only place).
  * - The TMDB logo and the notice TMDB's API terms (§3) require, naming the site; the logo
  *   stays smaller than the site's name.
- * The nav's own links are not repeated, and neither is the booking reminder: it is said once,
- * beside the showtimes.
  *
  * Last comes the shared Wadi network strip (rulebook legs/wadi-footer, GR-UI-7): "Cinema ki
  * Wadi" behind the ridge, with the credits line. Nothing may sit below it. Its art is
@@ -20,46 +22,71 @@ import WadiFooterStrip from "./wadi/WadiFooterStrip";
  */
 export const TMDB_NOTICE = `${SITE_NAME} uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.`;
 
-const SITE_LINKS = [
-  { href: "/about", text: "About" },
-  { href: "/privacy", text: "Privacy" },
-  { href: "/status", text: "Status" },
-];
+const LINK = "footer-link";
 
-const LINK = "footer-link text-muted no-underline hover:text-foreground";
+function Column({
+  title,
+  className,
+  children,
+}: {
+  title: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <nav aria-label={title} className={className ? `footer-col ${className}` : "footer-col"}>
+      <h2>{title}</h2>
+      <ul>{children}</ul>
+    </nav>
+  );
+}
+
+const item = (href: string, text: string) => (
+  <li key={href}>
+    <Link href={href} className={LINK}>
+      {text}
+    </Link>
+  </li>
+);
 
 export function SiteFooter() {
   return (
-    <footer className="mt-16 border-t border-border">
-      <div className="mx-auto flex max-w-(--container-max) flex-col gap-4 px-(--page-x) py-8 text-sm">
-        <nav aria-label="Cities">
-          <ul className="footer-line">
-            {CITIES.map((c) => (
-              <li key={c.slug}>
-                <Link href={`/${c.slug}`} className={LINK}>
-                  {c.name}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-        <nav aria-label="Site">
-          <ul className="footer-line">
-            {SITE_LINKS.map((l) => (
-              <li key={l.href}>
-                <Link href={l.href} className={LINK}>
-                  {l.text}
-                </Link>
-              </li>
-            ))}
-            <li>
-              <a href={`mailto:${CONTACT_EMAIL}`} className={LINK}>
-                Contact
-              </a>
-            </li>
-          </ul>
-        </nav>
-        <div className="flex items-center gap-3 text-muted">
+    <InView as="footer" className="site-footer">
+      <div className="footer-in">
+        <div className="footer-intro">
+          <p className="footer-brand" translate="no">
+            <a href="https://wadi.pk">WADI</a>
+            <span aria-hidden="true" />
+            <Link href="/">{SITE_NAME}</Link>
+          </p>
+          <p className="footer-tag">Pakistan&apos;s cinema showtimes, in one place</p>
+          <p className="footer-about">
+            Showtimes from cinemas in {CITIES.length} cities, checked every day. Pick a movie, pick
+            a time, then book with the cinema.
+          </p>
+        </div>
+        <Column title="Browse">
+          {item("/movies", "All Movies")}
+          {item("/", "Now Showing")}
+          {item("/cinemas", "All Cinemas")}
+          <li>
+            <TomorrowLink className={LINK}>Tomorrow&apos;s Movies</TomorrowLink>
+          </li>
+        </Column>
+        <Column title="Cities" className="footer-cities">
+          {CITIES.map((c) => item(`/${c.slug}`, c.name))}
+        </Column>
+        <Column title="Company">
+          {item("/about", "About")}
+          {item("/privacy", "Privacy")}
+          {item("/status", "Status")}
+          <li>
+            <a href={`mailto:${CONTACT_EMAIL}`} className={LINK}>
+              Contact
+            </a>
+          </li>
+        </Column>
+        <div className="footer-legal">
           <a
             href="https://www.themoviedb.org/"
             target="_blank"
@@ -79,6 +106,6 @@ export function SiteFooter() {
         networkUrl="https://wadi.pk"
         networkLabel="WADI.PK"
       />
-    </footer>
+    </InView>
   );
 }
