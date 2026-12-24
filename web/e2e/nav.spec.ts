@@ -46,11 +46,9 @@ test("wide: tabs, Search and city; on scroll they float along in an olive bar", 
   await expect(box(page)).toBeHidden();
   await expect(page.getByRole("button", { name: "City: Lahore" })).toBeVisible();
   await expect(tabbar(page)).toBeHidden();
-  const head = await header(page).boundingBox();
-  expect(head?.y).toBe(0);
-  expect(head?.x).toBe(0);
-  expect(head?.width).toBe(1280); // edge to edge
-  expect(head?.height).toBe(64);
+  // The name and tabs are in a pill that starts with the page's column.
+  const main = (await page.locator(".nav-main").boundingBox())!;
+  expect([main.x, main.y, main.height]).toEqual([32, 32, 60]);
   // The current tab sits on a filled pill: the bar's sliding fill, under that tab.
   const current = bar(page).getByRole("link", { name: "Movies" });
   const tabBox = await current.boundingBox();
@@ -77,6 +75,52 @@ test("wide: tabs, Search and city; on scroll they float along in an olive bar", 
   await expect(pill(page)).toBeInViewport();
   await expect(page.getByRole("button", { name: "City: Lahore" })).toBeInViewport();
 });
+
+for (const width of [1920, 1280, 920, 800])
+  test(`${width}px: the bar is in the same place and colours on every page`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const looks = new Set<string>();
+    for (const path of [
+      "/",
+      "/movies",
+      "/cinemas",
+      "/movies/hexed",
+      "/cinemas/cinestar-township-lahore",
+      "/about",
+    ]) {
+      await page.goto(path);
+      await expect(pill(page)).toBeVisible();
+      looks.add(
+        await page.evaluate(() =>
+          JSON.stringify(
+            [".nav-main", ".nav-mark", ".nav-tabs", ".nav-search-pill", ".nav-city"].map((s) => {
+              const el = document.querySelector(s)!;
+              const { x, y, width, height } = el.getBoundingClientRect();
+              const { color, backgroundColor } = getComputedStyle(el);
+              return [s, x, y, width, height, color, backgroundColor];
+            }),
+          ),
+        ),
+      );
+    }
+    expect([...looks]).toHaveLength(1);
+  });
+
+for (const width of [900, 1024, 1100])
+  test(`${width}px: the open search field never covers the tabs`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/");
+    await page.waitForLoadState("networkidle");
+    await pill(page).click();
+    await expect(box(page)).toBeFocused();
+    await expect
+      .poll(async () => (await page.locator(".nav-finder").boundingBox())!.width)
+      .toBeGreaterThanOrEqual(160);
+    const main = (await page.locator(".nav-main").boundingBox())!;
+    const field = (await page.locator(".nav-field").boundingBox())!;
+    expect(field.x).toBeGreaterThanOrEqual(main.x + main.width);
+    await page.screenshot({ path: `test-results/screenshots/nav-search-${width}.png` });
+  });
 
 test("wide: Search opens in the pill's place, wider, and nothing else moves; Escape undoes it", async ({
   page,

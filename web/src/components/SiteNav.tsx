@@ -27,9 +27,10 @@ import type { Cinema, Movie } from "../lib/types";
 /**
  * The site nav (design.md §0.6, M22; owner, 2026-12-23). One nav with two looks, both in
  * globals.css ("Site nav"):
- * - At the top of a page it has no surface of its own. On the home and city pages (`data-home`)
- *   it lies over the hero from 761px: the name and tabs on the picture, Search and the city in
- *   the page-coloured notch cut out of its corner; it scrolls away with the hero.
+ * - At the top of a page, from 761px, it is in the same place and colours on every page (owner,
+ *   2026-12-24) and scrolls away with it: the name and tabs in a light pill, Search and the city
+ *   at the other end. On the home and city pages (`data-home`) both sit in notches cut out of the
+ *   hero card's top corners. On a phone it has no surface.
  * - Once the page has moved (no `data-top`) it is a floating olive bar that stays on screen, so
  *   the tabs, Search and the city are always one tap away.
  *
@@ -77,11 +78,11 @@ const visible = (el: Element) => el.checkVisibility?.() ?? true;
 const media = (q: string) => typeof matchMedia === "function" && matchMedia(q).matches;
 /** The width from which search opens in place of the pill (globals.css, "Site nav"). */
 const WIDE = "(min-width: 900px)";
-/** The width from which the nav lies over the home and city pages' hero. */
-const OVER_HERO = "(min-width: 761px)";
-/** How far the page scrolls before the floating bar: over the hero, until the nav has left. */
+/** The width from which the bar at the top of a page scrolls away with it. */
+const SCROLLS_AWAY = "(min-width: 761px)";
+/** How far the page scrolls before the floating bar: there, until that bar has left. */
 const FLOAT_AFTER = 24;
-const FLOAT_AFTER_HERO = 88;
+const FLOAT_AFTER_WIDE = 88;
 
 function Icon({ d, size = 15, fill }: { d: ReactNode; size?: number; fill?: boolean }) {
   return (
@@ -211,13 +212,13 @@ export function SiteNav() {
     const el = header.current;
     if (!el) return;
     const sync = () => {
-      const after = home && media(OVER_HERO) ? FLOAT_AFTER_HERO : FLOAT_AFTER;
+      const after = media(SCROLLS_AWAY) ? FLOAT_AFTER_WIDE : FLOAT_AFTER;
       el.toggleAttribute("data-top", window.scrollY <= after);
     };
     sync();
     window.addEventListener("scroll", sync, { passive: true });
     return () => window.removeEventListener("scroll", sync);
-  }, [home]);
+  }, []);
 
   // The search box takes focus once it is drawn, with any keys typed meanwhile; on close,
   // the Search link that opened it gets focus back.
@@ -535,24 +536,26 @@ export function SiteNav() {
         data-search={searching ? "" : undefined}
       >
         <div className="site-bar">
-          <Link href="/" className="site-brand" translate="no" aria-label={`${SITE_NAME}, home`}>
-            {/* A stand-in until there is a logo (brand is temporary). */}
-            <span className="nav-mark" aria-hidden="true" />
-            <span className="nav-wordmark">{SITE_NAME}</span>
-          </Link>
+          <div className="nav-main">
+            <Link href="/" className="site-brand" translate="no" aria-label={`${SITE_NAME}, home`}>
+              {/* A stand-in until there is a logo (brand is temporary). */}
+              <span className="nav-mark" aria-hidden="true" />
+              <span className="nav-wordmark">{SITE_NAME}</span>
+            </Link>
 
-          <nav aria-label="Primary" className="nav-tabs">
-            {tabs.map((t) => (
-              <Link
-                key={t.key}
-                href={t.href}
-                className="nav-pill"
-                aria-current={current === t.key ? "page" : undefined}
-              >
-                {t.label}
-              </Link>
-            ))}
-          </nav>
+            <nav aria-label="Primary" className="nav-tabs">
+              {tabs.map((t) => (
+                <Link
+                  key={t.key}
+                  href={t.href}
+                  className="nav-pill"
+                  aria-current={current === t.key ? "page" : undefined}
+                >
+                  {t.label}
+                </Link>
+              ))}
+            </nav>
+          </div>
 
           <div className="nav-tools">
             <div className="nav-finder">
@@ -568,10 +571,6 @@ export function SiteNav() {
                 onClick={onSearchLink}
               >
                 <Icon d={glass} />
-                <span aria-hidden="true">Search</span>
-                <kbd className="nav-kbd" aria-hidden="true">
-                  /
-                </kbd>
               </Link>
 
               <div
