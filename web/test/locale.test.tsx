@@ -70,6 +70,8 @@ describe("addresses", () => {
     if (Array.isArray(all)) throw new Error("rewrites need their beforeFiles list");
     expect(all.beforeFiles).toEqual([{ source: "/", destination: "/en" }]);
     expect(all.afterFiles?.some((r) => r.source === "/")).toBe(false);
+    // Then it meets the rest, where the last line answers everything unknown with the 404 page.
+    expect(all.afterFiles).toContainEqual({ source: "/en", destination: "/en" });
   });
 
   it("the public site has no Urdu addresses until the owner turns them on", () => {

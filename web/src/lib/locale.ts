@@ -81,6 +81,8 @@ export function localeRewrites(urdu: boolean): { source: string; destination: st
   const known = [`/${one}`, "/:list(movies|cinemas)/:id", "/:e2e(e2e)/:fixture"];
   const to = (source: string) => source.replace(/\([^)]*\)/g, "");
   return [
+    // The home pages stay as they are: without these the last line would take them.
+    { source: "/en", destination: "/en" },
     ...(urdu
       ? [
           { source: "/ur", destination: "/ur" },
