@@ -108,6 +108,60 @@ test("Back goes to the page before, not to the same page in the other language",
   await expect(page).toHaveURL(/\/cinemas$/);
 });
 
+/** Notes, on every page that opens, whether the browser carried the page before over to it. */
+const watchCarried = (page: Page) =>
+  page.addInitScript(() => {
+    addEventListener("pagereveal", (e) => {
+      const vt = (e as Event & { viewTransition: { types: Set<string> } | null }).viewTransition;
+      document.documentElement.dataset.carried = vt ? [...vt.types].join() : "no";
+    });
+  });
+
+test("one language fades into the other; no other page load does", async ({ page }) => {
+  const faults: string[] = [];
+  page.on("pageerror", (e) => faults.push(String(e)));
+  await watchCarried(page);
+  const html = page.locator("html");
+  await page.goto("/movies/sanjog");
+  // Firefox has no transitions between pages yet: there the language simply changes.
+  test.skip(!(await page.evaluate(() => "onpagereveal" in window)), "no cross-page transitions");
+  await expect(html).toHaveAttribute("data-carried", "no");
+  // The showtimes arrive with a transition of their own, which takes no presses.
+  await settled(page);
+  await press(page);
+  await urdu(page);
+  await expect(html).toHaveAttribute("data-carried", "language");
+  // The reader is already on this page: nothing makes its entrance again.
+  const entrances = await page.evaluate(
+    () =>
+      document
+        .getAnimations()
+        .filter(
+          (a) =>
+            a.timeline === document.timeline &&
+            /^(enter|detail)-/.test((a as CSSAnimation).animationName ?? "") &&
+            a.playState !== "finished",
+        ).length,
+  );
+  expect(entrances).toBe(0);
+  await page.goto("/ur/about");
+  await expect(page).toHaveURL(/\/ur\/about$/);
+  await expect(html).toHaveAttribute("data-carried", "no");
+  expect(faults).toEqual([]);
+});
+
+test("a headline on screen is simply there in the other language", async ({ page }) => {
+  await page.goto("/");
+  const headline = page.locator(".tagline-top");
+  await headline.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  await expect(headline).toHaveAttribute("data-in", "go");
+  await press(page);
+  await urdu(page);
+  await expect(headline).toHaveAttribute("data-in", "go");
+  await page.waitForLoadState("networkidle");
+  await expect(headline).toHaveAttribute("data-in", "go");
+});
+
 test("a reader who starts scrolling at once is not pulled back", async ({ page }) => {
   await page.goto("/about");
   await page.evaluate(() => scrollTo({ top: 1200, behavior: "instant" }));
