@@ -26,11 +26,43 @@ export function byVariant(shows: readonly Showtime[]): VariantGroup[] {
   return [...groups.values()];
 }
 
+function VariantBadges({ show }: { show: Showtime }) {
+  return variantParts(show).map((part) => (
+    <span key={part}>
+      {part === show.format ? (
+        <svg
+          viewBox="0 0 24 24"
+          width="18"
+          height="18"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+        >
+          {show.format === "3D" ? (
+            <>
+              <path d="M2 11 5 5h3m14 6-3-6h-3m-6 8q2-2 4 0" />
+              <rect x="2" y="11" width="8" height="7" rx="2" />
+              <rect x="14" y="11" width="8" height="7" rx="2" />
+            </>
+          ) : (
+            <>
+              <rect x="2" y="4" width="20" height="13" rx="2" />
+              <path d="M7 21h10" />
+            </>
+          )}
+        </svg>
+      ) : null}
+      {part}
+    </span>
+  ));
+}
+
 export function ShowtimeGroups({
   shows,
   cinemaName,
   listLabel,
   labels = true,
+  badges = false,
 }: {
   shows: readonly Showtime[];
   /** The cinema, for each chip's accessible name. */
@@ -39,6 +71,8 @@ export function ShowtimeGroups({
   listLabel: string;
   /** Show each group's label; false when the card head already names the one variant. */
   labels?: boolean;
+  /** Movie-page tickets display format and language separately. */
+  badges?: boolean;
 }) {
   return (
     <div className="showtime-groups">
@@ -46,7 +80,7 @@ export function ShowtimeGroups({
         <div key={g.label} className="showtime-group">
           {g.label && labels ? (
             <p className="showtime-group-label" aria-hidden="true">
-              {g.label}
+              {badges && g.shows[0] ? <VariantBadges show={g.shows[0]} /> : g.label}
             </p>
           ) : null}
           <ul

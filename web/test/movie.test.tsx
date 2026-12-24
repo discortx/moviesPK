@@ -279,7 +279,7 @@ describe("ShowtimeChip and seat rules (§9.3, §10.6)", () => {
     render(
       <CinemaShowtimeList
         groups={[
-          { cinema: PACKAGES, showtimes: [show("2026-11-30T14:30:00Z")] },
+          { cinema: { ...PACKAGES, chain: "cinepax" }, showtimes: [show("2026-11-30T14:30:00Z")] },
           {
             cinema: TOWNSHIP,
             showtimes: [
@@ -294,6 +294,8 @@ describe("ShowtimeChip and seat rules (§9.3, §10.6)", () => {
       />,
     );
     const [first, second] = screen.getAllByRole("listitem").filter((li) => li.querySelector("h3"));
+    expect(first?.querySelector("img")?.getAttribute("src")).toBe("/logos/cinepax.webp");
+    expect(second?.querySelector("img")).toBeNull();
     // Seats are off for the site (SEATS_ENABLED): neither cinema has a seat line.
     for (const row of [first, second])
       expect((row as HTMLElement).textContent).not.toMatch(/seat/i);
