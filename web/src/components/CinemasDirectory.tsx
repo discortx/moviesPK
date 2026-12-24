@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter } from "../features/locale/navigation";
 import { useEffect, useRef } from "react";
 import { useOpenCityMenu, useRegisterPageScope } from "../features/location/PageScope";
 import { sortByDistance } from "../features/location/distance";

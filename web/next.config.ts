@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { localeRewrites, urduEnabled } from "./src/lib/locale";
 
 /**
  * Content-Security-Policy (plan §12.3, P4-02). `img-src`: the page itself, `data:` and the
@@ -63,15 +64,26 @@ const nextConfig: NextConfig = {
   // design.md §0.6: Near me is part of /cinemas now. 308 (permanent), so links and bookmarks
   // move over; `near=1` focuses "Use my location" there, and never asks for it on load.
   async redirects() {
-    return [{ source: "/near-me", destination: "/cinemas?near=1", permanent: true }];
+    return [
+      { source: "/near-me", destination: "/cinemas?near=1", permanent: true },
+      ...(urduEnabled()
+        ? [{ source: "/ur/near-me", destination: "/ur/cinemas?near=1", permanent: true }]
+        : []),
+      // English pages have one address each, the plain one (lib/locale.ts).
+      { source: "/en/:path*", destination: "/:path*", permanent: true },
+    ];
   },
   // Plan §11.3: never use Vercel Image Optimization.
   images: { unoptimized: true },
   // Plan §9.2, P1-16: browser API calls stay same-origin; the rewrite goes to the API
   // project's production domain, where its Vercel-CDN-Cache-Control responses are edge-cached.
+  // The rest map the public addresses to the two languages' pages (design.md §0.6, M26).
   async rewrites() {
     const origin = process.env.API_ORIGIN?.replace(/\/+$/, "");
-    return origin ? [{ source: "/api/:path*", destination: `${origin}/api/:path*` }] : [];
+    return [
+      ...(origin ? [{ source: "/api/:path*", destination: `${origin}/api/:path*` }] : []),
+      ...localeRewrites(urduEnabled()),
+    ];
   },
   turbopack: {
     rules: {

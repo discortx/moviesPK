@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import NotFound, { metadata as notFoundMetadata } from "../src/app/not-found";
+import NotFound, { metadata as notFoundMetadata } from "../src/app/[locale]/not-found";
 import { BackdropPicture } from "../src/components/BackdropPicture";
 import { Poster } from "../src/components/Poster";
 import { SiteFooter, TMDB_NOTICE } from "../src/components/SiteFooter";

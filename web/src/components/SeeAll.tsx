@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "./LocaleLink";
 
 /**
  * The olive-bordered button at the end of a row's heading (owner, 2026-12-23): "All horror

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { Link } from "./LocaleLink";
 import { useSyncExternalStore } from "react";
 import { addDays, pktDate } from "../lib/time";
 

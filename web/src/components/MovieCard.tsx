@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "./LocaleLink";
 import { label, shownGenres } from "../features/movies/filters";
 import { addDays } from "../lib/time";
 import type { MovieListItem } from "../lib/types";

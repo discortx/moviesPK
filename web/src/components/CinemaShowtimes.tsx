@@ -1,7 +1,8 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { usePathname, useRouter } from "../features/locale/navigation";
 import { browserGet } from "../lib/api";
 import { pktDate } from "../lib/time";
 import type { Cinema, Envelope } from "../lib/types";

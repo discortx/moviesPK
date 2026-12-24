@@ -1,0 +1,247 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { Suspense, ViewTransition } from "react";
+import { DetailBackdrop } from "../../../../components/DetailBackdrop";
+import { JsonLdScript } from "../../../../components/JsonLdScript";
+import {
+  MovieShowtimes,
+  MovieShowtimesStatic,
+  type MovieShowtimesInitial,
+  type MovieShowtimesPayload,
+} from "../../../../components/MovieShowtimes";
+import { posterTransitionName, runtimeLabel } from "../../../../components/MovieCard";
+import { BackLink, ShareButton } from "../../../../components/MovieHeroActions";
+import { Poster } from "../../../../components/Poster";
+import { LANGUAGE_NAMES, label, shownGenres } from "../../../../features/movies/filters";
+import { hasSharpBackdrop } from "../../../../features/movies/hero";
+import { ApiRequestError, serverGet, serverGetOrNull } from "../../../../lib/api";
+import { posterUrl } from "../../../../lib/images";
+import { metaDescription, movieJsonLd } from "../../../../lib/seo";
+import { addDays, pktDate } from "../../../../lib/time";
+import type { DayInfo, Envelope, Movie } from "../../../../lib/types";
+import { MAIN_ID } from "../../../../lib/site";
+
+/**
+ * Movie details (plan §9.3, P3-07; design.md §0.6, M10 and M20): ISR 300 s. A cinematic
+ * header (the owner's design preview): the TMDB backdrop (or a blurred copy of its poster)
+ * full width from behind the nav down past the buttons, fading into the page at the left and
+ * the bottom; "← Back" at the top; the poster (300 px from 768 px) low on the left; beside it
+ * the title (word by word as it arrives), the original title, pills (certificate, runtime,
+ * year, genres, languages), the synopsis cut to 3 lines with "More", and Showtimes, Trailer
+ * and Share. The showtimes follow. One image has `fetchpriority="high"`: the backdrop when it
+ * is shown, else the poster.
+ * Today's showtimes in all cities (tomorrow's when none are left today) are in the HTML, so
+ * search engines see them and the cinema links (plan_seo.md SEO-05: they cannot load them
+ * from `/api/`, which robots.txt disallows); the user's city and other days load in the
+ * browser. ISR 300 s like the city and cinema pages, so the HTML's times stay fresh. An
+ * unknown slug is the custom 404; an API failure is an error (ISR then keeps serving the last
+ * good page); a showtimes failure only leaves them to the browser.
+ */
+export const revalidate = 300;
+
+/** The header poster's width on screen (and so the file the browser picks for it). */
+const HERO_POSTER_SIZES = "(min-width: 768px) 300px, 116px";
+
+async function loadMovie(slug: string): Promise<Movie> {
+  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) || slug.length > 80) notFound();
+  try {
+    return (await serverGet<Movie>(`movies/${slug}`, revalidate)).data;
+  } catch (error) {
+    if (error instanceof ApiRequestError && error.status === 404) notFound();
+    throw error;
+  }
+}
+
+export async function generateMetadata({
+  params,
+}: PageProps<"/[locale]/movies/[slug]">): Promise<Metadata> {
+  const movie = await loadMovie((await params).slug);
+  // w342, not w780: social crawlers fetch it from the image Worker too (§11.3.4 budget).
+  const image = movie.poster ? posterUrl(movie.poster.key, 342) : null;
+  return {
+    title: `${movie.year ? `${movie.title} (${movie.year})` : movie.title} Showtimes`,
+    description: metaDescription(
+      `${movie.title} showtimes at cinemas in Pakistan.${movie.synopsis ? ` ${movie.synopsis}` : ""}`,
+    ),
+    alternates: { canonical: `/movies/${movie.slug}` },
+    openGraph: {
+      type: "video.movie",
+      title: movie.title,
+      url: `/movies/${movie.slug}`,
+      ...(movie.synopsis ? { description: movie.synopsis.slice(0, 200) } : {}),
+      ...(image ? { images: [{ url: image, width: 342 }] } : {}),
+    },
+  };
+}
+
+/**
+ * Today's showtimes in all cities, or tomorrow's when none are left today (late evening), and
+ * the dates with shows (the day strip).
+ */
+async function loadShowtimes(slug: string): Promise<MovieShowtimesInitial> {
+  const load = (date: string) =>
+    serverGetOrNull<MovieShowtimesPayload>(`movies/${slug}/showtimes?date=${date}`, revalidate);
+  const [todays, dates] = await Promise.all([
+    load(pktDate()),
+    serverGetOrNull<DayInfo[]>(`days?movie=${slug}`, revalidate),
+  ]);
+  const tomorrows = todays?.data.cinemas.length === 0 ? await load(addDays(pktDate(), 1)) : null;
+  const days = [todays, tomorrows].filter((d): d is Envelope<MovieShowtimesPayload> => d !== null);
+  return { days, dates: Array.isArray(dates?.data) ? dates.data.map((d) => d.date) : null };
+}
+
+/** A synopsis longer than this gets "More" (about three lines on a phone). */
+const SYNOPSIS_FOLD = 160;
+
+/** The header's line icons. */
+const ICON = {
+  width: 18,
+  height: 18,
+  viewBox: "0 0 24 24",
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: 2,
+  strokeLinecap: "round",
+  strokeLinejoin: "round",
+  "aria-hidden": true,
+} as const;
+
+export default async function MoviePage({ params }: PageProps<"/[locale]/movies/[slug]">) {
+  const movie = await loadMovie((await params).slug);
+  const initial = await loadShowtimes(movie.slug);
+  const languages = movie.languages.filter((l) => l !== "other").map((l) => LANGUAGE_NAMES[l] ?? l);
+  const pills = [
+    runtimeLabel(movie.runtimeMin),
+    movie.year ? String(movie.year) : null,
+    ...shownGenres(movie.genres)
+      .slice(0, 3)
+      .map((g) => label("genre", g)),
+    ...languages,
+  ].filter((f): f is string => f !== null);
+  const certificate = movie.rating.certification;
+  // The title word by word (CSS staggers them; spaces stay text, so it reads as one line).
+  const words = movie.title.split(/(\s+)/).filter(Boolean);
+
+  const sharpBackdrop = hasSharpBackdrop(movie.backdrop);
+
+  return (
+    <main id={MAIN_ID} tabIndex={-1} className="flex w-full flex-col pb-8">
+      <JsonLdScript data={movieJsonLd(movie)} />
+      {/* The cinematic header (design.md §0.6 M20): up behind the floating nav; the picture
+          fills its top (DetailBackdrop: the backdrop when sharp, else the blurred poster). */}
+      <section aria-labelledby="movie-title" className="detail-hero" data-movie={movie.slug}>
+        <div className="detail-art" aria-hidden="true">
+          <DetailBackdrop
+            backdrop={movie.backdrop}
+            poster={movie.poster ?? undefined}
+            posterSizes={HERO_POSTER_SIZES}
+          />
+        </div>
+        <div className="detail-top">
+          <BackLink />
+        </div>
+        <div className="detail-inner">
+          <div className="detail-poster">
+            {/* Shares its name with the grid card's poster: the move between them flies. */}
+            <ViewTransition
+              name={posterTransitionName(movie.slug)}
+              share="poster-flight"
+              default="none"
+            >
+              <Poster
+                poster={movie.poster}
+                title={movie.title}
+                set="hero"
+                sizes={HERO_POSTER_SIZES}
+                priority={!sharpBackdrop}
+                eager
+              />
+            </ViewTransition>
+          </div>
+          <div className="detail-copy">
+            <div className="detail-head">
+              <h1 id="movie-title" className="detail-title">
+                {words.map((w, i) =>
+                  /^\s+$/.test(w) ? (
+                    w
+                  ) : (
+                    <span key={i} className="detail-word">
+                      {w}
+                    </span>
+                  ),
+                )}
+              </h1>
+              {movie.originalTitle && movie.originalTitle !== movie.title ? (
+                <p className="detail-original" lang="und" dir="auto">
+                  {movie.originalTitle}
+                </p>
+              ) : null}
+            </div>
+            {certificate || pills.length > 0 ? (
+              <ul className="detail-pills" aria-label="Details">
+                {certificate ? (
+                  <li className="detail-pill-cert">
+                    <span className="sr-only">Rated </span>
+                    {certificate}
+                  </li>
+                ) : null}
+                {pills.map((p, i) => (
+                  <li key={`${i}-${p}`}>{p}</li>
+                ))}
+              </ul>
+            ) : null}
+            {movie.synopsis ? (
+              <div className="detail-synopsis">
+                <p>{movie.synopsis}</p>
+                {movie.synopsis.length > SYNOPSIS_FOLD ? (
+                  // CSS unclamps the text above while this is open (no script needed).
+                  <details>
+                    <summary>
+                      <span className="synopsis-more">More</span>
+                      <span className="synopsis-less">Less</span>
+                    </summary>
+                  </details>
+                ) : null}
+              </div>
+            ) : null}
+            <div className="detail-actions">
+              <a href="#showtimes" className="detail-btn detail-btn-light">
+                <svg {...ICON}>
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 7v5l3 2" />
+                </svg>
+                Showtimes
+              </a>
+              {movie.trailerUrl ? (
+                <a
+                  href={movie.trailerUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="detail-btn detail-btn-glass"
+                >
+                  <span className="detail-play" aria-hidden="true">
+                    <svg viewBox="0 0 10 12" width="10" height="10">
+                      <path d="M0 0l10 6-10 6z" fill="currentColor" />
+                    </svg>
+                  </span>
+                  Trailer<span className="sr-only"> (opens in a new tab)</span>
+                </a>
+              ) : null}
+              <ShareButton title={movie.title} />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div className="detail-body mx-auto flex w-full max-w-(--container-max) flex-col gap-12 px-(--page-x)">
+        <Suspense
+          fallback={
+            <MovieShowtimesStatic slug={movie.slug} title={movie.title} initial={initial} />
+          }
+        >
+          <MovieShowtimes slug={movie.slug} title={movie.title} initial={initial} />
+        </Suspense>
+      </div>
+    </main>
+  );
+}

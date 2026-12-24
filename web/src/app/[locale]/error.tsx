@@ -1,0 +1,38 @@
+"use client";
+
+import { Link } from "../../components/LocaleLink";
+import { PageHeader } from "../../components/PageHeader";
+import { MAIN_ID, SITE_NAME } from "../../lib/site";
+
+/**
+ * Route error boundary (plan §9.3, P3-04): the page-shell styling, "Try again" and a link home.
+ * No stack trace or error text is shown, no posters are loaded, and the page is not
+ * indexed (React hoists the <meta> into the document head).
+ */
+export default function RouteError({
+  reset,
+}: {
+  error: Error & { digest?: string };
+  reset: () => void;
+}) {
+  return (
+    <main id={MAIN_ID} tabIndex={-1} className="page-shell page-shell-center">
+      <meta name="robots" content="noindex, nofollow" />
+      <title>{`Something went wrong · ${SITE_NAME}`}</title>
+      <PageHeader
+        label="Error"
+        title="Something went wrong"
+        lead="This part of the page could not be shown. Showtimes are usually back after a retry."
+      >
+        <div className="page-actions">
+          <button type="button" onClick={() => reset()} className="btn btn-primary">
+            Try again
+          </button>
+          <Link href="/" className="btn btn-ghost">
+            Go to the home page
+          </Link>
+        </div>
+      </PageHeader>
+    </main>
+  );
+}

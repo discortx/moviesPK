@@ -1,8 +1,8 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { Link } from "./LocaleLink";
+import { usePathname, useRouter } from "../features/locale/navigation";
 import {
   useEffect,
   useId,
@@ -18,6 +18,8 @@ import { useLocation } from "../features/location/useLocation";
 import { normalizeQuery, searchable, wordPrefixMatch } from "../features/search/match";
 import { useSearchableMovies } from "../features/movies/useSearchableMovies";
 import { label, shownGenres } from "../features/movies/filters";
+import { localPath } from "../lib/locale";
+import { useLocale } from "../features/locale/LocaleProvider";
 import { posterUrl } from "../lib/images";
 import { browserGet } from "../lib/api";
 import { ALL_CITIES, CITIES, cityParam } from "../lib/cities";
@@ -125,6 +127,7 @@ const ICONS: Record<string, ReactNode> = {
 };
 
 export function SiteNav() {
+  const locale = useLocale();
   const pathname = usePathname();
   const router = useRouter();
   const loc = useLocation();
@@ -583,7 +586,7 @@ export function SiteNav() {
               >
                 <form
                   role="search"
-                  action="/search"
+                  action={localPath(locale, "/search")}
                   className="nav-field"
                   onSubmit={(e) => e.preventDefault()}
                 >

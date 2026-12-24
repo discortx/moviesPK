@@ -138,7 +138,7 @@ describe("JSON-LD", () => {
         ),
       ),
     );
-    const page = await import("../src/app/movies/[slug]/page");
+    const page = await import("../src/app/[locale]/movies/[slug]/page");
     const { QueryClient, QueryClientProvider } = await import("@tanstack/react-query");
     const { LocationProvider } = await import("../src/features/location/LocationProvider");
     const { container } = render(

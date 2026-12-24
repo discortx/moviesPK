@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { Link } from "./LocaleLink";
+import { useRouter } from "../features/locale/navigation";
 import { useEffect, useRef, useState } from "react";
 
 /**

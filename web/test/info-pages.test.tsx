@@ -2,10 +2,10 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import AboutPage, { metadata as aboutMetadata } from "../src/app/about/page";
-import PrivacyPage from "../src/app/privacy/page";
-import StatusPage from "../src/app/status/page";
-import TermsPage from "../src/app/terms/page";
+import AboutPage, { metadata as aboutMetadata } from "../src/app/[locale]/about/page";
+import PrivacyPage from "../src/app/[locale]/privacy/page";
+import StatusPage from "../src/app/[locale]/status/page";
+import TermsPage from "../src/app/[locale]/terms/page";
 import { CONTACT_EMAIL, SITE_NAME } from "../src/lib/site";
 
 /** P3-11: /about, /privacy and /status render the required content (plan §9.3), and the

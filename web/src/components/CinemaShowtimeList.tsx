@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { Link } from "./LocaleLink";
 import { CinemaFlight } from "./CinemaFlight";
 import { useEffect, useRef, useState } from "react";
 import { areaLabel } from "../lib/area";

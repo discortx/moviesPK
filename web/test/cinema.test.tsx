@@ -73,8 +73,8 @@ function directory({
     </PageScopeProvider>,
   );
 }
-const cinemaPage = await import("../src/app/cinemas/[id]/page");
-const cinemasPage = await import("../src/app/cinemas/page");
+const cinemaPage = await import("../src/app/[locale]/cinemas/[id]/page");
+const cinemasPage = await import("../src/app/[locale]/cinemas/page");
 type Cinema = import("../src/lib/types").Cinema;
 type Movie = import("../src/lib/types").Movie;
 type Showtime = import("../src/lib/types").Showtime;

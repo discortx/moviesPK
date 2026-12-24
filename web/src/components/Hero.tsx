@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { Link } from "./LocaleLink";
 import { useEffect, useRef, useState } from "react";
 import { label, shownGenres } from "../features/movies/filters";
 import type { NextShow } from "../features/movies/hero";
