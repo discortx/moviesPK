@@ -6,7 +6,7 @@ import { fill } from "../messages/format";
 import { Link } from "./LocaleLink";
 import { useId, useRef, type MouseEvent } from "react";
 import { label, shownGenres } from "../features/movies/filters";
-import type { PosterSet } from "../lib/images";
+import { backdropUrl, type PosterSet } from "../lib/images";
 import type { Movie, Showtime } from "../lib/types";
 import { runtimeLabel } from "../features/movies/facts";
 import { Poster } from "./Poster";
@@ -191,6 +191,10 @@ function CinemaMovieCard({
   const labels = byVariant(sorted, msg).length > 1;
   const more = sorted.length > CARD_TIMES;
   const listLabel = fill(msg.cinema.listOf, { title: movie.title });
+  const still =
+    poster && movie.backdrop
+      ? backdropUrl(movie.backdrop.key, movie.backdrop.phone ? 640 : 780)
+      : null;
 
   // Opening and closing carry the card to the dialog and back (cardMorph.ts).
   const open = () => {
@@ -240,6 +244,19 @@ function CinemaMovieCard({
       data-slug={movie.slug}
       data-place={PLACE}
     >
+      {still ? (
+        <span className="cine-card-backdrop">
+          {/* eslint-disable-next-line @next/next/no-img-element -- smallest stored still for the blur */}
+          <img
+            key={still}
+            src={still}
+            alt=""
+            loading="lazy"
+            fetchPriority="low"
+            onError={(event) => (event.currentTarget.hidden = true)}
+          />
+        </span>
+      ) : null}
       <CardHead
         movie={movie}
         shows={sorted}
