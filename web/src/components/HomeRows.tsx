@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useId, useRef, type ReactNode } from "react";
-import { featuredPick } from "../features/movies/hero";
+import { featuredPicks, type NextShow } from "../features/movies/hero";
 import { nowShowing, themeRows, topCinemas } from "../features/movies/rows";
 import { usePktToday } from "../features/time/usePktToday";
 import { browserGet } from "../lib/api";
@@ -12,6 +12,8 @@ import { areaLabel } from "../lib/area";
 import { addDays } from "../lib/time";
 import type { Cinema, MovieListItem } from "../lib/types";
 import { Hero } from "./Hero";
+import { SeeAll } from "./SeeAll";
+import { CinemaTagline, Tagline } from "./Tagline";
 import { MovieCard } from "./MovieCard";
 import { MovieRow } from "./MovieRow";
 import { Ticket } from "./Ticket";
@@ -30,15 +32,22 @@ interface Props {
   movies: readonly MovieListItem[] | null;
   /** The scope's cinemas; null when they could not be loaded. */
   cinemas: readonly Cinema[] | null;
-  /** The page's heading (server-rendered), under the featured movie. */
+  /** The hero movies' coming shows on `serverDate`, by movie id. */
+  shows: Readonly<Record<string, readonly NextShow[]>>;
+  /** The server's clock when it rendered the page. */
+  renderedAt: number;
+  /** The page's heading (server-rendered), at the start of "Now showing". */
   header: ReactNode;
+  /** The out-of-date bar (server-rendered), or nothing. */
+  notice?: ReactNode;
 }
 
 /**
- * The home and city pages (design.md M19; owner, 2026-12-17): the featured movie, the heading,
- * "Now showing" as two lines of posters and "See all movies", the themed rows (In Urdu and
- * Punjabi, Horror nights, Action; each slides sideways, and is left out on a day with none of
- * its movies), then a few cinema cards and "All N cinemas". The day, genres and filters are on
+ * The home and city pages (design.md M19; owner, 2026-12-17): the hero, a headline, "Now
+ * showing" (the page's h1) as two lines of posters, the themed rows (In Urdu and Punjabi, Horror
+ * nights, Action; each slides sideways, and is left out on a day with none of its movies), then
+ * a second headline and a few cinema cards. Each row's heading ends with a button to the full
+ * list (M22). The day, genres and filters are on
  * `/movies`; these pages always show today, or tomorrow once today has no shows left.
  *
  * The server render (ISR, every 5 min) carries the day's list. Just after midnight it can
@@ -52,7 +61,10 @@ export function HomeRows({
   serverToday,
   movies,
   cinemas,
+  shows,
+  renderedAt,
   header,
+  notice,
 }: Props) {
   const clientToday = usePktToday(serverToday);
   const today = clientToday === addDays(serverToday, 1) ? clientToday : serverToday;
@@ -69,7 +81,7 @@ export function HomeRows({
   const rolled = day !== today;
   const inPlace = citySlug ? `in ${cityName}` : "in any city";
 
-  const featured = featuredPick(list ?? []);
+  const featured = featuredPicks(list ?? []);
   const now = nowShowing(list ?? []);
   const rows = themeRows(list ?? []);
   const cards = topCinemas(cinemas ?? [], list);
@@ -80,31 +92,30 @@ export function HomeRows({
 
   const nowGrid = useRef<HTMLUListElement>(null);
   useReveal(nowGrid, ":scope > li");
-  const nowId = useId();
   const cinemasId = useId();
 
   return (
     <>
-      {/* The first screen (design.md M5): the featured movie's card fills one screen; the
-          heading starts just below the fold. */}
-      <div className={featured ? "city-first" : undefined}>
-        {featured ? (
-          <Hero
-            movie={featured}
-            citySlug={citySlug}
-            day={rolled ? day : null}
-            priority={fromServer}
-          />
-        ) : null}
-        <div className="city-body mx-auto flex w-full max-w-(--container-max) flex-col gap-6 px-(--page-x) sm:gap-8">
-          {header}
-        </div>
-      </div>
-      <div className="city-body city-rest mx-auto flex w-full max-w-(--container-max) flex-col gap-10 px-(--page-x) sm:gap-12">
-        <section aria-labelledby={nowId} className="flex flex-col gap-4">
-          <h2 id={nowId} className="sr-only">
-            Now showing
-          </h2>
+      {featured.length > 0 ? (
+        // Another day's movies start the slideshow again.
+        <Hero
+          key={featured.map((m) => m.id).join()}
+          movies={featured}
+          shows={fromServer ? shows : undefined}
+          citySlug={citySlug}
+          day={rolled ? day : null}
+          renderedAt={renderedAt}
+          priority={fromServer}
+        />
+      ) : null}
+      <Tagline place={citySlug ? cityName : "Pakistan"} />
+      <div className="home-rows mx-auto flex w-full max-w-(--container-max) flex-col px-(--page-x)">
+        <section aria-label="Now showing" className="flex flex-col gap-4">
+          <div className="row-head row-head-top">
+            {header}
+            {list && list.length > 0 ? <SeeAll href={allMovies} text="See all movies" /> : null}
+          </div>
+          {notice}
           {rolled && list && list.length > 0 ? (
             <p className="m-0 text-sm font-medium">
               No more shows today {inPlace}, so these are tomorrow&apos;s.
@@ -120,24 +131,26 @@ export function HomeRows({
               </Link>
             </p>
           ) : (
-            <>
-              <ul ref={nowGrid} data-grid className="now-grid">
-                {now.map((m) => (
-                  <MovieCard key={m.id} movie={m} day={day} href={movieHref(m)} place="now" />
-                ))}
-              </ul>
-              <p className="m-0">
-                <Link href={allMovies} className="font-semibold">
-                  See all movies
-                  <span aria-hidden="true"> →</span>
-                </Link>
-              </p>
-            </>
+            <ul ref={nowGrid} data-grid className="now-grid">
+              {now.map((m) => (
+                <MovieCard key={m.id} movie={m} day={day} href={movieHref(m)} place="now" />
+              ))}
+            </ul>
           )}
         </section>
 
         {rows.map((r) => (
-          <MovieRow key={r.key} title={r.title}>
+          <MovieRow
+            key={r.key}
+            title={r.title}
+            action={
+              <SeeAll
+                href={`${allMovies}${citySlug ? "&" : "?"}${r.filter}`}
+                text={`All ${r.kind}`}
+                short={{ text: "See all", rest: r.kind }}
+              />
+            }
+          >
             {r.movies.map((m) => (
               <MovieCard key={m.id} movie={m} day={day} href={movieHref(m)} place={r.key} />
             ))}
@@ -145,39 +158,42 @@ export function HomeRows({
         ))}
 
         {cinemaCount > 0 ? (
-          <section aria-labelledby={cinemasId} className="flex flex-col gap-4">
-            <h2 id={cinemasId} className="row-title">
-              Cinemas
-            </h2>
-            {cards.length > 0 ? (
-              <ul className="directory-list home-tickets">
-                {cards.map(({ cinema, count }) => {
-                  const city = cityNameOf(cinema.city) ?? "";
-                  return (
-                    <li key={cinema.id}>
-                      <Ticket
-                        id={cinema.id}
-                        href={`/cinemas/${cinema.id}`}
-                        chain={cinema.chain}
-                        heading="h3"
-                        name={cinema.name}
-                        place={`${areaLabel(cinema.address, city)}${citySlug ? "" : ` · ${city}`}`}
-                        km={null}
-                        movies={count}
-                        dayLabel={rolled ? "tomorrow" : "today"}
-                      />
-                    </li>
-                  );
-                })}
-              </ul>
-            ) : null}
-            <p className="m-0">
-              <Link href={allCinemas} className="font-semibold">
-                All {cinemaCount} {cinemaCount === 1 ? "cinema" : "cinemas"}
-                <span aria-hidden="true"> →</span>
-              </Link>
-            </p>
-          </section>
+          <>
+            <CinemaTagline />
+            <section aria-labelledby={cinemasId} className="flex flex-col gap-4">
+              <div className="row-head">
+                <h2 id={cinemasId} className="row-title">
+                  Cinemas
+                </h2>
+                <SeeAll
+                  href={allCinemas}
+                  text={`All ${cinemaCount} ${cinemaCount === 1 ? "cinema" : "cinemas"}`}
+                />
+              </div>
+              {cards.length > 0 ? (
+                <ul className="directory-list home-tickets">
+                  {cards.map(({ cinema, count }) => {
+                    const city = cityNameOf(cinema.city) ?? "";
+                    return (
+                      <li key={cinema.id}>
+                        <Ticket
+                          id={cinema.id}
+                          href={`/cinemas/${cinema.id}`}
+                          chain={cinema.chain}
+                          heading="h3"
+                          name={cinema.name}
+                          place={`${areaLabel(cinema.address, city)}${citySlug ? "" : ` · ${city}`}`}
+                          km={null}
+                          movies={count}
+                          dayLabel={rolled ? "tomorrow" : "today"}
+                        />
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : null}
+            </section>
+          </>
         ) : null}
       </div>
     </>

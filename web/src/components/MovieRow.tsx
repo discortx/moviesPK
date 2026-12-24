@@ -10,7 +10,16 @@ import { useReveal } from "./useReveal";
  * smooth scroll (none with reduced motion); each is disabled at its end, and both are left
  * out while every card fits. Cards that start off screen fade in as they come into view.
  */
-export function MovieRow({ title, children }: { title: string; children: ReactNode }) {
+export function MovieRow({
+  title,
+  action,
+  children,
+}: {
+  title: string;
+  /** The button after the arrows (SeeAll). */
+  action?: ReactNode;
+  children: ReactNode;
+}) {
   const id = useId();
   const list = useRef<HTMLUListElement>(null);
   const [ends, setEnds] = useState({ start: true, end: false }); // the arrows are in the HTML; hidden once all fits
@@ -46,38 +55,41 @@ export function MovieRow({ title, children }: { title: string; children: ReactNo
   const fits = ends.start && ends.end;
   return (
     <section aria-labelledby={id} className="movie-row">
-      <div className="movie-row-head">
+      <div className="row-head">
         <h2 id={id} className="row-title">
           {title}
         </h2>
-        {fits ? null : (
-          <div className="movie-row-arrows">
-            <button
-              type="button"
-              className="row-arrow"
-              aria-label={`${title}: back`}
-              aria-controls={`${id}-list`}
-              disabled={ends.start}
-              onClick={() => slide(-1)}
-            >
-              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-                <path d="M15 6l-6 6 6 6" />
-              </svg>
-            </button>
-            <button
-              type="button"
-              className="row-arrow"
-              aria-label={`${title}: more`}
-              aria-controls={`${id}-list`}
-              disabled={ends.end}
-              onClick={() => slide(1)}
-            >
-              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-                <path d="M9 6l6 6-6 6" />
-              </svg>
-            </button>
-          </div>
-        )}
+        <div className="row-tools">
+          {fits ? null : (
+            <div className="movie-row-arrows">
+              <button
+                type="button"
+                className="row-arrow"
+                aria-label={`${title}: back`}
+                aria-controls={`${id}-list`}
+                disabled={ends.start}
+                onClick={() => slide(-1)}
+              >
+                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                  <path d="M15 6l-6 6 6 6" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                className="row-arrow"
+                aria-label={`${title}: more`}
+                aria-controls={`${id}-list`}
+                disabled={ends.end}
+                onClick={() => slide(1)}
+              >
+                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                  <path d="M9 6l6 6-6 6" />
+                </svg>
+              </button>
+            </div>
+          )}
+          {action}
+        </div>
       </div>
       <ul ref={list} id={`${id}-list`} data-grid className="movie-row-list">
         {children}

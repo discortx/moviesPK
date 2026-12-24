@@ -143,7 +143,7 @@
    * Radii: one per nesting level. Controls (buttons, chips, fields) sit inside cards, so
    * they are the smaller of the two; posters are the smallest.
    */
-  --radius-poster: 8px;
+  --radius-poster: 14px;
   --radius-control: 8px;
   --radius-card: 16px;
 
@@ -499,6 +499,12 @@
   --nav-search-w: 132px;
   --nav-field-w: 320px;
   --nav-x: max(4px, calc(var(--page-x) - 12px));
+  /* The floating bar's height, and how far below the screen's top content is clear of it. */
+  --float-h: 56px;
+  --float-y: 8px;
+  --nav-float: calc(var(--float-y) + var(--float-h) + 8px);
+  /* The notches' curve, and the hero card's corners. */
+  --notch-r: 28px;
   --header-bg: color-mix(in srgb, var(--background) 95%, transparent);
   --header-shadow:
     0 14px 34px -8px color-mix(in srgb, var(--foreground) 55%, transparent),
@@ -509,7 +515,13 @@
 }
 
 html {
-  scroll-padding-top: calc(var(--nav-clear) + 8px);
+  scroll-padding-top: calc(var(--nav-float) + 8px);
+}
+@media (min-width: 900px) {
+  :root {
+    --float-h: 60px;
+    --float-y: 12px;
+  }
 }
 @media (max-width: 899px) {
   html {
@@ -532,38 +544,31 @@ html {
   transform: none;
 }
 
+/*
+ * The header is only a place for the bar: 64px at the top of the page, kept free under it. It
+ * has no surface and lets clicks through beside the bar. The bar has two looks (SiteNav.tsx
+ * sets `data-top` while the page is at its top; without JavaScript it stays set):
+ *   data-top      no surface: the page shows through;
+ *   (scrolled)    a floating olive bar, ringed in the page's colour so it stands clear of the
+ *                 olive tickets and footer below it.
+ * On the home and city pages (`data-home`) from 761px the first look lies over the hero, with
+ * Search and the city in the notch cut out of its corner ("Over the hero", below).
+ */
 .site-header {
   position: sticky;
   top: 0;
   z-index: 60;
-  background: var(--background);
+  height: var(--bar-h);
+  pointer-events: none;
 }
 .tabbar {
   background: var(--background);
 }
 @supports (backdrop-filter: blur(1px)) {
-  .site-header,
   .tabbar {
     background: var(--header-bg);
     -webkit-backdrop-filter: blur(18px) saturate(140%);
     backdrop-filter: blur(18px) saturate(140%);
-  }
-}
-/*
- * At the very top of the page the bar has no surface: the page shows through (SiteNav.tsx sets
- * `data-top` while scrollY is at the top). Only fade the tint, never animate the blur.
- */
-.site-header {
-  transition: background-color var(--nav-feedback);
-}
-.site-header[data-top]:not([data-search]) {
-  background-color: color-mix(in srgb, var(--night-900) 0%, transparent);
-}
-@supports (backdrop-filter: blur(1px)) {
-  .site-header[data-top]:not([data-search]) {
-    background: color-mix(in srgb, var(--night-900) 0%, transparent);
-    -webkit-backdrop-filter: blur(0) saturate(100%);
-    backdrop-filter: blur(0) saturate(100%);
   }
 }
 .site-bar {
@@ -576,6 +581,53 @@ html {
   height: var(--bar-h);
   margin: 0 auto;
   padding: 0 var(--nav-x);
+  pointer-events: auto;
+}
+.site-header:not([data-top]) .site-bar {
+  top: var(--float-y);
+  width: calc(100% - 2 * var(--page-x));
+  max-width: 940px;
+  height: var(--float-h);
+  padding: 0 6px 0 2px;
+  border-radius: 999px;
+  background: var(--dark-olive);
+  color: var(--sandstone);
+  box-shadow:
+    0 0 0 4px var(--background),
+    0 14px 34px 4px color-mix(in srgb, var(--dark-olive) 32%, transparent);
+  animation: bar-in 420ms var(--motion-ease);
+}
+@keyframes bar-in {
+  from {
+    transform: translateY(-84px);
+  }
+}
+.site-header:not([data-top]) :is(.site-brand, .nav-pill:not([aria-current]), .nav-search-pill) {
+  color: var(--sandstone);
+}
+.site-header:not([data-top]) .nav-mark {
+  background: var(--sandstone);
+  color: var(--dark-olive);
+}
+.site-header:not([data-top]) .nav-tabs {
+  --current-fill: var(--sandstone);
+}
+.site-header:not([data-top]) .nav-pill[aria-current="page"] {
+  color: var(--dark-olive);
+}
+.site-header:not([data-top]) :is(.nav-search-pill, .nav-city) {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--sandstone) 13%, transparent);
+}
+.site-header:not([data-top])
+  :is(.site-brand, .nav-pill, .nav-search-pill, .nav-city):focus-visible {
+  outline-color: var(--sandstone);
+}
+@media (hover: hover) and (pointer: fine) {
+  .site-header:not([data-top])
+    :is(.site-brand, .nav-pill:not([aria-current]), .nav-search-pill, .nav-city):hover {
+    background: color-mix(in srgb, var(--sandstone) 22%, transparent);
+  }
 }
 
 .site-brand {
@@ -585,12 +637,26 @@ html {
   height: 44px;
   padding: 0 12px;
   border-radius: 999px;
-  color: var(--accent);
-  font-size: 1.25rem;
+  color: var(--foreground);
+  font-size: 1.125rem;
   font-weight: 800;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.03em;
   text-decoration: none;
   white-space: nowrap;
+}
+.nav-mark {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--dark-olive);
+  color: var(--sandstone);
+  font-size: 0.9375rem;
+}
+/* Drawn, not written: the link's words are the site's name alone. */
+.nav-mark::before {
+  content: "CW";
 }
 
 /* The tabs, the bar's buttons and the bottom tab bar share one shape. */
@@ -725,12 +791,14 @@ html {
   color: var(--muted);
 }
 
-/* The tabs and the Search pill; the field opens over this zone. */
-.nav-zone {
+/* Search and the city; the field opens over `.nav-finder`, the space Search has. */
+.nav-tools,
+.nav-finder {
   display: flex;
   flex: 1 1 auto;
   align-items: center;
-  gap: 2px;
+  gap: 8px;
+  min-width: 0;
 }
 .nav-tabs {
   display: none;
@@ -745,6 +813,10 @@ html {
   border: 1px solid var(--control);
   background: color-mix(in srgb, var(--night-700) 72%, transparent);
   color: var(--muted);
+}
+.site-bar .nav-search-pill svg {
+  width: 18px;
+  height: 18px;
 }
 .nav-kbd {
   margin-left: auto;
@@ -761,9 +833,31 @@ html {
   display: inline-flex;
   align-items: center;
 }
-.nav-end {
-  gap: 2px;
-  margin-left: auto;
+/* The city: an olive pill with a pin (owner, 2026-12-23). */
+.nav-city {
+  gap: 10px;
+  padding: 0 6px 0 16px;
+  background: var(--dark-olive);
+  color: var(--sandstone);
+  font-weight: 700;
+}
+.nav-city-pin {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: var(--sandstone);
+  color: var(--dark-olive);
+}
+.nav-btn.nav-city:is(:active, [aria-expanded="true"]) {
+  background-color: #2a2e22;
+}
+@media (hover: hover) and (pointer: fine) {
+  .nav-btn.nav-city:hover {
+    background-color: #2a2e22;
+  }
 }
 /* The city and More menus need JavaScript; without it they are hidden (the footer has the
    same links). In the stylesheet, not an inline <style>: the CSP has no 'unsafe-inline'. */
@@ -776,7 +870,7 @@ html {
 /* Keep both layers mounted so interrupted transitions reverse from the current frame. */
 .nav-search {
   position: absolute;
-  inset: 10px var(--nav-x);
+  inset: 8px var(--nav-x);
   z-index: 1;
   display: flex;
   visibility: hidden;
@@ -860,6 +954,9 @@ html {
   .nav-search-pill :is(span, kbd) {
     display: none;
   }
+  .site-header:not([data-top]) .nav-search {
+    inset: 6px;
+  }
   .nav-end,
   .nav-popwrap,
   .nav-popwrap > .nav-btn {
@@ -879,13 +976,25 @@ html {
   }
 }
 
-@media (max-width: 359px) {
-  .site-brand,
-  .nav-popwrap > .nav-btn {
-    padding-inline: 6px;
+@media (max-width: 639px) {
+  .site-header[data-top] .site-bar {
+    padding: 0 var(--page-x) 0 8px;
   }
-  .nav-popwrap > .nav-btn {
+  .site-brand {
+    padding-inline: 8px 4px;
+    font-size: 1rem;
+  }
+  .nav-tools {
     gap: 4px;
+  }
+  .nav-city {
+    padding-left: 12px;
+  }
+}
+/* The mark alone where the name, Search and a city name do not fit on one line. */
+@media (max-width: 389px) {
+  .nav-wordmark {
+    display: none;
   }
 }
 
@@ -920,14 +1029,16 @@ body {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
   }
-  .nav-zone {
+  .nav-tools {
+    margin-left: 16px;
+  }
+  .nav-finder {
     display: grid;
-    grid-template-columns: max-content minmax(var(--nav-search-w), 1fr);
-    margin: 0 4px 0 16px;
+    grid-template-columns: minmax(var(--nav-search-w), 1fr);
   }
   .nav-search-pill,
   .nav-search {
-    grid-area: 1 / 2;
+    grid-area: 1 / 1;
     justify-self: end;
   }
   .nav-search {
@@ -950,6 +1061,140 @@ body {
   }
   body {
     padding-bottom: 0;
+  }
+}
+
+/* The floating bar has room for a round Search button, not the pill's word and key. */
+@media (min-width: 900px) {
+  .site-header:not([data-top]) .nav-finder,
+  .site-header[data-home] .nav-finder {
+    --nav-search-w: 44px;
+  }
+  .site-header:is(:not([data-top]), [data-home]) .nav-search-pill {
+    padding: 0;
+  }
+  .site-header:is(:not([data-top]), [data-home]) .nav-search-pill :is(span, kbd) {
+    display: none;
+  }
+}
+@media (min-width: 900px) and (max-width: 1000px) {
+  .site-header:not([data-top]) .nav-wordmark {
+    display: none;
+  }
+}
+
+/*
+ * Over the hero (home and city pages, from 761px, while the page is at its top): the bar lies on
+ * the hero's picture and scrolls away with it. The hero card starts `--page-x` from the top and
+ * sides, and so does this bar. Search and the city sit in a page-coloured notch cut out of the
+ * card's corner; the two concave joins are the pseudo-elements. Opening Search widens the notch.
+ */
+@media (min-width: 761px) {
+  .site-header[data-home] {
+    position: fixed;
+    inset: 0 0 auto;
+  }
+  .site-header[data-home][data-top] {
+    position: absolute;
+    top: var(--page-x);
+  }
+  .site-header[data-home][data-top] .site-bar {
+    align-items: flex-start;
+    padding: 0 var(--page-x);
+  }
+  .site-header[data-home][data-top] .site-brand {
+    margin: 18px 6px 0 14px;
+  }
+  .site-header[data-home][data-top] .nav-tabs {
+    --current-fill: var(--sandstone);
+    margin-top: 18px;
+  }
+  .site-header[data-home][data-top] :is(.site-brand, .nav-pill:not([aria-current])) {
+    color: #fff;
+  }
+  .site-header[data-home][data-top] .nav-pill[aria-current="page"] {
+    color: var(--dark-olive);
+  }
+  .site-header[data-home][data-top] .nav-mark {
+    background: var(--sandstone);
+    color: var(--dark-olive);
+  }
+  .site-header[data-home][data-top] :is(.site-brand, .nav-pill):focus-visible {
+    outline-color: #fff;
+  }
+  .site-header[data-home][data-top] .nav-tools {
+    position: relative;
+    flex: none;
+    margin-left: auto;
+    padding: 0 0 12px 14px;
+    border-bottom-left-radius: var(--notch-r);
+    background: var(--background);
+  }
+  .site-header[data-home][data-top] .nav-tools::before,
+  .site-header[data-home][data-top] .nav-tools::after {
+    content: "";
+    position: absolute;
+    width: var(--notch-r);
+    height: var(--notch-r);
+    background: radial-gradient(
+      circle at 0 100%,
+      transparent calc(var(--notch-r) - 0.5px),
+      var(--background) var(--notch-r)
+    );
+    pointer-events: none;
+  }
+  .site-header[data-home][data-top] .nav-tools::before {
+    top: 0;
+    right: 100%;
+  }
+  .site-header[data-home][data-top] .nav-tools::after {
+    top: 100%;
+    right: 0;
+  }
+  .site-header[data-home][data-top] .nav-search-pill {
+    background: var(--surface);
+    color: var(--foreground);
+  }
+  .site-header[data-home][data-top] .nav-finder {
+    width: 44px;
+    transition: width 420ms var(--motion-ease);
+  }
+  .site-header[data-home][data-top][data-search] .nav-finder {
+    width: 340px;
+  }
+  .site-header[data-home][data-top] .nav-field {
+    --nav-field-w: 340px;
+  }
+  .site-header[data-home][data-top] .nav-search {
+    --nav-field-w: 340px;
+  }
+}
+@media (min-width: 900px) {
+  .site-header[data-home][data-top] .nav-search {
+    width: 340px;
+  }
+}
+/* 761px to 899px: the field covers the notch's width instead of the whole bar. */
+@media (min-width: 761px) and (max-width: 899px) {
+  .site-header[data-home][data-top] .nav-search {
+    inset: 0 0 12px 14px;
+  }
+  .site-header[data-home][data-top][data-search] .site-brand {
+    visibility: visible;
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+/* A home or city page with no featured movie: nothing to lie over, so the bar keeps its room and
+   the page's own colours. */
+@media (min-width: 761px) {
+  .home-bare {
+    padding-top: 80px;
+  }
+  body:has(.home-bare)
+    .site-header[data-home][data-top]
+    :is(.site-brand, .nav-pill:not([aria-current])) {
+    color: var(--foreground);
   }
 }
 
@@ -1127,61 +1372,216 @@ body {
   }
 }
 
-/* Footer lines (design.md §0.6): inline links, spaced (no separators to strand on a wrap). */
-.footer-line {
+/*
+ * Footer (SiteFooter.tsx; design.md §0.6, M22; owner, 2026-12-23): the page inverted, sandstone
+ * on olive. Its parts rise in one after another when it scrolls into view (InView.tsx).
+ */
+.site-footer {
+  --footer-accent: #c3cf8a;
+  --footer-text: #cbc7b7;
+  position: relative;
+  margin-top: 72px;
+  background: var(--dark-olive);
+  color: var(--sandstone);
+}
+.site-footer :focus-visible {
+  outline-color: var(--sandstone);
+}
+.footer-in {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr));
+  gap: 36px 40px;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: clamp(40px, 5vw, 64px) var(--page-x) 28px;
+}
+.footer-intro p {
+  margin: 0;
+}
+.footer-brand {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0 20px;
+  align-items: center;
+  gap: 14px;
+}
+.footer-brand a {
+  color: var(--footer-accent);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  letter-spacing: 0.38em;
+  text-decoration: none;
+}
+.footer-brand span {
+  width: 2px;
+  height: 22px;
+  border-radius: 2px;
+  background: var(--footer-accent);
+}
+.footer-brand a:last-child {
+  color: var(--sandstone);
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+}
+.footer-intro .footer-tag {
+  margin-top: 18px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8125rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.footer-intro .footer-about {
+  max-width: 26rem;
+  margin-top: 14px;
+  color: var(--footer-text);
+  font-size: 0.9375rem;
+  line-height: 1.55;
+}
+.footer-col h2 {
+  margin: 0 0 8px;
+  color: var(--footer-accent);
+  font-size: 0.875rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.footer-col ul {
+  display: flex;
+  flex-direction: column;
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.footer-line > li {
-  display: inline-flex;
+.footer-col li {
+  display: flex;
   align-items: center;
-  min-height: 32px;
+  min-height: 34px;
+}
+.footer-cities ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, max-content));
+  gap: 0 28px;
+}
+.footer-link {
+  padding-bottom: 2px;
+  background: linear-gradient(var(--footer-accent), var(--footer-accent)) left bottom / 0 1px
+    no-repeat;
+  color: var(--footer-text);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition:
+    color var(--motion-fast) var(--motion-ease),
+    transform var(--motion-base) var(--motion-ease),
+    background-size var(--motion-base) var(--motion-ease);
+}
+.footer-link:is(:hover, :focus-visible) {
+  background-size: 100% 1px;
+  color: var(--sandstone);
+  transform: translateX(4px);
+}
+.footer-legal {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 12px;
+  padding-top: 22px;
+  border-top: 1px solid color-mix(in srgb, var(--sandstone) 14%, transparent);
+  color: var(--footer-text);
+  font-size: 0.8125rem;
+}
+@media (max-width: 1023px) {
+  .footer-in {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .footer-intro {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 640px) {
+  .footer-in {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 32px 20px;
+  }
+  .footer-cities {
+    grid-column: 1 / -1;
+    order: 1;
+  }
+  .footer-cities ul {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0 16px;
+  }
+  .footer-legal {
+    order: 2;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .site-footer :is(.footer-intro > *, .footer-col li) {
+    transition:
+      opacity 500ms var(--motion-ease),
+      translate 600ms var(--motion-ease);
+  }
+  .site-footer[data-in="wait"] :is(.footer-intro > *, .footer-col li) {
+    opacity: 0;
+    translate: 0 10px;
+  }
+  .site-footer .footer-col li:nth-child(n + 3) {
+    transition-delay: 80ms;
+  }
+  .site-footer .footer-col li:nth-child(n + 5) {
+    transition-delay: 160ms;
+  }
+  .site-footer .footer-col li:nth-child(n + 8) {
+    transition-delay: 240ms;
+  }
 }
 
 /*
- * Home and city pages: the featured movie (design.md §0.6, M5). One rounded card across the
- * screen less the page gutters (no maximum width, owner 2026-12-16): the backdrop (on a phone,
- * the poster) fills it, the text sits at its bottom left on a shade that keeps it at
- * AA over any picture. The text uses the fixed night values. The "Showtimes" pill's link is
- * stretched over the card (`.hero-cta::after`), so the whole card opens the movie.
+ * Home and city pages: the hero (Hero.tsx; design.md §0.6, M22; owner, 2026-12-23). A rounded
+ * picture card with a notch in the page's colour cut out of two corners: the top right one holds
+ * the nav's Search and city ("Site nav", above), the bottom left one the movie's facts. Under
+ * 761px there are no notches: the card, the facts and the "Next show" card are stacked.
+ * Text on the picture is white on a dark shade that keeps it at AA over any picture.
  */
+.home-main {
+  padding-top: 0;
+}
+@media (min-width: 761px) {
+  .home-main:not(.home-bare) {
+    padding-top: var(--page-x);
+  }
+}
 .hero {
-  --hero-x: 20px;
+  --slide-ms: 8000ms;
+  --shade: 20 22 14;
   position: relative;
-  isolation: isolate;
-  display: grid;
-  grid-template-columns: minmax(0, max-content);
-  align-content: end;
-  overflow: hidden;
   /* The page's column, like the rows below it: at most --container-max less its side gaps. */
   width: min(calc(100% - 2 * var(--page-x)), calc(var(--container-max) - 2 * var(--page-x)));
-  min-height: 300px;
-  margin: 8px auto 0;
-  padding: 72px var(--hero-x) 28px;
-  border-radius: 20px;
-  background: var(--surface);
-  color: var(--night-50);
-  box-shadow: 0 32px 64px -32px color-mix(in srgb, var(--foreground) 70%, transparent);
+  margin: 0 auto;
 }
-/* The shade shares the copy's grid cell. It grows with wrapped text without
-   making the copy a containing block for the full-card link. */
-.hero-copy,
-.hero::before {
-  grid-area: 1 / 1;
+.hero p,
+.hero ul,
+.hero dl,
+.hero dd {
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
-.hero::before {
-  content: "";
-  z-index: -1;
-  --fade-y: clamp(160px, 36svh, 360px);
-  --fade-x: clamp(280px, 42vw, 680px);
-  margin: calc(-1 * var(--fade-y)) calc(-1 * var(--fade-x)) -56px calc(-1 * var(--hero-x));
-  background: linear-gradient(transparent, var(--art-scrim) var(--fade-y));
-  mask-image: linear-gradient(to left, transparent, var(--foreground) var(--fade-x));
-  pointer-events: none;
+.hero-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: var(--notch-r);
+  background: #1d2016;
+  color: #fff;
+}
+.hero-slide {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 900ms var(--motion-ease);
+}
+.hero-slide[data-on] {
+  opacity: 1;
 }
 /* The phone copy's <picture> (BackdropPicture): no box, so the image lays out as before. */
 .backdrop-picture {
@@ -1191,205 +1591,726 @@ body {
 .hero-blur {
   position: absolute;
   inset: 0;
-  z-index: -2;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 25%;
-  transition: transform var(--motion-slow) var(--motion-ease);
+  object-position: center 30%;
 }
-.hero:hover .hero-backdrop {
-  transform: scale(1.02);
+/* Each picture settles slowly while it is on. */
+.hero-backdrop {
+  transform: scale(1.04);
+  transition: transform calc(var(--slide-ms) + 900ms) linear;
+}
+.hero-slide[data-on] .hero-backdrop {
+  transform: none;
 }
 .hero-blur {
-  opacity: 0.7;
   filter: blur(40px);
   transform: scale(1.25);
 }
-/* A phone's card is portrait and shows the movie's poster (Hero.tsx): sharp, its top kept. */
+.hero-poster {
+  display: none;
+}
+.hero-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background:
+    linear-gradient(
+      90deg,
+      rgb(var(--shade) / 0.88),
+      rgb(var(--shade) / 0.55) 38%,
+      rgb(var(--shade) / 0) 68%
+    ),
+    linear-gradient(0deg, rgb(var(--shade) / 0.55), rgb(var(--shade) / 0) 35%),
+    linear-gradient(180deg, rgb(var(--shade) / 0.5), rgb(var(--shade) / 0) 18%);
+  pointer-events: none;
+}
+.hero-title {
+  margin: 0;
+  font-size: clamp(2.5rem, 1.2rem + 3.6vw, 4.75rem);
+  font-weight: 800;
+  line-height: 0.98;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.hero-title-long {
+  font-size: clamp(2.1rem, 1rem + 2.8vw, 3.75rem);
+}
+.hero-title a {
+  color: inherit;
+  text-decoration: none;
+}
+.hero :is(.hero-card, .hero-next) :focus-visible {
+  outline-color: #fff;
+}
+.hero-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 20px !important;
+}
+.hero-cert,
+.hero-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.hero-chip {
+  background: rgb(var(--shade) / 0.45);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.22);
+}
+.hero-cert {
+  min-width: 34px;
+  justify-content: center;
+  padding: 0 10px;
+  background: rgb(255 255 255 / 0.92);
+  color: var(--dark-olive);
+  font-weight: 800;
+}
+/* The words fade out, change, and fade back in with the next movie. */
+.hero-swap {
+  transition:
+    opacity 380ms var(--motion-ease),
+    translate 380ms var(--motion-ease);
+}
+.hero-swap-out {
+  opacity: 0;
+  translate: 0 8px;
+}
+
+.hero-stats {
+  display: flex;
+  gap: 6px;
+  padding: 6px !important;
+  border-radius: 22px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--border) 35%, transparent);
+}
+.hero-stats > div {
+  min-width: 104px;
+  padding: 10px 18px;
+}
+.hero-stats > div + div {
+  border-left: 1px solid color-mix(in srgb, var(--border) 30%, transparent);
+}
+.hero-stats dt {
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.hero-stats dd {
+  margin-top: 2px;
+  font-size: 1.0625rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.hero-next {
+  padding: 18px;
+  border-radius: 20px;
+  background: var(--dark-olive);
+  color: #fff;
+}
+.hero-next-label {
+  width: fit-content;
+  padding: 6px 12px !important;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.92);
+  color: var(--dark-olive);
+  font-size: 0.8125rem;
+  font-weight: 800;
+}
+.hero-next-time {
+  margin-top: 14px !important;
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: -0.035em;
+}
+.hero-next-where {
+  margin-top: 2px !important;
+  color: rgb(255 255 255 / 0.88);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.hero-next-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px !important;
+}
+.hero-next-tags li {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 0 11px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.12);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.18);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.hero-cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  margin-top: 16px;
+  border: 1.5px solid rgb(255 255 255 / 0.7);
+  border-radius: 999px;
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+}
+.hero-cta svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.hero-cta:hover {
+  border-color: #fff;
+  background: #fff;
+  color: var(--dark-olive);
+}
+
+/*
+ * The slideshow's progress: one line per movie, and Pause. The running line's animation is the
+ * slideshow's timer (Hero.tsx), so pausing it pauses the slideshow.
+ */
+.hero-progress {
+  position: absolute;
+  z-index: 4;
+  display: flex;
+  gap: 8px;
+}
+.hero-progress button {
+  position: relative;
+  color: #fff;
+}
+.hero-progress button::before,
+.hero-progress i {
+  content: "";
+  position: absolute;
+  border-radius: 3px;
+}
+.hero-progress button::before {
+  background: rgb(255 255 255 / 0.4);
+}
+.hero-progress i {
+  background: #fff;
+}
+.hero-progress button[data-done] i {
+  scale: 1 !important;
+}
+.hero-progress [aria-current="true"] i {
+  animation: hero-fill var(--slide-ms) linear forwards paused;
+}
+.hero[data-play] .hero-progress [aria-current="true"] i {
+  animation-play-state: running;
+}
+.hero:has(:focus-visible) .hero-progress [aria-current="true"] i {
+  animation-play-state: paused;
+}
+@media (hover: hover) and (pointer: fine) {
+  .hero:hover .hero-progress [aria-current="true"] i {
+    animation-play-state: paused;
+  }
+}
+@keyframes hero-fill {
+  to {
+    scale: 1;
+  }
+}
+.hero-progress .hero-pause {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  opacity: 0.85;
+}
+.hero-progress .hero-pause::before {
+  content: none;
+}
+.hero-pause svg {
+  fill: currentColor;
+}
+
+/* Phones and small tablets: the card, the facts and "Next show", one under the other. */
+@media (max-width: 760px) {
+  .hero {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .hero-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    height: 62svh;
+    min-height: 420px;
+    padding: 22px;
+  }
+  .hero-copy {
+    position: relative;
+    z-index: 2;
+  }
+  .hero-title {
+    font-size: clamp(2.25rem, 9vw, 3rem);
+  }
+  .hero-title-long {
+    font-size: clamp(1.75rem, 7vw, 2.25rem);
+  }
+  .hero-scrim {
+    background: linear-gradient(
+      0deg,
+      rgb(var(--shade) / 0.9),
+      rgb(var(--shade) / 0.35) 50%,
+      rgb(var(--shade) / 0) 75%
+    );
+  }
+  .hero-progress {
+    top: 12px;
+    right: 12px;
+    align-items: center;
+    padding: 2px 6px 2px 12px;
+    border-radius: 999px;
+    background: rgb(var(--shade) / 0.5);
+  }
+  .hero-progress button {
+    width: 28px;
+    height: 24px;
+  }
+  .hero-progress button::before,
+  .hero-progress i {
+    inset: calc(50% - 1.5px) 0 auto;
+    height: 3px;
+  }
+  .hero-progress i {
+    scale: 0 1;
+    transform-origin: left;
+  }
+  .hero-stats > div {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 10px 12px;
+  }
+  .hero-stats dd {
+    font-size: 0.9375rem;
+  }
+}
 @media (max-width: 639px) {
   .hero-backdrop,
   .hero-blur {
     object-position: center 15%;
   }
   .hero-blur {
-    opacity: 1;
     filter: none;
     transform: none;
   }
 }
-.hero-poster {
-  display: none;
-}
-.hero-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-width: 0;
-  max-width: 40rem;
-}
-.hero-title {
-  display: -webkit-box;
-  margin: 0;
-  padding-block: 0.04em;
-  overflow: hidden;
-  font-size: clamp(2.125rem, 1.2rem + 3.4vw, 4.25rem);
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: -0.04em;
-  text-wrap: balance;
-  overflow-wrap: anywhere;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-/* "PG-13  2h 10m • Drama • Thriller": the certificate as a tag, the rest split by dots. */
-.hero-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 0;
-  margin: 0;
-  color: var(--night-200);
-  font-size: 0.9375rem;
-  font-weight: 600;
-}
-.hero-cert {
-  margin-right: 12px;
-  padding: 1px 7px;
-  border: 1px solid var(--control);
-  border-radius: 6px;
-  color: var(--night-50);
-  font-size: 0.8125rem;
-  font-weight: 700;
-}
-.hero-meta-item + .hero-meta-item::before {
-  content: "•";
-  content: "•" / "";
-  margin: 0 10px;
-  color: var(--night-300);
-}
-.hero-synopsis {
-  display: none;
-}
-.hero-actions {
-  margin: 0;
-  padding-top: 8px;
-}
-.hero-cta {
-  min-height: 48px;
-  padding: 0 22px 0 18px;
-  font-size: 1rem;
-}
-.hero-cta svg {
-  width: 20px;
-  height: 20px;
-}
-/* The whole card is the link's target area. No lift on hover or press: a transform would make
-   the pill the overlay's containing block and shrink the target back to the pill. */
-.hero-cta:hover,
-.hero-cta:active {
-  transform: none;
-}
-.hero-cta::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-}
-.hero .btn-primary {
-  background: var(--night-50);
-  color: var(--night-900);
-}
-.hero:hover .btn-primary {
-  background: var(--accent);
-}
-@media (min-width: 640px) {
+
+@media (min-width: 761px) {
   .hero {
-    --hero-x: 40px;
-    padding-bottom: 40px;
-    border-radius: 24px;
+    height: clamp(520px, 78svh, 760px);
   }
-  .hero-synopsis {
-    display: -webkit-box;
-    max-width: 36rem;
-    margin: 0;
-    overflow: hidden;
-    color: var(--night-200);
-    font-size: 1.0625rem;
-    line-height: 1.55;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
+  .hero-card {
+    height: 100%;
+  }
+  .hero-copy {
+    position: absolute;
+    top: 50%;
+    left: clamp(26px, 4vw, 56px);
+    z-index: 2;
+    max-width: min(46%, 620px);
+    transform: translateY(-58%);
+  }
+  .hero-notch {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    z-index: 3;
+    padding: 14px 14px 0 0;
+    border-top-right-radius: var(--notch-r);
+    background: var(--background);
+  }
+  .hero-notch::before,
+  .hero-notch::after {
+    content: "";
+    position: absolute;
+    width: var(--notch-r);
+    height: var(--notch-r);
+    background: radial-gradient(
+      circle at 100% 0,
+      transparent calc(var(--notch-r) - 0.5px),
+      var(--background) var(--notch-r)
+    );
+    pointer-events: none;
+  }
+  .hero-notch::before {
+    bottom: 100%;
+    left: 0;
+  }
+  .hero-notch::after {
+    bottom: 0;
+    left: 100%;
+  }
+  .hero-next {
+    position: absolute;
+    right: 22px;
+    bottom: 22px;
+    z-index: 4;
+    width: 300px;
+    background: rgb(24 27 18 / 0.72);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    backdrop-filter: blur(18px) saturate(140%);
+  }
+  .hero-progress {
+    top: 84px;
+    right: 20px;
+    flex-direction: column;
+  }
+  .hero-progress button {
+    width: 24px;
+    height: 34px;
+  }
+  .hero-progress button::before,
+  .hero-progress i {
+    inset: 0 auto 0 calc(50% - 1.5px);
+    width: 3px;
+  }
+  .hero-progress i {
+    scale: 1 0;
+    transform-origin: top;
   }
 }
+/* A movie without a backdrop: its poster, sharp, over the blurred copy. */
 @media (min-width: 1024px) {
-  .hero {
-    --hero-x: 56px;
-    /* The card's height, also used to size the poster of a movie without a backdrop. */
-    --hero-h: 340px;
-    min-height: var(--hero-h);
-    padding-top: 56px;
-    padding-bottom: 48px;
-  }
-  .hero-synopsis {
-    font-size: 1.125rem;
-  }
-  /*
-   * A movie without a backdrop (owner, 2026-12-17): its poster on the left, over the blurred
-   * copy, and the text beside it. The poster is the card's height less 40px above and below,
-   * but at most 45vw tall (30vw wide), so the text keeps room on a narrow screen; it is
-   * centred in the card, and the text starts 48px to its right.
-   */
-  .hero {
-    --hero-poster-h: min(calc(var(--hero-h) - 80px), 45vw);
-  }
   .hero-poster {
     display: block;
     position: absolute;
     top: 50%;
-    left: var(--hero-x);
-    height: var(--hero-poster-h);
+    right: 370px;
+    height: 62%;
     aspect-ratio: 2 / 3;
     border-radius: var(--radius-poster);
     object-fit: cover;
-    box-shadow: 0 24px 48px color-mix(in srgb, var(--foreground) 45%, transparent);
-    transform: translateY(-50%);
-  }
-  .hero:has(> .hero-poster) .hero-copy {
-    margin-left: calc(var(--hero-poster-h) * 2 / 3 + 48px);
+    translate: 0 -50%;
   }
 }
-
-/* The rest of the page, under the hero card when there is one. */
-.city-body {
-  padding-top: 24px;
+@media (prefers-reduced-motion: reduce) {
+  .hero-slide,
+  .hero-backdrop,
+  .hero-swap {
+    transition: none;
+  }
+  .hero-backdrop {
+    transform: none;
+  }
+  .hero-progress [aria-current="true"] i {
+    animation: none;
+    scale: 1;
+  }
 }
 
 /*
- * The first screen (owner, 2026-12-16): the featured movie's card fills the visible height on
- * every device, keeping its rounded corners and shadow, and the heading, day strip and genre
- * row start just below the fold. The visible height is the small viewport height (`svh`, so a
- * phone's collapsing address bar never hides the bottom) less the top bar, and on phones and
- * small tablets the bottom tab bar too; less the card's 8px top margin and a 16px gap under it,
- * so its bottom corners and shadow stay in view. On a very short screen (a phone on its side)
- * the card keeps its minimum height. CSS only: the server's HTML already has the final size.
+ * The projector (HeroProjector.tsx, components/projector). It stands just under the hero by its
+ * end edge, placed on the hero, so it scrolls with the page and never moves anything.
  */
-.city-first {
-  --first-chrome: calc(var(--bar-h) + var(--tabbar-h) + env(safe-area-inset-bottom));
+.projector {
+  position: absolute;
+  top: calc(100% + var(--pj-y, 4px));
+  right: var(--pj-x, 2px);
+  z-index: 1;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 900ms ease-out;
 }
-@media (min-width: 900px) {
-  .city-first {
-    --first-chrome: var(--bar-h);
+.projector:is([data-state="3d"], [data-state="still"]) {
+  opacity: 1;
+}
+.projector :is(canvas, img) {
+  display: block;
+  max-width: none;
+}
+/*
+ * Its faint light: two sheets with one shared cone, drawn from the lens. One lies in the hero,
+ * above the picture and below the words; the other fills the gap under the hero.
+ * --lx/--ly: the cone's point, from the card's end and bottom edges (set by stage.ts).
+ */
+.throw {
+  --x: calc(100% - var(--lx));
+  --y: calc(100% + var(--ly));
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  opacity: 0;
+  pointer-events: none;
+  background: conic-gradient(
+    from calc(var(--aim) - var(--half)) at var(--x) var(--y),
+    transparent 0,
+    rgb(var(--light) / 0.45) calc(var(--half) * 0.3),
+    rgb(var(--light) / 0.8) calc(var(--half) * 0.62),
+    rgb(var(--light) / 0.68) calc(var(--half) * 0.8),
+    rgb(var(--light) / 1) var(--half),
+    rgb(var(--light) / 0.74) calc(var(--half) * 1.24),
+    rgb(var(--light) / 0.82) calc(var(--half) * 1.4),
+    rgb(var(--light) / 0.4) calc(var(--half) * 1.7),
+    transparent calc(var(--half) * 2)
+  );
+  -webkit-mask: radial-gradient(
+    circle at var(--x) var(--y),
+    transparent var(--near),
+    #000 calc(var(--near) + 40px),
+    rgb(0 0 0 / 0.7) calc(var(--reach) * 0.35),
+    rgb(0 0 0 / 0.32) calc(var(--reach) * 0.68),
+    transparent var(--reach)
+  );
+  mask: radial-gradient(
+    circle at var(--x) var(--y),
+    transparent var(--near),
+    #000 calc(var(--near) + 40px),
+    rgb(0 0 0 / 0.7) calc(var(--reach) * 0.35),
+    rgb(0 0 0 / 0.32) calc(var(--reach) * 0.68),
+    transparent var(--reach)
+  );
+  transition: opacity 1.6s ease-out;
+}
+.throw-gap {
+  --light: var(--light-gap);
+  --y: var(--ly);
+  inset: 100% 0 auto;
+  z-index: 0;
+  height: var(--ly, 0);
+}
+.hero[data-throw="on"] .throw {
+  opacity: var(--throw);
+}
+.hero[data-throw="dip"] .throw {
+  opacity: calc(var(--throw) * var(--dip));
+  transition-duration: 0.3s;
+}
+@media (max-width: 760px) {
+  .projector,
+  .throw {
+    display: none;
   }
 }
-.city-first > .hero {
-  --hero-h: max(300px, calc(100svh - var(--first-chrome) - 24px));
-  min-height: var(--hero-h);
+
+/*
+ * The two headlines (Tagline.tsx): each word rises out of its own mask, 90ms after the one
+ * before it, then a brush line draws itself. `data-in` (InView.tsx) holds them until they are on
+ * screen; without JavaScript or with reduced motion they are simply there.
+ */
+.tagline {
+  text-align: center;
 }
-.city-first > .city-body {
-  padding-top: 40px;
+.tagline-top {
+  margin: clamp(56px, 8vw, 104px) auto 0;
+  padding: 0 var(--page-x);
 }
-/* Room above the grid for a hovered poster, which rises about 12px (6px lift plus its 1.03
-   scale), so it never covers the genre chips. */
+/* From 1440px the projector stands beside the headline; below that, in the gap above it. */
+@media (min-width: 761px) and (max-width: 1099px) {
+  .tagline-top {
+    margin-top: 110px;
+  }
+}
+@media (min-width: 1100px) and (max-width: 1439px) {
+  .tagline-top {
+    margin-top: 130px;
+  }
+}
+.tagline h2 {
+  margin: 0;
+  font-size: clamp(2.5rem, 1rem + 4.6vw, 5.5rem);
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -0.05em;
+}
+.tag-line {
+  display: block;
+}
+.tag-word {
+  display: inline-block;
+  overflow: hidden;
+  margin-bottom: -0.14em;
+  padding: 0 0.02em 0.14em;
+  vertical-align: top;
+}
+.tag-word > span {
+  display: inline-block;
+}
+.tag-word[data-i="1"] {
+  --i: 1;
+}
+.tag-word[data-i="2"] {
+  --i: 2;
+}
+.tag-word[data-i="3"] {
+  --i: 3;
+}
+.tag-word[data-i="4"] {
+  --i: 4;
+}
+.tag-word[data-i="5"] {
+  --i: 5;
+}
+.tag-word[data-i="6"] {
+  --i: 6;
+}
+.tag-drift,
+.tag-shine {
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.tag-drift {
+  background-image: linear-gradient(
+    100deg,
+    var(--dark-olive),
+    var(--olive-green) 30%,
+    #6f7c3c 50%,
+    var(--olive-green) 70%,
+    var(--dark-olive)
+  );
+  background-position: 100% 0;
+  background-size: 250% 100%;
+}
+.tag-shine {
+  background-image: linear-gradient(
+    100deg,
+    var(--olive-green) 42%,
+    #d9e3a6 50%,
+    var(--olive-green) 58%
+  );
+  background-position: 100% 0;
+  background-size: 300% 100%;
+}
+.tag-brush {
+  position: relative;
+  display: inline-block;
+}
+.tag-brush > svg {
+  position: absolute;
+  bottom: -0.12em;
+  left: -2%;
+  width: 104%;
+  height: 0.3em;
+  overflow: visible;
+  pointer-events: none;
+}
+.tag-brush path {
+  fill: none;
+  stroke: var(--olive-green);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-dasharray: 320;
+}
+.tag-pin {
+  position: relative;
+  display: inline-block;
+  width: 0.62em;
+  height: 0.8em;
+  margin-left: 0.2em;
+  color: var(--olive-green);
+  vertical-align: -0.04em;
+}
+.tag-pin svg {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+}
+.tag-pin i {
+  position: absolute;
+  bottom: -0.04em;
+  left: 50%;
+  width: 0.9em;
+  height: 0.3em;
+  margin-left: -0.45em;
+  border: 2px solid var(--olive-green);
+  border-radius: 50%;
+  opacity: 0;
+}
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .tag-word > span {
+    transform-origin: 0 100%;
+    transition: transform 900ms cubic-bezier(0.16, 1, 0.3, 1) calc(var(--i, 0) * 90ms);
+  }
+  .tag-brush path {
+    transition: stroke-dashoffset 1100ms var(--motion-ease-in-out) 1000ms;
+  }
+  [data-in="wait"] .tag-word > span {
+    transform: translateY(115%) rotate(6deg);
+  }
+  [data-in="wait"] .tag-brush path {
+    stroke-dashoffset: 320;
+  }
+  [data-in="wait"] .tag-pin svg {
+    opacity: 0;
+  }
+  [data-in="go"] .tag-drift {
+    animation: tag-drift 7s ease-in-out 1.2s infinite alternate;
+  }
+  [data-in="go"] .tag-shine {
+    animation: tag-shine 5s var(--motion-ease-in-out) 1.6s infinite;
+  }
+  [data-in="go"] .tag-pin svg {
+    animation: tag-pin 700ms cubic-bezier(0.34, 1.56, 0.64, 1) 1.9s backwards;
+  }
+  [data-in="go"] .tag-pin i {
+    animation: tag-ring 2.6s ease-out 2.5s infinite;
+  }
+  [data-in="go"] .tag-pin i + i {
+    animation-delay: 3.8s;
+  }
+}
+@keyframes tag-drift {
+  to {
+    background-position: 0 0;
+  }
+}
+@keyframes tag-shine {
+  45%,
+  100% {
+    background-position: 0 0;
+  }
+}
+@keyframes tag-pin {
+  from {
+    opacity: 0;
+    transform: translateY(-1.4em);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(0.06em) scaleY(0.92);
+  }
+}
+@keyframes tag-ring {
+  from {
+    opacity: 0.7;
+    transform: scale(0.3);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+}
+
+/* The part of /movies above its grid, and the grid. */
+.city-body,
 .city-rest {
   padding-top: 24px;
 }
@@ -1419,12 +2340,36 @@ body {
 .now-grid[data-grid] {
   --cols: 3;
 }
-/* Three to a line on a phone: smaller text, so "Drama · 7 cinemas" stays on one line. */
+/* A card's facts as small chips (MovieCard; owner, 2026-12-23: chips, no dots). */
+.movie-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.movie-card-chip {
+  position: relative; /* keeps its hidden words inside a row's scroll, so the page stays its width */
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--foreground) 7%, transparent);
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+/* Three to a line on a phone: smaller text. */
 @media (max-width: 767px) {
-  .now-grid .movie-card-title {
+  :is(.now-grid, .movie-row-list) .movie-card-title {
     font-size: 0.875rem;
   }
-  .now-grid .movie-card-title + span {
+  .movie-card-meta {
+    gap: 4px;
+  }
+  .movie-card-chip {
+    min-height: 22px;
+    padding: 0 8px;
     font-size: 0.75rem;
   }
 }
@@ -1480,22 +2425,77 @@ body {
   flex-direction: column;
   gap: 12px;
 }
-.movie-row-head {
+.home-rows {
+  gap: clamp(40px, 5vw, 56px);
+  margin-top: clamp(48px, 6vw, 80px);
+}
+/* A row's heading, and at its end the arrows and the button to the full list. */
+.row-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px 12px;
+  min-height: 44px;
+}
+.row-head-top {
+  align-items: flex-end;
+}
+.row-tools {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+}
+.see-all {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1.5px solid var(--accent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--foreground) 7%, transparent);
+  color: var(--foreground);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.see-all svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform var(--motion-base) var(--motion-ease);
+}
+.see-all:hover {
+  background: color-mix(in srgb, var(--foreground) 13%, transparent);
+}
+.see-all:hover svg {
+  transform: translateX(3px);
+}
+.see-all-short {
+  display: none;
+}
+@media (max-width: 640px) {
+  .see-all {
+    padding: 0 12px;
+    font-size: 0.8125rem;
+  }
+  .see-all-long {
+    display: none;
+  }
+  .see-all-short {
+    display: inline;
+  }
 }
 .movie-row-arrows {
   display: none;
   gap: 8px;
 }
 @media (min-width: 768px) {
-  /* The arrows' height, held when they are left out (every card fits), so the row does not
-     shrink once it has measured: that moved the page under the reader on load and on Back. */
-  .movie-row-head {
-    min-height: 44px;
-  }
   .movie-row-arrows {
     display: flex;
   }
@@ -1533,10 +2533,13 @@ body {
   cursor: default;
 }
 .movie-row-list {
+  --per-line: 3;
+  --row-gap: 12px;
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: 132px;
-  gap: 12px;
+  /* As wide as a "Now showing" column, so posters are one size down the page. */
+  grid-auto-columns: calc((100% - (var(--per-line) - 1) * var(--row-gap)) / var(--per-line));
+  gap: var(--row-gap);
   margin: -8px calc(-1 * var(--page-x));
   padding: 8px var(--page-x);
   overflow-x: auto;
@@ -1556,13 +2559,18 @@ body {
 }
 @media (min-width: 768px) {
   .movie-row-list {
-    grid-auto-columns: 168px;
-    gap: 16px;
+    --per-line: 4;
+    --row-gap: 16px;
+  }
+}
+@media (min-width: 1024px) {
+  .movie-row-list {
+    --per-line: 5;
   }
 }
 @media (min-width: 1280px) {
   .movie-row-list {
-    grid-auto-columns: 196px;
+    --per-line: 6;
   }
 }
 
@@ -3055,6 +4063,22 @@ body {
   --ticket-secondary: var(--muted);
   --ticket-fill: var(--surface);
   color: var(--ticket-ink);
+  /* A half-pixel olive outline round the stub (owner, 2026-12-23); its notches' edges are the
+     arcs below. */
+  box-shadow:
+    inset 0 0.5px 0 var(--accent),
+    inset -0.5px 0 0 var(--accent),
+    inset 0 -0.5px 0 var(--accent);
+}
+.ticket::before,
+.ticket::after {
+  border: 0.5px solid var(--accent);
+}
+.ticket::before {
+  clip-path: inset(50% 0 0 50%);
+}
+.ticket::after {
+  clip-path: inset(0 0 50% 50%);
 }
 .ticket-count {
   display: flex;
@@ -3131,12 +4155,12 @@ body {
   }
   .ticket::before {
     left: -8px;
-    clip-path: inset(0 0 0 50%);
+    clip-path: inset(50% 0 0 50%);
   }
   .ticket::after {
     right: -8px;
     left: auto;
-    clip-path: inset(0 50% 0 0);
+    clip-path: inset(50% 50% 0 0);
   }
   .ticket-stub {
     flex-direction: row;
@@ -3148,6 +4172,10 @@ body {
     border-top: 1px dashed var(--ticket-perforation);
     border-left: 0;
     border-radius: 0 0 var(--ticket-radius) var(--ticket-radius);
+    box-shadow:
+      inset 0.5px 0 0 var(--accent),
+      inset -0.5px 0 0 var(--accent),
+      inset 0 -0.5px 0 var(--accent);
     -webkit-mask:
       radial-gradient(circle 8px at 0 0, transparent 7.5px, var(--background) 8px),
       radial-gradient(circle 8px at 100% 0, transparent 7.5px, var(--background) 8px);
@@ -3207,8 +4235,7 @@ a.ticket:active {
  * - Transform, opacity, colour and shadow only, with the motion tokens, so reduced motion
  *   makes all of it instant. Footer links are the one exception: their underline grows with
  *   background-size (single-line text, too small to cost anything).
- * - Never on the hero's "Showtimes" pill (a transform would shrink its card-sized target) or
- *   on the cinema card itself (cardMorph.ts animates it), and not in the nav, whose Search
+ * - Never on the cinema card itself (cardMorph.ts animates it), and not in the nav, whose Search
  *   pill and items already move when search opens; disabled controls do not move.
  */
 :root {
@@ -3286,25 +4313,13 @@ a.ticket:active {
   text-decoration-color: var(--accent);
 }
 
-/* Footer links: an underline that grows from the left. */
-.footer-link {
-  background: linear-gradient(var(--accent), var(--accent)) left bottom / 0 1px no-repeat;
-  transition:
-    color var(--motion-fast) var(--motion-ease),
-    background-size var(--motion-base) var(--motion-ease);
-}
-.footer-link:hover {
-  background-size: 100% 1px;
-}
-
 @media (hover: hover) and (pointer: fine) {
   /* Buttons: rise 2px with a shadow; the light one glows. */
-  .btn:not(:disabled, [aria-disabled="true"], .hero-cta, .ticket *, .sheet *):hover {
+  .btn:not(:disabled, [aria-disabled="true"], .ticket *, .sheet *):hover {
     transform: translateY(-2px);
     box-shadow: var(--lift-shadow);
   }
-  .btn-primary:not(:disabled, [aria-disabled="true"], .hero-cta, .ticket *, .sheet *):hover,
-  .hero:hover .hero-cta {
+  .btn-primary:not(:disabled, [aria-disabled="true"], .ticket *, .sheet *):hover {
     box-shadow: var(--lift-glow);
   }
 
@@ -3668,7 +4683,7 @@ html[data-intro] .intro {
 
 /*
  * Entrances (owner, 2026-12-17; design.md §0.6 M17). After the intro (or at once, when it does
- * not play) the page's parts arrive: the hero opens like a lens, posters rise in a diagonal
+ * not play) the page's parts arrive: the hero's picture settles, posters rise in a diagonal
  * wave, headings wipe in, pills pop from the left, cards slide up. Only transform, clip-path
  * and opacity move, never the hero's or the movie page's images' opacity (LCP). Every one is
  * `backwards`-filled from its `from` state, so without the animation the page is simply there.
@@ -3686,16 +4701,6 @@ html[data-enter-late] {
 }
 html[data-nav] {
   --enter-k: 0.55;
-}
-@keyframes enter-lens {
-  from {
-    clip-path: inset(8% 10% round 32px);
-    transform: scale(0.97);
-  }
-  to {
-    clip-path: inset(0 round 20px);
-    transform: none;
-  }
 }
 @keyframes enter-zoom {
   from {
@@ -3960,12 +4965,8 @@ html[data-nav] {
     --i: 11;
   }
 
-  /* The home and city pages' hero: the card opens like a lens while its image settles. */
-  .hero {
-    animation: enter-lens calc(1000ms * var(--enter-k)) var(--motion-ease) var(--enter-at) backwards;
-  }
-  .hero-backdrop,
-  .hero-poster {
+  /* The home and city pages' hero: its picture settles, then the words arrive. */
+  .hero-slide:first-child :is(.hero-backdrop, .hero-poster) {
     animation: enter-zoom calc(1500ms * var(--enter-k)) var(--motion-ease) var(--enter-at) backwards;
   }
   .hero-title {
@@ -3975,14 +4976,6 @@ html[data-nav] {
   .hero-meta {
     animation: enter-wipe-up calc(600ms * var(--enter-k)) var(--motion-ease)
       calc(var(--enter-at) + 420ms * var(--enter-k)) backwards;
-  }
-  .hero-synopsis {
-    animation: enter-wipe-up calc(600ms * var(--enter-k)) var(--motion-ease)
-      calc(var(--enter-at) + 500ms * var(--enter-k)) backwards;
-  }
-  .hero-cta {
-    animation: enter-pop calc(650ms * var(--enter-k)) var(--motion-ease)
-      calc(var(--enter-at) + 620ms * var(--enter-k)) backwards;
   }
 
   /* Headings wipe in from the left. */
@@ -4130,7 +5123,6 @@ html[data-nav] {
   /* Never clip the keyboard focus ring while a row is entering. */
   nav.glide li:focus-within,
   .city-genres > :focus-visible,
-  .hero-cta:focus-visible,
   :is(.cine-cards, .directory-list, .result-list) > li:focus-within,
   .detail-hero :focus-within,
   .detail-body:focus-within {
@@ -4245,6 +5237,9 @@ html:active-view-transition .group .movie-card-poster img {
 .movie-card-hover {
   position: absolute;
   inset: auto 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
   padding: 40px 10px 10px;
   /* Only the empty top padding fades. Wrapped lines keep the same contrast. */
   background: linear-gradient(transparent, color-mix(in srgb, var(--action) 90%, transparent) 40px);
@@ -4258,6 +5253,12 @@ html:active-view-transition .group .movie-card-poster img {
     opacity var(--motion-base) var(--motion-ease),
     transform var(--motion-base) var(--motion-ease);
   pointer-events: none;
+}
+
+.movie-card-hover > span {
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--on-action) 16%, transparent);
 }
 
 /*
@@ -4322,9 +5323,9 @@ a.time-chip:hover .time-chip-arrow {
      --w-foot-credits  = the credits text colour: your choice.
    Everything below the variables is the shared layout: do not change it. */
 .w-foot-mark {
-  --w-foot-bg: #f3ebdd; /* = --sandstone, the generator's --ground */
-  --w-accent: #55612e; /* = --olive-green, the generator's --accent */
-  --w-foot-credits: #505442; /* = --muted */
+  --w-foot-bg: #34392b; /* = --dark-olive, the generator's --ground */
+  --w-accent: #f3ebdd; /* = --sandstone, the generator's --accent */
+  --w-foot-credits: #cbc7b7; /* = --footer-text */
   --w-foot-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   position: relative;
   background: var(--w-foot-bg);

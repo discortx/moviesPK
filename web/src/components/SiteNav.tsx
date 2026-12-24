@@ -25,14 +25,19 @@ import { SITE_NAME } from "../lib/site";
 import type { Cinema, Movie } from "../lib/types";
 
 /**
- * The site nav: a full-width bar at the top of the screen that stays there (design.md §D,
- * restyled 2026-12-14). It never collapses; only search opens and closes inside it.
+ * The site nav (design.md §0.6, M22; owner, 2026-12-23). One nav with two looks, both in
+ * globals.css ("Site nav"):
+ * - At the top of a page it has no surface of its own. On the home and city pages (`data-home`)
+ *   it lies over the hero from 761px: the name and tabs on the picture, Search and the city in
+ *   the page-coloured notch cut out of its corner; it scrolls away with the hero.
+ * - Once the page has moved (no `data-top`) it is a floating olive bar that stays on screen, so
+ *   the tabs, Search and the city are always one tap away.
  *
- * - From 900px: the name (`SITE_NAME`, a logo can go beside it later) and the tabs (Home, Movies,
- *   Cinema; the current one is a filled pill) on the left; a "Search" pill and the city
- *   picker on the right. The field opens over the Search pill without moving the tabs.
+ * - From 900px: the mark and name and the tabs (Home, Movies, Cinemas; the current one is a
+ *   filled pill) on the left; Search and the city picker on the right. The field opens over the
+ *   Search button without moving the tabs.
  * - Under 900px: the bar holds the name, search and the city, and a tab bar along the bottom of the
- *   screen holds Home, Movies and Cinema. Search opens over the whole top bar, with a Back
+ *   screen holds Home, Movies and Cinemas. Search opens over the whole top bar, with a Back
  *   button.
  * - About, Privacy, Status and Contact are in the footer only (design.md §0.6: no More menu).
  *   Near me is part of Cinemas: "Use my location" is in the city menu and on /cinemas.
@@ -72,6 +77,11 @@ const visible = (el: Element) => el.checkVisibility?.() ?? true;
 const media = (q: string) => typeof matchMedia === "function" && matchMedia(q).matches;
 /** The width from which search opens in place of the pill (globals.css, "Site nav"). */
 const WIDE = "(min-width: 900px)";
+/** The width from which the nav lies over the home and city pages' hero. */
+const OVER_HERO = "(min-width: 761px)";
+/** How far the page scrolls before the floating bar: over the hero, until the nav has left. */
+const FLOAT_AFTER = 24;
+const FLOAT_AFTER_HERO = 88;
 
 function Icon({ d, size = 15, fill }: { d: ReactNode; size?: number; fill?: boolean }) {
   return (
@@ -91,7 +101,6 @@ function Icon({ d, size = 15, fill }: { d: ReactNode; size?: number; fill?: bool
   );
 }
 
-const chevron = <path d="M6 9l6 6 6-6" />;
 const glass = (
   <>
     <circle cx="11" cy="11" r="7" />
@@ -129,6 +138,7 @@ export function SiteNav() {
     pathname === "/"
       ? null
       : (pageCity ?? (scope ? (CITIES.find((c) => c.slug === scope.city) ?? null) : loc.city));
+  const home = pathname === "/" || pageCity !== undefined;
   const slug = city?.slug ?? null;
   const place = city?.name ?? ALL_CITIES;
   const current =
@@ -144,7 +154,7 @@ export function SiteNav() {
   const tabs = [
     { key: "home", label: "Home", href: "/" },
     { key: "movies", label: "Movies", href: city ? `/movies?city=${city.slug}` : "/movies" },
-    { key: "cinemas", label: "Cinema", href: city ? `/cinemas?city=${city.slug}` : "/cinemas" },
+    { key: "cinemas", label: "Cinemas", href: city ? `/cinemas?city=${city.slug}` : "/cinemas" },
   ];
 
   /** The search field is open in the bar. */
@@ -194,19 +204,20 @@ export function SiteNav() {
     setQ("");
   };
 
-  // At the very top of the page the bar is see-through (globals.css, `data-top`); once the page
-  // moves it takes its surface back. Set on the element, not through state: a scroll never
+  // At the top of the page the nav has no surface (globals.css, `data-top`); once the page has
+  // moved it is the floating bar. Set on the element, not through state: a scroll never
   // re-renders the nav.
   useLayoutEffect(() => {
     const el = header.current;
     if (!el) return;
     const sync = () => {
-      el.toggleAttribute("data-top", window.scrollY <= 4);
+      const after = home && media(OVER_HERO) ? FLOAT_AFTER_HERO : FLOAT_AFTER;
+      el.toggleAttribute("data-top", window.scrollY <= after);
     };
     sync();
     window.addEventListener("scroll", sync, { passive: true });
     return () => window.removeEventListener("scroll", sync);
-  }, []);
+  }, [home]);
 
   // The search box takes focus once it is drawn, with any keys typed meanwhile; on close,
   // the Search link that opened it gets focus back.
@@ -519,258 +530,263 @@ export function SiteNav() {
       <header
         ref={header}
         className="site-header"
+        data-home={home ? "" : undefined}
         data-top=""
         data-search={searching ? "" : undefined}
       >
         <div className="site-bar">
           <Link href="/" className="site-brand" translate="no" aria-label={`${SITE_NAME}, home`}>
-            {/* The logo goes here once there is one (brand is temporary). */}
+            {/* A stand-in until there is a logo (brand is temporary). */}
+            <span className="nav-mark" aria-hidden="true" />
             <span className="nav-wordmark">{SITE_NAME}</span>
           </Link>
 
-          <div className="nav-zone">
-            <nav aria-label="Primary" className="nav-tabs">
-              {tabs.map((t) => (
-                <Link
-                  key={t.key}
-                  href={t.href}
-                  className="nav-pill"
-                  aria-current={current === t.key ? "page" : undefined}
-                >
-                  {t.label}
-                </Link>
-              ))}
-            </nav>
-
-            <Link
-              ref={searchPill}
-              inert={searching}
-              href="/search"
-              className="nav-btn nav-search-link nav-search-pill"
-              aria-label="Search"
-              aria-current={current === "search" ? "page" : undefined}
-              aria-expanded={searching}
-              title="Search (/)"
-              onClick={onSearchLink}
-            >
-              <Icon d={glass} />
-              <span aria-hidden="true">Search</span>
-              <kbd className="nav-kbd" aria-hidden="true">
-                /
-              </kbd>
-            </Link>
-
-            <div
-              className="nav-search"
-              inert={!searching}
-              onBlur={(e) => {
-                const to = e.relatedTarget as Node | null;
-                if (to && !e.currentTarget.contains(to) && media(WIDE)) closeSearch(false);
-              }}
-            >
-              <form
-                role="search"
-                action="/search"
-                className="nav-field"
-                onSubmit={(e) => e.preventDefault()}
+          <nav aria-label="Primary" className="nav-tabs">
+            {tabs.map((t) => (
+              <Link
+                key={t.key}
+                href={t.href}
+                className="nav-pill"
+                aria-current={current === t.key ? "page" : undefined}
               >
-                <button
-                  type="button"
-                  className="nav-btn nav-icon nav-back"
-                  aria-label="Close search"
-                  onClick={() => closeSearch()}
+                {t.label}
+              </Link>
+            ))}
+          </nav>
+
+          <div className="nav-tools">
+            <div className="nav-finder">
+              <Link
+                ref={searchPill}
+                inert={searching}
+                href="/search"
+                className="nav-btn nav-search-link nav-search-pill"
+                aria-label="Search"
+                aria-current={current === "search" ? "page" : undefined}
+                aria-expanded={searching}
+                title="Search (/)"
+                onClick={onSearchLink}
+              >
+                <Icon d={glass} />
+                <span aria-hidden="true">Search</span>
+                <kbd className="nav-kbd" aria-hidden="true">
+                  /
+                </kbd>
+              </Link>
+
+              <div
+                className="nav-search"
+                inert={!searching}
+                onBlur={(e) => {
+                  const to = e.relatedTarget as Node | null;
+                  if (to && !e.currentTarget.contains(to) && media(WIDE)) closeSearch(false);
+                }}
+              >
+                <form
+                  role="search"
+                  action="/search"
+                  className="nav-field"
+                  onSubmit={(e) => e.preventDefault()}
                 >
-                  <Icon d={<path d="M15 18l-6-6 6-6" />} size={18} />
-                </button>
-                <span className="nav-field-icon nav-chevron">
-                  <Icon d={glass} />
-                </span>
-                <input
-                  ref={input}
-                  type="search"
-                  name="q"
-                  role="combobox"
-                  aria-label="Search movies or cinemas"
-                  placeholder="Movies, genres or cinemas"
-                  autoComplete="off"
-                  spellCheck={false}
-                  aria-autocomplete="list"
-                  aria-expanded={showPanel}
-                  aria-controls={`${id}-results`}
-                  aria-activedescendant={showPanel && active >= 0 ? optId(active) : undefined}
-                  value={q}
-                  onFocus={() => setPanel(true)}
-                  onChange={(e) => {
-                    setQ(e.target.value);
-                    setPanel(true);
-                    setActive(-1);
-                  }}
-                  onKeyDown={onSearchKey}
-                />
-                <button
-                  type="button"
-                  className="nav-btn nav-icon nav-close"
-                  aria-label={q ? "Clear search" : "Close search"}
-                  onClick={() => {
-                    if (!q) return closeSearch();
-                    setQ("");
-                    input.current?.focus();
-                  }}
-                >
-                  <Icon d={<path d="M18 6L6 18M6 6l12 12" />} size={14} />
-                </button>
-              </form>
-              <div className="nav-pop nav-results" hidden={!showPanel}>
-                <div className="nav-results-view">
-                  {mode === "loading" ? (
-                    <p className="nav-note" role="status">
-                      Searching {city ? city.name : "all cities"}…
-                    </p>
-                  ) : null}
-                  {mode === "empty" ? (
-                    <div className="nav-empty">
-                      <span className="nav-empty-icon">
-                        <Icon d={glass} size={20} />
-                      </span>
-                      <div role="status">
-                        <p className="nav-empty-title">Nothing matches &ldquo;{q.trim()}&rdquo;</p>
-                        <p className="nav-empty-help">
-                          Check the spelling, or try a genre or a cinema.
-                        </p>
+                  <button
+                    type="button"
+                    className="nav-btn nav-icon nav-back"
+                    aria-label="Close search"
+                    onClick={() => closeSearch()}
+                  >
+                    <Icon d={<path d="M15 18l-6-6 6-6" />} size={18} />
+                  </button>
+                  <span className="nav-field-icon nav-chevron">
+                    <Icon d={glass} />
+                  </span>
+                  <input
+                    ref={input}
+                    type="search"
+                    name="q"
+                    role="combobox"
+                    aria-label="Search movies or cinemas"
+                    placeholder="Movies, genres or cinemas"
+                    autoComplete="off"
+                    spellCheck={false}
+                    aria-autocomplete="list"
+                    aria-expanded={showPanel}
+                    aria-controls={`${id}-results`}
+                    aria-activedescendant={showPanel && active >= 0 ? optId(active) : undefined}
+                    value={q}
+                    onFocus={() => setPanel(true)}
+                    onChange={(e) => {
+                      setQ(e.target.value);
+                      setPanel(true);
+                      setActive(-1);
+                    }}
+                    onKeyDown={onSearchKey}
+                  />
+                  <button
+                    type="button"
+                    className="nav-btn nav-icon nav-close"
+                    aria-label={q ? "Clear search" : "Close search"}
+                    onClick={() => {
+                      if (!q) return closeSearch();
+                      setQ("");
+                      input.current?.focus();
+                    }}
+                  >
+                    <Icon d={<path d="M18 6L6 18M6 6l12 12" />} size={14} />
+                  </button>
+                </form>
+                <div className="nav-pop nav-results" hidden={!showPanel}>
+                  <div className="nav-results-view">
+                    {mode === "loading" ? (
+                      <p className="nav-note" role="status">
+                        Searching {city ? city.name : "all cities"}…
+                      </p>
+                    ) : null}
+                    {mode === "empty" ? (
+                      <div className="nav-empty">
+                        <span className="nav-empty-icon">
+                          <Icon d={glass} size={20} />
+                        </span>
+                        <div role="status">
+                          <p className="nav-empty-title">
+                            Nothing matches &ldquo;{q.trim()}&rdquo;
+                          </p>
+                          <p className="nav-empty-help">
+                            Check the spelling, or try a genre or a cinema.
+                          </p>
+                        </div>
+                        {suggestions.length > 0 ? (
+                          <div className="nav-suggest" aria-label="Suggestions" role="group">
+                            {suggestions.map((s) => (
+                              <button
+                                key={s}
+                                type="button"
+                                className="chip"
+                                onClick={() => suggest(s)}
+                              >
+                                {s}
+                              </button>
+                            ))}
+                          </div>
+                        ) : null}
                       </div>
-                      {suggestions.length > 0 ? (
-                        <div className="nav-suggest" aria-label="Suggestions" role="group">
-                          {suggestions.map((s) => (
-                            <button
-                              key={s}
-                              type="button"
-                              className="chip"
-                              onClick={() => suggest(s)}
-                            >
-                              {s}
-                            </button>
-                          ))}
+                    ) : null}
+                    <div
+                      id={`${id}-results`}
+                      role="listbox"
+                      aria-label="Search results"
+                      className="nav-listbox"
+                      hidden={options.length === 0}
+                    >
+                      {mode === "popular" ? (
+                        <div role="group" aria-labelledby={`${id}-gp`}>
+                          <p id={`${id}-gp`} className="nav-group">
+                            Popular in {city ? city.name : "all cities"}
+                          </p>
+                          {popular.map((o, i) => option(o, i))}
                         </div>
                       ) : null}
+                      {mode === "results" && movies.length > 0 ? (
+                        <div role="group" aria-labelledby={`${id}-gm`}>
+                          <p id={`${id}-gm`} className="nav-group">
+                            Movies
+                          </p>
+                          {movies.map((o, i) => option(o, i))}
+                        </div>
+                      ) : null}
+                      {mode === "results" && cinemas.length > 0 ? (
+                        <div role="group" aria-labelledby={`${id}-gc`}>
+                          <p id={`${id}-gc`} className="nav-group">
+                            Cinemas
+                          </p>
+                          {cinemas.map((o, i) => option(o, movies.length + i))}
+                        </div>
+                      ) : null}
+                      {mode === "results" ? (
+                        <>
+                          <div className="nav-divider" aria-hidden="true" />
+                          {option(options[options.length - 1]!, options.length - 1)}
+                        </>
+                      ) : null}
                     </div>
-                  ) : null}
-                  <div
-                    id={`${id}-results`}
-                    role="listbox"
-                    aria-label="Search results"
-                    className="nav-listbox"
-                    hidden={options.length === 0}
-                  >
-                    {mode === "popular" ? (
-                      <div role="group" aria-labelledby={`${id}-gp`}>
-                        <p id={`${id}-gp`} className="nav-group">
-                          Popular in {city ? city.name : "all cities"}
-                        </p>
-                        {popular.map((o, i) => option(o, i))}
-                      </div>
-                    ) : null}
-                    {mode === "results" && movies.length > 0 ? (
-                      <div role="group" aria-labelledby={`${id}-gm`}>
-                        <p id={`${id}-gm`} className="nav-group">
-                          Movies
-                        </p>
-                        {movies.map((o, i) => option(o, i))}
-                      </div>
-                    ) : null}
-                    {mode === "results" && cinemas.length > 0 ? (
-                      <div role="group" aria-labelledby={`${id}-gc`}>
-                        <p id={`${id}-gc`} className="nav-group">
-                          Cinemas
-                        </p>
-                        {cinemas.map((o, i) => option(o, movies.length + i))}
-                      </div>
-                    ) : null}
-                    {mode === "results" ? (
-                      <>
-                        <div className="nav-divider" aria-hidden="true" />
-                        {option(options[options.length - 1]!, options.length - 1)}
-                      </>
-                    ) : null}
                   </div>
                 </div>
               </div>
             </div>
-          </div>
 
-          <div className="nav-end flex items-center gap-1">
-            <div className="nav-popwrap" data-pop="city" onKeyDown={onTriggerKey("city")}>
-              <button
-                ref={cityBtn}
-                type="button"
-                className="nav-btn"
-                aria-label={`City: ${place}`}
-                aria-haspopup="listbox"
-                aria-expanded={pop === "city"}
-                aria-controls={`${id}-city`}
-                onClick={() => togglePop("city")}
-              >
-                <Icon
-                  d={
-                    <>
-                      <path d="M12 21s-6-5.4-6-10a6 6 0 1 1 12 0c0 4.6-6 10-6 10z" />
-                      <circle cx="12" cy="11" r="2" />
-                    </>
-                  }
-                  size={14}
-                />
-                <span className="nav-city-name">{place}</span>
-                <span className="nav-chevron">
-                  <Icon d={chevron} size={12} />
-                </span>
-              </button>
-              <div
-                id={`${id}-city`}
-                role="listbox"
-                aria-label="Choose a city"
-                className="nav-pop"
-                hidden={pop !== "city"}
-                onKeyDown={onMenuKey}
-              >
+            <div className="nav-end">
+              <div className="nav-popwrap" data-pop="city" onKeyDown={onTriggerKey("city")}>
                 <button
+                  ref={cityBtn}
                   type="button"
-                  role="option"
-                  aria-selected={false}
-                  className="nav-item"
-                  onClick={() => loc.requestLocation((slug) => go(slug))}
+                  className="nav-btn nav-city"
+                  aria-label={`City: ${place}`}
+                  aria-haspopup="listbox"
+                  aria-expanded={pop === "city"}
+                  aria-controls={`${id}-city`}
+                  onClick={() => togglePop("city")}
                 >
-                  Use my location
+                  <span className="nav-city-name">{place}</span>
+                  <span className="nav-city-pin">
+                    <Icon
+                      d={
+                        <>
+                          <path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" />
+                          <circle cx="12" cy="9.5" r="2.5" />
+                        </>
+                      }
+                      size={18}
+                    />
+                  </span>
                 </button>
-                <p className="nav-note" aria-live="polite" hidden={!geoNote}>
-                  {geoNote}
-                </p>
-                <div className="nav-divider" aria-hidden="true" />
-                <button
-                  type="button"
-                  role="option"
-                  aria-selected={city === null}
-                  className="nav-item"
-                  onClick={() => {
-                    loc.forget(); // nothing chosen is "All cities"
-                    go(null);
-                  }}
+                <div
+                  id={`${id}-city`}
+                  role="listbox"
+                  aria-label="Choose a city"
+                  className="nav-pop"
+                  hidden={pop !== "city"}
+                  onKeyDown={onMenuKey}
                 >
-                  {ALL_CITIES}
-                </button>
-                {CITIES.map((c) => (
                   <button
-                    key={c.slug}
                     type="button"
                     role="option"
-                    aria-selected={c.slug === slug}
+                    aria-selected={false}
+                    className="nav-item"
+                    onClick={() => loc.requestLocation((slug) => go(slug))}
+                  >
+                    Use my location
+                  </button>
+                  <p className="nav-note" aria-live="polite" hidden={!geoNote}>
+                    {geoNote}
+                  </p>
+                  <div className="nav-divider" aria-hidden="true" />
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={city === null}
                     className="nav-item"
                     onClick={() => {
-                      loc.pickCity(c.slug);
-                      go(c.slug);
+                      loc.forget(); // nothing chosen is "All cities"
+                      go(null);
                     }}
                   >
-                    {c.name}
+                    {ALL_CITIES}
                   </button>
-                ))}
+                  {CITIES.map((c) => (
+                    <button
+                      key={c.slug}
+                      type="button"
+                      role="option"
+                      aria-selected={c.slug === slug}
+                      className="nav-item"
+                      onClick={() => {
+                        loc.pickCity(c.slug);
+                        go(c.slug);
+                      }}
+                    >
+                      {c.name}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
           </div>

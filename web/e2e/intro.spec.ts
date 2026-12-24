@@ -12,6 +12,9 @@ import { expect, test, type Page } from "@playwright/test";
 const human = async (page: Page) => {
   await page.addInitScript(() => {
     Object.defineProperty(Navigator.prototype, "webdriver", { get: () => false });
+    // Keeps the hero's 3D projector off (HeroProjector.tsx): drawn without a graphics card, it
+    // slows the browsers beside it past the intro's 2 seconds. It has its own spec.
+    window.requestIdleCallback = () => 0;
   });
 };
 const playing = (page: Page) => page.locator("html[data-intro]");

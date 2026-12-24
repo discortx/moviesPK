@@ -10,13 +10,14 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "format": "prettier --write .",
-    "brand:mark": "node scripts/wadi-footer/wadi-mark.mjs --name \"Cinema ki Wadi\" --accent \"#55612E\" --ground \"#F3EBDD\""
+    "brand:mark": "node scripts/wadi-footer/wadi-mark.mjs --name \"Cinema ki Wadi\" --accent \"#F3EBDD\" --ground \"#34392B\""
   },
   "dependencies": {
     "@tanstack/react-query": "^5.108.4",
     "next": "16.4.6",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "three": "0.188.0"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

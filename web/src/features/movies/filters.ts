@@ -34,7 +34,10 @@ export const shownGenres = (genres: readonly string[]): string[] =>
 
 export const label = (key: FilterKey, value: string): string =>
   key === "lang"
-    ? (LANGUAGE_NAMES[value] ?? value)
+    ? value
+        .split(",")
+        .map((l) => LANGUAGE_NAMES[l] ?? l)
+        .join(" or ")
     : key === "genre"
       ? value.replace(/-/g, " ").replace(/^\w/, (c) => c.toUpperCase())
       : value;
@@ -60,20 +63,24 @@ export function filterOptions(movies: readonly MovieListItem[]): FilterOptions {
   };
 }
 
-/** Filters from a query string, keeping only values that exist in the options. */
+/**
+ * Filters from a query string, keeping only values that exist in the options. A language can
+ * be a list (`?lang=ur,pa`: a movie in either), the link of the "In Urdu and Punjabi" row.
+ */
 export function parseFilters(params: URLSearchParams, options: FilterOptions): Filters {
   const pick = (key: FilterKey): string | null => {
     const value = params.get(key);
     return value !== null && options[key].includes(value) ? value : null;
   };
-  return { genre: pick("genre"), lang: pick("lang"), format: pick("format") };
+  const langs = (params.get("lang") ?? "").split(",").filter((l) => options.lang.includes(l));
+  return { genre: pick("genre"), lang: langs.join(",") || null, format: pick("format") };
 }
 
 export function applyFilters(movies: readonly MovieListItem[], filters: Filters): MovieListItem[] {
   return movies.filter(
     (m) =>
       (filters.genre === null || m.genres.includes(filters.genre)) &&
-      (filters.lang === null || m.languages.includes(filters.lang)) &&
+      (filters.lang === null || filters.lang.split(",").some((l) => m.languages.includes(l))) &&
       (filters.format === null || m.formats.includes(filters.format)),
   );
 }

@@ -104,9 +104,10 @@ for (const viewport of [
       await scrollToBottom(page);
       expect(posters(t).length).toBeGreaterThan(0);
       expect(posters(t).length).toBeLessThanOrEqual(24);
-      // A w780 poster only for the featured movie on a phone (its portrait card, Hero.tsx).
+      // A w780 poster only for the featured movies on a phone (their portrait card, Hero.tsx):
+      // the first at once, each other (four at most) shortly before the slideshow's turn to it.
       const w780 = posters(t).filter((u) => /\/poster-\w+-w780\.webp$/.test(u));
-      expect(w780.length).toBeLessThanOrEqual(viewport.name === "phone" ? 1 : 0);
+      expect(w780.length).toBeLessThanOrEqual(viewport.name === "phone" ? 4 : 0);
       // The featured movie's backdrop is the likely LCP element: its origin is preconnected, and
       // at most one image on the page asks for high priority.
       await expect(page.locator(`link[rel="preconnect"][href="${IMAGE_ORIGIN}"]`)).toHaveCount(1);
@@ -237,6 +238,7 @@ test("kill-switch build: zero requests to the image host, placeholders everywher
   page,
   context,
 }) => {
+  test.slow(); // six or seven whole pages, scrolled to the end
   await context.grantPermissions(["geolocation"]);
   await context.setGeolocation({ latitude: 31.4504, longitude: 74.3108 });
   const t = await watch(page);
@@ -277,6 +279,7 @@ test("every image request starts with NEXT_PUBLIC_IMAGE_BASE or is the site's ow
   context,
   baseURL,
 }) => {
+  test.slow(); // six or seven whole pages, scrolled to the end
   await context.grantPermissions(["geolocation"]);
   await context.setGeolocation({ latitude: 31.4504, longitude: 74.3108 });
   const t = await watch(page);

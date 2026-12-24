@@ -1,5 +1,5 @@
 import type { BackdropRef } from "../../lib/images";
-import type { MovieListItem } from "../../lib/types";
+import type { Cinema, MovieListItem, Showtime } from "../../lib/types";
 
 /**
  * Which movie the home and city pages feature (design.md §0.6, M5). A plain module (not a
@@ -17,6 +17,54 @@ export function featuredPick(movies: readonly MovieListItem[]): MovieListItem | 
   let best: MovieListItem | null = null;
   for (const m of movies) if (m.cinemaIds.length > 0 && (!best || before(m, best))) best = m;
   return best;
+}
+
+/** How many movies the hero's slideshow holds. */
+export const HERO_SLIDES = 4;
+
+/**
+ * The hero's slides: {@link featuredPick} first, then the next movies in the same order that
+ * have a backdrop sharp enough to fill the card. One slide when no other movie has one.
+ */
+export function featuredPicks(movies: readonly MovieListItem[]): MovieListItem[] {
+  const first = featuredPick(movies);
+  if (!first) return [];
+  const rest = movies
+    .filter((m) => m.id !== first.id && m.cinemaIds.length > 0 && hasSharpBackdrop(m.backdrop))
+    .sort((a, b) => (before(a, b) ? -1 : 1));
+  return [first, ...rest].slice(0, HERO_SLIDES);
+}
+
+/** One coming show, for the hero's "Next show" card. */
+export interface NextShow {
+  startsAt: string;
+  cinema: string;
+  /** City slug. */
+  city: string;
+  format: string;
+}
+
+/** How many coming shows a slide carries: a cached page can outlive the first few. */
+export const NEXT_SHOWS = 8;
+
+/** A movie's earliest shows across cinemas, from `/movies/:slug/showtimes`. */
+export function nextShows(
+  cinemas: readonly {
+    cinema: Pick<Cinema, "name" | "city">;
+    showtimes: readonly Pick<Showtime, "startsAt" | "format">[];
+  }[],
+): NextShow[] {
+  return cinemas
+    .flatMap(({ cinema, showtimes }) =>
+      showtimes.map((s) => ({
+        startsAt: s.startsAt,
+        cinema: cinema.name,
+        city: cinema.city,
+        format: s.format,
+      })),
+    )
+    .sort((a, b) => a.startsAt.localeCompare(b.startsAt) || a.cinema.localeCompare(b.cinema))
+    .slice(0, NEXT_SHOWS);
 }
 
 function before(a: MovieListItem, b: MovieListItem): boolean {

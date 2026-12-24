@@ -15,6 +15,9 @@ export const CINEMA_CARDS = 6;
 export interface ThemeRow {
   key: string;
   title: string;
+  /** What the row's button names ("All horror movies") and the `/movies` filter it opens. */
+  kind: string;
+  filter: string;
   movies: MovieListItem[];
 }
 
@@ -22,15 +25,31 @@ export interface ThemeRow {
 const THEMES: readonly {
   key: string;
   title: string;
+  kind: string;
+  filter: string;
   match: (m: MovieListItem) => boolean;
 }[] = [
   {
     key: "urdu-punjabi",
     title: "In Urdu and Punjabi",
+    kind: "Urdu and Punjabi movies",
+    filter: "lang=ur,pa",
     match: (m) => m.languages.some((l) => l === "ur" || l === "pa"),
   },
-  { key: "horror", title: "Horror nights", match: (m) => m.genres.includes("horror") },
-  { key: "action", title: "Action", match: (m) => m.genres.includes("action") },
+  {
+    key: "horror",
+    title: "Horror nights",
+    kind: "horror movies",
+    filter: "genre=horror",
+    match: (m) => m.genres.includes("horror"),
+  },
+  {
+    key: "action",
+    title: "Action",
+    kind: "action movies",
+    filter: "genre=action",
+    match: (m) => m.genres.includes("action"),
+  },
 ];
 
 /** The day's movies, most cinemas first: "Now showing". */
@@ -43,6 +62,8 @@ export function themeRows(movies: readonly MovieListItem[]): ThemeRow[] {
   return THEMES.map((t) => ({
     key: t.key,
     title: t.title,
+    kind: t.kind,
+    filter: t.filter,
     movies: sortMovies(movies.filter(t.match), "cinemas"),
   })).filter((r) => r.movies.length > 0);
 }
