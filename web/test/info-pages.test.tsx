@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import AboutPage, { metadata as aboutMetadata } from "../src/app/about/page";
 import PrivacyPage from "../src/app/privacy/page";
 import StatusPage from "../src/app/status/page";
+import TermsPage from "../src/app/terms/page";
 import { CONTACT_EMAIL, SITE_NAME } from "../src/lib/site";
 
 /** P3-11: /about, /privacy and /status render the required content (plan §9.3), and the
@@ -123,6 +124,20 @@ describe("/privacy", () => {
     expect(Object.keys(pkg.dependencies)).toEqual(
       expect.not.arrayContaining(["@vercel/analytics", "@vercel/speed-insights"]),
     );
+  });
+});
+
+describe("/terms", () => {
+  it("links the Wadi terms and adds what is particular to showtimes", () => {
+    const { container } = render(<TermsPage />);
+    const text = container.textContent ?? "";
+    expect(screen.getByRole("link", { name: "Wadi Terms of Service" }).getAttribute("href")).toBe(
+      "https://auth.wadi.pk/terms",
+    );
+    expect(text).toMatch(/A cinema can change or cancel a show at any time/);
+    expect(text).toMatch(/We do not sell tickets or take payments/);
+    expect(screen.getByRole("link", { name: CONTACT_EMAIL })).toBeTruthy();
+    expect(container.querySelector("img")).toBeNull();
   });
 });
 

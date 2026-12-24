@@ -219,7 +219,7 @@ describe("lib/api", () => {
 });
 
 describe("footer and 404", () => {
-  it("footer: TMDB notice, the city links and the about/privacy/status/contact links", () => {
+  it("footer: TMDB notice, the city links and the about/privacy/terms/status/contact links", () => {
     render(<SiteFooter />);
     expect(screen.getByText(TMDB_NOTICE)).toBeTruthy();
     expect(screen.getByRole("link", { name: "The Movie Database (TMDB)" })).toBeTruthy();
@@ -228,6 +228,7 @@ describe("footer and 404", () => {
     for (const [name, href] of [
       ["About", "/about"],
       ["Privacy", "/privacy"],
+      ["Terms", "/terms"],
       ["Status", "/status"],
       ["Contact", "mailto:kalime5891@gmail.com"],
       ["Lahore", "/lahore"],
