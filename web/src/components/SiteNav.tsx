@@ -2,6 +2,7 @@
 
 import { fill, rich } from "../messages/format";
 import { useQuery } from "@tanstack/react-query";
+import { LanguageSwitch } from "./LanguageSwitch";
 import { Link } from "./LocaleLink";
 import { usePathname, useRouter } from "../features/locale/navigation";
 import {
@@ -128,7 +129,7 @@ const ICONS: Record<string, ReactNode> = {
   ),
 };
 
-export function SiteNav() {
+export function SiteNav({ languages = false }: { languages?: boolean }) {
   const locale = useLocale();
   const msg = useMessages();
   const pathname = usePathname();
@@ -737,6 +738,7 @@ export function SiteNav() {
             </div>
 
             <div className="nav-end">
+              {languages ? <LanguageSwitch /> : null}
               <div className="nav-popwrap" data-pop="city" onKeyDown={onTriggerKey("city")}>
                 <button
                   ref={cityBtn}

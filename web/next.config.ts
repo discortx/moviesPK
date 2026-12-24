@@ -1,5 +1,5 @@
 import type { NextConfig } from "next";
-import { localeRewrites, urduEnabled } from "./src/lib/locale";
+import { LANGUAGE_COOKIE, localeRewrites, urduEnabled } from "./src/lib/locale";
 
 /**
  * Content-Security-Policy (plan §12.3, P4-02). `img-src`: the page itself, `data:` and the
@@ -67,7 +67,21 @@ const nextConfig: NextConfig = {
     return [
       { source: "/near-me", destination: "/cinemas?near=1", permanent: true },
       ...(urduEnabled()
-        ? [{ source: "/ur/near-me", destination: "/ur/cinemas?near=1", permanent: true }]
+        ? [
+            { source: "/ur/near-me", destination: "/ur/cinemas?near=1", permanent: true },
+            // Someone who chose Urdu and opens the home address themselves (typed, a bookmark:
+            // `none`) gets the Urdu home page. A link, from here or elsewhere, always opens in
+            // the language it was shared in.
+            {
+              source: "/",
+              has: [
+                { type: "cookie" as const, key: LANGUAGE_COOKIE, value: "ur" },
+                { type: "header" as const, key: "sec-fetch-site", value: "none" },
+              ],
+              destination: "/ur",
+              permanent: false,
+            },
+          ]
         : []),
       // English pages have one address each, the plain one (lib/locale.ts).
       { source: "/en/:path*", destination: "/:path*", permanent: true },

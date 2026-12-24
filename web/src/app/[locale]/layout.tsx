@@ -6,6 +6,7 @@ import { preconnect, preload } from "react-dom";
 import { EnterPace } from "../../components/EnterPace";
 import { HistoryHold, HistoryScroll } from "../../components/HistoryTransition";
 import { Intro } from "../../components/Intro";
+import { LanguageScript } from "../../components/LanguageScript";
 import { Providers } from "../../components/Providers";
 import { SiteFooter } from "../../components/SiteFooter";
 import { SiteHeader } from "../../components/SiteHeader";
@@ -97,13 +98,15 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[lo
           <Providers>
             <LocationProvider cities={CITIES}>
               <PageScopeProvider>
-                <SiteHeader />
+                <SiteHeader languages={urduEnabled()} />
                 <div className="flex flex-1 flex-col">{children}</div>
-                <SiteFooter locale={locale} />
+                <SiteFooter locale={locale} languages={urduEnabled()} />
               </PageScopeProvider>
             </LocationProvider>
           </Providers>
         </LocaleProvider>
+        {/* After the page, before its first paint: the switch's memory, and the reader's place. */}
+        {urduEnabled() ? <LanguageScript /> : null}
       </body>
     </html>
   );

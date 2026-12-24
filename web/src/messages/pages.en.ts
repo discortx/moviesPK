@@ -207,6 +207,21 @@ const enPages = {
       title: "No trackers, no cookies",
       text: "{site} uses no analytics, no advertising, no cookies and no third-party scripts. We do not have accounts and do not collect personal data.",
     },
+    /** In place of the lines above once the site has its language switch, which saves a cookie. */
+    withSwitch: {
+      description:
+        "{site} keeps your location on your device and uses no trackers. One cookie remembers your language.",
+      lead: "{site} keeps your location on your device, and uses no trackers and no accounts. Its one cookie remembers your language.",
+      trackers: {
+        title: "No trackers",
+        text: "{site} uses no analytics, no advertising and no third-party scripts. We do not have accounts and do not collect personal data.",
+      },
+      cookie: {
+        title: "One cookie, for your language",
+        /** {name} is the cookie's name. */
+        text: "When you choose English or اردو, your browser saves a cookie called {name} with that choice, so the home page opens in your language next time. It holds nothing else, lasts one year and is shared with the other Wadi sites. If you never use the switch, no cookie is saved. Clearing your browser's site data deletes it.",
+      },
+    },
     others: {
       title: "Who else sees your requests",
       host: "The site and its data are served by Vercel. Like any web host, it receives your IP address and the address you request, including a search you submit. {site}'s own API logs keep only the path, without the search terms.",

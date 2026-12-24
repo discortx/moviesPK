@@ -521,6 +521,8 @@
   --header-highlight: inset 0 1px 0 color-mix(in srgb, var(--foreground) 6%, transparent);
   --hover-fill: color-mix(in srgb, var(--foreground) 8%, transparent);
   --current-fill: var(--action);
+  /* The word اردو, drawn. */
+  --word-urdu: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='51 -680 1483 875'%3E%3Cpath d='M195 195Q183 195 158 184Q133 172 104 154Q76 135 51 114L67 72Q94 79 122 82Q149 86 177 86Q255 86 313 48Q371 9 393 -58L392 -65Q363 -35 329 -18Q295 0 260 0Q198 0 164 -36Q130 -72 130 -138Q130 -194 151 -248Q172 -301 206 -333Q239 -366 276 -366Q319 -366 358 -326Q396 -287 421 -219Q433 -185 439 -153Q445 -121 445 -89Q445 -39 430 8Q415 55 388 93Q360 131 321 157Q264 195 195 195ZM280 -110Q303 -110 326 -114Q350 -119 375 -127Q366 -155 347 -184Q328 -214 305 -230Q281 -246 259 -246Q234 -246 215 -232Q196 -219 188 -198Q184 -186 184 -171Q184 -141 209 -126Q234 -110 280 -110ZM665 0Q531 0 531 -78Q531 -99 540 -122Q548 -146 561 -159Q586 -139 618 -129Q650 -119 697 -119Q762 -119 828 -140Q812 -169 798 -191Q785 -213 774 -229Q755 -256 740 -278Q726 -301 718 -319Q710 -337 710 -350Q710 -382 736 -411Q761 -440 794 -450Q802 -424 813 -393Q824 -362 836 -332Q847 -302 855 -280Q869 -242 879 -209Q889 -176 889 -149Q889 -140 884 -120Q878 -99 870 -77Q862 -55 854 -39Q818 -21 768 -10Q718 0 665 0ZM1034 195Q1023 195 1002 185Q981 175 954 156Q927 138 898 114L914 72Q941 79 966 82Q992 86 1015 86Q1089 86 1140 49Q1191 12 1214 -58Q1207 -73 1198 -88Q1190 -104 1180 -119Q1151 -164 1128 -205Q1105 -246 1105 -278Q1105 -307 1128 -336Q1151 -364 1188 -383Q1194 -362 1202 -334Q1211 -306 1220 -278Q1230 -251 1237 -230Q1250 -193 1258 -157Q1267 -121 1267 -89Q1267 -11 1237 54Q1207 120 1154 158Q1101 195 1034 195ZM1430 -9Q1425 -112 1420 -190Q1415 -268 1410 -334Q1405 -399 1399 -461Q1393 -523 1386 -595Q1383 -620 1398 -639Q1412 -658 1438 -669Q1463 -680 1493 -680Q1501 -649 1512 -618Q1522 -587 1534 -557L1499 -531Q1501 -476 1501 -400Q1501 -323 1500 -227Q1498 -131 1494 -17Z'/%3E%3C/svg%3E");
 }
 
 @media (min-width: 761px) {
@@ -875,6 +877,134 @@ html {
 @media (scripting: none) {
   .nav-popwrap {
     display: none;
+  }
+}
+
+/*
+ * The language switch (LanguageSwitch.tsx; design.md §0.6, M29), before the city button. From
+ * 1000px both languages in one pill, the current one filled; below that, one button with the
+ * other language's name. The word اردو is a drawn shape (our Naskh, bold), the same on every
+ * device, so English pages load no Urdu typeface for it.
+ */
+.nav-end {
+  gap: 8px;
+}
+.lang-switch {
+  --lang-current: var(--dark-olive);
+  --lang-current-ink: var(--sandstone);
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  height: 44px;
+  padding: 3px;
+  border: 1px solid var(--control);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--foreground);
+}
+.lang-side {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 46px;
+  height: 100%;
+  border-radius: 999px;
+  color: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background-color var(--nav-feedback);
+}
+.lang-side[aria-current] {
+  background: var(--lang-current);
+  color: var(--lang-current-ink);
+}
+@media (hover: hover) and (pointer: fine) {
+  a.lang-side:hover {
+    background: var(--hover-fill);
+  }
+}
+a.lang-side:active {
+  background: color-mix(in srgb, currentColor 16%, transparent);
+}
+.lang-urdu {
+  display: inline-block;
+}
+.lang-urdu::before {
+  content: "";
+  display: block;
+  width: 1.95em;
+  height: 1.15em;
+  background: currentColor;
+  -webkit-mask: var(--word-urdu) center / contain no-repeat;
+  mask: var(--word-urdu) center / contain no-repeat;
+}
+.footer-link .lang-urdu::before {
+  width: 2.1em;
+  height: 1.24em;
+}
+@media (forced-colors: active) {
+  .lang-urdu::before {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
+}
+.site-header:not([data-top]) .lang-switch {
+  --lang-current: var(--sandstone);
+  --lang-current-ink: var(--dark-olive);
+  border-color: transparent;
+  background: color-mix(in srgb, var(--sandstone) 13%, transparent);
+  color: var(--sandstone);
+}
+.site-header:not([data-top]) a.lang-side:focus-visible {
+  outline-color: var(--sandstone);
+}
+@media (hover: hover) and (pointer: fine) {
+  .site-header:not([data-top]) a.lang-side:hover {
+    background: color-mix(in srgb, var(--sandstone) 22%, transparent);
+  }
+}
+@media (max-width: 999px) {
+  .lang-switch {
+    padding: 0;
+  }
+  .lang-side[aria-current] {
+    display: none;
+  }
+  .lang-side {
+    min-width: 44px;
+    padding: 0 4px;
+  }
+}
+@media (max-width: 639px) {
+  .nav-end {
+    gap: 6px;
+  }
+}
+/* A phone's bar still holds everything on one line: the name goes on two. */
+@media (min-width: 385px) and (max-width: 439px) {
+  .site-header:has(.lang-switch) .nav-wordmark {
+    display: block;
+    max-width: 4.6em;
+    white-space: normal;
+    font-size: 0.875rem;
+    line-height: 1.1;
+  }
+}
+@media (max-width: 384px) {
+  .site-header:has(.lang-switch) .nav-wordmark {
+    display: none;
+  }
+}
+/* Search open beside the switch: a shorter field; on a small window the switch steps aside. */
+@media (min-width: 900px) and (max-width: 999px) {
+  .site-header[data-search] .lang-switch {
+    display: none;
+  }
+}
+@media (min-width: 1000px) {
+  .site-header[data-top]:has(.lang-switch) {
+    --nav-field-w: clamp(160px, calc(100vw - 850px), 340px);
   }
 }
 

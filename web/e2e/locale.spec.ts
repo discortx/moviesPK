@@ -90,7 +90,7 @@ for (const path of PAGES) {
     await page.locator('[data-pop="city"] button').first().click();
     await expect(page.getByRole("option").first()).toBeVisible();
     expect(await page.locator('a[href^="/ur"]').count()).toBeGreaterThan(5);
-    await expect(page.locator('a[href^="/"]:not([href^="/ur"])')).toHaveCount(0);
+    await expect(page.locator('a[href^="/"]:not([href^="/ur"], [data-language])')).toHaveCount(0);
     // None of the site's own English lines is left, in the text or in a label.
     const left = await page.evaluate((lines) => {
       const texts: string[] = [document.title];
@@ -121,6 +121,7 @@ test("moving around in Urdu: city, search, a movie and Back", async ({ page }) =
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await page.goBack();
   await expect(page).toHaveURL(city);
+  await expect(page.locator(".hero")).toBeVisible(); // the city page is back, not only its address
   await page.keyboard.press("/");
   await page.keyboard.type("sanjog");
   await page.keyboard.press("Enter");

@@ -132,6 +132,7 @@ const ur: Messages = {
     seeAll: "تمام نتائج دیکھیں",
     city: "شہر: {city}",
     chooseCity: "شہر منتخب کریں",
+    language: "زبان",
   },
   location: {
     use: "میرا مقام استعمال کریں",

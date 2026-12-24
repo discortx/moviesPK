@@ -96,6 +96,7 @@ const en = {
     seeAll: "See all results",
     city: "City: {city}",
     chooseCity: "Choose a city",
+    language: "Language",
   },
   location: {
     use: "Use my location",
