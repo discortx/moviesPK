@@ -1,6 +1,6 @@
 # Urdu wording to review
 
-Every line the site writes, in English and Urdu: 394 lines. The Urdu is a draft and stays hidden from visitors until you approve it.
+Every line the site writes, in English and Urdu: 401 lines. The Urdu is a draft and stays hidden from visitors until you approve it.
 
 **How to review:** note the line number and what it should say, for example "14: کل کے شو". Lines you don't mention are taken as fine.
 
@@ -606,3 +606,17 @@ Every line the site writes, in English and Urdu: 394 lines. The Urdu is a draft 
 |---|---|---|
 | 393 | Movies playing at cinemas near you in Pakistan. | پاکستان میں آپ کے قریبی سنیما گھروں میں لگی فلمیں۔ |
 | 394 | Skip to main content | اصل مواد پر جائیں |
+
+### Added with the language switch (24 December 2026)
+
+Line 395 is the switch's name, read out by screen readers. Lines 396 to 401 are for the Privacy page and take the place of 311, 312, 318 and 319 once the switch is live. `{name}` is the cookie's name, `wadi_lang`.
+
+| No. | English | Urdu |
+|---|---|---|
+| 395 | Language | زبان |
+| 396 | {site} keeps your location on your device and uses no trackers. One cookie remembers your language. | {site} آپ کا مقام آپ ہی کی ڈیوائس پر رکھتی ہے اور کوئی ٹریکر استعمال نہیں کرتی۔ صرف ایک کوکی آپ کی زبان یاد رکھتی ہے۔ |
+| 397 | {site} keeps your location on your device, and uses no trackers and no accounts. Its one cookie remembers your language. | {site} آپ کا مقام آپ ہی کی ڈیوائس پر رکھتی ہے۔ نہ ٹریکر، نہ اکاؤنٹ۔ صرف ایک کوکی آپ کی زبان یاد رکھتی ہے۔ |
+| 398 | No trackers | کوئی ٹریکر نہیں |
+| 399 | {site} uses no analytics, no advertising and no third-party scripts. We do not have accounts and do not collect personal data. | {site} پر نہ اینالیٹکس ہے، نہ اشتہار، نہ کسی اور کمپنی کے اسکرپٹ۔ یہاں اکاؤنٹ نہیں بنتے اور ہم ذاتی معلومات جمع نہیں کرتے۔ |
+| 400 | One cookie, for your language | ایک کوکی، آپ کی زبان کے لیے |
+| 401 | When you choose English or اردو, your browser saves a cookie called {name} with that choice, so the home page opens in your language next time. It holds nothing else, lasts one year and is shared with the other Wadi sites. If you never use the switch, no cookie is saved. Clearing your browser's site data deletes it. | جب آپ English یا اردو چنتے ہیں تو آپ کا براؤزر یہ انتخاب {name} نام کی کوکی میں محفوظ کر لیتا ہے، تاکہ اگلی بار صفحۂ اول آپ کی زبان میں کھلے۔ اس میں اور کچھ نہیں ہوتا، یہ ایک سال رہتی ہے اور وادی کی دوسری سائٹیں بھی اسے پڑھ سکتی ہیں۔ آپ زبان نہ بدلیں تو کوئی کوکی محفوظ نہیں ہوتی۔ براؤزر سے سائٹ کا ڈیٹا صاف کرنے سے یہ مٹ جاتی ہے۔ |

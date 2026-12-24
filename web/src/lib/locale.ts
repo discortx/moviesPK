@@ -28,6 +28,9 @@ export const HTML_LANG = {
  */
 export const URDU_LIVE: boolean = false;
 
+/** Remembers the language chosen with the switch (components/LanguageScript.tsx). */
+export const LANGUAGE_COOKIE = "wadi_lang";
+
 /** Server and build only: reads the environment. */
 export function urduEnabled(): boolean {
   return URDU_LIVE || process.env.MOVIESPK_E2E === "1" || process.env.VERCEL_ENV === "preview";

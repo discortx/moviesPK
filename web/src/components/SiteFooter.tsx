@@ -6,6 +6,7 @@ import { fill } from "../messages/format";
 import { CITIES } from "../lib/cities";
 import { CONTACT_EMAIL, SITE_NAME } from "../lib/site";
 import { InView } from "./InView";
+import { LanguageLink } from "./LanguageSwitch";
 import { TmdbLogo } from "./TmdbLogo";
 import { TomorrowLink } from "./TomorrowLink";
 import WadiFooterStrip from "./wadi/WadiFooterStrip";
@@ -52,7 +53,14 @@ const item = (href: string, text: string) => (
   </li>
 );
 
-export function SiteFooter({ locale = "en" }: { locale?: Locale }) {
+export function SiteFooter({
+  locale = "en",
+  languages = false,
+}: {
+  locale?: Locale;
+  /** Whether the site has its Urdu pages. */
+  languages?: boolean;
+}) {
   const msg = messagesOf(locale);
   const t = pagesOf(locale).footer;
   return (
@@ -88,6 +96,11 @@ export function SiteFooter({ locale = "en" }: { locale?: Locale }) {
               {t.links.contact}
             </a>
           </li>
+          {languages ? (
+            <li>
+              <LanguageLink className={LINK} />
+            </li>
+          ) : null}
         </Column>
         <div className="footer-legal">
           <a

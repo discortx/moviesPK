@@ -100,7 +100,7 @@ describe("/privacy", () => {
     expect(container.querySelector("img")).toBeNull();
   });
 
-  it("matches the code: no cookies, no analytics, no third-party scripts in the web source", () => {
+  it("matches the code: no cookie but the language switch's, no analytics, no third-party scripts in the web source", () => {
     const files: string[] = [];
     const walk = (dir: string): void => {
       for (const name of readdirSync(dir)) {
@@ -113,7 +113,7 @@ describe("/privacy", () => {
     const offenders = files.filter((f) => {
       const src = readFileSync(f, "utf8");
       return (
-        /document\.cookie\s*=/.test(src) ||
+        (/document\.cookie\s*=/.test(src) && !f.endsWith("LanguageScript.tsx")) ||
         /googletagmanager|google-analytics|gtag\(|@vercel\/analytics|plausible|posthog|sentry/i.test(
           src,
         ) ||
