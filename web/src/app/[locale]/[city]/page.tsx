@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { localeOf, localPath } from "../../../lib/locale";
+import { alternatesOf } from "../../../lib/seo";
 import { messagesOf, pagesOf } from "../../../messages";
 import { fill } from "../../../messages/format";
 import { notFound } from "next/navigation";
@@ -34,7 +35,7 @@ export async function generateMetadata({
   return {
     title,
     description: fill(t.description, name),
-    alternates: { canonical: url },
+    alternates: alternatesOf(locale, `/${city.slug}`),
     openGraph: { title, url },
   };
 }

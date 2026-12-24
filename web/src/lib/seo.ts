@@ -6,6 +6,7 @@
  */
 
 import { posterUrl } from "./images";
+import { localPath, urduEnabled, type Locale } from "./locale";
 import type { Cinema, Movie, Showtime } from "./types";
 
 const FALLBACK_SITE = "http://localhost:3000";
@@ -26,6 +27,18 @@ export function siteUrl(): string {
 
 export function absoluteUrl(path: string): string {
   return `${siteUrl()}${path.startsWith("/") ? path : `/${path}`}`;
+}
+
+/** A page's address in each language, for search engines; `x-default` is English. */
+export function languageLinks(path: string): Record<string, string> | undefined {
+  if (!urduEnabled()) return undefined;
+  return { "en-PK": path, "ur-PK": localPath("ur", path), "x-default": path };
+}
+
+/** A page's own address and its pair in the other language (`path` is the plain address). */
+export function alternatesOf(locale: Locale, path: string) {
+  const languages = languageLinks(path);
+  return { canonical: localPath(locale, path), ...(languages ? { languages } : {}) };
 }
 
 /**

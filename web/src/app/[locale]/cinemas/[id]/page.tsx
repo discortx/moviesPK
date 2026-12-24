@@ -14,7 +14,12 @@ import { ShowtimesSkeleton } from "../../../../components/Skeleton";
 import { StaleNote } from "../../../../components/StaleNote";
 import { serverGet, serverGetOrNull } from "../../../../lib/api";
 import { directionsUrl } from "../../../../lib/maps";
-import { metaDescription, screeningEventsJsonLd, theaterJsonLd } from "../../../../lib/seo";
+import {
+  alternatesOf,
+  metaDescription,
+  screeningEventsJsonLd,
+  theaterJsonLd,
+} from "../../../../lib/seo";
 import { addDays, nowMs, pktDate } from "../../../../lib/time";
 import type { Cinema } from "../../../../lib/types";
 import { chainLogo } from "../../../../lib/chainLogos";
@@ -84,7 +89,7 @@ export async function generateMetadata({
     description: metaDescription(
       fill(t.description, { cinema: cinema.name, address: cinema.address }),
     ),
-    alternates: { canonical: url },
+    alternates: alternatesOf(locale, `/cinemas/${cinema.id}`),
     openGraph: {
       type: "website",
       title,

@@ -158,7 +158,30 @@ describe("JSON-LD", () => {
   });
 });
 
+/** The English entries' addresses; the Urdu ones are the same pages (their own test). */
+const englishOf = (entries: Awaited<ReturnType<typeof sitemap>>) =>
+  entries.map((e) => e.url).filter((u) => !/\/ur(\/|$)/.test(u));
+
 describe("sitemap and robots", () => {
+  it("lists every page in both languages, each naming the other", async () => {
+    vi.stubEnv("API_ORIGIN", "https://api.example.test");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.reject(new Error("down"))),
+    );
+    const entries = await sitemap();
+    const english = englishOf(entries);
+    expect(entries).toHaveLength(2 * english.length);
+    for (const url of english) {
+      const path = url.slice(SITE.length);
+      const urdu = `${SITE}/ur${path === "/" ? "" : path}`;
+      const pair = entries.filter((e) => e.url === url || e.url === urdu);
+      expect(pair).toHaveLength(2);
+      for (const e of pair)
+        expect(e.alternates?.languages).toEqual({ "en-PK": url, "ur-PK": urdu, "x-default": url });
+    }
+  });
+
   it("lists every city, every cinema and today's movies, with absolute URLs", async () => {
     vi.stubEnv("API_ORIGIN", "https://api.example.test");
     vi.stubGlobal(
@@ -177,7 +200,7 @@ describe("sitemap and robots", () => {
         ),
       ),
     );
-    const urls = (await sitemap()).map((e) => e.url);
+    const urls = englishOf(await sitemap());
     expect(urls.every((u) => u.startsWith(`${SITE}/`))).toBe(true);
     expect(urls).toContain(`${SITE}/`);
     for (const c of CITIES) expect(urls).toContain(`${SITE}/${c.slug}`);
@@ -214,7 +237,7 @@ describe("sitemap and robots", () => {
     );
     vi.stubGlobal("fetch", fetchMock);
     try {
-      const urls = (await sitemap()).map((e) => e.url);
+      const urls = englishOf(await sitemap());
       expect(urls.filter((u) => u.includes("/movies/"))).toEqual([`${SITE}/movies/sanjog-2026`]);
       const asked = fetchMock.mock.calls.map(([u]) => u).filter((u) => u.includes("/movies?"));
       expect(asked.every((u) => /&date=2026-12-1[89]$/.test(u))).toBe(true);
@@ -241,7 +264,7 @@ describe("sitemap and robots", () => {
       ),
     );
     try {
-      const urls = (await sitemap()).map((e) => e.url);
+      const urls = englishOf(await sitemap());
       expect(urls.filter((u) => u.includes("/movies/"))).toEqual([`${SITE}/movies/verity`]);
     } finally {
       vi.useRealTimers();
@@ -254,7 +277,7 @@ describe("sitemap and robots", () => {
       "fetch",
       vi.fn(() => Promise.reject(new Error("down"))),
     );
-    const urls = (await sitemap()).map((e) => e.url);
+    const urls = englishOf(await sitemap());
     expect(urls).toHaveLength(3 + CITIES.length);
     expect(urls).toContain(`${SITE}/movies`);
     expect(urls).toContain(`${SITE}/cinemas`);
