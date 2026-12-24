@@ -3582,7 +3582,8 @@ body {
   padding: 18px 20px;
   border-radius: 19px 19px 0 0;
   border-bottom: 2px dashed #edeade99;
-  background: radial-gradient(ellipse at var(--end-x) 100%, var(--accent), transparent 72%), #20271f;
+  background:
+    radial-gradient(ellipse at var(--end-x) 100%, var(--accent), transparent 72%), #20271f;
   color: var(--foreground);
 }
 .showtime-card-info::before {
