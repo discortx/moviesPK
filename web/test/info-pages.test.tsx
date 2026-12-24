@@ -22,8 +22,7 @@ describe("/about", () => {
     { id: "cinepax-ocean-mall", name: "Cinepax Ocean Mall", city: "karachi" },
   ];
 
-  it("states sources, robots, booking check, seats, TMDB, image base, non-commercial, contact", async () => {
-    vi.stubEnv("NEXT_PUBLIC_IMAGE_BASE", "https://img.example.test/img");
+  it("states sources, robots, booking check, seats, TMDB, contact", async () => {
     vi.stubEnv("API_ORIGIN", "https://api.example.test");
     vi.stubGlobal(
       "fetch",
@@ -45,12 +44,29 @@ describe("/about", () => {
     expect(text).toMatch(
       /Cinema Ki Wadi uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB/,
     );
-    expect(text).toMatch(/non-commercial/);
-    expect(screen.getByText("https://img.example.test/img")).toBeTruthy(); // from configuration
+    expect(text).toMatch(/no ads, no tracking, no ticket sales/);
+    // The page no longer explains the API (owner, 2026-12-24; rulebook GR-NF-32).
+    expect(text).not.toMatch(/\/api\/v1/);
     expect(screen.getByRole("link", { name: CONTACT_EMAIL }).getAttribute("href")).toBe(
       `mailto:${CONTACT_EMAIL}`,
     );
     expect(container.querySelector("img")).toBeNull(); // no image requests (§11.3.4)
+  });
+
+  it("ends with More from Wadi: the other launched sites by name, never this one (GR-UI-8)", async () => {
+    vi.stubEnv("API_ORIGIN", "https://api.example.test");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.reject(new Error("down"))),
+    );
+    const { container } = render(await AboutPage());
+    const last = [...container.querySelectorAll("main section")].at(-1)!;
+    expect(last.querySelector("h2")?.textContent).toBe("More from Wadi");
+    expect([...last.querySelectorAll("a")].map((a) => [a.textContent, a.href])).toEqual([
+      ["Mobile ki Wadi", "https://mobile.wadi.pk/"],
+      ["Tekken ki Wadi", "https://tekken.wadi.pk/"],
+      ["Internet ki Wadi", "https://internet.wadi.pk/"],
+    ]);
   });
 
   it("API down → the page still renders, without the coverage list", async () => {

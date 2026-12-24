@@ -3817,6 +3817,119 @@ body {
 .prose-section ul {
   margin: 0;
 }
+/* /about (design.md §0.6, M24): numbered steps, questions, and the other Wadi sites. */
+.about-steps {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+.about-steps li {
+  display: grid;
+  grid-template-columns: 32px 88px minmax(0, 1fr);
+  align-items: baseline;
+  line-height: 1.5;
+  counter-increment: step;
+}
+.about-steps li::before {
+  color: var(--accent);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  content: counter(step);
+}
+.about-steps strong {
+  color: var(--foreground);
+}
+@media (max-width: 479px) {
+  .about-steps li {
+    grid-template-columns: 32px minmax(0, 1fr);
+  }
+  .about-steps span {
+    grid-column: 2;
+  }
+}
+.about-faq {
+  display: grid;
+  gap: 24px 56px;
+  margin: 0;
+}
+.about-faq dt {
+  color: var(--foreground);
+  font-weight: 700;
+}
+.about-faq dd {
+  margin: 4px 0 0;
+}
+.wadi-sites {
+  display: grid;
+  gap: 12px;
+  padding: 6px 0 0;
+  list-style: none;
+}
+/* The whole card is the link; its text stays the site's name alone (GR-UI-8). */
+.wadi-sites li {
+  position: relative;
+  padding: 20px 60px 20px 20px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  transition: background-color var(--motion-fast) var(--motion-ease);
+}
+.wadi-sites a {
+  color: var(--foreground);
+  font-size: 1.375rem;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+  text-decoration: none;
+}
+.wadi-sites a::after {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-card);
+  content: "";
+}
+/* The arrow says the card is a link; empty alt text keeps it out of the link's name. */
+.wadi-sites a::before {
+  position: absolute;
+  top: 18px;
+  right: 20px;
+  color: var(--accent);
+  content: "→" / "";
+  transition: transform var(--motion-fast) var(--motion-ease);
+}
+.wadi-sites a:focus-visible {
+  outline: 0;
+}
+.wadi-sites a:focus-visible::after {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.wadi-sites p {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+@media (hover: hover) {
+  .wadi-sites li:hover {
+    background: var(--raised);
+  }
+  .wadi-sites li:hover a::before {
+    transform: translateX(4px);
+  }
+}
+@media (min-width: 768px) {
+  .about-faq {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .wadi-sites {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+}
 /* Search: one large field with the button inside it. */
 .search-field {
   display: flex;

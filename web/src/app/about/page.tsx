@@ -5,26 +5,32 @@ import { PageHeader } from "../../components/PageHeader";
 import { TmdbLogo } from "../../components/TmdbLogo";
 import { serverGetOrNull } from "../../lib/api";
 import { CITIES } from "../../lib/cities";
-import { imageBase } from "../../lib/images";
 import { CONTACT_EMAIL, MAIN_ID, SEATS_ENABLED, SITE_NAME } from "../../lib/site";
 import type { Cinema } from "../../lib/types";
+import { WADI_SITES } from "../../lib/wadi";
 
 /**
- * `/about` (plan §9.3, P3-11; OD8 "contact and data removal"; ui.md §4.8): ISR 3600 s, for
- * the list of cities and cinemas covered (without it, the rest of the page still renders).
- * The image base is read from configuration through lib/images (no host is written here).
+ * `/about` (design.md §E.8 and §0.6, M24; plan §9.3, OD8 "contact and data removal"): ISR
+ * 3600 s, for the list of cities and cinemas covered (without it, the rest of the page still
+ * renders). The page ends with "More from Wadi" (rulebook GR-UI-8): nothing goes below it.
  */
 export const revalidate = 3600;
 
 export const metadata: Metadata = {
   // absolute: the layout template would add " · ${SITE_NAME}" again after the name.
   title: { absolute: `About ${SITE_NAME}` },
-  description: `Where ${SITE_NAME}'s showtimes come from, how to use its data, and how to contact us.`,
+  description: `Why ${SITE_NAME} exists, which cinemas in Pakistan it covers, where its showtimes come from, and how to contact us.`,
   alternates: { canonical: "/about" },
 };
 
+const STEPS = [
+  ["Collect", "We read each cinema's own website several times a day."],
+  ["Match", "The same movie at different cinemas goes on one page, with its poster and details."],
+  ["Compare", "Pick a city and a day, and see every cinema showing it, up to two weeks ahead."],
+  ["Book", "Tap a time to open the cinema's own website, and buy your ticket there."],
+] as const;
+
 export default async function AboutPage() {
-  const base = imageBase();
   const cinemas = (await serverGetOrNull<Cinema[]>("cinemas", revalidate))?.data ?? null;
   const covered = CITIES.map((city) => ({
     city,
@@ -35,10 +41,34 @@ export default async function AboutPage() {
       <PageHeader
         label="About"
         title={`About ${SITE_NAME}`}
-        lead={`${SITE_NAME} shows what is playing at cinemas in Pakistan, with showtimes, in one place. It is a personal, non-commercial project: no ads, no tracking, no ticket sales.`}
+        lead={`What is playing at cinemas across Pakistan, with showtimes, in one place. ${SITE_NAME} is free to use: no ads, no tracking, no ticket sales.`}
       />
 
       <div className="prose-grid">
+        <section className="prose-section">
+          <h2>Why it exists</h2>
+          <p>
+            Cinemas in Pakistan list their showtimes on their own separate websites. Finding out
+            where a movie is playing tonight can mean opening them one by one.
+          </p>
+          <p>
+            {SITE_NAME} puts them side by side, so you can choose the movie first and then the
+            cinema and time that suit you. It is made in Pakistan, for people in Pakistan.
+          </p>
+        </section>
+
+        <section className="prose-section">
+          <h2>How it works</h2>
+          <ol className="about-steps">
+            {STEPS.map(([name, text]) => (
+              <li key={name}>
+                <strong>{name}</strong>
+                <span>{text}</span>
+              </li>
+            ))}
+          </ol>
+        </section>
+
         {covered.length > 0 ? (
           <section className="prose-section prose-wide" aria-labelledby="covered">
             <h2 id="covered">Cities and cinemas covered</h2>
@@ -101,20 +131,38 @@ export default async function AboutPage() {
           <TmdbLogo idSuffix="about" className="h-5 w-auto self-start" />
         </section>
 
-        <section className="prose-section">
-          <h2>Using the data</h2>
-          <p>
-            The read-only API is at <code>/api/v1</code> (for example{" "}
-            <code>/api/v1/movies?city=lahore</code>). It returns poster <em>keys</em>; build an
-            image URL as <code>&lt;image base&gt;/&lt;key&gt;-w&lt;width&gt;.webp</code> with a
-            width of 185, 342 or 780.
-          </p>
-          <p>
-            Image base: <code>{base ?? "not configured"}</code>
-          </p>
-          <p className="text-sm text-muted">
-            Please cache responses and keep request rates low; the service runs on free tiers.
-          </p>
+        <section className="prose-section prose-wide">
+          <h2>Common questions</h2>
+          <dl className="about-faq">
+            <div>
+              <dt>Can I book a ticket here?</dt>
+              <dd>
+                No. We never sell tickets or take payments. You book and pay on the cinema&apos;s
+                own website.
+              </dd>
+            </div>
+            <div>
+              <dt>How fresh are the showtimes?</dt>
+              <dd>
+                They are checked several times a day. If a cinema has not been updated for more than
+                six hours, its page says so.
+              </dd>
+            </div>
+            <div>
+              <dt>Why is my cinema missing?</dt>
+              <dd>
+                Its website may not publish showtimes, may not allow them to be read automatically,
+                or we may not have added it yet. Email us its name and city.
+              </dd>
+            </div>
+            <div>
+              <dt>Something is wrong. How do I report it?</dt>
+              <dd>
+                Email us the movie, the cinema and the time, and we will check it against the
+                cinema&apos;s website. The address is <a href="#contact">below</a>.
+              </dd>
+            </div>
+          </dl>
         </section>
 
         <section className="prose-section" id="contact">
@@ -127,6 +175,29 @@ export default async function AboutPage() {
           <p>
             <Link href="/privacy">Privacy</Link>
           </p>
+        </section>
+
+        <section className="prose-section">
+          <h2>Part of Wadi</h2>
+          <p>
+            {SITE_NAME} is one of the Wadi sites: free, informational websites made for Pakistan, by
+            Pakistanis. Each one covers a single subject and aims to be a source you can trust on
+            it.
+          </p>
+        </section>
+
+        <section className="prose-section prose-wide" aria-labelledby="more-from-wadi">
+          <h2 id="more-from-wadi">More from Wadi</h2>
+          <ul className="wadi-sites">
+            {WADI_SITES.map((site) => (
+              <li key={site.url}>
+                <a href={site.url} translate="no">
+                  {site.name}
+                </a>
+                <p>{site.about}</p>
+              </li>
+            ))}
+          </ul>
         </section>
       </div>
     </main>
