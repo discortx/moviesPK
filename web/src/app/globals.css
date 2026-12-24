@@ -1255,6 +1255,85 @@ body {
     opacity: 0;
   }
 }
+/* City picker */
+[data-pop="city"] .nav-pop {
+  --city-thumb: color-mix(in srgb, var(--accent) 76%, var(--surface));
+  scrollbar-width: thin;
+  scrollbar-color: var(--city-thumb) transparent;
+  scroll-padding-block: 6px;
+}
+@supports selector(::-webkit-scrollbar) {
+  [data-pop="city"] .nav-pop {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+  }
+  [data-pop="city"] .nav-pop::-webkit-scrollbar {
+    width: 12px;
+  }
+  [data-pop="city"] .nav-pop::-webkit-scrollbar-track {
+    margin-block: 12px;
+    border-inline: 3px solid transparent;
+    border-radius: 99px;
+    background: color-mix(in srgb, var(--accent) 10%, transparent) padding-box;
+  }
+  [data-pop="city"] .nav-pop::-webkit-scrollbar-thumb {
+    border-inline: 3px solid transparent;
+    border-radius: 99px;
+    background: var(--city-thumb) padding-box;
+  }
+  [data-pop="city"] .nav-pop::-webkit-scrollbar-thumb:hover {
+    background-color: var(--accent);
+  }
+}
+[data-pop="city"] .nav-item {
+  position: relative;
+  padding-inline-end: 32px;
+}
+[data-pop="city"] .nav-item[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  right: 16px;
+  width: 7px;
+  height: 12px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg) translateY(-1px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-pop="city"] .nav-pop {
+    transform-origin: top right;
+    transition:
+      opacity var(--nav-feedback),
+      transform var(--nav-reveal),
+      display var(--motion-fast) allow-discrete;
+  }
+  [data-pop="city"] .nav-pop[hidden] {
+    transform: translateY(-6px) scale(0.97);
+    transition-duration: var(--motion-fast);
+  }
+  @starting-style {
+    [data-pop="city"] .nav-pop:not([hidden]) {
+      transform: translateY(-10px) scale(0.94);
+    }
+  }
+  [data-pop="city"] .nav-item {
+    transition:
+      background-color var(--nav-feedback),
+      padding-inline-start var(--nav-feedback),
+      transform var(--motion-press) ease-out;
+  }
+  [data-pop="city"] .nav-item:focus-visible {
+    padding-inline-start: 18px;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    [data-pop="city"] .nav-item:hover {
+      padding-inline-start: 18px;
+    }
+  }
+  [data-pop="city"] .nav-item:active {
+    transform: scale(0.97);
+  }
+}
 .nav-results {
   display: block;
   width: max(100%, 320px);
