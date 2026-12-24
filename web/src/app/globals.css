@@ -3526,18 +3526,23 @@ body {
 }
 .showtime-card .showtime-group-label {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  width: fit-content;
-  padding: 6px 10px;
+  gap: 5px;
+}
+.showtime-card .showtime-group-label > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 7px;
   border-radius: 8px;
-  color: var(--accent);
   background: #ebeeda;
-  font-size: 0.875rem;
+  color: var(--accent);
+  font-size: 0.8125rem;
   font-weight: 800;
+  overflow-wrap: anywhere;
 }
 .showtime-card .showtime-group-label svg {
-  display: block;
   flex-shrink: 0;
 }
 .showtime-card .showtime-card-times {
@@ -3621,9 +3626,7 @@ body {
     column-gap: 16px;
   }
   .showtime-card .showtime-group-label {
-    width: auto;
     min-width: 0;
-    overflow-wrap: anywhere;
   }
   .showtime-card .showtime-card-times {
     grid-column: 2;

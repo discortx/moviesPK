@@ -93,6 +93,7 @@ export function CinemaShowtimeList({
               <SeatLine seatsEnabled={cinema.seatsEnabled} showtimes={showtimes} />
             </div>
             <ShowtimeGroups
+              badges
               shows={showtimes}
               cinemaName={cinema.name}
               listLabel={`Showtimes at ${cinema.name}`}
