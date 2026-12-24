@@ -414,7 +414,7 @@ test("a movie page without JavaScript: today's showtimes, cinema links and booki
   expect(await showtimes.locator('a[href^="/cinemas/"]').count()).toBeGreaterThan(0);
   await expect(showtimes.getByRole("heading", { level: 3, name: "Lahore" })).toBeVisible();
   // The times, grouped by variant, and the booking links are in the HTML too.
-  await expect(showtimes.locator(".showtime-group-label").first()).toHaveText(/^2D · /);
+  await expect(showtimes.locator(".showtime-group-label > span").first()).toHaveText("2D");
   expect(await showtimes.locator("a.time-chip[target=_blank]").count()).toBeGreaterThan(0);
   await context.close();
 });

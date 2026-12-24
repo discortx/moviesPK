@@ -262,9 +262,11 @@ test("flow 3: filters update the URL and the results; reload keeps them", async 
   await page.goto("/movies/hexed?city=lahore");
   await expect(page.locator("#showtimes").getByRole("combobox")).toHaveCount(0);
   const firstCinema = page.locator("#showtimes .showtime-card").first();
-  await expect(firstCinema.locator(".showtime-group-label")).toHaveText([
-    "2D · English",
-    "3D · English",
+  await expect(firstCinema.locator(".showtime-group-label > span")).toHaveText([
+    "2D",
+    "English",
+    "3D",
+    "English",
   ]);
   await expect(firstCinema.getByText("10:15 PM")).toBeVisible();
 });
