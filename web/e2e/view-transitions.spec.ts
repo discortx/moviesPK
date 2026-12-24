@@ -319,7 +319,7 @@ test("the cinema page: a click on the title (not the poster) flies the same post
 
 /**
  * Opens a cinema from `start` by clicking `link`, then goes Back. The pieces of the cinema's
- * card (`parts`: its surface and body, its logo and name; a row has only its name) fly from
+ * card (`parts`: its surface and body, its logo and name; movie rows share logo and name) fly from
  * where they were clicked into the page's header and home again, never two with one name, and
  * focus is back on the link that was used.
  */
@@ -381,14 +381,12 @@ test("a ticket on /cinemas grows into the cinema page's header and shrinks home 
   );
 });
 
-test("a cinema row on a movie page: its name flies into the cinema page and back", async ({
-  page,
-}) => {
+test("movie showtimes: cinema logo and name fly to the cinema page and back", async ({ page }) => {
   await cinemaFlight(
     page,
     "/movies/hexed?city=lahore",
     (p) => p.locator('.showtime-card-name a[href="/cinemas/cinestar-township-lahore"]'),
-    ["name"],
+    ["logo", "name"],
   );
 });
 
