@@ -841,6 +841,7 @@ html {
   font-weight: 700;
 }
 .nav-city-pin {
+  position: relative;
   display: grid;
   flex: none;
   place-items: center;
@@ -856,6 +857,72 @@ html {
 @media (hover: hover) and (pointer: fine) {
   .nav-btn.nav-city:hover {
     background-color: #2a2e22;
+  }
+}
+.nav-city[aria-expanded="true"] .nav-city-pin {
+  background-color: var(--surface);
+  box-shadow:
+    0 0 0 2px #fff4d638,
+    0 0 10px #fff4d64d;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .nav-btn.nav-city {
+    transition:
+      background-color var(--nav-feedback),
+      transform var(--nav-reveal);
+  }
+  .nav-city:active {
+    transform: scale(0.96);
+    transition-duration: var(--motion-press);
+  }
+  .nav-city-pin {
+    transition:
+      background-color var(--nav-feedback),
+      box-shadow var(--nav-feedback),
+      transform var(--nav-reveal);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .nav-city[aria-expanded="false"]:hover .nav-city-pin {
+      transform: translateY(-2px);
+      box-shadow: 0 2px 9px #fff4d64d;
+    }
+  }
+  .nav-city[aria-expanded="true"] .nav-city-pin svg {
+    animation: city-pin-drop 420ms ease-in-out;
+  }
+  .nav-city[aria-expanded="true"] .nav-city-pin::before,
+  .nav-city[aria-expanded="true"] .nav-city-pin::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 1px solid var(--sandstone);
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    animation: city-pin-pulse 380ms ease-out backwards;
+  }
+  .nav-city[aria-expanded="true"] .nav-city-pin::after {
+    animation-delay: 110ms;
+  }
+}
+@keyframes city-pin-drop {
+  28% {
+    transform: translateY(-5px);
+  }
+  54% {
+    transform: translateY(2px) scaleY(0.9);
+  }
+  76% {
+    transform: translateY(-1px);
+  }
+}
+@keyframes city-pin-pulse {
+  from {
+    opacity: 0.85;
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.52);
   }
 }
 /* The city and More menus need JavaScript; without it they are hidden (the footer has the
