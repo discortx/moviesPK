@@ -4,6 +4,7 @@ import Link from "next/link";
 import { CinemaFlight } from "./CinemaFlight";
 import { useEffect, useRef, useState } from "react";
 import { areaLabel } from "../lib/area";
+import { chainLogo, logoDrawSize } from "../lib/chainLogos";
 import { cityNameOf } from "../lib/cities";
 import type { Cinema, Showtime } from "../lib/types";
 import { DistanceLabel } from "./DistanceLabel";
@@ -25,6 +26,17 @@ export interface CinemaShows {
 }
 
 export const CINEMAS_SHOWN = 8;
+
+function CinemaMark({ cinema }: { cinema: Cinema }) {
+  const logo = chainLogo(cinema.chain);
+  if (!logo) return null;
+  return (
+    <CinemaFlight id={cinema.id} part="logo">
+      {/* eslint-disable-next-line @next/next/no-img-element -- small local WebP with reserved dimensions */}
+      <img src={logo.src} {...logoDrawSize(logo)} alt="" loading="lazy" decoding="async" />
+    </CinemaFlight>
+  );
+}
 
 export function CinemaShowtimeList({
   groups,
@@ -50,17 +62,31 @@ export function CinemaShowtimeList({
 
   return (
     <div className="flex flex-col gap-3">
-      <ul ref={list} className="flex flex-col gap-3">
+      <ul ref={list} className="flex flex-col gap-5">
         {shown.map(({ cinema, showtimes, distanceKm }) => (
           <li key={cinema.id} className="showtime-card">
             <div className="showtime-card-info">
+              <CinemaMark cinema={cinema} />
               <Name className="showtime-card-name">
                 <CinemaFlight id={cinema.id} part="name">
                   <Link href={`/cinemas/${cinema.id}`}>{cinema.name}</Link>
                 </CinemaFlight>
                 <StaleFlag lastScrapedAt={cinema.lastScrapedAt} />
               </Name>
-              <p className="text-sm text-muted">
+              <p className="flex items-center gap-1.5 text-sm text-muted">
+                <svg
+                  aria-hidden="true"
+                  className="shrink-0"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                >
+                  <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" />
+                  <circle cx="12" cy="10" r="2.7" />
+                </svg>
                 {areaLabel(cinema.address, cityNameOf(cinema.city) ?? cityName)}
               </p>
               {distanceKm !== undefined ? <DistanceLabel km={distanceKm} /> : null}
