@@ -187,7 +187,7 @@ describe("poster budget", () => {
                 key: KEY(i).replace("poster-", "backdrop-"),
                 width: 1280,
                 height: 720,
-                phone: i === 1,
+                phone: i === 1 ? (true as const) : undefined,
               },
       },
       showtimes: [show()],
