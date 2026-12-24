@@ -5674,6 +5674,11 @@ html[data-nav] {
       calc(var(--enter-at) + (300ms + var(--i) * 50ms) * var(--enter-k)) backwards;
   }
 
+  /* Not for a reader who has just changed language here (LanguageScript.tsx): these come late. */
+  html[data-here] :is(nav.glide > ul > li, .city-genres > :not(.glider)) {
+    animation: none;
+  }
+
   /* The poster grid: a diagonal wave, row + column, rising and tilting up. */
   [data-grid] {
     --cols: 2;
@@ -5902,6 +5907,79 @@ html:active-view-transition .group .movie-card-poster img {
 ::view-transition-new(root) {
   animation-duration: 420ms;
   animation-timing-function: var(--motion-ease);
+}
+
+/*
+ * Changing language (design.md §0.6 M30). The switch loads the page anew, and the browser carries
+ * the old page over to the new one. What both pages share stays: the bar and the hero's picture
+ * hold still, and the movie's poster glides to its place on the other side. Every word fades out
+ * where it is, then the other language's fade in, so the two are never read through each other;
+ * that is why the pieces with words have a name of their own in each direction. Only the switch
+ * does this; every other page load is skipped (LanguageScript.tsx). Without browser support the
+ * page simply changes.
+ */
+@view-transition {
+  navigation: auto;
+  types: language;
+}
+html:active-view-transition-type(language) {
+  .site-header {
+    view-transition-name: lang-bar;
+  }
+  .hero {
+    view-transition-name: lang-hero;
+  }
+  .detail-poster {
+    view-transition-name: lang-poster;
+  }
+  &[dir="ltr"] {
+    .site-brand {
+      view-transition-name: ltr-brand;
+    }
+    .nav-tabs {
+      view-transition-name: ltr-tabs;
+    }
+    .nav-tools {
+      view-transition-name: ltr-tools;
+    }
+    .hero-copy {
+      view-transition-name: ltr-copy;
+    }
+  }
+  &[dir="rtl"] {
+    .site-brand {
+      view-transition-name: rtl-brand;
+    }
+    .nav-tabs {
+      view-transition-name: rtl-tabs;
+    }
+    .nav-tools {
+      view-transition-name: rtl-tools;
+    }
+    .hero-copy {
+      view-transition-name: rtl-copy;
+    }
+  }
+  &::view-transition-old(*) {
+    animation-duration: 200ms;
+    animation-timing-function: ease-in;
+  }
+  &::view-transition-new(*) {
+    animation-duration: 360ms;
+    animation-delay: 160ms;
+    animation-timing-function: ease-out;
+  }
+  &::view-transition-group(lang-poster),
+  &::view-transition-old(lang-bar),
+  &::view-transition-new(lang-bar),
+  &::view-transition-old(lang-hero),
+  &::view-transition-new(lang-hero),
+  &::view-transition-old(lang-poster),
+  &::view-transition-new(lang-poster) {
+    animation-duration: 520ms;
+    animation-delay: 0ms;
+    animation-timing-function: var(--motion-ease-in-out);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*),

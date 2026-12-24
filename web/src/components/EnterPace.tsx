@@ -14,7 +14,9 @@ export function EnterPace() {
   const path = usePathname();
   const first = useRef(path);
   useEffect(() => {
-    if (path !== first.current) document.documentElement.setAttribute("data-nav", "");
+    if (path === first.current) return;
+    document.documentElement.setAttribute("data-nav", "");
+    document.documentElement.removeAttribute("data-here"); // LanguageScript.tsx
   }, [path]);
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;

@@ -18,13 +18,24 @@ import { LANGUAGE_COOKIE } from "../lib/locale";
  * On the next page: the same block goes to the same height. The place is
  * held while content settles, four seconds after loading at most, and let go as soon as the reader scrolls, taps
  * or types. Positions are by layout: an entrance animation moves only the paint.
+ *
+ * Between the two the browser fades one page into the other (globals.css, "Changing language"). Every
+ * other page load asks for that too, since the stylesheet can't tell them apart, so it is skipped
+ * unless the switch was pressed. React's own transitions (a movie page's showtimes arriving) stand
+ * aside meanwhile: told that there are none, React shows its change at once. The new page's entrances are over before it shows: the reader is
+ * already here.
  */
 const script = `(function(){
 var KEY="ckw-place",BLOCKS=":is(main,footer) :is(section,li,h1,h2,h3)",ROWS=".movie-row-list";
 var all=function(css){return [].slice.call(document.querySelectorAll(css))};
 var depth=function(e){for(var d=0;e;e=e.offsetParent)d+=e.offsetTop;return d};
 var tall=function(){return document.documentElement.scrollHeight};
-var keys=false;
+var keys=false,going=false;
+addEventListener("pageswap",function(e){if(!going&&e.viewTransition)e.viewTransition.skipTransition()});
+addEventListener("pagereveal",function(e){var v=e.viewTransition;if(!v)return;
+var own=document.startViewTransition,on=true,off=function(){on=false};v.finished.then(off,off);
+document.startViewTransition=function(){if(on)throw new Error("changing language");return own.apply(document,arguments)}});
+addEventListener("pageshow",function(){going=false});
 addEventListener("keydown",function(){keys=true},true);addEventListener("pointerdown",function(){keys=false},true);
 document.addEventListener("click",function(e){
 var a=e.target.closest&&e.target.closest("a[data-language]");
@@ -40,7 +51,7 @@ var p={t:Date.now(),n:b.length,i:at,o:at<0?0:depth(b[at])-scrollY,y:scrollY,h:ta
 r:all(ROWS).map(function(el){return Math.abs(el.scrollLeft)})},s={};
 s[path+location.search]=p;
 sessionStorage.setItem(KEY,JSON.stringify(s))}catch(x){}
-e.preventDefault();location.replace(a.href);
+e.preventDefault();going=true;location.replace(a.href);
 },true);
 try{
 var s=JSON.parse(sessionStorage.getItem(KEY)||"{}"),p=s[location.pathname+location.search];
@@ -48,12 +59,15 @@ if(!p)return;
 var nav=performance.getEntriesByType("navigation")[0];
 sessionStorage.removeItem(KEY);
 if(nav&&nav.type!=="navigate"||Date.now()-p.t>30000)return;
+document.documentElement.setAttribute("data-here","");
 var put=function(){
 if(p.y>0){var b=all(BLOCKS),y=b.length===p.n&&p.i>=0?depth(b[p.i])-p.o:p.y/p.h*tall();
 if(Math.abs(y-scrollY)>1)scrollTo({top:y,behavior:"instant"})}
 all(ROWS).forEach(function(el,i){if(p.r[i]&&!el.scrollLeft)
 el.scrollTo({left:p.r[i]*(getComputedStyle(el).direction==="rtl"?-1:1),behavior:"instant"})})};
 put();
+all('[data-in="wait"]').forEach(function(el){if(el.getBoundingClientRect().top<innerHeight)el.setAttribute("data-in","go")});
+document.getAnimations().forEach(function(m){if(m.timeline===document.timeline&&(m.transitionProperty||/^(enter|detail)-/.test(m.animationName)))m.finish()});
 var ro=new ResizeObserver(put),on=["wheel","touchstart","pointerdown","keydown"];
 var stop=function(){ro.disconnect();on.forEach(function(n){removeEventListener(n,stop)})};
 ro.observe(document.body);on.forEach(function(n){addEventListener(n,stop,{passive:true})});

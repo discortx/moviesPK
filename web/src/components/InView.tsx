@@ -23,7 +23,8 @@ export function InView({
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    // Already there: the reader has just changed language here (LanguageScript.tsx).
+    if (!el || el.getAttribute("data-in") === "go") return;
     const go = () => el.setAttribute("data-in", "go");
     if (
       typeof IntersectionObserver === "undefined" ||
