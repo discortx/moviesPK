@@ -1411,7 +1411,7 @@ body {
 [data-pop="city"] .nav-item[aria-selected="true"]::after {
   content: "";
   position: absolute;
-  right: 16px;
+  inset-inline-end: 16px;
   width: 7px;
   height: 12px;
   border: solid currentColor;
@@ -1420,7 +1420,7 @@ body {
 }
 @media (prefers-reduced-motion: no-preference) {
   [data-pop="city"] .nav-pop {
-    transform-origin: top right;
+    transform-origin: var(--end-x) 0;
     transition:
       opacity var(--nav-feedback),
       transform var(--nav-reveal),
@@ -3428,6 +3428,8 @@ body {
 .showtime-card {
   --ticket-line: #dcd5c4;
   --stub: clamp(17rem, 24%, 20rem);
+  /* Where the stub is torn off, from the left. */
+  --perf: calc(var(--start-x) + var(--dir) * var(--stub));
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   border: 1px solid var(--ticket-line);
@@ -3450,7 +3452,7 @@ body {
   padding: 18px 20px;
   border-radius: 19px 19px 0 0;
   border-bottom: 2px dashed #edeade99;
-  background: radial-gradient(ellipse at right bottom, var(--accent), transparent 72%), #20271f;
+  background: radial-gradient(ellipse at var(--end-x) 100%, var(--accent), transparent 72%), #20271f;
   color: var(--foreground);
 }
 .showtime-card-info::before {
@@ -3467,7 +3469,7 @@ body {
 }
 .showtime-card-info img {
   margin-bottom: 12px;
-  transform-origin: left;
+  transform-origin: var(--start);
 }
 .showtime-card-info .text-muted {
   color: var(--muted);
@@ -3626,15 +3628,17 @@ body {
   .showtime-card {
     grid-template-columns: var(--stub) minmax(0, 1fr);
     mask:
-      radial-gradient(circle at var(--stub) 0, transparent 9px, black 10px) top / 100% 51% no-repeat,
-      radial-gradient(circle at var(--stub) 100%, transparent 9px, black 10px) bottom / 100% 51%
+      radial-gradient(circle at var(--perf) 0, transparent 9px, black 10px) top / 100% 51% no-repeat,
+      radial-gradient(circle at var(--perf) 100%, transparent 9px, black 10px) bottom / 100% 51%
         no-repeat;
   }
   .showtime-card-info {
     padding: 24px;
-    border-radius: 19px 0 0 19px;
+    border-radius: 0;
+    border-start-start-radius: 19px;
+    border-end-start-radius: 19px;
     border-bottom: none;
-    border-right: 2px dashed #edeade99;
+    border-inline-end: 2px dashed #edeade99;
   }
   .showtime-card-name {
     font-size: 1.25rem;
@@ -3673,10 +3677,10 @@ body {
     inset: 0;
     pointer-events: none;
     background: linear-gradient(110deg, transparent 30%, #ffffff45, transparent 70%);
-    transform: translateX(-110%);
+    transform: translateX(calc(var(--dir) * -110%));
   }
   .showtime-card a.time-chip:hover::after {
-    transform: translateX(110%);
+    transform: translateX(calc(var(--dir) * 110%));
     transition: transform 650ms;
   }
 }
@@ -6028,6 +6032,7 @@ a.time-chip:hover .time-chip-arrow {
 [dir="rtl"] .throw,
 [dir="rtl"] .tag-brush > svg,
 [dir="rtl"] .ticket-shape,
+[dir="rtl"] .showtime-card-info::before,
 [dir="rtl"] .ticket::before,
 [dir="rtl"] .ticket::after {
   scale: -1 1;
