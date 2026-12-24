@@ -490,13 +490,13 @@
   --nav-feedback: var(--motion-fast) var(--nav-ease);
   --nav-reveal: var(--motion-base) var(--nav-ease);
   --bar-h: 64px;
+  /* The pill's height at the top of a page from 761px, and the room a page keeps for it. */
+  --strip-h: 60px;
+  --nav-room: var(--bar-h);
   --tabbar-h: 64px;
-  /* No gap: the bars meet the screen's edges. Kept as a token because the page heroes that
-     sit up behind the bar measure from it. */
-  --nav-gap: 0px;
   /* How far below the top of the screen content is clear of the bar. */
   --nav-clear: var(--bar-h);
-  --nav-search-w: 132px;
+  --nav-search-w: 44px;
   --nav-field-w: 320px;
   --nav-x: max(4px, calc(var(--page-x) - 12px));
   /* The floating bar's height, and how far below the screen's top content is clear of it. */
@@ -514,6 +514,11 @@
   --current-fill: var(--action);
 }
 
+@media (min-width: 761px) {
+  :root {
+    --nav-room: calc(var(--page-x) + var(--strip-h) + 16px);
+  }
+}
 html {
   scroll-padding-top: calc(var(--nav-float) + 8px);
 }
@@ -548,11 +553,10 @@ html {
  * The header is only a place for the bar: 64px at the top of the page, kept free under it. It
  * has no surface and lets clicks through beside the bar. The bar has two looks (SiteNav.tsx
  * sets `data-top` while the page is at its top; without JavaScript it stays set):
- *   data-top      no surface: the page shows through;
+ *   data-top      on a phone no surface; from 761px a light pill round the name and tabs
+ *                 ("The top of a page", below);
  *   (scrolled)    a floating olive bar, ringed in the page's colour so it stands clear of the
  *                 olive tickets and footer below it.
- * On the home and city pages (`data-home`) from 761px the first look lies over the hero, with
- * Search and the city in the notch cut out of its corner ("Over the hero", below).
  */
 .site-header {
   position: sticky;
@@ -792,6 +796,9 @@ html {
 }
 
 /* Search and the city; the field opens over `.nav-finder`, the space Search has. */
+.nav-main {
+  display: contents;
+}
 .nav-tools,
 .nav-finder {
   display: flex;
@@ -810,6 +817,7 @@ html {
 .nav-search-pill {
   width: var(--nav-search-w);
   margin-left: auto;
+  padding: 0;
   border: 1px solid var(--control);
   background: color-mix(in srgb, var(--night-700) 72%, transparent);
   color: var(--muted);
@@ -817,15 +825,6 @@ html {
 .site-bar .nav-search-pill svg {
   width: 18px;
   height: 18px;
-}
-.nav-kbd {
-  margin-left: auto;
-  padding: 0 6px;
-  border: 1px solid var(--night-600);
-  border-radius: 4px;
-  color: var(--muted);
-  font-size: 0.75rem;
-  line-height: 1.5;
 }
 .nav-end,
 .nav-popwrap {
@@ -951,9 +950,6 @@ html {
     background: transparent;
     border: 0;
   }
-  .nav-search-pill :is(span, kbd) {
-    display: none;
-  }
   .site-header:not([data-top]) .nav-search {
     inset: 6px;
   }
@@ -1064,19 +1060,6 @@ body {
   }
 }
 
-/* The floating bar has room for a round Search button, not the pill's word and key. */
-@media (min-width: 900px) {
-  .site-header:not([data-top]) .nav-finder,
-  .site-header[data-home] .nav-finder {
-    --nav-search-w: 44px;
-  }
-  .site-header:is(:not([data-top]), [data-home]) .nav-search-pill {
-    padding: 0;
-  }
-  .site-header:is(:not([data-top]), [data-home]) .nav-search-pill :is(span, kbd) {
-    display: none;
-  }
-}
 @media (min-width: 900px) and (max-width: 1000px) {
   .site-header:not([data-top]) .nav-wordmark {
     display: none;
@@ -1084,10 +1067,12 @@ body {
 }
 
 /*
- * Over the hero (home and city pages, from 761px, while the page is at its top): the bar lies on
- * the hero's picture and scrolls away with it. The hero card starts `--page-x` from the top and
- * sides, and so does this bar. Search and the city sit in a page-coloured notch cut out of the
- * card's corner; the two concave joins are the pseudo-elements. Opening Search widens the notch.
+ * The top of a page from 761px: one bar, in the same place, size and colours on every page, so
+ * only the tab's fill moves between pages (owner, 2026-12-24). It starts `--page-x` from the top
+ * and the sides and scrolls away with the page. The name and tabs sit in a light pill
+ * (`.nav-main`); Search and the city are at the other end, on its line. On the home and city
+ * pages both sit in page-coloured notches cut out of the hero card's top corners, with concave
+ * joins (the pseudo-elements). Opening Search widens its notch.
  */
 @media (min-width: 761px) {
   .site-header[data-home] {
@@ -1098,35 +1083,73 @@ body {
     position: absolute;
     top: var(--page-x);
   }
-  .site-header[data-home][data-top] .site-bar {
+  .site-header:not([data-home]) {
+    height: var(--nav-room);
+  }
+  .site-header[data-top]:not([data-home]) {
+    position: relative;
+  }
+  .site-header[data-top]:not([data-home]) .site-bar {
+    top: var(--page-x);
+  }
+  .site-header[data-top] .nav-main {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 2px;
+    position: relative;
+    isolation: isolate;
+    height: var(--strip-h);
+    padding-right: 8px;
+  }
+  /* The pill. */
+  .site-header[data-top] .nav-main::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border: 1px solid var(--control);
+    border-radius: 999px;
+    background: var(--surface);
+  }
+  /* Its notch in the hero card: a page-coloured block with one round corner, and a concave join
+     at each end. */
+  .site-header[data-home][data-top] .nav-main::after {
+    --r: var(--notch-r);
+    --join: radial-gradient(
+      circle at 100% 100%,
+      transparent calc(var(--r) - 0.5px),
+      var(--background) var(--r)
+    );
+    --page: linear-gradient(var(--background), var(--background));
+    content: "";
+    position: absolute;
+    inset: 0 calc(-12px - var(--r)) calc(-12px - var(--r)) 0;
+    z-index: -2;
+    background:
+      var(--join) right 0 top 0 / var(--r) var(--r),
+      var(--join) left 0 bottom 0 / var(--r) var(--r),
+      radial-gradient(circle at 0 0, var(--background) calc(var(--r) - 0.5px), transparent var(--r))
+        right var(--r) bottom var(--r) / var(--r) var(--r),
+      var(--page) 0 0 / calc(100% - 2 * var(--r)) calc(100% - var(--r)),
+      var(--page) 0 0 / calc(100% - var(--r)) calc(100% - 2 * var(--r));
+    background-repeat: no-repeat;
+    pointer-events: none;
+  }
+  .site-header[data-top] .site-bar {
     align-items: flex-start;
     padding: 0 var(--page-x);
   }
-  .site-header[data-home][data-top] .site-brand {
-    margin: 18px 6px 0 14px;
+  .site-header[data-top] .site-brand {
+    margin: 0 6px 0 8px;
   }
-  .site-header[data-home][data-top] .nav-tabs {
-    --current-fill: var(--sandstone);
-    margin-top: 18px;
-  }
-  .site-header[data-home][data-top] :is(.site-brand, .nav-pill:not([aria-current])) {
-    color: #fff;
-  }
-  .site-header[data-home][data-top] .nav-pill[aria-current="page"] {
-    color: var(--dark-olive);
-  }
-  .site-header[data-home][data-top] .nav-mark {
-    background: var(--sandstone);
-    color: var(--dark-olive);
-  }
-  .site-header[data-home][data-top] :is(.site-brand, .nav-pill):focus-visible {
-    outline-color: #fff;
-  }
-  .site-header[data-home][data-top] .nav-tools {
+  .site-header[data-top] .nav-tools {
     position: relative;
     flex: none;
     margin-left: auto;
-    padding: 0 0 12px 14px;
+    padding: 8px 0 20px 14px; /* on the name and tabs' line */
+  }
+  .site-header[data-home][data-top] .nav-tools {
     border-bottom-left-radius: var(--notch-r);
     background: var(--background);
   }
@@ -1151,50 +1174,52 @@ body {
     top: 100%;
     right: 0;
   }
-  .site-header[data-home][data-top] .nav-search-pill {
+  .site-header[data-top] .nav-search-pill {
     background: var(--surface);
     color: var(--foreground);
   }
-  .site-header[data-home][data-top] .nav-finder {
+  .site-header[data-top] .nav-finder {
     width: 44px;
     transition: width 420ms var(--motion-ease);
   }
-  .site-header[data-home][data-top][data-search] .nav-finder {
-    width: 340px;
+  .site-header[data-top] {
+    /* Narrower on a small window, so the open field never covers the tabs. */
+    --nav-field-w: clamp(160px, calc(100vw - 740px), 340px);
   }
-  .site-header[data-home][data-top] .nav-field {
-    --nav-field-w: 340px;
-  }
-  .site-header[data-home][data-top] .nav-search {
-    --nav-field-w: 340px;
+  .site-header[data-top][data-search] .nav-finder {
+    width: var(--nav-field-w);
   }
 }
 @media (min-width: 900px) {
-  .site-header[data-home][data-top] .nav-search {
-    width: 340px;
+  .site-header[data-top] .nav-search {
+    width: var(--nav-field-w);
   }
 }
 /* 761px to 899px: the field covers the notch's width instead of the whole bar. */
 @media (min-width: 761px) and (max-width: 899px) {
-  .site-header[data-home][data-top] .nav-search {
-    inset: 0 0 12px 14px;
+  .site-header[data-top] .nav-search {
+    inset: 8px 0 20px 14px;
   }
-  .site-header[data-home][data-top][data-search] .site-brand {
+  .site-header[data-top][data-search] .site-brand {
     visibility: visible;
     opacity: 1;
     pointer-events: auto;
   }
 }
-/* A home or city page with no featured movie: nothing to lie over, so the bar keeps its room and
-   the page's own colours. */
+/* Search open on a small window: the two notches nearly meet, so they become one. */
+@media (min-width: 900px) and (max-width: 1160px) {
+  .site-header[data-home][data-top][data-search] .nav-main::after {
+    right: -110px;
+    background:
+      var(--join) left 0 bottom 0 / var(--r) var(--r),
+      var(--page) 0 0 / 100% calc(100% - var(--r));
+    background-repeat: no-repeat;
+  }
+}
+/* A home or city page with no featured movie: room for the bar. */
 @media (min-width: 761px) {
   .home-bare {
-    padding-top: 80px;
-  }
-  body:has(.home-bare)
-    .site-header[data-home][data-top]
-    :is(.site-brand, .nav-pill:not([aria-current])) {
-    color: var(--foreground);
+    padding-top: var(--nav-room);
   }
 }
 
@@ -1232,7 +1257,7 @@ body {
 }
 .nav-results {
   display: block;
-  width: max(100%, var(--nav-field-w));
+  width: max(100%, 320px);
   max-height: min(60svh, 480px);
 }
 .nav-results-view,
@@ -2884,8 +2909,8 @@ body {
   overflow-x: clip;
   position: relative;
   isolation: isolate;
-  margin-top: calc(-1 * (var(--nav-gap) + var(--bar-h)));
-  padding-top: calc(var(--nav-gap) + var(--bar-h));
+  margin-top: calc(-1 * var(--nav-room));
+  padding-top: var(--nav-room);
   color: var(--night-50);
 }
 .detail-art {
@@ -3155,7 +3180,7 @@ body {
   }
   /* The mobile title can wrap to the top of the poster beside it. */
   .detail-art::before {
-    --start: calc(var(--bar-h) + 60px + var(--detail-space));
+    --start: calc(var(--nav-room) + 60px + var(--detail-space));
     content: "";
     position: absolute;
     inset: 0;
@@ -3845,7 +3870,7 @@ body {
 @media (min-width: 640px) {
   .page-shell {
     gap: 40px;
-    padding: 56px var(--page-x) 96px;
+    padding: 24px var(--page-x) 96px; /* the heading lines up with /movies' */
   }
   .panel {
     padding: 20px;

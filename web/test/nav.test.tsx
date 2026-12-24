@@ -127,7 +127,9 @@ describe("bar", () => {
 
   it("marks Cinema on /cinemas and a cinema page, Search on /search, Movies on /movies and a movie page", () => {
     const marked = () =>
-      Array.from(document.querySelectorAll('[aria-current="page"]')).map((a) => a.textContent);
+      Array.from(document.querySelectorAll('[aria-current="page"]')).map(
+        (a) => a.textContent || a.getAttribute("aria-label"), // Search is an icon
+      );
     nav.path = "/cinemas/cinestar-township-lahore";
     const first = setup();
     expect(marked()).toEqual(["Cinemas", "Cinemas"]);
@@ -138,7 +140,7 @@ describe("bar", () => {
     second.unmount();
     nav.path = "/search";
     const third = setup();
-    expect(marked()).toEqual(["Search/"]);
+    expect(marked()).toEqual(["Search"]);
     third.unmount();
     nav.path = "/movies";
     const fourth = setup();
