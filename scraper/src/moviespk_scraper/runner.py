@@ -269,9 +269,19 @@ def _run_images(
     yet" in place of "has none" (a movie TMDB has no backdrop for is not asked every run),
     and also when the stored backdrop has no phone copy yet (audit F-007), or when there is
     none and the film may borrow its TV series' art (``series_art_id``).
+    A film TMDB does not have gets its approved poster, if one is set (``poster_url``).
     Failures are counted, never raised."""
     for key, match in result.matches.items():
         stored = counts.stored.get(key)
+        url = images.local_posters.get(match.local_key or "")
+        if match.status == "unmatched" and stored is not None and url is not None:
+            if stored.poster_key is None or images.rebuild:
+                local_outcome, puts = images.local_poster_for(
+                    str(stored.id), url, stored.poster_key, ctx.now
+                )
+                result.images_uploaded += puts
+                result.images_failed += local_outcome == "failed"
+            continue
         if match.status != "matched" or match.tmdb_id is None or stored is None:
             continue
         movie_id, tmdb_id = str(stored.id), match.tmdb_id

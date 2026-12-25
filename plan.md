@@ -864,7 +864,7 @@ Mapping:
 - **Bucket `moviespk-prod`: PRIVATE.** No `r2.dev`, no custom domain, no public access of any kind [V R2-15].
 - Objects: `movies/{movieId}/poster-{hash8}-w185.webp`, `…-w342.webp`, `…-w780.webp`. `movieId` is the 24-hex ObjectId; `hash8` is defined in §10.3 step 5a. Names are immutable.
 - Each object has HTTP metadata `Content-Type: image/webp` and `Cache-Control: public, max-age=31536000, immutable`, set at upload [V R2-12].
-- Cinema images are **not** stored (Q12, default no). If they are ever kept, the key pattern `cinemas/{cinemaId}/cover-{hash8}-w{342|780}.webp` and a matching Worker pattern would be added.
+- Cinema images are **not** stored (Q12, default no; the one exception is a film poster the owner approved, `poster_url` in `aliases.yml`). If they are ever kept, the key pattern `cinemas/{cinemaId}/cover-{hash8}-w{342|780}.webp` and a matching Worker pattern would be added.
 - **Backups are not stored in R2** (§19, Q11). If that ever changes, a **separate** private bucket that is **never** bound to the image Worker is required.
 - **Dev:** bucket `moviespk-dev` and Worker `moviespk-img-dev` (Wrangler environment `dev` [V CI-2]). Dev tokens and bindings never reach `moviespk-prod`.
 
@@ -937,7 +937,7 @@ Mapping:
   - list `movies/` objects (Class A, about 1 per 1,000 keys);
   - delete objects whose stem is not referenced by any `movies.poster.key` and that are older than 7 days (a grace period for in-flight runs).
 - **TMDB attribution** stays in the footer and on `/about` (logo plus notice).
-- **Cinema-supplied images are NOT copied** by default (copyright; the plan already avoids mirroring cinema artwork). This is open decision Q12.
+- **Cinema-supplied images are NOT copied** by default (copyright; the plan already avoids mirroring cinema artwork). This is decision Q12. Exception (owner, 2026-12-26): a film TMDB does not have may use a cinema's poster when the owner approves it for that film (`poster_url` in `aliases.yml`; first: Next Claus, Cue).
 - **An image upload failure never fails the cinema run.** The movie is saved without an image and retried next run (§10.3 step 5a.6).
 
 #### 11.3.6 Failure behaviour
@@ -1973,7 +1973,7 @@ Every box marked (must) is required for GO. The owner records the decision and d
 | Q9 | Hotlink (Referer) check in the Worker | **Decided: not built** (OD11, §11.3.2) | — |
 | Q10 | Enable optional Sentry? | No (off) | P4-01 |
 | Q11 | Backups: private R2 bucket or GitHub Actions artifact | **Artifact** (§19) | P2-05 |
-| Q12 | Copy cinema-supplied images to R2? | **No**: TMDB posters only, placeholder for unmatched movies | P1-23 |
+| Q12 | Copy cinema-supplied images to R2? | **No**: TMDB posters only, placeholder for unmatched movies. Per-film exceptions need the owner's approval (Next Claus, 2026-12-26) | P1-23 |
 | Q13 | Billing-alert threshold and recipient; purge threshold N | **$1**, owner's Cloudflare account email; **N = 90 days** (maximum 112 with 60-day export retention; never above 150) | P0-12; P2-10 |
 | Q14 | Worker name and `workers.dev` account subdomain | Worker `moviespk-img` (dev `moviespk-img-dev`); subdomain a neutral project handle such as `moviespk` if available (no personal name) | P0-12 |
 | Q15 | Seat "filling" threshold | 30% of seats or fewer left | P2-02 |

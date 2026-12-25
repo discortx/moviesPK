@@ -603,7 +603,12 @@ class RecordingImages:
     def __init__(self, rebuild: bool = False, series_art: dict[int, int] | None = None) -> None:
         self.rebuild = rebuild
         self.tmdb = SimpleNamespace(series_art=series_art or {})
+        self.local_posters: dict[str, str] = {}
         self.calls: list[str] = []
+
+    def local_poster_for(self, _movie_id: str, url: str, *_a: Any) -> tuple[str, int]:
+        self.calls.append(url)
+        return "uploaded", 3
 
     def poster_for(self, *_a: Any) -> tuple[str, int]:
         self.calls.append("poster")
@@ -617,7 +622,9 @@ class RecordingImages:
 def run_images(images: RecordingImages, stored: Any, details: Any = None) -> Any:
     from moviespk_scraper.runner import _run_images
 
-    match = SimpleNamespace(status="matched", tmdb_id=7, details=details, poster_path=None)
+    match = SimpleNamespace(
+        status="matched", tmdb_id=7, local_key=None, details=details, poster_path=None
+    )
     result = SimpleNamespace(matches={"k": match}, images_uploaded=0, images_failed=0)
     counts = SimpleNamespace(stored={"k": stored})
     _run_images(images, result, counts, SimpleNamespace(now=NOW))  # type: ignore[arg-type]
@@ -705,3 +712,67 @@ def test_a_film_with_its_own_art_never_asks_for_the_series() -> None:
     with TmdbClient("eyJv4token", sleep=lambda _s: None, series_art={7: 9}) as client:
         assert client.movie_details(7).poster_path == "/p.jpg"
     assert not series.called
+
+
+# --- approved cinema posters (aliases.yml poster_url) -------------------------------------
+
+POSTER_URL = "https://cinema.test/CDN/poster/1?scheme=HeadOffice"
+
+
+@respx.mock
+def test_approved_poster_is_stored_like_a_tmdb_one(s3: tuple[Any, Stubber], db: Any) -> None:
+    client, stubber = s3
+    data = jpeg()
+    stem = process_poster(data).stem(str(MOVIE))
+    for w in WIDTHS:
+        missing(stubber, f"{stem}-w{w}.webp")
+        put(stubber, f"{stem}-w{w}.webp")
+    route = respx.get(POSTER_URL).mock(
+        return_value=httpx.Response(200, content=data, headers={"content-type": "image/jpeg"})
+    )
+    with TmdbClient("eyJv4token", sleep=lambda _s: None) as tmdb_client:
+        images = ImageStep(
+            tmdb=tmdb_client, store=R2Store(client, BUCKET), db=db, user_agent="TestBot/1"
+        )
+        assert images.local_poster_for(str(MOVIE), POSTER_URL, None, NOW) == ("uploaded", 3)
+    assert db.movies.find_one({"_id": MOVIE})["poster"]["key"] == stem
+    assert db.showtimes.find_one({"_id": "s1"})["movie"]["posterKey"] == stem
+    request = route.calls.last.request
+    assert "authorization" not in request.headers  # the TMDB key stays with TMDB
+    assert request.headers["user-agent"] == "TestBot/1"
+
+
+@respx.mock
+def test_approved_poster_that_is_gone_fails_quietly(s3: tuple[Any, Stubber], db: Any) -> None:
+    client, _ = s3
+    respx.get(POSTER_URL).mock(return_value=httpx.Response(404))
+    with TmdbClient("eyJv4token", sleep=lambda _s: None) as tmdb_client:
+        images = ImageStep(tmdb=tmdb_client, store=R2Store(client, BUCKET), db=db)
+        assert images.local_poster_for(str(MOVIE), POSTER_URL, None, NOW) == ("failed", 0)
+    assert db.movies.find_one({"_id": MOVIE})["poster"] is None
+
+
+@pytest.mark.parametrize(
+    ("status", "local_key", "poster", "expected"),
+    [
+        ("unmatched", "short", None, [POSTER_URL]),
+        ("unmatched", "short", "p", []),  # already stored
+        ("unmatched", "another", None, []),  # not approved
+        ("matched", "short", None, ["poster", "backdrop"]),  # TMDB has it: TMDB's poster
+    ],
+)
+def test_runner_uses_an_approved_poster_only_for_its_unmatched_film(
+    status: str, local_key: str, poster: str | None, expected: list[str]
+) -> None:
+    from moviespk_scraper.runner import _run_images
+
+    images = RecordingImages()
+    images.local_posters = {"short": POSTER_URL}
+    tmdb_id = 7 if status == "matched" else None
+    match = SimpleNamespace(
+        status=status, tmdb_id=tmdb_id, local_key=local_key, details=None, poster_path=None
+    )
+    result = SimpleNamespace(matches={"k": match}, images_uploaded=0, images_failed=0)
+    counts = SimpleNamespace(stored={"k": stored(poster, None, False)})
+    _run_images(images, result, counts, SimpleNamespace(now=NOW))  # type: ignore[arg-type]
+    assert images.calls == expected

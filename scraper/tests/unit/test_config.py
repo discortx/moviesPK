@@ -263,3 +263,22 @@ def test_series_art_maps_the_film_to_its_series(tmp_path: Path) -> None:
 def test_series_art_needs_a_tmdb_film(tmp_path: Path) -> None:
     alias = {"alias": "the finale", "local_key": "finale", "series_art_id": 9, "note": "x"}
     assert "series_art_id needs tmdb_id" in problems(tmp_path, aliases=[alias])
+
+
+def test_poster_url_is_kept_by_local_key(tmp_path: Path) -> None:
+    alias = {"alias": "short", "local_key": "short", "poster_url": "https://c.test/p", "note": "x"}
+    assert load_config(write(tmp_path, aliases=[alias])).local_posters == {
+        "short": "https://c.test/p"
+    }
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        {"tmdb_id": 7, "poster_url": "https://c.test/p"},  # TMDB has the film
+        {"local_key": "short", "poster_url": "http://c.test/p"},  # not https
+    ],
+)
+def test_poster_url_is_refused(tmp_path: Path, extra: dict[str, Any]) -> None:
+    alias = {"alias": "short", "note": "x", **extra}
+    assert "poster_url" in problems(tmp_path, aliases=[alias])
