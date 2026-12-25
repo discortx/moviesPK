@@ -522,30 +522,23 @@
 }
 
 /*
- * Site nav. Search shares its trigger's space on desktop and covers the bar on phones.
- * The same CSS transitions run in both directions, including when interrupted.
+ * Site nav (SiteNav.tsx, navMotion.ts; design.md §0.6, M31).
  */
 :root {
   --nav-ease: cubic-bezier(0.2, 0, 0.2, 1);
   --nav-feedback: var(--motion-fast) var(--nav-ease);
   --nav-reveal: var(--motion-base) var(--nav-ease);
-  --bar-h: 64px;
-  /* The pill's height at the top of a page from 761px, and the room a page keeps for it. */
-  --strip-h: 60px;
-  --nav-room: var(--bar-h);
-  --tabbar-h: 64px;
-  /* How far below the top of the screen content is clear of the bar. */
-  --nav-clear: var(--bar-h);
-  --nav-search-w: 44px;
-  --nav-field-w: 320px;
-  --nav-x: max(4px, calc(var(--page-x) - 12px));
-  /* The floating bar's height, and how far below the screen's top content is clear of it. */
-  --float-h: 56px;
-  --float-y: 8px;
-  --nav-float: calc(var(--float-y) + var(--float-h) + 8px);
-  /* The notches' curve, and the hero card's corners. */
-  --notch-r: 28px;
-  --header-bg: color-mix(in srgb, var(--background) 95%, transparent);
+  --bar-h: 60px;
+  --bar-pad: 8px;
+  /* The bar's place at the top of a page, and the least room under it. */
+  --nav-gap: 8px;
+  --nav-room: calc(var(--bar-h) + var(--nav-gap));
+  /* How far the bar drops from the screen's edge once the page has moved. */
+  --float-y: 12px;
+  /* How far below the top of the screen content is clear of the floating bar. */
+  --nav-float: calc(var(--float-y) + var(--bar-h) + 8px);
+  /* The hero card's corners. */
+  --hero-r: 28px;
   --header-shadow:
     0 14px 34px -8px color-mix(in srgb, var(--foreground) 55%, transparent),
     0 4px 10px -2px color-mix(in srgb, var(--foreground) 35%, transparent);
@@ -556,23 +549,18 @@
   --word-urdu: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='51 -680 1483 875'%3E%3Cpath d='M195 195Q183 195 158 184Q133 172 104 154Q76 135 51 114L67 72Q94 79 122 82Q149 86 177 86Q255 86 313 48Q371 9 393 -58L392 -65Q363 -35 329 -18Q295 0 260 0Q198 0 164 -36Q130 -72 130 -138Q130 -194 151 -248Q172 -301 206 -333Q239 -366 276 -366Q319 -366 358 -326Q396 -287 421 -219Q433 -185 439 -153Q445 -121 445 -89Q445 -39 430 8Q415 55 388 93Q360 131 321 157Q264 195 195 195ZM280 -110Q303 -110 326 -114Q350 -119 375 -127Q366 -155 347 -184Q328 -214 305 -230Q281 -246 259 -246Q234 -246 215 -232Q196 -219 188 -198Q184 -186 184 -171Q184 -141 209 -126Q234 -110 280 -110ZM665 0Q531 0 531 -78Q531 -99 540 -122Q548 -146 561 -159Q586 -139 618 -129Q650 -119 697 -119Q762 -119 828 -140Q812 -169 798 -191Q785 -213 774 -229Q755 -256 740 -278Q726 -301 718 -319Q710 -337 710 -350Q710 -382 736 -411Q761 -440 794 -450Q802 -424 813 -393Q824 -362 836 -332Q847 -302 855 -280Q869 -242 879 -209Q889 -176 889 -149Q889 -140 884 -120Q878 -99 870 -77Q862 -55 854 -39Q818 -21 768 -10Q718 0 665 0ZM1034 195Q1023 195 1002 185Q981 175 954 156Q927 138 898 114L914 72Q941 79 966 82Q992 86 1015 86Q1089 86 1140 49Q1191 12 1214 -58Q1207 -73 1198 -88Q1190 -104 1180 -119Q1151 -164 1128 -205Q1105 -246 1105 -278Q1105 -307 1128 -336Q1151 -364 1188 -383Q1194 -362 1202 -334Q1211 -306 1220 -278Q1230 -251 1237 -230Q1250 -193 1258 -157Q1267 -121 1267 -89Q1267 -11 1237 54Q1207 120 1154 158Q1101 195 1034 195ZM1430 -9Q1425 -112 1420 -190Q1415 -268 1410 -334Q1405 -399 1399 -461Q1393 -523 1386 -595Q1383 -620 1398 -639Q1412 -658 1438 -669Q1463 -680 1493 -680Q1501 -649 1512 -618Q1522 -587 1534 -557L1499 -531Q1501 -476 1501 -400Q1501 -323 1500 -227Q1498 -131 1494 -17Z'/%3E%3C/svg%3E");
 }
 
-@media (min-width: 761px) {
-  :root {
-    --nav-room: calc(var(--page-x) + var(--strip-h) + 16px);
-  }
-}
 html {
   scroll-padding-top: calc(var(--nav-float) + 8px);
 }
-@media (min-width: 900px) {
+@media (min-width: 640px) {
   :root {
-    --float-h: 60px;
-    --float-y: 12px;
+    --nav-gap: 24px;
   }
 }
-@media (max-width: 899px) {
-  html {
-    scroll-padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 8px);
+@media (min-width: 900px) {
+  :root {
+    --bar-h: 64px;
+    --bar-pad: 12px;
   }
 }
 
@@ -592,113 +580,128 @@ html {
 }
 
 /*
- * The header is only a place for the bar: 64px at the top of the page, kept free under it. It
- * has no surface and lets clicks through beside the bar. The bar has two looks (SiteNav.tsx
- * sets `data-top` while the page is at its top; without JavaScript it stays set):
- *   data-top      on a phone no surface; from 761px a light pill round the name and tabs
- *                 ("The top of a page", below);
- *   (scrolled)    a floating olive bar, ringed in the page's colour so it stands clear of the
- *                 olive tickets and footer below it.
+ * The header is only a place for the bar, kept free at the top of every page. It has no surface
+ * and lets clicks through beside the bar. The bar is a capsule in the middle, the same on every
+ * page. At the top its upper corners are squared, as if the screen's edge cut it off; once the
+ * page has moved (`data-float`, SiteNav.tsx) it drops free of the edge, whole.
  */
 .site-header {
-  position: sticky;
-  top: 0;
+  --bar-ink: #fffdf7;
+  /* The beam's light: the warm lamp, or the movie's on show (navMotion.ts). */
+  --beam: #ffd58a;
+  position: relative;
   z-index: 60;
-  height: var(--bar-h);
+  height: var(--nav-room);
   pointer-events: none;
 }
-.tabbar {
-  background: var(--background);
-}
-@supports (backdrop-filter: blur(1px)) {
-  .tabbar {
-    background: var(--header-bg);
-    -webkit-backdrop-filter: blur(18px) saturate(140%);
-    backdrop-filter: blur(18px) saturate(140%);
-  }
-}
+/* Fixed, not a sticky header: in a sticky one the browser scrolls the page at every key typed. */
 .site-bar {
-  position: relative;
+  position: fixed;
+  inset: 0 0 auto;
   display: flex;
   align-items: center;
-  gap: 2px;
-  width: 100%;
-  max-width: var(--container-max);
+  gap: 12px;
+  width: min(912px, 100% - 2 * var(--page-x));
   height: var(--bar-h);
   margin: 0 auto;
-  padding: 0 var(--nav-x);
+  padding: 0 var(--bar-pad);
+  color: var(--bar-ink);
   pointer-events: auto;
+  will-change: transform;
+  transition: transform 480ms cubic-bezier(0.34, 1.8, 0.5, 1);
 }
-.site-header:not([data-top]) .site-bar {
-  top: var(--float-y);
-  width: calc(100% - 2 * var(--page-x));
-  max-width: 940px;
-  height: var(--float-h);
-  padding-block: 0;
-  padding-inline: 2px 6px;
-  border-radius: 999px;
+.site-header[data-float] .site-bar {
+  transform: translateY(var(--float-y));
+}
+.site-header[data-wide] .site-bar {
+  width: min(1248px, 100% - 2 * var(--page-x));
+}
+.site-bar :focus-visible {
+  outline-color: var(--bar-ink);
+}
+
+/*
+ * The capsule, in three parts: two round ends and a middle. It changes width by sliding the ends
+ * and stretching the middle (navMotion.ts), so the ends stay round and nothing is laid out while
+ * it moves. Each part runs 60px on under its neighbour and is clipped there, so the shadow is even
+ * across the joins; `u` covers the joins themselves. Left and right on purpose: it is the same
+ * shape in both languages.
+ */
+.bar-shape {
+  --r: calc(var(--bar-h) / 2);
+  --cap: calc(var(--r) + 48px);
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+}
+.bar-shape > * {
+  position: absolute;
   background: var(--dark-olive);
-  color: var(--sandstone);
+  transform-origin: 0 0;
+}
+.bar-shape i {
+  top: 0;
+  bottom: 0;
   box-shadow:
-    0 0 0 4px var(--background),
-    0 14px 34px 4px color-mix(in srgb, var(--dark-olive) 32%, transparent);
-  animation: bar-in 420ms var(--motion-ease);
+    0 0 0 1px rgb(255 253 247 / 0.2),
+    0 14px 32px -12px rgb(20 22 14 / 0.65);
 }
-@keyframes bar-in {
-  from {
-    transform: translateY(-84px);
-  }
+.bar-shape i:nth-child(1) {
+  left: 0;
+  width: calc(var(--cap) + 60px);
+  border-radius: var(--r) 0 0 var(--r);
+  clip-path: inset(-60px 60px -60px -60px);
 }
-.site-header:not([data-top]) :is(.site-brand, .nav-pill:not([aria-current]), .nav-search-pill) {
-  color: var(--sandstone);
+.bar-shape i:nth-child(2) {
+  left: calc(var(--cap) - 60px);
+  right: calc(var(--cap) - 60px);
+  clip-path: inset(-60px 60px);
+  transform-origin: 60px 0;
 }
-.site-header:not([data-top]) .nav-mark {
-  background: var(--sandstone);
-  color: var(--dark-olive);
+.bar-shape i:nth-child(3) {
+  right: 0;
+  width: calc(var(--cap) + 60px);
+  border-radius: 0 var(--r) var(--r) 0;
+  clip-path: inset(-60px -60px -60px 60px);
 }
-.site-header:not([data-top]) .nav-tabs {
-  --current-fill: var(--sandstone);
+.bar-shape u {
+  inset: 0 calc(var(--cap) - 1px);
 }
-.site-header:not([data-top]) .nav-pill[aria-current="page"] {
-  color: var(--dark-olive);
+.bar-shape b {
+  inset: -1px 0 auto;
+  height: 50%;
+  will-change: opacity;
+  transition: opacity 140ms;
 }
-.site-header:not([data-top]) :is(.nav-search-pill, .nav-city) {
-  border-color: transparent;
-  background: color-mix(in srgb, var(--sandstone) 13%, transparent);
-}
-.site-header:not([data-top])
-  :is(.site-brand, .nav-pill, .nav-search-pill, .nav-city):focus-visible {
-  outline-color: var(--sandstone);
-}
-@media (hover: hover) and (pointer: fine) {
-  .site-header:not([data-top])
-    :is(.site-brand, .nav-pill:not([aria-current]), .nav-search-pill, .nav-city):hover {
-    background: color-mix(in srgb, var(--sandstone) 22%, transparent);
-  }
+.site-header[data-float] .bar-shape b {
+  opacity: 0;
+  transition-duration: 40ms;
 }
 
 .site-brand {
   display: inline-flex;
+  flex: none;
   align-items: center;
-  gap: 8px;
-  height: 44px;
-  padding: 0 12px;
-  border-radius: 999px;
-  color: var(--foreground);
-  font-size: 1.125rem;
+  gap: 10px;
+  min-height: 44px;
+  border-radius: 12px;
+  color: inherit;
+  font-size: 1.0625rem;
   font-weight: 800;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
   text-decoration: none;
   white-space: nowrap;
 }
 .nav-mark {
   display: grid;
+  flex: none;
   place-items: center;
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   border-radius: 10px;
-  background: var(--dark-olive);
-  color: var(--sandstone);
+  background: var(--bar-ink);
+  color: var(--dark-olive);
   font-size: 0.9375rem;
 }
 /* Drawn, not written: the link's words are the site's name alone. */
@@ -706,184 +709,186 @@ html {
   content: "CW";
 }
 
-/* The tabs, the bar's buttons and the bottom tab bar share one shape. */
-.nav-pill,
-.nav-btn {
-  display: inline-flex;
+/* The tabs: three equal columns, so the beam's place is a number of them. */
+.nav-tabs {
+  position: relative;
+  display: none;
+  grid-template-columns: repeat(3, 1fr);
+  align-self: stretch;
+  margin-inline-start: 20px;
+}
+.nav-tab {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  height: 44px;
-  padding: 0 16px;
-  border-radius: 999px;
-  color: var(--night-200);
-  font-size: 0.9375rem;
+  padding-inline: 20px;
+  border-radius: 14px;
+  color: rgb(255 253 247 / 0.86);
+  font-size: 1rem;
   font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
+  transition: color 200ms;
 }
-.nav-btn {
-  color: var(--foreground);
+/* Room for the word in bold, so the columns are as wide whichever tab is the current one. */
+.nav-tab::after {
+  content: attr(data-label) / "";
+  height: 0;
+  overflow: hidden;
+  font-weight: 800;
+  visibility: hidden;
 }
-.nav-icon {
+.nav-tab:focus-visible {
+  outline-offset: -6px;
+}
+.nav-tab:is([aria-current="page"], [data-lit]) {
+  color: #fff;
+}
+.nav-tab[aria-current="page"] {
+  font-weight: 800;
+}
+.nav-tab[data-lit],
+.nav-tabs:not([data-lit]) .nav-tab[aria-current="page"] {
+  text-shadow: 0 0 18px color-mix(in srgb, var(--beam) 80%, transparent);
+}
+
+/*
+ * The projector beam behind the current tab. Decoration: it says nothing the tab's weight and
+ * `aria-current` do not. This places it, from the server's HTML on; navMotion.ts swings it from
+ * tab to tab. A page with no tab (a city, Search, About) has none until a tab is pointed at.
+ */
+.nav-beam {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: calc(100% / 3);
+  clip-path: inset(0 -60px -12px);
+  transform-origin: 50% 0;
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform;
+  transition: opacity 400ms;
+}
+.nav-tabs:is([data-lit], :has(> [aria-current="page"])) .nav-beam {
+  opacity: 0.5;
+}
+.nav-tabs:has(> :nth-child(2)[aria-current="page"]) .nav-beam {
+  transform: translateX(calc(var(--dir) * 100%));
+}
+.nav-tabs:has(> :nth-child(3)[aria-current="page"]) .nav-beam {
+  transform: translateX(calc(var(--dir) * 200%));
+}
+.nav-glow {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  will-change: opacity;
+  transition: opacity 900ms;
+}
+.nav-glow[data-on] {
+  opacity: 1;
+}
+/* The light. The blur is on the parent: a clip on the same element would cut its soft edge off. */
+.nav-glow i {
+  position: absolute;
+  inset: 0 -16px 2px;
+  filter: blur(5px);
+}
+.nav-glow i::before {
+  content: "";
+  position: absolute;
+  inset: -6px 0 0;
+  clip-path: polygon(41% 0, 59% 0, 100% 100%, 0 100%);
+  background: linear-gradient(
+    180deg,
+    var(--beam),
+    color-mix(in srgb, var(--beam) 42%, transparent) 60%,
+    color-mix(in srgb, var(--beam) 18%, transparent)
+  );
+}
+/* The lens, and where the light lands. */
+.nav-glow::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: calc(50% - 13px);
+  width: 26px;
+  height: 4px;
+  border-radius: 0 0 6px 6px;
+  background: #fffaf0;
+  box-shadow: 0 0 14px 3px var(--beam);
+}
+.nav-glow::after {
+  content: "";
+  position: absolute;
+  inset: auto 2px 4px;
+  height: 12px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #fff, var(--beam) 35%, transparent);
+  opacity: 0.95;
+}
+
+/* The bar's controls. */
+.nav-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+.nav-end {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.nav-popwrap {
+  position: relative;
+}
+.nav-round,
+.nav-city,
+.lang-switch {
+  flex: none;
+  height: 44px;
+  border: 1px solid rgb(255 253 247 / 0.42);
+  border-radius: 999px;
+  background-color: rgb(20 22 14 / 0.38);
+  color: var(--bar-ink);
+  transition:
+    background-color var(--nav-feedback),
+    border-color var(--nav-feedback),
+    color var(--nav-feedback);
+}
+.nav-round {
+  display: grid;
+  place-items: center;
   width: 44px;
   padding: 0;
 }
-.site-brand,
-.nav-btn,
-.nav-pill,
-.nav-item,
-.nav-suggest .chip,
-.nav-end {
-  transition:
-    background-color var(--nav-feedback),
-    color var(--nav-feedback),
-    opacity var(--nav-feedback);
+.nav-round:active,
+.nav-city:active,
+.nav-city[aria-expanded="true"] {
+  background-color: rgb(255 253 247 / 0.28);
 }
 @media (hover: hover) and (pointer: fine) {
-  .site-brand:hover,
-  .nav-btn:hover,
-  .nav-pill:not([aria-current]):hover,
-  .nav-item:not([aria-selected="true"]):hover,
-  .nav-suggest .chip:hover {
-    background-color: var(--hover-fill);
+  :is(.nav-round, .nav-city):hover {
+    border-color: var(--bar-ink);
+    background-color: rgb(255 253 247 / 0.2);
   }
-}
-.site-brand:active,
-.nav-btn:active,
-.nav-btn[aria-expanded="true"],
-.nav-pill:not([aria-current]):active,
-.nav-item:not([aria-selected="true"]):active,
-.nav-suggest .chip:active {
-  background-color: color-mix(in srgb, var(--foreground) 14%, transparent);
-}
-.nav-pill[aria-current="page"],
-.nav-item[aria-selected="true"] {
-  background-color: var(--current-fill);
-  color: var(--on-action);
-}
-.nav-item[aria-selected="true"] * {
-  color: inherit;
-}
-.nav-item:focus-visible {
-  outline-offset: -3px;
-}
-.nav-item[aria-selected="true"]:focus-visible {
-  outline-color: var(--on-action);
-}
-/*
- * The current tab's fill slides between the tabs (owner, 2026-12-17). The nav stays mounted
- * across pages, so one fill drawn behind the tabs (::before) moves when `aria-current` moves:
- * CSS only, placed by the server's HTML. Both bars have three equal columns.
- * Without :has() the tab keeps its own fill (the rule above).
- */
-.nav-tabs::before,
-.tabbar::before {
-  content: "";
-  position: absolute;
-  z-index: 0;
-  border-radius: 999px;
-  background: var(--current-fill);
-  opacity: 0;
-  pointer-events: none;
-  transition:
-    transform var(--nav-reveal),
-    opacity var(--nav-feedback);
-}
-.nav-tabs::before {
-  inset-block: 0;
-  inset-inline: 0 auto;
-  width: calc((100% - 8px) / 3);
-}
-.tabbar::before {
-  top: 6px;
-  bottom: calc(6px + env(safe-area-inset-bottom));
-  inset-inline-start: 6px;
-  width: calc((100% - 12px) / 3);
-  border-radius: 14px;
-}
-.nav-tabs > .nav-pill,
-.tabbar > .nav-pill {
-  position: relative;
-  z-index: 1;
-}
-@supports selector(:has(*)) {
-  .nav-tabs > .nav-pill[aria-current="page"],
-  .tabbar > .nav-pill[aria-current="page"] {
-    background: transparent;
-  }
-  .nav-tabs:has(> :nth-child(1)[aria-current="page"])::before,
-  .tabbar:has(> :nth-child(1)[aria-current="page"])::before {
-    opacity: 1;
-    transform: translateX(0);
-  }
-  .nav-tabs:has(> :nth-child(2)[aria-current="page"])::before {
-    opacity: 1;
-    transform: translateX(calc(var(--dir) * (100% + 4px)));
-  }
-  .nav-tabs:has(> :nth-child(3)[aria-current="page"])::before {
-    opacity: 1;
-    transform: translateX(calc(var(--dir) * (200% + 8px)));
-  }
-  .tabbar:has(> :nth-child(2)[aria-current="page"])::before {
-    opacity: 1;
-    transform: translateX(calc(var(--dir) * 100%));
-  }
-  .tabbar:has(> :nth-child(3)[aria-current="page"])::before {
-    opacity: 1;
-    transform: translateX(calc(var(--dir) * 200%));
-  }
-}
-.nav-chevron {
-  display: inline-flex;
-  color: var(--muted);
 }
 
-/* Search and the city; the field opens over `.nav-finder`, the space Search has. */
-.nav-main {
-  display: contents;
-}
-.nav-tools,
-.nav-finder {
-  display: flex;
-  flex: 1 1 auto;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-.nav-tabs {
-  display: none;
-  position: relative;
-  align-items: center;
-  gap: 4px;
-}
-/* At rest: a quiet translucent pill with a hairline edge. */
-.nav-search-pill {
-  width: var(--nav-search-w);
-  margin-inline-start: auto;
-  padding: 0;
-  border: 1px solid var(--control);
-  background: color-mix(in srgb, var(--night-700) 72%, transparent);
-  color: var(--muted);
-}
-.site-bar .nav-search-pill svg {
-  width: 18px;
-  height: 18px;
-}
-.nav-end,
-.nav-popwrap {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-}
-/* The city: an olive pill with a pin (owner, 2026-12-23). */
+/* The city: its name and a pin (owner, 2026-12-23). */
 .nav-city {
+  display: flex;
+  align-items: center;
   gap: 10px;
   padding-block: 0;
-  padding-inline: 16px 6px;
-  background: var(--dark-olive);
-  color: var(--sandstone);
+  padding-inline: 16px 5px;
+  font-size: 0.9375rem;
   font-weight: 700;
+  white-space: nowrap;
 }
 .nav-city-pin {
   position: relative;
@@ -893,43 +898,16 @@ html {
   width: 32px;
   height: 32px;
   border-radius: 999px;
-  background: var(--sandstone);
+  background: var(--bar-ink);
   color: var(--dark-olive);
 }
-.nav-btn.nav-city:is(:active, [aria-expanded="true"]) {
-  background-color: #2a2e22;
-}
-@media (hover: hover) and (pointer: fine) {
-  .nav-btn.nav-city:hover {
-    background-color: #2a2e22;
-  }
-}
-.nav-city[aria-expanded="true"] .nav-city-pin {
-  background-color: var(--surface);
-  box-shadow:
-    0 0 0 2px #fff4d638,
-    0 0 10px #fff4d64d;
-}
 @media (prefers-reduced-motion: no-preference) {
-  .nav-btn.nav-city {
-    transition:
-      background-color var(--nav-feedback),
-      transform var(--nav-reveal);
-  }
-  .nav-city:active {
-    transform: scale(0.96);
-    transition-duration: var(--motion-press);
-  }
   .nav-city-pin {
-    transition:
-      background-color var(--nav-feedback),
-      box-shadow var(--nav-feedback),
-      transform var(--nav-reveal);
+    transition: transform var(--nav-reveal);
   }
   @media (hover: hover) and (pointer: fine) {
     .nav-city[aria-expanded="false"]:hover .nav-city-pin {
       transform: translateY(-2px);
-      box-shadow: 0 2px 9px #fff4d64d;
     }
   }
   .nav-city[aria-expanded="true"] .nav-city-pin svg {
@@ -940,7 +918,7 @@ html {
     content: "";
     position: absolute;
     inset: 0;
-    border: 1px solid var(--sandstone);
+    border: 1px solid var(--bar-ink);
     border-radius: inherit;
     pointer-events: none;
     opacity: 0;
@@ -970,35 +948,17 @@ html {
     transform: scale(1.52);
   }
 }
-/* The city and More menus need JavaScript; without it they are hidden (the footer has the
-   same links). In the stylesheet, not an inline <style>: the CSP has no 'unsafe-inline'. */
-@media (scripting: none) {
-  .nav-popwrap {
-    display: none;
-  }
-}
 
 /*
- * The language switch (LanguageSwitch.tsx; design.md §0.6, M29), before the city button. From
- * 1000px both languages in one pill, the current one filled; below that, one button with the
- * other language's name. The word اردو is a drawn shape (our Naskh, bold), the same on every
- * device, so English pages load no Urdu typeface for it.
+ * The language switch (LanguageSwitch.tsx; design.md §0.6, M29), before the city button: both
+ * languages in one pill, the current one filled; from 900px to 999px one button with the other
+ * language's name. The word اردو is a drawn shape (our Naskh, bold), the same on every device, so
+ * English pages load no Urdu typeface for it.
  */
-.nav-end {
-  gap: 8px;
-}
 .lang-switch {
-  --lang-current: var(--dark-olive);
-  --lang-current-ink: var(--sandstone);
   display: inline-flex;
-  flex: none;
   align-items: center;
-  height: 44px;
   padding: 3px;
-  border: 1px solid var(--control);
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--foreground);
 }
 .lang-side {
   display: inline-flex;
@@ -1014,16 +974,16 @@ html {
   transition: background-color var(--nav-feedback);
 }
 .lang-side[aria-current] {
-  background: var(--lang-current);
-  color: var(--lang-current-ink);
+  background: var(--bar-ink);
+  color: var(--dark-olive);
 }
 @media (hover: hover) and (pointer: fine) {
   a.lang-side:hover {
-    background: var(--hover-fill);
+    background: rgb(255 253 247 / 0.2);
   }
 }
 a.lang-side:active {
-  background: color-mix(in srgb, currentColor 16%, transparent);
+  background: rgb(255 253 247 / 0.28);
 }
 .lang-urdu {
   display: inline-block;
@@ -1047,22 +1007,7 @@ a.lang-side:active {
     forced-color-adjust: none;
   }
 }
-.site-header:not([data-top]) .lang-switch {
-  --lang-current: var(--sandstone);
-  --lang-current-ink: var(--dark-olive);
-  border-color: transparent;
-  background: color-mix(in srgb, var(--sandstone) 13%, transparent);
-  color: var(--sandstone);
-}
-.site-header:not([data-top]) a.lang-side:focus-visible {
-  outline-color: var(--sandstone);
-}
-@media (hover: hover) and (pointer: fine) {
-  .site-header:not([data-top]) a.lang-side:hover {
-    background: color-mix(in srgb, var(--sandstone) 22%, transparent);
-  }
-}
-@media (max-width: 999px) {
+@media (min-width: 900px) and (max-width: 999px) {
   .lang-switch {
     padding: 0;
   }
@@ -1074,74 +1019,88 @@ a.lang-side:active {
     padding: 0 4px;
   }
 }
-@media (max-width: 639px) {
-  .nav-end {
-    gap: 6px;
-  }
-}
-/* A phone's bar still holds everything on one line: the name goes on two. */
-@media (min-width: 385px) and (max-width: 439px) {
-  .site-header:has(.lang-switch) .nav-wordmark {
-    display: block;
-    max-width: 4.6em;
-    white-space: normal;
-    font-size: 0.875rem;
-    line-height: 1.1;
-  }
-}
-@media (max-width: 384px) {
-  .site-header:has(.lang-switch) .nav-wordmark {
-    display: none;
-  }
-}
-/* Search open beside the switch: a shorter field; on a small window the switch steps aside. */
-@media (min-width: 900px) and (max-width: 999px) {
-  .site-header[data-search] .lang-switch {
-    display: none;
-  }
-}
-@media (min-width: 1000px) {
-  .site-header[data-top]:has(.lang-switch) {
-    --nav-field-w: clamp(160px, calc(100vw - 850px), 340px);
-  }
-}
 
-/* Keep both layers mounted so interrupted transitions reverse from the current frame. */
-.nav-search {
-  position: absolute;
-  inset: 8px var(--nav-x);
-  z-index: 1;
+/*
+ * Search. The button stays where it is, at the start of its field. Opening jumps to the wide
+ * layout (`data-wide`) and navMotion.ts slides every part there from where it was.
+ * The field's box never stretches, it only slides: the outer part is its right end and cuts off
+ * whatever passes it, the inner part is its left end. One pair for the coloured ring, one for the
+ * box.
+ */
+.nav-finder {
+  position: relative;
+}
+.nav-box {
+  position: relative;
+  isolation: isolate;
   display: flex;
-  visibility: hidden;
-  transition: visibility var(--motion-base);
+  align-items: center;
+  width: 44px;
+  height: 44px;
+}
+.field-shape {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0;
+  pointer-events: none;
+  will-change: opacity;
+  transition: opacity 140ms 260ms;
+}
+.field-shape span {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 0 22px 22px 0;
+}
+.field-shape i {
+  position: absolute;
+  inset: 0;
+  border-radius: 22px 0 0 22px;
+  background: var(--surface);
+}
+.field-shape .field-ring {
+  inset: -3px;
+  border-radius: 0 25px 25px 0;
+}
+.field-ring i {
+  border-radius: 25px 0 0 25px;
+  background: color-mix(in srgb, var(--beam) 75%, var(--dark-olive));
+}
+/* Closing: it is a button again once the box has gone. */
+.nav-search-pill {
+  transition-delay: 260ms;
+}
+.site-header:not([data-wide]) .nav-search-pill {
+  transition-delay: 0s;
+}
+.site-header[data-wide]:not([data-search]) .nav-search-pill {
+  outline: 0;
 }
 .nav-field {
-  min-width: 0;
-  opacity: 0;
-  transition: opacity var(--nav-feedback);
   display: flex;
-  flex: 1 1 auto;
+  flex: 1 1 0;
   align-items: center;
-  gap: 4px;
+  width: 0;
+  min-width: 0;
   height: 100%;
-  padding: 0 4px;
-  border: 1px solid var(--control);
-  border-radius: 999px;
-  background: var(--night-700);
-}
-.nav-field:has(input:focus-visible) {
-  border-color: var(--focus);
-  box-shadow: inset 0 0 0 2px var(--focus);
+  overflow: hidden;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 110ms,
+    visibility 0s 110ms;
 }
 .nav-field input {
-  flex: 1 1 auto;
+  flex: 1 1 0;
+  width: 0;
   min-width: 0;
   height: 100%;
+  padding: 0;
   border: 0;
-  padding: 0 4px;
   background: transparent;
   color: var(--foreground);
-  font-size: 0.9375rem;
+  font-size: 1rem; /* under 16px an iPhone zooms the page in */
   text-overflow: ellipsis;
   outline: none;
 }
@@ -1153,329 +1112,294 @@ a.lang-side:active {
 .nav-field input::-webkit-search-cancel-button {
   appearance: none;
 }
-.nav-field .nav-icon {
-  width: 36px;
-  height: 36px;
+.nav-close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  color: var(--foreground);
 }
-.nav-field-icon {
-  padding-inline-start: 8px;
-}
-
-.site-header[data-search] .nav-search {
-  visibility: visible;
-  transition: none;
-}
-.site-header[data-search] .nav-field {
-  opacity: 1;
-}
-.site-header[data-search] .nav-search-pill {
-  opacity: 0;
-  pointer-events: none;
-}
-.nav-back {
-  display: none;
-}
-@media (max-width: 899px) {
-  .site-header[data-search] :is(.site-brand, .nav-end) {
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-    transition:
-      opacity var(--nav-feedback),
-      visibility var(--motion-fast);
+.site-header[data-search] {
+  .field-shape {
+    opacity: 1;
+    transition: opacity 80ms;
   }
   .nav-search-pill {
-    width: 44px;
-    padding: 0;
-    background: transparent;
-    border: 0;
+    border-color: transparent;
+    background: none;
+    color: var(--foreground);
+    transition: none;
   }
-  .site-header:not([data-top]) .nav-search {
-    inset: 6px;
+  .nav-field {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 200ms 160ms;
   }
-  .nav-end,
-  .nav-popwrap,
-  .nav-popwrap > .nav-btn {
-    min-width: 0;
+  .nav-box :focus-visible {
+    outline-color: var(--foreground);
+    outline-offset: -4px;
   }
-  .nav-city-name {
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  /* Back closes search here, so the cross only appears to clear typed text. */
-  .nav-field-icon,
-  .nav-field:has(input:placeholder-shown) .nav-close {
-    display: none;
-  }
-  .nav-back {
-    display: inline-flex;
+  .nav-field input:focus-visible {
+    outline: 0; /* the ring round the field is its focus mark */
   }
 }
-
-@media (max-width: 639px) {
-  .site-header[data-top] .site-bar {
-    padding-block: 0;
-    padding-inline: 8px var(--page-x);
-  }
-  .site-brand {
-    padding-inline: 8px 4px;
-    font-size: 1rem;
-  }
-  .nav-tools {
-    gap: 4px;
-  }
-  .nav-city {
-    padding-inline-start: 12px;
-  }
+/* A little less where the window is tight. At every width the open row keeps some 20px to spare for
+   the longest city name: a device may draw the letters wider (e2e/nav.spec.ts measures it). */
+.site-header[data-wide] .nav-box {
+  width: clamp(300px, 100vw - 780px, 380px);
 }
-/* The mark alone where the name, Search and a city name do not fit on one line. */
-@media (max-width: 389px) {
-  .nav-wordmark {
-    display: none;
+/* Where there is no room to push things aside, the site's name (and the language) leave the row
+   and fade. */
+@media (max-width: 1239px) {
+  .site-header[data-wide] .site-brand {
+    position: relative;
+  }
+  .site-header[data-wide] .nav-wordmark {
+    position: absolute;
+    inset-inline-start: 46px;
   }
 }
-
-/* The bottom tab bar (phones and small tablets): along the screen's bottom edge. */
-.tabbar {
-  position: fixed;
-  inset: auto 0 0;
-  z-index: 60;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  height: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
-  padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
-  border-top: 1px solid color-mix(in srgb, var(--night-600) 60%, transparent);
-}
-.tabbar > * {
-  flex-direction: column;
-  gap: 2px;
-  height: 100%;
-  padding: 0 4px;
-  border-radius: 14px;
-  font-size: 0.75rem;
-}
-.tabbar > [aria-current="page"] {
-  color: var(--on-action);
-}
-body {
-  padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
-}
-
 @media (min-width: 900px) {
   .nav-tabs {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
   }
-  .nav-tools {
-    margin-inline-start: 16px;
-  }
-  .nav-finder {
-    display: grid;
-    grid-template-columns: minmax(var(--nav-search-w), 1fr);
-  }
-  .nav-search-pill,
-  .nav-search {
-    grid-area: 1 / 1;
-    justify-self: end;
-  }
-  .nav-search {
-    position: relative;
-    inset: auto;
-    width: min(100%, var(--nav-field-w));
-    height: 44px;
-  }
-  .nav-field {
-    clip-path: inset(0 0 0 calc(100% - var(--nav-search-w)) round 999px);
-    transition:
-      clip-path var(--nav-reveal),
-      opacity var(--nav-feedback);
-  }
-  .site-header[data-search] .nav-field {
-    clip-path: inset(0 round 999px);
-  }
-  .tabbar {
+  .nav-menu-btn,
+  .nav-menu {
     display: none;
-  }
-  body {
-    padding-bottom: 0;
   }
 }
-
-@media (min-width: 900px) and (max-width: 1000px) {
-  .site-header:not([data-top]) .nav-wordmark {
-    display: none;
+@media (min-width: 1240px) and (max-width: 1299px) {
+  .site-header[data-wide] .nav-box {
+    width: calc(100vw - 920px);
+  }
+}
+@media (min-width: 900px) and (max-width: 1099px) {
+  .nav-tabs {
+    margin-inline-start: 8px;
+  }
+  .nav-tab {
+    padding-inline: 16px;
+  }
+  .site-header[data-wide] .nav-box {
+    width: clamp(270px, 100vw - 780px, 380px);
+  }
+}
+@media (min-width: 900px) and (max-width: 999px) {
+  .site-header[data-wide] .nav-box {
+    width: clamp(280px, 100vw - 620px, 380px);
+  }
+  .site-header[data-wide] .nav-end > .lang-switch {
+    position: absolute;
   }
 }
 
 /*
- * The top of a page from 761px: one bar, in the same place, size and colours on every page, so
- * only the tab's fill moves between pages (owner, 2026-12-24). It starts `--page-x` from the top
- * and the sides and scrolls away with the page. The name and tabs sit in a light pill
- * (`.nav-main`); Search and the city are at the other end, on its line. On the home and city
- * pages both sit in page-coloured notches cut out of the hero card's top corners, with concave
- * joins (the pseudo-elements). Opening Search widens its notch.
+ * Phones and small tablets: the menu button, the name, Search. The menu is a panel in the bar's
+ * colour that slides out from behind it, so the bar seems to grow. It holds the pages, the
+ * language and the city; the city list opens in it.
  */
-@media (min-width: 761px) {
-  .site-header[data-home] {
-    position: fixed;
-    inset: 0 0 auto;
+@media (max-width: 899px) {
+  .site-brand {
+    margin-inline: auto;
   }
-  .site-header[data-home][data-top] {
+  .nav-tools {
+    min-width: 0;
+    margin: 0;
+  }
+  .nav-tools > .nav-end {
+    display: none; /* until the page's script has moved it into the menu */
+  }
+  .nav-finder {
+    position: static;
+    flex: 1;
+    min-width: 0;
+  }
+  /* Takes the free space, which pushes the mark to the menu button. */
+  .site-header[data-wide] .nav-tools {
+    flex: 1;
+  }
+  .site-header[data-wide] .nav-box {
+    width: 100%;
+  }
+
+  .nav-menu-btn i {
+    grid-area: 1 / 1;
+    width: 18px;
+    height: 2px;
+    border-radius: 2px;
+    background: currentColor;
+    transition:
+      transform 260ms var(--motion-ease),
+      opacity 160ms;
+  }
+  .nav-menu-btn i:nth-child(1) {
+    transform: translateY(-6px);
+  }
+  .nav-menu-btn i:nth-child(3) {
+    transform: translateY(6px);
+  }
+  .nav-menu-btn[aria-expanded="true"] i:nth-child(1) {
+    transform: rotate(45deg);
+  }
+  .nav-menu-btn[aria-expanded="true"] i:nth-child(2) {
+    opacity: 0;
+  }
+  .nav-menu-btn[aria-expanded="true"] i:nth-child(3) {
+    transform: rotate(-45deg);
+  }
+
+  .nav-menu {
     position: absolute;
-    top: var(--page-x);
-  }
-  .site-header:not([data-home]) {
-    height: var(--nav-room);
-  }
-  .site-header[data-top]:not([data-home]) {
-    position: relative;
-  }
-  .site-header[data-top]:not([data-home]) .site-bar {
-    top: var(--page-x);
-  }
-  .site-header[data-top] .nav-main {
-    display: flex;
-    flex: none;
-    align-items: center;
-    gap: 2px;
-    position: relative;
-    isolation: isolate;
-    height: var(--strip-h);
-    padding-inline-end: 8px;
-  }
-  /* The pill. */
-  .site-header[data-top] .nav-main::before {
-    content: "";
-    position: absolute;
-    inset: 0;
+    inset: calc(var(--bar-h) / 2) 0 auto;
     z-index: -1;
-    border: 1px solid var(--control);
-    border-radius: 999px;
-    background: var(--surface);
-  }
-  /* Its notch in the hero card: a page-coloured block with one round corner, and a concave join
-     at each end. */
-  .site-header[data-home][data-top] .nav-main::after {
-    --r: var(--notch-r);
-    --join: radial-gradient(
-      circle at var(--end-x) 100%,
-      transparent calc(var(--r) - 0.5px),
-      var(--background) var(--r)
-    );
-    --page: linear-gradient(var(--background), var(--background));
-    content: "";
-    position: absolute;
-    inset-block: 0 calc(-12px - var(--r));
-    inset-inline: 0 calc(-12px - var(--r));
-    z-index: -2;
-    background:
-      var(--join) var(--end-x) 0 / var(--r) var(--r),
-      var(--join) var(--start-x) 100% / var(--r) var(--r),
-      radial-gradient(
-          circle at var(--start-x) 0,
-          var(--background) calc(var(--r) - 0.5px),
-          transparent var(--r)
-        )
-        calc(var(--end-x) - var(--dir) * var(--r)) calc(100% - var(--r)) / var(--r) var(--r),
-      var(--page) var(--start-x) 0 / calc(100% - 2 * var(--r)) calc(100% - var(--r)),
-      var(--page) var(--start-x) 0 / calc(100% - var(--r)) calc(100% - 2 * var(--r));
-    background-repeat: no-repeat;
+    clip-path: inset(0 -40px -60px);
+    visibility: hidden;
     pointer-events: none;
+    transition: visibility 0s 340ms;
   }
-  .site-header[data-top] .site-bar {
-    align-items: flex-start;
-    padding: 0 var(--page-x);
-  }
-  .site-header[data-top] .site-brand {
-    margin-block: 0;
-    margin-inline: 8px 6px;
-  }
-  .site-header[data-top] .nav-tools {
-    position: relative;
-    flex: none;
-    margin-inline-start: auto;
-    padding-block: 8px 20px;
-    padding-inline: 14px 0; /* on the name and tabs' line */
-  }
-  .site-header[data-home][data-top] .nav-tools {
-    border-end-start-radius: var(--notch-r);
-    background: var(--background);
-  }
-  .site-header[data-home][data-top] .nav-tools::before,
-  .site-header[data-home][data-top] .nav-tools::after {
-    content: "";
-    position: absolute;
-    width: var(--notch-r);
-    height: var(--notch-r);
-    background: radial-gradient(
-      circle at var(--start-x) 100%,
-      transparent calc(var(--notch-r) - 0.5px),
-      var(--background) var(--notch-r)
-    );
-    pointer-events: none;
-  }
-  .site-header[data-home][data-top] .nav-tools::before {
-    top: 0;
-    inset-inline-end: 100%;
-  }
-  .site-header[data-home][data-top] .nav-tools::after {
-    top: 100%;
-    inset-inline-end: 0;
-  }
-  .site-header[data-top] .nav-search-pill {
-    background: var(--surface);
-    color: var(--foreground);
-  }
-  .site-header[data-top] .nav-finder {
-    width: 44px;
-    transition: width 420ms var(--motion-ease);
-  }
-  .site-header[data-top] {
-    /* Narrower on a small window, so the open field never covers the tabs. */
-    --nav-field-w: clamp(160px, calc(100vw - 740px), 340px);
-  }
-  .site-header[data-top][data-search] .nav-finder {
-    width: var(--nav-field-w);
-  }
-}
-@media (min-width: 900px) {
-  .site-header[data-top] .nav-search {
-    width: var(--nav-field-w);
-  }
-}
-/* 761px to 899px: the field covers the notch's width instead of the whole bar. */
-@media (min-width: 761px) and (max-width: 899px) {
-  .site-header[data-top] .nav-search {
-    inset-block: 8px 20px;
-    inset-inline: 14px 0;
-  }
-  .site-header[data-top][data-search] .site-brand {
+  .nav-menu[data-open] {
     visibility: visible;
-    opacity: 1;
+    transition-delay: 0s;
+  }
+  .nav-menu-in {
+    position: relative;
+    max-height: calc(100dvh - var(--bar-h) / 2 - var(--float-y) - 8px);
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    padding-top: calc(var(--bar-h) / 2);
+    border-radius: 0 0 calc(var(--bar-h) / 2) calc(var(--bar-h) / 2);
+    background: var(--dark-olive);
     pointer-events: auto;
+    transform: translateY(-100%);
+    will-change: transform;
+    transition: transform 340ms var(--motion-ease);
+  }
+  .nav-menu[data-open] .nav-menu-in {
+    transform: none;
+  }
+  /* The items appear once they are clear of the bar's own row. */
+  .nav-menu-in > * {
+    opacity: 0;
+    transition: opacity 90ms;
+  }
+  .nav-menu[data-open] .nav-menu-in > * {
+    opacity: 1;
+    transition: opacity 200ms 130ms;
+  }
+  .nav-menu nav {
+    padding: 8px var(--bar-pad) 0;
+  }
+  .nav-menu-item {
+    display: flex;
+    align-items: center;
+    min-height: 54px;
+    padding-inline: 18px;
+    border-radius: 16px;
+    color: inherit;
+    font-size: 1.25rem;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .nav-menu-item:active {
+    background: rgb(255 253 247 / 0.14);
+  }
+  .nav-menu-item[aria-current="page"] {
+    background: var(--bar-ink);
+    color: var(--dark-olive);
+  }
+  .nav-menu-item:focus-visible {
+    outline-offset: -4px;
+  }
+  .nav-menu-item[aria-current="page"]:focus-visible {
+    outline-color: var(--dark-olive);
+  }
+  .nav-menu .nav-end {
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 12px var(--bar-pad) 0;
+    padding: 14px 0 16px;
+    border-top: 1px solid rgb(255 253 247 / 0.24);
+  }
+  .nav-menu .nav-popwrap {
+    display: contents;
+  }
+  .nav-menu .nav-city {
+    flex: 1;
+    justify-content: space-between;
   }
 }
-/* Search open on a small window: the two notches nearly meet, so they become one. */
-@media (min-width: 900px) and (max-width: 1160px) {
-  .site-header[data-home][data-top][data-search] .nav-main::after {
-    inset-inline-end: -110px;
-    background:
-      var(--join) var(--start-x) 100% / var(--r) var(--r),
-      var(--page) 0 0 / 100% calc(100% - var(--r));
-    background-repeat: no-repeat;
+/* The menu button and the city list need JavaScript. Without it they are not there, and on a phone
+   the pages are one line under the bar. In the stylesheet, not an inline <style>: the CSP has no
+   'unsafe-inline'. */
+@media (scripting: none) {
+  .nav-popwrap,
+  .nav-menu-btn {
+    display: none;
   }
 }
-/* A home or city page with no featured movie: room for the bar. */
-@media (min-width: 761px) {
-  .home-bare {
-    padding-top: var(--nav-room);
+@media (scripting: none) and (max-width: 899px) {
+  :root {
+    --nav-room: calc(var(--bar-h) + 56px + var(--nav-gap));
   }
+  .nav-menu {
+    visibility: visible;
+  }
+  .nav-menu-in {
+    transform: none;
+  }
+  .nav-menu-in > * {
+    opacity: 1;
+  }
+  .nav-menu nav {
+    display: flex;
+    padding-block: 0 8px;
+  }
+  .nav-menu-item {
+    flex: 1;
+    justify-content: center;
+    min-height: 48px;
+    padding-inline: 8px;
+    font-size: 1rem;
+  }
+}
+
+.nav-item,
+.nav-suggest .chip {
+  transition:
+    background-color var(--nav-feedback),
+    color var(--nav-feedback);
+}
+@media (hover: hover) and (pointer: fine) {
+  :is(.nav-item:not([aria-selected="true"]), .nav-suggest .chip, .nav-close):hover {
+    background-color: var(--hover-fill);
+  }
+}
+:is(.nav-item:not([aria-selected="true"]), .nav-suggest .chip, .nav-close):active {
+  background-color: color-mix(in srgb, var(--foreground) 14%, transparent);
+}
+.nav-item[aria-selected="true"] {
+  background-color: var(--current-fill);
+  color: var(--on-action);
+}
+.nav-item[aria-selected="true"] * {
+  color: inherit;
+}
+.nav-pop :focus-visible {
+  outline-color: var(--foreground);
+}
+.nav-item:focus-visible {
+  outline-offset: -3px;
+}
+.nav-pop .nav-item[aria-selected="true"]:focus-visible {
+  outline-color: var(--on-action);
 }
 
 /* Menus fade in place. Closed menus stop accepting input immediately. */
 .nav-pop {
   position: absolute;
-  top: calc(100% + 10px);
+  top: calc(100% + 18px);
   inset-inline-end: 0;
   z-index: 70;
   display: flex;
@@ -1489,6 +1413,7 @@ body {
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
   background: var(--surface);
+  color: var(--foreground);
   box-shadow: var(--header-highlight), var(--header-shadow);
   transition:
     opacity var(--nav-feedback),
@@ -1583,10 +1508,51 @@ body {
     transform: scale(0.97);
   }
 }
+/* As wide as the field, or on a phone as the bar's inside. */
 .nav-results {
   display: block;
-  width: max(100%, 320px);
+  inset-inline: 0;
+  top: calc(100% + 18px);
   max-height: min(60svh, 480px);
+  transition:
+    opacity 130ms ease-out,
+    transform 130ms ease-out,
+    display 130ms allow-discrete;
+}
+.nav-results[hidden] {
+  transform: translateY(-6px);
+}
+.site-header[data-search] .nav-results {
+  transition:
+    opacity 260ms 160ms var(--motion-ease),
+    transform 260ms 160ms var(--motion-ease);
+}
+@starting-style {
+  .nav-results:not([hidden]) {
+    transform: translateY(-8px);
+  }
+}
+@media (max-width: 899px) {
+  .nav-results {
+    inset-inline: var(--bar-pad);
+    top: calc(100% + 10px);
+  }
+  /* The city list in the phone's menu: part of the panel, in two columns. */
+  .nav-menu .nav-pop {
+    position: static;
+    flex: 0 0 100%;
+    grid-template-columns: 1fr 1fr;
+    max-height: none;
+    border: 0;
+    box-shadow: none;
+    transition: none;
+  }
+  .nav-menu .nav-pop:not([hidden]) {
+    display: grid;
+  }
+  .nav-menu .nav-pop > :is(:first-child, .nav-note, .nav-divider) {
+    grid-column: 1 / -1;
+  }
 }
 .nav-results-view,
 .nav-listbox {
@@ -1676,11 +1642,6 @@ body {
   padding: 0 12px;
   font-size: 0.8125rem;
 }
-@media (max-width: 899px) {
-  .nav-results {
-    width: 100%;
-  }
-}
 .nav-item {
   display: flex;
   flex-direction: column;
@@ -1717,10 +1678,8 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .site-header,
   .site-header *,
-  .tabbar,
-  .tabbar *,
-  .nav-tabs::before,
-  .tabbar::before {
+  .site-header *::before,
+  .site-header *::after {
     transition: none !important;
   }
 }
@@ -1889,19 +1848,13 @@ body {
 }
 
 /*
- * Home and city pages: the hero (Hero.tsx; design.md §0.6, M22; owner, 2026-12-23). A rounded
- * picture card with a notch in the page's colour cut out of two corners: the top right one holds
- * the nav's Search and city ("Site nav", above), the bottom left one the movie's facts. Under
- * 761px there are no notches: the card, the facts and the "Next show" card are stacked.
- * Text on the picture is white on a dark shade that keeps it at AA over any picture.
+ * Home and city pages: the hero (Hero.tsx; design.md §0.6, M22 and M31). A whole rounded picture
+ * card under the bar, `--page-x` from it and from the screen's sides. Everything about the movie is
+ * on it: the title, the facts and the slideshow's lines at the start, "Next show" at the end; on a
+ * phone one under the other. White on a dark shade that keeps the text at AA over any picture.
  */
-.home-main {
-  padding-top: 0;
-}
-@media (min-width: 761px) {
-  .home-main:not(.home-bare) {
-    padding-top: var(--page-x);
-  }
+.home-main:not(.home-bare) {
+  padding-top: calc(var(--page-x) - var(--nav-gap));
 }
 .hero {
   --slide-ms: 8000ms;
@@ -1922,8 +1875,12 @@ body {
 .hero-card {
   position: relative;
   isolation: isolate;
+  display: flex;
+  align-items: flex-end;
+  /* Whole on the first screen. */
+  min-height: clamp(500px, calc(100svh - var(--bar-h) - 2 * var(--page-x)), 760px);
   overflow: hidden;
-  border-radius: var(--notch-r);
+  border-radius: var(--hero-r);
   background: #1d2016;
   color: #fff;
 }
@@ -1971,13 +1928,25 @@ body {
   background:
     linear-gradient(
       90deg,
-      rgb(var(--shade) / 0.88),
-      rgb(var(--shade) / 0.55) 38%,
+      rgb(var(--shade) / 0.8),
+      rgb(var(--shade) / 0.42) 38%,
       rgb(var(--shade) / 0) 68%
     ),
-    linear-gradient(0deg, rgb(var(--shade) / 0.55), rgb(var(--shade) / 0) 35%),
-    linear-gradient(180deg, rgb(var(--shade) / 0.5), rgb(var(--shade) / 0) 18%);
+    linear-gradient(0deg, rgb(var(--shade) / 0.75), rgb(var(--shade) / 0) 45%);
   pointer-events: none;
+}
+.hero-in {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 72px 16px 16px;
+}
+.hero-text {
+  max-width: 760px;
 }
 .hero-title {
   margin: 0;
@@ -1995,7 +1964,7 @@ body {
   color: inherit;
   text-decoration: none;
 }
-.hero :is(.hero-card, .hero-next) :focus-visible {
+.hero-card :focus-visible {
   outline-color: #fff;
 }
 .hero-meta {
@@ -2039,38 +2008,11 @@ body {
   translate: 0 8px;
 }
 
-.hero-stats {
-  display: flex;
-  gap: 6px;
-  padding: 6px !important;
-  border-radius: 22px;
-  background: var(--surface);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--border) 35%, transparent);
-}
-.hero-stats > div {
-  min-width: 104px;
-  padding: 10px 18px;
-}
-.hero-stats > div + div {
-  border-inline-start: 1px solid color-mix(in srgb, var(--border) 30%, transparent);
-}
-.hero-stats dt {
-  color: var(--muted);
-  font-size: 0.75rem;
-  font-weight: 600;
-}
-.hero-stats dd {
-  margin-top: 2px;
-  font-size: 1.0625rem;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-}
-
 .hero-next {
   padding: 18px;
   border-radius: 20px;
-  background: var(--dark-olive);
+  background: rgb(var(--shade) / 0.84);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.18);
   color: #fff;
 }
 .hero-next-label {
@@ -2143,26 +2085,33 @@ body {
  * slideshow's timer (Hero.tsx), so pausing it pauses the slideshow.
  */
 .hero-progress {
-  position: absolute;
-  z-index: 4;
   display: flex;
-  gap: 8px;
+  align-items: center;
+  gap: 4px;
+  margin-top: 14px;
+  margin-inline-start: -6px;
 }
 .hero-progress button {
   position: relative;
+  width: 50px;
+  height: 44px;
   color: #fff;
 }
 .hero-progress button::before,
 .hero-progress i {
   content: "";
   position: absolute;
-  border-radius: 3px;
+  inset: calc(50% - 2px) 6px auto;
+  height: 4px;
+  border-radius: 4px;
 }
 .hero-progress button::before {
-  background: rgb(255 255 255 / 0.4);
+  background: rgb(255 255 255 / 0.42);
 }
 .hero-progress i {
   background: #fff;
+  scale: 0 1;
+  transform-origin: var(--start);
 }
 .hero-progress button[data-done] i {
   scale: 1 !important;
@@ -2189,9 +2138,7 @@ body {
 .hero-progress .hero-pause {
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
-  opacity: 0.85;
+  width: 44px;
 }
 .hero-progress .hero-pause::before {
   content: none;
@@ -2200,70 +2147,6 @@ body {
   fill: currentColor;
 }
 
-/* Phones and small tablets: the card, the facts and "Next show", one under the other. */
-@media (max-width: 760px) {
-  .hero {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-  .hero-card {
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    height: 62svh;
-    min-height: 420px;
-    padding: 22px;
-  }
-  .hero-copy {
-    position: relative;
-    z-index: 2;
-  }
-  .hero-title {
-    font-size: clamp(2.25rem, 9vw, 3rem);
-  }
-  .hero-title-long {
-    font-size: clamp(1.75rem, 7vw, 2.25rem);
-  }
-  .hero-scrim {
-    background: linear-gradient(
-      0deg,
-      rgb(var(--shade) / 0.9),
-      rgb(var(--shade) / 0.35) 50%,
-      rgb(var(--shade) / 0) 75%
-    );
-  }
-  .hero-progress {
-    top: 12px;
-    inset-inline-end: 12px;
-    align-items: center;
-    padding-block: 2px;
-    padding-inline: 12px 6px;
-    border-radius: 999px;
-    background: rgb(var(--shade) / 0.5);
-  }
-  .hero-progress button {
-    width: 28px;
-    height: 24px;
-  }
-  .hero-progress button::before,
-  .hero-progress i {
-    inset: calc(50% - 1.5px) 0 auto;
-    height: 3px;
-  }
-  .hero-progress i {
-    scale: 0 1;
-    transform-origin: var(--start);
-  }
-  .hero-stats > div {
-    flex: 1 1 auto;
-    min-width: 0;
-    padding: 10px 12px;
-  }
-  .hero-stats dd {
-    font-size: 0.9375rem;
-  }
-}
 @media (max-width: 639px) {
   .hero-backdrop,
   .hero-blur {
@@ -2274,81 +2157,25 @@ body {
     transform: none;
   }
 }
-
-@media (min-width: 761px) {
-  .hero {
-    height: clamp(520px, 78svh, 760px);
+@media (min-width: 768px) {
+  .hero-in {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 72px 28px 28px;
   }
-  .hero-card {
-    height: 100%;
-  }
-  .hero-copy {
-    position: absolute;
-    top: 50%;
-    inset-inline-start: clamp(26px, 4vw, 56px);
-    z-index: 2;
-    max-width: min(46%, 620px);
-    transform: translateY(-58%);
-  }
-  .hero-notch {
-    position: absolute;
-    bottom: 0;
-    inset-inline-start: 0;
-    z-index: 3;
-    padding-block: 14px 0;
-    padding-inline: 0 14px;
-    border-start-end-radius: var(--notch-r);
-    background: var(--background);
-  }
-  .hero-notch::before,
-  .hero-notch::after {
-    content: "";
-    position: absolute;
-    width: var(--notch-r);
-    height: var(--notch-r);
-    background: radial-gradient(
-      circle at var(--end-x) 0,
-      transparent calc(var(--notch-r) - 0.5px),
-      var(--background) var(--notch-r)
-    );
-    pointer-events: none;
-  }
-  .hero-notch::before {
-    bottom: 100%;
-    inset-inline-start: 0;
-  }
-  .hero-notch::after {
-    bottom: 0;
-    inset-inline-start: 100%;
+  .hero-text {
+    min-width: 0;
   }
   .hero-next {
-    position: absolute;
-    inset-inline-end: 22px;
-    bottom: 22px;
-    z-index: 4;
+    flex: none;
     width: 300px;
-    background: rgb(24 27 18 / 0.72);
-    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
-    -webkit-backdrop-filter: blur(18px) saturate(140%);
-    backdrop-filter: blur(18px) saturate(140%);
   }
-  .hero-progress {
-    top: 84px;
-    inset-inline-end: 20px;
-    flex-direction: column;
-  }
-  .hero-progress button {
-    width: 24px;
-    height: 34px;
-  }
-  .hero-progress button::before,
-  .hero-progress i {
-    inset: 0 auto 0 calc(50% - 1.5px);
-    width: 3px;
-  }
-  .hero-progress i {
-    scale: 1 0;
-    transform-origin: top;
+}
+@media (min-width: 900px) {
+  .hero-card {
+    min-height: clamp(500px, calc(94svh - var(--bar-h) - var(--page-x)), 820px);
   }
 }
 /* A movie without a backdrop: its poster, sharp, over the blurred copy. */
@@ -5905,7 +5732,7 @@ html:active-view-transition .group .movie-card-poster img {
   types: language;
 }
 html:active-view-transition-type(language) {
-  .site-header {
+  .site-bar {
     view-transition-name: lang-bar;
   }
   .hero {
@@ -6275,11 +6102,5 @@ a.time-chip:hover .time-chip-arrow {
       inset 0 0.5px 0 var(--accent),
       inset 0.5px 0 0 var(--accent),
       inset 0 -0.5px 0 var(--accent);
-  }
-}
-@media (min-width: 900px) {
-  /* The search field uncovers itself from its button, at the line's end. */
-  [dir="rtl"] .site-header:not([data-search]) .nav-field {
-    clip-path: inset(0 calc(100% - var(--nav-search-w)) 0 0 round 999px);
   }
 }

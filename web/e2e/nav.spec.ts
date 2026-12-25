@@ -4,16 +4,28 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 /**
- * The nav in a real browser (design.md §0.6, M22). At the top of a page it has no surface; once
- * the page has moved it is a floating olive bar that stays on screen. From 900px it holds the tabs
- * (Home, Movies, Cinemas), Search and the city; under 900px the name, Search and city, with the
- * same tabs along the bottom of the screen. No More menu. Search opens inside the bar, in the
- * button's place (or, on a phone, over the whole bar).
+ * The nav in a real browser (design.md §0.6, M31): one olive bar in the middle of the top edge,
+ * the same on every page, always on screen. From 900px it holds the tabs (Home, Movies, Cinemas)
+ * with a projector beam on the current one, Search, the language and the city; under 900px a menu
+ * button, the name and Search, and the menu has the rest. Search opens in the bar and pushes the
+ * other parts aside. No More menu.
  */
 
 const header = (page: Page) => page.locator(".site-header");
 const bar = (page: Page) => page.getByRole("navigation", { name: "Primary" });
-const tabbar = (page: Page) => page.getByRole("navigation", { name: "Sections" });
+const menu = (page: Page) => page.getByRole("navigation", { name: "Sections" });
+const menuButton = (page: Page) => header(page).getByRole("button", { name: "Menu" });
+/** The nav's own animations are over; the page's others do not count. */
+const still = (page: Page) =>
+  page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .every(
+        (a) =>
+          a.playState === "finished" ||
+          !(a.effect as KeyframeEffect | null)?.target?.closest(".site-header"),
+      ),
+  );
 const box = (page: Page) => page.getByRole("combobox", { name: "Search movies or cinemas" });
 const pill = (page: Page) => header(page).getByRole("link", { name: "Search" });
 /**
@@ -31,49 +43,54 @@ const settled = (page: Page) =>
     ),
   );
 
-test("wide: tabs, Search and city; on scroll they float along in an olive bar", async ({
+test("wide: tabs, Search and city; the beam is on the current tab and follows the pointer", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/movies?city=lahore");
-  await expect(bar(page).getByRole("link", { name: "Movies" })).toHaveAttribute(
-    "aria-current",
-    "page",
-  );
+  const tab = (name: string) => bar(page).getByRole("link", { name });
+  await expect(tab("Movies")).toHaveAttribute("aria-current", "page");
   await expect(bar(page).getByRole("link")).toHaveText(["Home", "Movies", "Cinemas"]);
   await expect(header(page).getByRole("button", { name: "More" })).toHaveCount(0);
   await expect(pill(page)).toBeVisible();
   await expect(box(page)).toBeHidden();
   await expect(page.getByRole("button", { name: "City: Lahore" })).toBeVisible();
-  await expect(tabbar(page)).toBeHidden();
-  // The name and tabs are in a pill that starts with the page's column.
-  const main = (await page.locator(".nav-main").boundingBox())!;
-  expect([main.x, main.y, main.height]).toEqual([32, 32, 60]);
-  // The current tab sits on a filled pill: the bar's sliding fill, under that tab.
-  const current = bar(page).getByRole("link", { name: "Movies" });
-  const tabBox = await current.boundingBox();
-  await expect
-    .poll(() =>
-      bar(page).evaluate((nav) => {
-        const fill = getComputedStyle(nav, "::before");
-        const left = nav.getBoundingClientRect().left + new DOMMatrix(fill.transform).m41;
-        return { opacity: fill.opacity, bg: fill.backgroundColor, left: Math.round(left) };
-      }),
-    )
-    .toEqual({
-      opacity: "1",
-      bg: expect.not.stringMatching(/^rgba\(0, 0, 0, 0\)$/),
-      left: Math.round(tabBox!.x),
-    });
+  await expect(menuButton(page)).toBeHidden();
+  await expect(menu(page)).toBeHidden();
+  expect(await page.locator(".site-bar").boundingBox()).toEqual({
+    x: 184,
+    y: 0,
+    width: 912,
+    height: 64,
+  });
+  const beam = page.locator(".nav-beam");
+  const off = async (name: string) => {
+    const [b, t] = [(await beam.boundingBox())!, (await tab(name).boundingBox())!];
+    return Math.round(Math.abs(b.x - t.x));
+  };
+  await page.waitForLoadState("networkidle");
+  await expect.poll(() => off("Movies")).toBeLessThanOrEqual(1);
+  await expect(beam).toHaveCSS("opacity", "0.5");
+  await tab("Cinemas").hover();
+  await expect.poll(() => off("Cinemas")).toBeLessThanOrEqual(1);
+  await page.mouse.move(640, 600);
+  await expect.poll(() => off("Movies")).toBeLessThanOrEqual(1);
+  await tab("Home").click();
+  await expect(page).toHaveURL(/\/$/);
+  await page.mouse.move(640, 600);
+  await expect.poll(() => off("Home")).toBeLessThanOrEqual(1);
+});
 
-  await page.mouse.wheel(0, 1500);
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(500);
-  // The floating bar: 940px wide, centred, 12px from the top, with everything still in it.
-  const float = page.locator(".site-bar");
-  await expect.poll(() => float.boundingBox()).toEqual({ x: 170, y: 12, width: 940, height: 60 });
-  await expect(bar(page).getByRole("link", { name: "Cinemas" })).toBeInViewport();
-  await expect(pill(page)).toBeInViewport();
-  await expect(page.getByRole("button", { name: "City: Lahore" })).toBeInViewport();
+test("a page with no tab has no beam, until a tab is pointed at", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/about");
+  await page.waitForLoadState("networkidle");
+  const beam = page.locator(".nav-beam");
+  await expect(beam).toHaveCSS("opacity", "0");
+  await bar(page).getByRole("link", { name: "Movies" }).hover();
+  await expect(beam).toHaveCSS("opacity", "0.5");
+  await page.mouse.move(640, 600);
+  await expect(beam).toHaveCSS("opacity", "0");
 });
 
 for (const width of [1920, 1280, 920, 800])
@@ -93,8 +110,10 @@ for (const width of [1920, 1280, 920, 800])
       looks.add(
         await page.evaluate(() =>
           JSON.stringify(
-            [".nav-main", ".nav-mark", ".nav-tabs", ".nav-search-pill", ".nav-city"].map((s) => {
-              const el = document.querySelector(s)!;
+            [".site-bar", ".nav-mark", ".nav-tabs", ".nav-search-pill", ".nav-city"].map((s) => {
+              const el = document.querySelector(s);
+              if (!el) return [s]; // the city is in the menu
+
               const { x, y, width, height } = el.getBoundingClientRect();
               const { color, backgroundColor } = getComputedStyle(el);
               return [s, x, y, width, height, color, backgroundColor];
@@ -106,99 +125,185 @@ for (const width of [1920, 1280, 920, 800])
     expect([...looks]).toHaveLength(1);
   });
 
-for (const width of [900, 1024, 1100])
-  test(`${width}px: the open search field never covers the tabs`, async ({ page }) => {
+for (const width of [360, 768, 900, 1000, 1024, 1100, 1240, 1300, 1440])
+  test(`${width}px: open Search covers nothing in the bar`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
-    await page.goto("/");
-    await page.waitForLoadState("networkidle");
-    await pill(page).click();
-    await expect(box(page)).toBeFocused();
-    await expect
-      .poll(async () => (await page.locator(".nav-finder").boundingBox())!.width)
-      .toBeGreaterThanOrEqual(160);
-    const main = (await page.locator(".nav-main").boundingBox())!;
-    const field = (await page.locator(".nav-field").boundingBox())!;
-    expect(field.x).toBeGreaterThanOrEqual(main.x + main.width);
+    for (const path of ["/gujranwala", "/ur/gujranwala"]) {
+      await page.goto(path);
+      await page.waitForLoadState("networkidle");
+      await page.locator(".nav-search-pill").click();
+      await expect(page.locator(".nav-field input")).toBeFocused();
+      await still(page);
+      const boxes = await page.evaluate(() =>
+        [
+          ".nav-menu-btn",
+          ".nav-mark",
+          ".nav-wordmark",
+          ".nav-tabs",
+          ".nav-box",
+          ".nav-end",
+        ].flatMap((s) => {
+          const el = document.querySelector(s);
+          if (!el?.checkVisibility({ opacityProperty: true })) return [];
+          const { left, right } = el.getBoundingClientRect();
+          return right > left ? [{ s, left, right }] : [];
+        }),
+      );
+      boxes.sort((a, b) => a.left - b.left);
+      const inside = (await page.locator(".site-bar").boundingBox())!;
+      expect(boxes[0]!.left, path).toBeGreaterThanOrEqual(inside.x);
+      expect(boxes.at(-1)!.right, path).toBeLessThanOrEqual(inside.x + inside.width);
+      boxes
+        .slice(1)
+        .forEach((b, i) =>
+          expect(b.left, `${path}: ${boxes[i]!.s} and ${b.s}`).toBeGreaterThanOrEqual(
+            boxes[i]!.right,
+          ),
+        );
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+      if (width < 900) continue;
+      // Some room to spare, for a device that draws the letters wider than this one.
+      const gaps = boxes.slice(1).map((b, i) => b.left - boxes[i]!.right);
+      expect(Math.max(...gaps), path).toBeGreaterThanOrEqual(12 + 12);
+    }
     await page.screenshot({ path: `test-results/screenshots/nav-search-${width}.png` });
   });
 
-test("wide: Search opens in the pill's place, wider, and nothing else moves; Escape undoes it", async ({
+test("wide: Search opens in its place and pushes the rest aside; Escape puts everything back", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/lahore");
   await page.waitForLoadState("networkidle");
-  // The nav's own animations only.
-  const settled = () =>
-    page.waitForFunction(
-      () =>
-        document.getAnimations().filter((a) => {
-          const el = (a.effect as KeyframeEffect | null)?.target;
-          return el?.closest(".site-header");
-        }).length === 0,
-    );
   const city = page.getByRole("button", { name: "City: Lahore" });
-  const pillBefore = (await pill(page).boundingBox())!;
-  const tabBefore = (await bar(page).boundingBox())!;
-  const cityBefore = (await city.boundingBox())!;
+  const places = async () => ({
+    bar: await page.locator(".site-bar").boundingBox(),
+    tabs: await bar(page).boundingBox(),
+    glass: await pill(page).boundingBox(),
+    city: await city.boundingBox(),
+  });
+  const before = await places();
   await pill(page).click();
   await expect(box(page)).toBeFocused();
-  await settled();
-  const field = (await page.locator(".nav-field").boundingBox())!;
-  expect(field.width).toBeGreaterThan(280); // wider than the pill
-  // It ends where the pill ended, and grew leftwards.
-  expect(Math.abs(field.x + field.width - (pillBefore.x + pillBefore.width))).toBeLessThanOrEqual(
-    1,
-  );
-  await expect(bar(page)).toBeVisible(); // the tabs stay, where they were
-  expect(await bar(page).boundingBox()).toEqual(tabBefore);
-  expect(await city.boundingBox()).toEqual(cityBefore);
-  // Empty: the city's popular movies, in a panel as wide as the field, right under it.
+  await still(page);
+  const open = await places();
+  expect(open.bar!.width).toBeGreaterThan(before.bar!.width);
+  expect(open.tabs!.x).toBeLessThan(before.tabs!.x);
+  expect(open.city!.x).toBeGreaterThan(before.city!.x);
+  const field = (await page.locator(".nav-box").boundingBox())!;
+  expect(field.width).toBe(360); // 380 from 1300px
+  expect(Math.abs(field.x - open.glass!.x)).toBeLessThanOrEqual(1); // the button is its start
+  // Empty: the city's popular movies, in a panel as wide as the field, clear of the bar.
   await expect(page.getByRole("group", { name: "Popular in Lahore" })).toBeVisible();
-  const panel = (await page.locator(".nav-results").boundingBox())!;
-  expect(Math.abs(panel.x - field.x)).toBeLessThanOrEqual(1);
-  expect(Math.abs(panel.width - Math.max(field.width, 320))).toBeLessThanOrEqual(1);
-  expect(panel.y).toBeGreaterThan(field.y + field.height);
+  const panel = page.locator(".nav-results");
+  await expect
+    .poll(async () => (await panel.boundingBox())!.y)
+    .toBeGreaterThan(open.bar!.y + open.bar!.height);
+  const p = (await panel.boundingBox())!;
+  expect([Math.round(p.x), Math.round(p.width)]).toEqual([Math.round(field.x), 360]);
   await box(page).fill("sa");
   await expect(page.getByRole("option", { name: /Sanjog/ })).toBeVisible(); // not clipped
-  await page.screenshot({ path: "test-results/screenshots/nav-search-1280.png" });
   await box(page).press("Escape"); // closes search
   await expect(box(page)).toBeHidden();
-  await settled();
-  expect(await pill(page).boundingBox()).toEqual(pillBefore);
+  await expect(header(page)).not.toHaveAttribute("data-wide", "");
+  expect(await places()).toEqual(before);
+  await expect(pill(page)).toBeFocused();
+
+  // Pressed again halfway, it turns round; the last press wins.
+  await pill(page).click();
+  await page.waitForTimeout(120);
+  await pill(page).click();
+  await page.waitForTimeout(120);
+  await pill(page).click();
+  await expect(box(page)).toBeFocused();
+  await still(page);
+  expect(await places()).toEqual(open);
+  await page.mouse.click(640, 700); // outside
+  await expect(header(page)).not.toHaveAttribute("data-wide", "");
+  expect(await places()).toEqual(before);
+});
+
+test("another window size closes Search at once and leaves nothing behind", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/lahore");
+  await page.waitForLoadState("networkidle");
+  await pill(page).click();
+  await expect(box(page)).toBeFocused();
+  await page.setViewportSize({ width: 1280, height: 500 }); // as when a keyboard comes up
+  await page.waitForTimeout(100);
+  await expect(box(page)).toBeFocused();
+  await page.setViewportSize({ width: 950, height: 800 });
+  await expect(header(page)).not.toHaveAttribute("data-wide", "");
+  await expect(box(page)).toBeHidden();
+  await expect(header(page).locator(".lang-switch a")).toBeVisible();
+  expect(await header(page).locator(".lang-switch").getAttribute("inert")).toBeNull();
+});
+
+test("phone: a menu button, the name and Search; the menu has the pages, language and city", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto("/lahore");
+  await page.waitForLoadState("networkidle");
+  await expect(bar(page)).toBeHidden();
+  await expect(box(page)).toBeHidden();
+  await expect(header(page).getByRole("link", { name: "Cinema Ki Wadi, home" })).toBeVisible();
+  const city = page.getByRole("button", { name: "City: Lahore" });
+  await expect(city).toBeHidden();
+  await expect(menu(page)).toBeHidden();
+
+  await menuButton(page).click();
+  await expect(menuButton(page)).toHaveAttribute("aria-expanded", "true");
+  await still(page);
+  for (const name of ["Home", "Movies", "Cinemas"]) {
+    const link = menu(page).getByRole("link", { name });
+    await expect(link).toBeVisible();
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44); // touch target
+  }
+  await expect(header(page).locator(".lang-switch a")).toBeVisible();
+  await expect(city).toBeVisible();
+  await page.screenshot({ path: "test-results/screenshots/nav-menu-375.png" });
+
+  // Escape closes the city list, then the menu, and focus goes back each time.
+  await city.click();
+  await expect(header(page).getByRole("option", { name: "Lahore" })).toBeFocused();
+  await expect(header(page).getByRole("option", { name: "Gujranwala" })).toBeInViewport();
+  await page.keyboard.press("Escape");
+  await expect(city).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(menu(page)).toBeHidden();
+  await expect(menuButton(page)).toBeFocused();
+
+  // A press outside closes it too; a page opens from it, and closes it.
+  await menuButton(page).click();
+  await expect(menu(page)).toBeVisible();
+  await page.mouse.click(180, 760);
+  await expect(menu(page)).toBeHidden();
+  await menuButton(page).click();
+  await menu(page).getByRole("link", { name: "Cinemas" }).click();
+  await expect(page).toHaveURL(/\/cinemas\?city=lahore$/);
+  await expect(menu(page)).toBeHidden();
+
+  await pill(page).click();
+  await expect(box(page)).toBeFocused();
+  await still(page);
+  expect((await page.locator(".nav-box").boundingBox())!.width).toBeGreaterThan(220);
+  await page.getByRole("button", { name: "Close search" }).click();
+  await expect(box(page)).toBeHidden();
   await expect(pill(page)).toBeFocused();
 });
 
-test("phone: a top bar and a tab bar along the bottom edge", async ({ page }) => {
-  await page.setViewportSize({ width: 375, height: 800 });
+test("phone: choosing a city in the menu goes to its page; a short screen can reach every city", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 640, height: 360 });
   await page.goto("/lahore");
-  await expect(bar(page)).toBeHidden();
-  await expect(box(page)).toBeHidden();
-  await expect(page.getByRole("button", { name: "City: Lahore" })).toBeVisible();
-  await expect(tabbar(page)).toBeVisible();
-  const tb = await tabbar(page).boundingBox();
-  expect(Math.round((tb?.y ?? 0) + (tb?.height ?? 0))).toBe(800);
-  expect(Math.round(tb?.x ?? 0)).toBe(0);
-  expect(Math.round(tb?.width ?? 0)).toBe(375);
-  await expect(tabbar(page).getByRole("link")).toHaveCount(3);
-  for (const name of ["Home", "Movies", "Cinemas"]) {
-    const link = tabbar(page).getByRole("link", { name });
-    await expect(link).toBeVisible();
-    expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44); // touch target
-  }
-  // The footer's last line is not hidden behind the tab bar.
-  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-  const notice = page.getByText(/uses TMDB and the TMDB APIs but is not endorsed/);
-  expect(((await notice.boundingBox())?.y ?? 0) + 20).toBeLessThan(tb?.y ?? 0);
-
-  await pill(page).click();
-  await expect(box(page)).toBeFocused();
-  await expect(page.getByRole("button", { name: "City: Lahore" })).toBeHidden();
-  expect((await page.locator(".nav-field").boundingBox())?.width).toBeGreaterThan(300);
-  await page.screenshot({ path: "test-results/screenshots/nav-search-375.png" });
-  await page.getByRole("button", { name: "Close search" }).click();
-  await expect(page.getByRole("button", { name: "City: Lahore" })).toBeVisible();
-  await expect(pill(page)).toBeFocused();
+  await page.waitForLoadState("networkidle");
+  await menuButton(page).click();
+  await page.getByRole("button", { name: "City: Lahore" }).click();
+  await header(page).getByRole("option", { name: "Gujranwala" }).click();
+  await expect(page).toHaveURL(/\/gujranwala$/);
+  await expect(menu(page)).toBeHidden();
 });
 
 test("typing straight after `/` keeps every key (phone, where the box opens first)", async ({
@@ -300,13 +405,15 @@ test("home is All cities: every city's movies, a link to all cinemas; a city and
 
 for (const scheme of ["light", "dark"] as const) {
   for (const width of [375, 1280]) {
-    test(`bar, menus and tab bar: AA contrast at ${width}px (${scheme})`, async ({ page }) => {
+    test(`bar and menus: AA contrast at ${width}px (${scheme})`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
       await page.setViewportSize({ width, height: 800 });
       await page.goto("/lahore");
+      await page.waitForLoadState("networkidle");
+      if (width < 900) await menuButton(page).click();
       await header(page).getByRole("button", { name: "City: Lahore" }).click();
       await expect(page.getByRole("listbox", { name: "Choose a city" })).toBeVisible();
-      const r = await new AxeBuilder({ page }).include(".site-header").include(".tabbar").analyze();
+      const r = await new AxeBuilder({ page }).include(".site-header").analyze();
       expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" ")}`)).toEqual(
         [],
       );
@@ -329,6 +436,18 @@ test("without JavaScript the links work and Search goes to the search page", asy
   await page.getByRole("searchbox", { name: "Movie or cinema" }).fill("sanjog");
   await page.getByRole("main").getByRole("button", { name: "Search" }).click();
   await expect(page).toHaveURL(/\/search\?q=sanjog$/);
+  // A phone has no menu to open: the pages are one line under the bar.
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto("/lahore");
+  await expect(menuButton(page)).toBeHidden();
+  await expect(header(page).getByRole("link", { name: /, home$/ })).toBeVisible();
+  await page.screenshot({ path: "test-results/screenshots/nav-no-js-390.png" });
+  const links = (await menu(page).boundingBox())!;
+  expect((await page.locator(".hero-card").boundingBox())!.y).toBeGreaterThan(
+    links.y + links.height,
+  );
+  await menu(page).getByRole("link", { name: "Cinemas" }).click();
+  await expect(page).toHaveURL(/\/cinemas/);
   await context.close();
 });
 
@@ -506,7 +625,7 @@ test("phone: the genre chips and Filters share one row; the chips scroll, Filter
   expect(Math.abs(f.y - g.y)).toBeLessThanOrEqual(4); // one row
   expect(f.x + f.width).toBeLessThanOrEqual(360);
   expect(await genres.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
-  await page.evaluate(() => window.scrollBy(0, 300)); // clear of the bottom tab bar
+  await page.evaluate(() => window.scrollBy(0, 100)); // clear of the bar
   await page
     .locator(".city-toolbar")
     .screenshot({ path: "test-results/screenshots/toolbar-360.png" });
@@ -521,31 +640,24 @@ for (const [width, height] of [
   [390, 844],
   [360, 740],
 ] as const) {
-  test(`${width}×${height}: the hero's size, its notch round Search and the city, nothing cut off`, async ({
-    page,
-  }) => {
+  test(`${width}×${height}: a whole hero card under the bar, nothing cut off`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await page.goto("/lahore");
     await settled(page);
     const card = (await page.locator(".hero-card").boundingBox())!;
-    const wide = width > 760;
-    const tall = wide ? Math.min(760, Math.max(520, height * 0.78)) : Math.max(420, height * 0.62);
-    expect(Math.abs(card.height - tall)).toBeLessThanOrEqual(1);
+    const nav = (await page.locator(".site-bar").boundingBox())!;
+    const gap = width >= 1024 ? 32 : width >= 640 ? 24 : 16;
+    expect(card.y).toBe(nav.y + nav.height + gap); // clear of the bar, by the page's side gap
+    expect(card.x).toBeGreaterThanOrEqual(gap);
     expect(card.y + card.height).toBeLessThanOrEqual(height); // whole on the first screen
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
-    // The title is inside the card; from 761px so is "Next show", and the bar lies over it.
-    const inside = async (selector: string) => {
+    for (const selector of [".hero-title", ".hero-meta", ".hero-progress", ".hero-next"]) {
       const b = (await page.locator(selector).boundingBox())!;
       expect(b.x, selector).toBeGreaterThanOrEqual(card.x);
       expect(b.x + b.width, selector).toBeLessThanOrEqual(card.x + card.width);
       expect(b.y, selector).toBeGreaterThanOrEqual(card.y);
       expect(b.y + b.height, selector).toBeLessThanOrEqual(card.y + card.height);
-    };
-    await inside(".hero-title");
-    if (wide) {
-      await inside(".hero-next");
-      await inside(".site-brand");
-    } else expect(card.y).toBeGreaterThanOrEqual(56); // under the bar
+    }
     await page.screenshot({ path: `test-results/screenshots/first-screen-${width}x${height}.png` });
   });
 }

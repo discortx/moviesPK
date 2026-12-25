@@ -135,8 +135,11 @@ test("the same page with another query keeps its place (the date tabs do not jum
   const before = await scrollY(page);
   expect(before).toBeGreaterThan(0);
   await wheel(page, 3, 20); // a gesture running as the query changes
-  await page.getByRole("button", { name: /Tomorrow/ }).click();
+  await page.waitForTimeout(200);
+  const at = await scrollY(page);
+  // Pressed from here: `click()` would first scroll the page to bring the button into the middle.
+  await page.getByRole("button", { name: /Tomorrow/ }).evaluate((b: HTMLElement) => b.click());
   await expect(page).toHaveURL(/[?&]date=/);
   await page.waitForTimeout(600);
-  expect(await scrollY(page)).toBeGreaterThan(0);
+  expect(await scrollY(page)).toBe(at);
 });

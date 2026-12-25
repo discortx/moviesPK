@@ -5,6 +5,13 @@ import { expect, test, type Page } from "@playwright/test";
 const pick = (page: Page) => page.locator(".lang-switch a");
 /** A press where the switch is, as a finger or mouse does it: `click()` may scroll the page first. */
 const press = async (page: Page) => {
+  // On a phone it is in the menu.
+  const menu = page.locator(".nav-menu-btn");
+  if (await menu.isVisible()) {
+    const at = (await menu.boundingBox())!;
+    await page.mouse.click(at.x + 22, at.y + 22);
+    await page.waitForTimeout(400);
+  }
   const box = (await pick(page).boundingBox())!;
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
 };
@@ -225,7 +232,7 @@ test("the bar holds everything on one line at every width", async ({ page }) => 
       const crowded = await page.evaluate(() => {
         const box = [
           ...document.querySelectorAll(
-            ".site-brand,.nav-tabs,.nav-search-pill,.lang-switch,.nav-city",
+            ".nav-menu-btn,.site-brand,.nav-tabs,.nav-search-pill,.nav-tools .lang-switch,.nav-tools .nav-city",
           ),
         ]
           .filter((el) => el.checkVisibility())
