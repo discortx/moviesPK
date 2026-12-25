@@ -1145,9 +1145,10 @@ a.lang-side:active {
     outline: 0; /* the ring round the field is its focus mark */
   }
 }
-/* A little less where the window is tight. */
+/* A little less where the window is tight. At every width the open row keeps some 20px to spare for
+   the longest city name: a device may draw the letters wider (e2e/nav.spec.ts measures it). */
 .site-header[data-wide] .nav-box {
-  width: clamp(300px, 100vw - 740px, 380px);
+  width: clamp(300px, 100vw - 780px, 380px);
 }
 /* Where there is no room to push things aside, the site's name (and the language) leave the row
    and fade. */
@@ -1169,7 +1170,12 @@ a.lang-side:active {
     display: none;
   }
 }
-@media (min-width: 900px) and (max-width: 999px) {
+@media (min-width: 1240px) and (max-width: 1299px) {
+  .site-header[data-wide] .nav-box {
+    width: calc(100vw - 920px);
+  }
+}
+@media (min-width: 900px) and (max-width: 1099px) {
   .nav-tabs {
     margin-inline-start: 8px;
   }
@@ -1177,7 +1183,12 @@ a.lang-side:active {
     padding-inline: 16px;
   }
   .site-header[data-wide] .nav-box {
-    width: clamp(300px, 100vw - 600px, 380px);
+    width: clamp(270px, 100vw - 780px, 380px);
+  }
+}
+@media (min-width: 900px) and (max-width: 999px) {
+  .site-header[data-wide] .nav-box {
+    width: clamp(280px, 100vw - 620px, 380px);
   }
   .site-header[data-wide] .nav-end > .lang-switch {
     position: absolute;

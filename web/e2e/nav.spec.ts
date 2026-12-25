@@ -125,7 +125,7 @@ for (const width of [1920, 1280, 920, 800])
     expect([...looks]).toHaveLength(1);
   });
 
-for (const width of [360, 768, 900, 1000, 1024, 1240, 1440])
+for (const width of [360, 768, 900, 1000, 1024, 1100, 1240, 1300, 1440])
   test(`${width}px: open Search covers nothing in the bar`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     for (const path of ["/gujranwala", "/ur/gujranwala"]) {
@@ -161,6 +161,10 @@ for (const width of [360, 768, 900, 1000, 1024, 1240, 1440])
           ),
         );
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+      if (width < 900) continue;
+      // Some room to spare, for a device that draws the letters wider than this one.
+      const gaps = boxes.slice(1).map((b, i) => b.left - boxes[i]!.right);
+      expect(Math.max(...gaps), path).toBeGreaterThanOrEqual(12 + 12);
     }
     await page.screenshot({ path: `test-results/screenshots/nav-search-${width}.png` });
   });
@@ -187,7 +191,7 @@ test("wide: Search opens in its place and pushes the rest aside; Escape puts eve
   expect(open.tabs!.x).toBeLessThan(before.tabs!.x);
   expect(open.city!.x).toBeGreaterThan(before.city!.x);
   const field = (await page.locator(".nav-box").boundingBox())!;
-  expect(field.width).toBe(380);
+  expect(field.width).toBe(360); // 380 from 1300px
   expect(Math.abs(field.x - open.glass!.x)).toBeLessThanOrEqual(1); // the button is its start
   // Empty: the city's popular movies, in a panel as wide as the field, clear of the bar.
   await expect(page.getByRole("group", { name: "Popular in Lahore" })).toBeVisible();
@@ -196,7 +200,7 @@ test("wide: Search opens in its place and pushes the rest aside; Escape puts eve
     .poll(async () => (await panel.boundingBox())!.y)
     .toBeGreaterThan(open.bar!.y + open.bar!.height);
   const p = (await panel.boundingBox())!;
-  expect([Math.round(p.x), Math.round(p.width)]).toEqual([Math.round(field.x), 380]);
+  expect([Math.round(p.x), Math.round(p.width)]).toEqual([Math.round(field.x), 360]);
   await box(page).fill("sa");
   await expect(page.getByRole("option", { name: /Sanjog/ })).toBeVisible(); // not clipped
   await box(page).press("Escape"); // closes search
