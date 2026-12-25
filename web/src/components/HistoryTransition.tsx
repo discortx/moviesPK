@@ -47,39 +47,64 @@ const pageKey = (path: string, query: string) => (query ? `${path}?${query}` : p
 /**
  * Scroll gestures, told apart by the time the browser stamped on each input (`timeStamp`, which
  * is not affected by the page being busy: a page committing is exactly when handlers run late).
- * A run of wheel or touch moves with no pause over GESTURE_GAP_MS is one gesture; a key press or
- * a pointer press (the scrollbar too) starts another.
+ * A run of wheel or touch moves with no pause over GESTURE_GAP_MS is one gesture. The gesture is
+ * the reader's own on the page shown if it began after that page opened; so is a key press or a
+ * pointer press (the scrollbar too).
  */
 let lastMoveAt = -Infinity;
-let gesture = 0;
+let openedAt = -Infinity;
+let own = true;
 const GESTURE_GAP_MS = 350;
-/** A gesture counts as running at a commit if its last move was this recently (events queue up). */
-const RUNNING_MS = 700;
-/** How long a page is held at its top against the gesture that was running when it opened. */
+/**
+ * How long a page is held at its top against the gesture that was running when it opened, from
+ * the moment it is drawn: a slow device can take a second to get there, and until then the
+ * reader is still scrolling the old page.
+ */
 const HOLD_TOP_MS = 1500;
+/** Puts the page back at its top while it is held there; null when it is not. */
+let hold: (() => void) | null = null;
+/** Ends the hold, if there is one. */
+let release = () => {};
 
 function noteMove(e: Event) {
-  if (e.timeStamp - lastMoveAt > GESTURE_GAP_MS) gesture += 1;
+  if (e.timeStamp - lastMoveAt > GESTURE_GAP_MS) own = e.timeStamp >= openedAt;
   lastMoveAt = e.timeStamp;
+  hold?.(); // the scroll may have come before this handler ran
 }
-const noteStart = () => {
-  gesture += 1;
+const noteStart = (e: Event) => {
+  if (e.timeStamp >= openedAt) own = true;
 };
 
-/** Keeps the page that has just opened at its top while the gesture running now goes on. */
+/**
+ * Keeps the page that has just opened at its top while the gesture running now goes on. Whether
+ * one is running is not known yet: if the page was busy, its moves are still queued. So this
+ * always listens, and acts once a move of that gesture has been seen; a scroll with no such
+ * move (a script, find in page) is left alone.
+ */
 function holdTop() {
-  if (performance.now() - lastMoveAt > RUNNING_MS) return; // nothing was scrolling
-  const mine = gesture;
-  const stop = () => {
-    removeEventListener("scroll", onScroll);
+  release();
+  openedAt = performance.now();
+  own = false;
+  const toTop = () => {
+    if (own) return release(); // the reader has started again
+    if (lastMoveAt > openedAt - GESTURE_GAP_MS && window.scrollY > 0)
+      window.scrollTo({ top: 0, behavior: "instant" });
+  };
+  let until = 0;
+  // The second frame: the first runs before the new page is drawn.
+  let raf = requestAnimationFrame(() => {
+    raf = requestAnimationFrame(() => {
+      until = window.setTimeout(release, HOLD_TOP_MS);
+    });
+  });
+  release = () => {
+    hold = null;
+    removeEventListener("scroll", toTop);
+    cancelAnimationFrame(raf);
     clearTimeout(until);
   };
-  const onScroll = () => {
-    if (gesture !== mine) return stop(); // the reader has started again
-    if (window.scrollY > 0) window.scrollTo({ top: 0, behavior: "instant" });
-  };
-  const until = window.setTimeout(stop, HOLD_TOP_MS);
-  addEventListener("scroll", onScroll, { passive: true });
+  hold = toTop;
+  addEventListener("scroll", toTop, { passive: true });
 }
 
 function holdForMorph(e: PopStateEvent): boolean {
@@ -158,6 +183,7 @@ export function HistoryScroll() {
       if (left !== "" && left.split("?")[0] !== path && !location.hash) holdTop();
       return;
     }
+    release(); // the page left may have only just opened
     const top = positions.get(key) ?? 0;
     window.scrollTo({ top, behavior: "instant" });
     // Hold it while the page settles, for a second at most, unless the reader scrolls first:

@@ -31,6 +31,49 @@ async function wheel(page: Page, notches: number, every = 40) {
   }
 }
 
+/**
+ * Keeps a wheel turning at a mouse's steady rate until `stop` is called. `page.mouse.wheel` waits
+ * for the page to handle each tick, so a page busy opening would put a pause in the gesture that
+ * no hand made; these ticks are sent without waiting, as a real mouse's are. Each carries the
+ * time it was due, and late ones are caught up, so a busy test machine makes no pause either.
+ */
+async function turnWheel(page: Page) {
+  const cdp = await page.context().newCDPSession(page);
+  await page.mouse.move(600, 200);
+  const sent: Promise<unknown>[] = [];
+  let due = Date.now();
+  const timer = setInterval(() => {
+    for (; due <= Date.now(); due += 20)
+      sent.push(
+        cdp.send("Input.dispatchMouseEvent", {
+          type: "mouseWheel",
+          x: 600,
+          y: 200,
+          deltaX: 0,
+          deltaY: 150,
+          timestamp: due / 1000,
+        }),
+      );
+  }, 20);
+  return async () => {
+    clearInterval(timer);
+    await Promise.all(sent);
+  };
+}
+
+/** Opens the second cinema with the wheel turning across the commit, and 300 ms beyond. */
+async function openWhileScrolling(page: Page) {
+  await slowCinemaPage(page, 900);
+  await page.locator("a.ticket").nth(1).click();
+  const stop = await turnWheel(page);
+  // Not `toHaveURL`: it checks every second or so, and the wheel would turn on past the time a
+  // page is held at its top (HOLD_TOP_MS).
+  await page.waitForURL(/\/cinemas\/[^/]+$/, { timeout: 8_000, waitUntil: "commit" });
+  await page.waitForTimeout(300);
+  await stop();
+  await page.waitForTimeout(700);
+}
+
 async function openList(page: Page) {
   await page.goto("/cinemas");
   await expect(page.locator("a.ticket").first()).toBeVisible();
@@ -42,24 +85,31 @@ test("a cinema opens at its top although the wheel is still turning when it comm
   page,
 }) => {
   await openList(page);
-  await slowCinemaPage(page, 900);
-  await page.locator("a.ticket").nth(1).click();
-  // Keep the wheel turning until the cinema has opened, and a little beyond: however fast or
-  // slow this machine is, the gesture runs across the commit.
-  await page.mouse.move(600, 200);
-  const start = Date.now();
-  let openedAt = 0;
-  while (Date.now() - start < 8_000) {
-    await page.mouse.wheel(0, 150);
-    await page.waitForTimeout(20);
-    if (!openedAt && /^\/cinemas\/[^/]+$/.test(new URL(page.url()).pathname)) openedAt = Date.now();
-    if (openedAt && Date.now() - openedAt > 300) break;
-  }
-  expect(openedAt, "the cinema opened").toBeGreaterThan(0);
-  await page.waitForTimeout(700);
+  await openWhileScrolling(page);
   expect(await scrollY(page)).toBe(0);
 
   // The reader's next gesture, after a pause, is theirs: it scrolls the new page.
+  await wheel(page, 4);
+  await page.waitForTimeout(500);
+  expect(await scrollY(page)).toBeGreaterThan(0);
+});
+
+test("a cinema opens at its top although the page froze as it committed (a slow phone or laptop)", async ({
+  page,
+}) => {
+  // Next writes the new URL during the commit: a second of work there leaves the wheel's ticks
+  // queued, so the page has not heard from the wheel for a second when it opens.
+  await page.addInitScript(() => {
+    const push = history.pushState;
+    history.pushState = function (...args) {
+      const end = performance.now() + 1000;
+      while (performance.now() < end);
+      return push.apply(this, args);
+    };
+  });
+  await openList(page);
+  await openWhileScrolling(page);
+  expect(await scrollY(page)).toBe(0);
   await wheel(page, 4);
   await page.waitForTimeout(500);
   expect(await scrollY(page)).toBeGreaterThan(0);
