@@ -267,7 +267,8 @@ def _run_images(
     """Posters for matched movies that have none, were refreshed from TMDB this run, or on
     --rebuild-images (plan §10.3 step 5a); backdrops on the same terms, with "not checked
     yet" in place of "has none" (a movie TMDB has no backdrop for is not asked every run),
-    and also when the stored backdrop has no phone copy yet (audit F-007).
+    and also when the stored backdrop has no phone copy yet (audit F-007), or when there is
+    none and the film may borrow its TV series' art (``series_art_id``).
     Failures are counted, never raised."""
     for key, match in result.matches.items():
         stored = counts.stored.get(key)
@@ -281,7 +282,8 @@ def _run_images(
                 images.poster_for(movie_id, tmdb_id, match.poster_path, stored.poster_key, ctx.now)
             )
         no_phone = stored.backdrop_key is not None and not stored.backdrop_phone
-        if not stored.backdrop_checked or refresh or no_phone:
+        borrow = stored.backdrop_key is None and tmdb_id in images.tmdb.series_art
+        if not stored.backdrop_checked or refresh or no_phone or borrow:
             outcomes.append(
                 images.backdrop_for(
                     movie_id,

@@ -354,7 +354,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _canary(args, cinemas, user_agent, transport, sleep, now)
     tmdb_key = os.environ.get("TMDB_API_KEY", "").strip()
     # Offline runs never reach the network, TMDB included; aliases still apply.
-    tmdb = TmdbClient(tmdb_key) if tmdb_key and args.offline is None else None
+    tmdb = (
+        TmdbClient(tmdb_key, series_art=config.series_art)
+        if tmdb_key and args.offline is None
+        else None
+    )
     db_client = None
     db = None
     stored_aliases: list[Alias] = []

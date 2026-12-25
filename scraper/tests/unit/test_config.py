@@ -253,3 +253,13 @@ def test_registry_rejects_unknown_and_unimplemented(planned_adapter: str) -> Non
 def test_register_checks_fetch_mode() -> None:
     with pytest.raises(ValueError, match="declared as html"):
         registry.register("vista", "json", lambda: None)  # type: ignore[arg-type,return-value]
+
+
+def test_series_art_maps_the_film_to_its_series(tmp_path: Path) -> None:
+    alias = {"alias": "the finale", "tmdb_id": 7, "series_art_id": 9, "note": "x"}
+    assert load_config(write(tmp_path, aliases=[alias])).series_art == {7: 9}
+
+
+def test_series_art_needs_a_tmdb_film(tmp_path: Path) -> None:
+    alias = {"alias": "the finale", "local_key": "finale", "series_art_id": 9, "note": "x"}
+    assert "series_art_id needs tmdb_id" in problems(tmp_path, aliases=[alias])

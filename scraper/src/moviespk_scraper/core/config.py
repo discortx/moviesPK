@@ -212,6 +212,8 @@ class AliasConfig(_Model):
     tmdb_id: Annotated[int, Field(gt=0)] | None = None
     local_key: Annotated[str, StringConstraints(min_length=1, max_length=120)] | None = None
     cinema_id: Slug | None = None
+    #: TMDB TV series whose poster and backdrop stand in while the film has none.
+    series_art_id: Annotated[int, Field(gt=0)] | None = None
     note: Text
 
     @field_validator("alias")
@@ -226,6 +228,8 @@ class AliasConfig(_Model):
     def _exactly_one_target(self) -> AliasConfig:
         if (self.tmdb_id is None) == (self.local_key is None):
             raise ValueError("give exactly one of tmdb_id or local_key")
+        if self.series_art_id is not None and self.tmdb_id is None:
+            raise ValueError("series_art_id needs tmdb_id")
         return self
 
 
@@ -243,6 +247,15 @@ class AppConfig:
             if c.id == cinema_id:
                 return c
         raise KeyError(cinema_id)
+
+    @property
+    def series_art(self) -> dict[int, int]:
+        """Film ``tmdbId`` → the TV series whose art it may borrow."""
+        return {
+            a.tmdb_id: a.series_art_id
+            for a in self.aliases
+            if a.tmdb_id is not None and a.series_art_id is not None
+        }
 
     @property
     def enabled_cinemas(self) -> tuple[CinemaConfig, ...]:
