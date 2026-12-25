@@ -344,8 +344,7 @@ Shadows are allowed only on layers that float over scrolling content: the nav ca
 
 - the movie has no poster (`poster: null`);
 - `NEXT_PUBLIC_IMAGES_ENABLED=false` (every poster);
-- the image fails to load (`onError`, once);
-- a card is past the page's poster budget (the cinema page's 13th movie onward).
+- the image fails to load (`onError`, once).
 
 **Backdrops (hero and movie header) [Req, owner]:** TMDB stills through the same Worker, w640 / w780 / w1280 / w1920 as stored. A bottom scrim from the page background (100% → 0%) carries the text. A missing or failed backdrop falls back to the movie's poster over a blurred copy of the same file (one request). If that fails too, the plain Surface remains.
 
@@ -714,7 +713,7 @@ Same template as `/`, scoped to one city. Differences only:
 
 **Error.** Programme failed: "Couldn't load showtimes. Try again". Unknown id: the 404.
 
-**Images.** At most 12 posters, w185/w342. No high priority.
+**Images.** One poster per movie, w185/w342, all lazy (2026-12-25: the old limit of 12 left later movies without a poster). No high priority.
 
 ### E.5 `/near-me`
 

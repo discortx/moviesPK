@@ -9,6 +9,7 @@ import { expect, test, type Page } from "@playwright/test";
  *   movies than the old first page of 12, and the browser fetches posters just off to the side
  *   of a row early; a movie in several rows is fetched once. Pending the owner's OK to raise
  *   plan.md §11.3.4's 18 for these pages; in real data the count is at most the day's movies.
+ * - `/cinemas/[id]`: every movie has its poster, requested only when scrolled near;
  * - `/movies/[slug]`: the hero poster (w342 or w780) and, when sharp, the backdrop, which then
  *   has `fetchpriority=high`; without one, one request (the blurred copy reuses the poster);
  * - a poster answered with 404, or Cloudflare's Error 1027 (HTTP 429), shows the placeholder;
@@ -116,6 +117,34 @@ for (const viewport of [
     });
   }
 }
+
+test("/cinemas/[id]: every movie of a long programme shows its poster, fetched as it is scrolled to", async ({
+  page,
+}) => {
+  const t = await watch(page);
+  await page.goto("/cinemas/cinestar-township-lahore");
+  const cards = page.locator("li.cine-card");
+  await expect(cards).toHaveCount(22); // well past the old limit of 12 posters
+  const last = cards.last().locator(":scope > .cine-card-poster img");
+  await page.waitForLoadState("networkidle");
+  expect(await last.evaluate(decoded)).toBe(0); // far down the page: not asked for yet
+  await scrollToBottom(page);
+  const imgs = page.locator("li.cine-card > .cine-card-poster img");
+  await expect(imgs).toHaveCount(22);
+  await expect
+    .poll(
+      async () =>
+        (
+          await imgs.evaluateAll((all) =>
+            all.filter((i) => (i as HTMLImageElement).naturalWidth > 0),
+          )
+        ).length,
+    )
+    .toBe(22);
+  // One file per movie: a closed "All N showtimes" dialog asks for nothing more.
+  expect(new Set(posters(t).filter((u) => u.includes("/poster-"))).size).toBe(22);
+  expect(posters(t).filter((u) => u.includes("/poster-"))).toHaveLength(22);
+});
 
 test("/movies/[slug]: its own poster and sharp backdrop; the backdrop has fetchpriority=high", async ({
   page,

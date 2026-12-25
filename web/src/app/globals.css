@@ -3823,7 +3823,6 @@ body {
  *   when the times are old), then the actions under them. Directions is the main action; the
  *   website and the phone are quieter. No "Showtimes as of" line.
  * - A movie card: poster, title and facts, then the time chips (beside them from 1024px).
- *   Movies past the poster limit keep the poster column empty, so the cards stay aligned.
  */
 /*
  * The cinema header is a ticket (owner, 2026-12-19): the ticket's shape, notches and tear-off
@@ -3989,13 +3988,6 @@ body {
   border: 1px solid var(--border);
   border-radius: 24px;
   background: var(--surface);
-}
-.cine-card:not([data-poster]) {
-  grid-template-areas:
-    "info"
-    "times"
-    "more";
-  grid-template-columns: minmax(0, 1fr);
 }
 /* Use the full card width for sizing, but end the artwork above the time pills. */
 .cine-card-backdrop {
@@ -4202,10 +4194,6 @@ body {
   grid-template-columns: 104px minmax(0, 1fr);
   gap: 16px;
 }
-.cine-dialog-head:not([data-poster]) {
-  grid-template-areas: "info";
-  grid-template-columns: minmax(0, 1fr);
-}
 .cine-dialog .cine-card-title {
   font-size: 1.25rem;
 }
@@ -4220,9 +4208,6 @@ body {
     padding: 0 24px 24px;
     overflow: visible;
   }
-  .cine-card:not([data-poster]) {
-    padding-top: 24px;
-  }
   .cine-card-backdrop {
     inset-block-start: 0;
   }
@@ -4235,9 +4220,6 @@ body {
   }
   .cine-card > .cine-card-info {
     padding-top: 24px;
-  }
-  .cine-card:not([data-poster]) .cine-card-info {
-    padding-top: 0;
   }
   .cine-card-title {
     font-size: 1.3125rem;

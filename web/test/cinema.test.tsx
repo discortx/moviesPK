@@ -175,8 +175,8 @@ describe("directions link", () => {
   });
 });
 
-describe("poster budget", () => {
-  it("loads the smallest decorative still only on eligible cards and hides failed artwork", () => {
+describe("cinema card images", () => {
+  it("loads the smallest decorative still only where a movie has one and hides failed artwork", () => {
     const groups = [1, 2, 3, 4].map((i) => ({
       movie: {
         ...movie(i),
@@ -193,10 +193,10 @@ describe("poster budget", () => {
       showtimes: [show()],
     }));
     const { container } = render(
-      <CinemaProgramme groups={groups} posterSet="list" posters={3} cinemaName="CineStar" />,
+      <CinemaProgramme groups={groups} posterSet="list" cinemaName="CineStar" />,
     );
     const images = container.querySelectorAll<HTMLImageElement>(".cine-card-backdrop img");
-    expect(images).toHaveLength(2);
+    expect(images).toHaveLength(3);
     expect(images[0].src).toContain("-w640.webp");
     expect(images[1].src).toContain("-w780.webp");
     expect(images[0].alt).toBe("");
@@ -204,24 +204,20 @@ describe("poster budget", () => {
     expect(images[0].hidden).toBe(true);
   });
 
-  it("CinemaProgramme shows at most `posters` images, w185 and w342", () => {
-    const groups = Array.from({ length: 14 }, (_, i) => ({
+  it("every movie of a long programme has its poster (w185 and w342), loaded lazily", () => {
+    const groups = Array.from({ length: 30 }, (_, i) => ({
       movie: movie(i + 1),
       showtimes: [show()],
     }));
     const { container } = render(
-      <CinemaProgramme groups={groups} posterSet="list" posters={12} cinemaName="CineStar" />,
+      <CinemaProgramme groups={groups} posterSet="list" cinemaName="CineStar" />,
     );
-    expect(container.querySelectorAll("img")).toHaveLength(12);
-    for (const img of container.querySelectorAll("img"))
-      expect(img.getAttribute("srcset")).toMatch(/-w185\.webp 185w, .*-w342\.webp 342w$/);
-    expect(screen.getByRole("link", { name: "Film 14" })).toBeTruthy(); // still listed
-    const cards = container.querySelectorAll(".cine-card");
-    expect([...cards].map((c) => c.hasAttribute("data-poster"))).toEqual([
-      ...Array(12).fill(true),
-      false,
-      false,
-    ]);
+    expect(container.querySelectorAll(".cine-card")).toHaveLength(30);
+    for (const card of container.querySelectorAll(".cine-card")) {
+      const img = card.querySelector(".cine-card-poster img");
+      expect(img?.getAttribute("srcset")).toMatch(/-w185\.webp 185w, .*-w342\.webp 342w$/);
+      expect(img?.getAttribute("loading")).toBe("lazy");
+    }
   });
 });
 
@@ -243,7 +239,6 @@ describe("cinema movie cards (owner, 2026-12-16)", () => {
           },
         ]}
         posterSet="list"
-        posters={12}
         cinemaName="CineStar Township"
       />,
     );
@@ -347,7 +342,6 @@ describe("card to dialog motion (cardMorph)", () => {
         <CinemaProgramme
           groups={[{ movie: movie(1), showtimes: shows }]}
           posterSet="list"
-          posters={12}
           cinemaName="CineStar"
         />,
       );
@@ -382,7 +376,6 @@ describe("card to dialog motion (cardMorph)", () => {
         <CinemaProgramme
           groups={[{ movie: movie(1), showtimes: shows }]}
           posterSet="list"
-          posters={12}
           cinemaName="CineStar"
         />,
       );

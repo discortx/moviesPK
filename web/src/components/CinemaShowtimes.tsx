@@ -17,11 +17,9 @@ import { ShowtimesSkeleton } from "./Skeleton";
 /**
  * A cinema's showtimes with the date switcher (plan P3-08). Today's programme comes from the
  * server render (ISR, in the HTML); other dates load in the browser from the same-origin API.
- * At most 12 posters, w185 or w342 for the cards' large posters (§11.3.4; ui.md §4.4). One seat line for the whole programme and the booking reminder
- * sit above the movies (ui.md §4.2, §4.4).
+ * Every movie has a poster, w185 or w342, loaded lazily (§11.3.4). One seat line for the whole
+ * programme and the booking reminder sit above the movies (ui.md §4.2, §4.4).
  */
-export const CINEMA_POSTERS = 12;
-
 export interface CinemaShowtimesPayload {
   cinema: Cinema;
   date: string;
@@ -97,12 +95,7 @@ export function CinemaShowtimes({
             />
             <BookingNote />
           </div>
-          <CinemaProgramme
-            groups={movies}
-            posterSet="list"
-            posters={CINEMA_POSTERS}
-            cinemaName={cinema.name}
-          />
+          <CinemaProgramme groups={movies} posterSet="list" cinemaName={cinema.name} />
         </>
       )}
     </section>

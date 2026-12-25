@@ -260,7 +260,7 @@ test("the cinema page: the poster flies from the card clicked and back to it, wh
   await trackFlights(page);
   await page.goto("/cinemas/cinestar-township-lahore");
   await hydrated(page);
-  const card = page.locator("li.cine-card[data-poster]").nth(2);
+  const card = page.locator("li.cine-card").nth(2);
   const slug = (await card.getAttribute("data-slug"))!;
   const title = (await card.getByRole("heading").first().textContent())!.trim();
   await card.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
@@ -302,7 +302,7 @@ test("the cinema page: a click on the title (not the poster) flies the same post
   await trackFlights(page);
   await page.goto("/cinemas/cinestar-township-lahore");
   await hydrated(page);
-  const card = page.locator("li.cine-card[data-poster]").nth(1);
+  const card = page.locator("li.cine-card").nth(1);
   const slug = (await card.getAttribute("data-slug"))!;
   const index = await card.evaluate((el) =>
     [...document.querySelectorAll("main li[data-slug]")].indexOf(el),

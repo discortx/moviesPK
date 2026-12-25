@@ -27,9 +27,9 @@ import { useReveal } from "./useReveal";
  * line, the ↗, and a full accessible name. A movie in one variant has its format and language
  * in the card head only; a movie in several keeps a label over each group of pills.
  *
- * Posters are limited per page view (§11.3.4: 12 on `/cinemas/[id]`); movies past the limit
- * show no poster, so no extra image is ever requested. The dialog's poster is the same file,
- * and a closed dialog loads nothing.
+ * Every movie shows its poster, however long the programme. They load lazily, so one far down
+ * the page is requested only when someone scrolls near it. The dialog's poster is the same
+ * file, and a closed dialog loads nothing.
  *
  * Opening a movie from a card flies its poster to the movie page and Back flies it home, as on
  * the poster grids (design.md M18; cardMotion.ts, FlightPoster.tsx). The card's place is
@@ -78,7 +78,6 @@ export function variantsOf(
 function CardHead({
   movie,
   shows,
-  poster,
   posterSet,
   Heading,
   headingId,
@@ -86,7 +85,6 @@ function CardHead({
 }: {
   movie: Movie;
   shows: readonly Showtime[];
-  poster: boolean;
   posterSet: PosterSet;
   Heading: "h2" | "h3" | "h4";
   headingId?: string;
@@ -116,25 +114,17 @@ function CardHead({
   );
   return (
     <>
-      {poster ? (
-        // The title is the movie's link for keyboards and screen readers; the poster is the
-        // same link for a pointer only.
-        <Link
-          href={href}
-          tabIndex={-1}
-          aria-hidden="true"
-          className="cine-card-poster"
-          onClick={arm}
-        >
-          {morph ? (
-            <FlightPoster slug={movie.slug} place={PLACE}>
-              {frame}
-            </FlightPoster>
-          ) : (
-            frame
-          )}
-        </Link>
-      ) : null}
+      {/* The title is the movie's link for keyboards and screen readers; the poster is the
+          same link for a pointer only. */}
+      <Link href={href} tabIndex={-1} aria-hidden="true" className="cine-card-poster" onClick={arm}>
+        {morph ? (
+          <FlightPoster slug={movie.slug} place={PLACE}>
+            {frame}
+          </FlightPoster>
+        ) : (
+          frame
+        )}
+      </Link>
       <div className="cine-card-info">
         <Heading id={headingId} className="cine-card-title">
           <Link href={href} onClick={arm}>
@@ -171,12 +161,10 @@ function CardHead({
 function CinemaMovieCard({
   movie,
   showtimes,
-  poster,
   posterSet,
   Heading,
   cinemaName,
 }: MovieShows & {
-  poster: boolean;
   posterSet: PosterSet;
   Heading: "h2" | "h3" | "h4";
   cinemaName: string;
@@ -191,10 +179,9 @@ function CinemaMovieCard({
   const labels = byVariant(sorted, msg).length > 1;
   const more = sorted.length > CARD_TIMES;
   const listLabel = fill(msg.cinema.listOf, { title: movie.title });
-  const still =
-    poster && movie.backdrop
-      ? backdropUrl(movie.backdrop.key, movie.backdrop.phone ? 640 : 780)
-      : null;
+  const still = movie.backdrop
+    ? backdropUrl(movie.backdrop.key, movie.backdrop.phone ? 640 : 780)
+    : null;
 
   // Opening and closing carry the card to the dialog and back (cardMorph.ts).
   const open = () => {
@@ -237,13 +224,7 @@ function CinemaMovieCard({
   };
 
   return (
-    <li
-      ref={card}
-      className="cine-card"
-      data-poster={poster || undefined}
-      data-slug={movie.slug}
-      data-place={PLACE}
-    >
+    <li ref={card} className="cine-card" data-slug={movie.slug} data-place={PLACE}>
       {still ? (
         <span className="cine-card-backdrop">
           {/* eslint-disable-next-line @next/next/no-img-element -- smallest stored still for the blur */}
@@ -257,14 +238,7 @@ function CinemaMovieCard({
           />
         </span>
       ) : null}
-      <CardHead
-        movie={movie}
-        shows={sorted}
-        poster={poster}
-        posterSet={posterSet}
-        Heading={Heading}
-        morph
-      />
+      <CardHead movie={movie} shows={sorted} posterSet={posterSet} Heading={Heading} morph />
       <div className="cine-card-times">
         <ShowtimeGroups
           shows={sorted.slice(0, CARD_TIMES)}
@@ -300,11 +274,10 @@ function CinemaMovieCard({
           >
             <div ref={panel} className="cine-dialog-panel">
               <div className="cine-dialog-body">
-                <div className="cine-dialog-head" data-poster={poster || undefined}>
+                <div className="cine-dialog-head">
                   <CardHead
                     movie={movie}
                     shows={sorted}
-                    poster={poster}
                     posterSet={posterSet}
                     Heading="h2"
                     headingId={`${id}-title`}
@@ -337,14 +310,11 @@ function CinemaMovieCard({
 export function CinemaProgramme({
   groups,
   posterSet,
-  posters,
   headingLevel = 3,
   cinemaName,
 }: {
   groups: readonly MovieShows[];
   posterSet: PosterSet;
-  /** How many of these movies may show a poster. */
-  posters: number;
   headingLevel?: 2 | 3 | 4;
   /** The cinema, for the chips' accessible names. */
   cinemaName: string;
@@ -354,12 +324,11 @@ export function CinemaProgramme({
   useReveal(list, ":scope > li");
   return (
     <ul ref={list} className="cine-cards">
-      {groups.map(({ movie, showtimes }, i) => (
+      {groups.map(({ movie, showtimes }) => (
         <CinemaMovieCard
           key={movie.id}
           movie={movie}
           showtimes={showtimes}
-          poster={i < posters}
           posterSet={posterSet}
           Heading={Heading}
           cinemaName={cinemaName}
