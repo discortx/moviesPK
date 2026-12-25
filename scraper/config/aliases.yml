@@ -5,6 +5,8 @@
 #   cinema_id: cinepax-packages-mall   # optional: only for this cinema
 #   series_art_id: 456             # optional: TMDB TV series whose poster/backdrop stand in
 #                                  # while the film has none of its own on TMDB
+#   poster_url: https://...        # optional, with local_key only: a cinema's own poster for a
+#                                  # film TMDB does not have; needs the owner's OK (plan Q12)
 #   note: why this correction exists
 
 - alias: "belkis"
@@ -20,3 +22,8 @@
   tmdb_id: 1887706
   series_art_id: 328722
   note: "Cue's name for Dar-e-Nijaat: The Movie, the TV series' finale (1 Jan 2027). TMDB has no art for the film yet, 2026-12-25."
+
+- alias: "next claus"
+  local_key: "next-claus"
+  poster_url: "https://cuecinemas.com/CDN/media/entity/get/FilmPosterGraphic/h-HO00001259?referenceScheme=HeadOffice&allowPlaceHolder=false"
+  note: "Not on TMDB (37 min short, IMDb tt53992303). Owner approved using Cue's poster, 2026-12-26."

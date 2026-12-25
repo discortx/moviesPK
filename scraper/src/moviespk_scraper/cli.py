@@ -146,7 +146,12 @@ def _samples(result: CinemaResult) -> list[NormalizedShowtime]:
 
 
 def _image_step(
-    args: argparse.Namespace, db: DB | None, tmdb: TmdbClient | None, alerter: Alerter | None
+    args: argparse.Namespace,
+    db: DB | None,
+    tmdb: TmdbClient | None,
+    alerter: Alerter | None,
+    local_posters: dict[str, str] | None = None,
+    user_agent: str = "",
 ) -> ImageStep | None:
     """The poster step runs only on writing runs with TMDB and R2 configured. A dry run makes
     zero S3 calls (plan P1-23)."""
@@ -170,6 +175,8 @@ def _image_step(
         db=db,
         rebuild=args.rebuild_images,
         on_cap_reached=cap_alert,
+        local_posters=local_posters or {},
+        user_agent=user_agent,
     )
 
 
@@ -384,7 +391,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         alerter = GitHubAlerter.from_env()
         if alerter is None:
             print("note: alerts not posted (GITHUB_TOKEN or GITHUB_REPOSITORY not set)")
-    images = _image_step(args, db, tmdb, alerter)
+    images = _image_step(args, db, tmdb, alerter, config.local_posters, user_agent)
     services = Services(
         matcher=Matcher(tmdb, aliases, refresh_due=refresh_due),
         db=db,

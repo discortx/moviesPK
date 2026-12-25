@@ -214,6 +214,9 @@ class AliasConfig(_Model):
     cinema_id: Slug | None = None
     #: TMDB TV series whose poster and backdrop stand in while the film has none.
     series_art_id: Annotated[int, Field(gt=0)] | None = None
+    #: A cinema's own poster for a film TMDB does not have. Only with the owner's approval
+    #: for that film (plan Q12: cinema artwork is otherwise never copied).
+    poster_url: Annotated[str, StringConstraints(pattern=r"^https://[^/\s]+/\S+$")] | None = None
     note: Text
 
     @field_validator("alias")
@@ -230,6 +233,8 @@ class AliasConfig(_Model):
             raise ValueError("give exactly one of tmdb_id or local_key")
         if self.series_art_id is not None and self.tmdb_id is None:
             raise ValueError("series_art_id needs tmdb_id")
+        if self.poster_url is not None and self.local_key is None:
+            raise ValueError("poster_url needs local_key (a film on TMDB uses TMDB's poster)")
         return self
 
 
@@ -255,6 +260,15 @@ class AppConfig:
             a.tmdb_id: a.series_art_id
             for a in self.aliases
             if a.tmdb_id is not None and a.series_art_id is not None
+        }
+
+    @property
+    def local_posters(self) -> dict[str, str]:
+        """``localKey`` of a film TMDB does not have → its approved poster URL."""
+        return {
+            a.local_key: a.poster_url
+            for a in self.aliases
+            if a.local_key is not None and a.poster_url is not None
         }
 
     @property

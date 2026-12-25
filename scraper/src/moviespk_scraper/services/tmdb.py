@@ -349,10 +349,21 @@ class TmdbClient:
         if not path.startswith("/") or "/" in path[1:] or ".." in path:
             raise PosterDownloadError(f"unexpected {what} path {path!r}")
         url = image_base_url.rstrip("/") + "/" + size_name + path
-        self.limiter.wait()
         self.calls += 1
+        return self._fetch_image(url, what, size_name + path)
+
+    def download_external_poster(self, url: str, user_agent: str) -> bytes:
+        """An owner-approved poster from a cinema's site (``poster_url`` in aliases.yml),
+        with the same checks as a TMDB one. Never carries the TMDB key."""
+        parts = httpx.URL(url)
+        return self._fetch_image(url, "poster", parts.host + parts.path, {"User-Agent": user_agent})
+
+    def _fetch_image(
+        self, url: str, what: str, log_path: str, headers: Mapping[str, str] | None = None
+    ) -> bytes:
+        self.limiter.wait()
         try:
-            with self._images.stream("GET", url) as resp:
+            with self._images.stream("GET", url, headers=headers) as resp:
                 if resp.status_code != 200:
                     raise PosterDownloadError(f"{what} answered {resp.status_code}")
                 ctype = resp.headers.get("content-type", "").split(";")[0].strip().lower()
@@ -370,5 +381,5 @@ class TmdbClient:
                     chunks.append(chunk)
         except httpx.HTTPError as exc:
             raise PosterDownloadError(f"{what} download failed: {type(exc).__name__}") from exc
-        self._log.info(f"tmdb.{what}", url_path=size_name + path, bytes=size)
+        self._log.info(f"tmdb.{what}", url_path=log_path, bytes=size)
         return b"".join(chunks)

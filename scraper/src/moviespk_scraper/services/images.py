@@ -146,6 +146,9 @@ class ImageStep:
     rebuild: bool = False
     log: FilteringBoundLogger = field(default_factory=get_logger)
     on_cap_reached: Any = None  # callable() → None, called once per run
+    #: ``localKey`` → approved poster URL, for films TMDB does not have (``poster_url``).
+    local_posters: dict[str, str] = field(default_factory=dict)
+    user_agent: str = ""
     _done: set[str] = field(default_factory=set)
     _backdrops_done: set[str] = field(default_factory=set)
     _details: dict[int, TmdbMovie] = field(default_factory=dict)
@@ -178,30 +181,59 @@ class ImageStep:
             if poster_path is None:
                 log.info("images.no_poster", tmdbId=tmdb_id)
                 return "skipped", 0
-            processed = process_poster(self.tmdb.download_poster(self._base(), poster_path))
-            stem = processed.stem(movie_id)
-            if stem == current_key and not self.rebuild:
-                log.info("images.unchanged", key=stem)
-                return "unchanged", 0
-            puts = 0
-            for width in WIDTHS:
-                if self.store.ensure(f"{stem}-w{width}.webp", processed.variants[width]):
-                    puts += 1
-            self._store_key(movie_id, stem, processed, now)
-            log.info(
-                "images.stored",
-                key=stem,
-                uploads=puts,
-                bytes=sum(len(b) for b in processed.variants.values()),
-            )
-            return "uploaded", puts
-        except UploadCapReached:
+            data = self.tmdb.download_poster(self._base(), poster_path)
+            return self._save_poster(movie_id, data, current_key, now, log)
+        except (TmdbError, PosterProcessingError, R2Error, UploadCapReached) as exc:
+            return self._poster_failed(exc, log)
+
+    def local_poster_for(
+        self, movie_id: str, url: str, current_key: str | None, now: datetime
+    ) -> tuple[Outcome, int]:
+        """The same for a film TMDB does not have, from its approved URL. Never raises."""
+        with self._lock:
+            if movie_id in self._done:
+                return "skipped", 0
+            self._done.add(movie_id)
+        log = self.log.bind(phase="images", movieId=movie_id)
+        try:
+            data = self.tmdb.download_external_poster(url, self.user_agent)
+            return self._save_poster(movie_id, data, current_key, now, log)
+        except (TmdbError, PosterProcessingError, R2Error, UploadCapReached) as exc:
+            return self._poster_failed(exc, log)
+
+    def _poster_failed(self, exc: Exception, log: FilteringBoundLogger) -> tuple[Outcome, int]:
+        if isinstance(exc, UploadCapReached):
             self._report_cap()
             log.warning("images.cap_reached")
-            return "failed", 0
-        except (TmdbError, PosterProcessingError, R2Error) as exc:
+        else:
             log.warning("images.failed", error=type(exc).__name__, detail=str(exc)[:200])
-            return "failed", 0
+        return "failed", 0
+
+    def _save_poster(
+        self,
+        movie_id: str,
+        data: bytes,
+        current_key: str | None,
+        now: datetime,
+        log: FilteringBoundLogger,
+    ) -> tuple[Outcome, int]:
+        processed = process_poster(data)
+        stem = processed.stem(movie_id)
+        if stem == current_key and not self.rebuild:
+            log.info("images.unchanged", key=stem)
+            return "unchanged", 0
+        puts = 0
+        for width in WIDTHS:
+            if self.store.ensure(f"{stem}-w{width}.webp", processed.variants[width]):
+                puts += 1
+        self._store_key(movie_id, stem, processed, now)
+        log.info(
+            "images.stored",
+            key=stem,
+            uploads=puts,
+            bytes=sum(len(b) for b in processed.variants.values()),
+        )
+        return "uploaded", puts
 
     def backdrop_for(
         self,
