@@ -288,8 +288,7 @@ describe("the hero (design.md M22)", () => {
     });
     draw([m], { shows: { [m.id]: [show("09:59", "Gone"), show("14:30", "CUE Gulberg")] } });
     const text = region().textContent ?? "";
-    expect(text).toContain("Rated PGPGActionDrama2h 10m"); // two genres at most, never "other"
-    expect(text).toContain("Cinemas2Formats2D · 3DLanguagesEnglish, Urdu");
+    expect(text).toContain("Rated PGPGActionDrama2h 10m2 cinemas"); // two genres
     expect(text).toContain("Next show today7:30 PMCUE GulbergLahore3D");
     expect(text).not.toContain("Gone");
     // One movie: no slideshow.

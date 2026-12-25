@@ -92,8 +92,8 @@ test("Urdu starts at the right: the name, the tabs and the first poster", async 
   await page.setViewportSize({ width: 1440, height: 900 });
   await ready(page, "/ur");
   const left = async (css: string) => (await page.locator(css).first().boundingBox())!.x;
-  expect(await left(".site-brand")).toBeGreaterThan(await left(".nav-tabs a:last-child"));
-  expect(await left(".nav-tabs a:last-child")).toBeGreaterThan(await left(".nav-tools"));
+  expect(await left(".site-brand")).toBeGreaterThan(await left(".nav-tabs a:last-of-type"));
+  expect(await left(".nav-tabs a:last-of-type")).toBeGreaterThan(await left(".nav-tools"));
   const list = (await page.locator(".movie-row-list").first().boundingBox())!;
   const card = (await page.locator(".movie-row-list > li").first().boundingBox())!;
   expect(card.x + card.width).toBeGreaterThan(list.x + list.width / 2);

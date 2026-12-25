@@ -11,6 +11,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type KeyboardEvent,
   type MouseEvent,
   type ReactNode,
@@ -27,23 +28,20 @@ import { browserGet } from "../lib/api";
 import { CITIES, cityParam } from "../lib/cities";
 import { SITE_NAME } from "../lib/site";
 import type { Cinema, Movie } from "../lib/types";
+import { createBeam, createOpening, type Beam, type Opening } from "./navMotion";
 
 /**
- * The site nav (design.md §0.6, M22; owner, 2026-12-23). One nav with two looks, both in
- * globals.css ("Site nav"):
- * - At the top of a page, from 761px, it is in the same place and colours on every page (owner,
- *   2026-12-24) and scrolls away with it: the name and tabs in a light pill, Search and the city
- *   at the other end. On the home and city pages (`data-home`) both sit in notches cut out of the
- *   hero card's top corners. On a phone it has no surface.
- * - Once the page has moved (no `data-top`) it is a floating olive bar that stays on screen, so
- *   the tabs, Search and the city are always one tap away.
+ * The site nav (design.md §0.6, M31; owner, 2026-12-26). One olive bar in the middle of the top
+ * edge, the same on every page, always on screen. At the top of a page its upper corners are cut
+ * off by the screen's edge; once the page has moved (`data-float`) it pops free of it and is a
+ * whole capsule. Nothing of it lies on the hero's picture. Its look is in globals.css ("Site
+ * nav"), what moves in navMotion.ts.
  *
- * - From 900px: the mark and name and the tabs (Home, Movies, Cinemas; the current one is a
- *   filled pill) on the left; Search and the city picker on the right. The field opens over the
- *   Search button without moving the tabs.
- * - Under 900px: the bar holds the name, search and the city, and a tab bar along the bottom of the
- *   screen holds Home, Movies and Cinemas. Search opens over the whole top bar, with a Back
- *   button.
+ * - From 900px: the mark and name, the tabs (Home, Movies, Cinemas; a projector beam lights the
+ *   current one and follows the pointer), Search, the language and the city.
+ * - Under 900px: a menu button, the mark and name, and Search. The menu slides out from behind the
+ *   bar with the same pages, the language and the city.
+ * - Search opens in the bar and pushes the rest aside.
  * - About, Privacy, Status and Contact are in the footer only (design.md §0.6: no More menu).
  *   Near me is part of Cinemas: "Use my location" is in the city menu and on /cinemas.
  *
@@ -80,13 +78,20 @@ const MAX_POPULAR = 5;
 // Skips items hidden by the breakpoint rules.
 const visible = (el: Element) => el.checkVisibility?.() ?? true;
 const media = (q: string) => typeof matchMedia === "function" && matchMedia(q).matches;
-/** The width from which search opens in place of the pill (globals.css, "Site nav"). */
+/** The width from which the bar holds everything (globals.css, "Site nav"). */
 const WIDE = "(min-width: 900px)";
-/** The width from which the bar at the top of a page scrolls away with it. */
-const SCROLLS_AWAY = "(min-width: 761px)";
-/** How far the page scrolls before the floating bar: there, until that bar has left. */
-const FLOAT_AFTER = 24;
-const FLOAT_AFTER_WIDE = 88;
+/** Below it the language and the city are in the menu. */
+const NARROW = "(max-width: 899px)";
+/** How far the page scrolls before the bar pops free, and back: two limits, so it never flickers. */
+const FLOAT_AFTER = 32;
+const FLOAT_UNTIL = 8;
+
+const onNarrow = (change: () => void) => {
+  if (typeof matchMedia !== "function") return () => undefined;
+  const m = matchMedia(NARROW);
+  m.addEventListener("change", change);
+  return () => m.removeEventListener("change", change);
+};
 
 function Icon({ d, size = 15, flip }: { d: ReactNode; size?: number; flip?: boolean }) {
   return (
@@ -113,21 +118,6 @@ const glass = (
     <path d="M21 21l-4.35-4.35" />
   </>
 );
-const ICONS: Record<string, ReactNode> = {
-  home: <path d="M3 10l9-8 9 8v11h-7v-7h-4v7H3z" />,
-  movies: (
-    <>
-      <rect x="3" y="4" width="18" height="16" rx="2" />
-      <path d="M7 4v16M17 4v16M3 9h4m10 0h4M3 15h4m10 0h4" />
-    </>
-  ),
-  cinemas: (
-    <>
-      <path d="M4 20V9l8-5 8 5v11" />
-      <path d="M2 20h20M9 20v-5h6v5" />
-    </>
-  ),
-};
 
 export function SiteNav({ languages = false }: { languages?: boolean }) {
   const locale = useLocale();
@@ -146,7 +136,6 @@ export function SiteNav({ languages = false }: { languages?: boolean }) {
     pathname === "/"
       ? null
       : (pageCity ?? (scope ? (CITIES.find((c) => c.slug === scope.city) ?? null) : loc.city));
-  const home = pathname === "/" || pageCity !== undefined;
   const cityName = (c: { slug: string; name: string }) => msg.cities[c.slug] ?? c.name;
   const slug = city?.slug ?? null;
   const place = city ? cityName(city) : msg.allCities;
@@ -169,6 +158,14 @@ export function SiteNav({ languages = false }: { languages?: boolean }) {
   /** The search field is open in the bar. */
   const [searching, setSearching] = useState(false);
   const [pop, setPop] = useState<Pop>(null);
+  /** The menu under 900px. */
+  const [menu, setMenu] = useState(false);
+  /** The server and the first render draw the wide bar; its CSS hides what a phone moves away. */
+  const narrow = useSyncExternalStore(
+    onNarrow,
+    () => media(NARROW),
+    () => false,
+  );
   const [q, setQ] = useState("");
   const [panel, setPanel] = useState(true);
   const [active, setActive] = useState(-1);
@@ -179,20 +176,25 @@ export function SiteNav({ languages = false }: { languages?: boolean }) {
   if (page !== pathname) {
     setPage(pathname);
     setPop(null);
+    setMenu(false);
     setSearching(false);
-    setQ("");
   }
 
   const input = useRef<HTMLInputElement>(null);
   const searchPill = useRef<HTMLAnchorElement>(null);
   const cityBtn = useRef<HTMLButtonElement>(null);
+  const menuBtn = useRef<HTMLButtonElement>(null);
   const header = useRef<HTMLElement>(null);
+  const tabRow = useRef<HTMLElement>(null);
+  const beam = useRef<Beam | null>(null);
+  const opening = useRef<Opening | null>(null);
   const refocus = useRef(false);
   /** Keys typed after `/` before the search box has focus, handed to it. */
   const typeAhead = useRef<string | null>(null);
 
   const openSearch = () => {
     setPop(null);
+    setMenu(false);
     setPanel(true);
     if (searching) {
       input.current?.focus();
@@ -200,46 +202,73 @@ export function SiteNav({ languages = false }: { languages?: boolean }) {
     }
     typeAhead.current ??= "";
     // On the results page the box opens with that page's query in it, to change it.
-    if (pathname === "/search") setQ(new URLSearchParams(window.location.search).get("q") ?? "");
+    setQ(
+      pathname === "/search" ? (new URLSearchParams(window.location.search).get("q") ?? "") : "",
+    );
     setSearching(true);
   };
 
-  // CSS handles the reveal. Keyboard focus and input never wait for an animation.
+  // Keyboard focus and input never wait for an animation. The words stay until the field has
+  // closed over them (`opening`, below).
   const closeSearch = (focus = true) => {
     refocus.current = focus;
     setPanel(false);
     setActive(-1);
     setSearching(false);
-    setQ("");
   };
 
-  // At the top of the page the nav has no surface (globals.css, `data-top`); once the page has
-  // moved it is the floating bar. Set on the element, not through state: a scroll never
-  // re-renders the nav.
+  // Set on the element, not through state: a scroll never re-renders the nav.
   useLayoutEffect(() => {
     const el = header.current;
     if (!el) return;
-    const sync = () => {
-      const after = media(SCROLLS_AWAY) ? FLOAT_AFTER_WIDE : FLOAT_AFTER;
-      el.toggleAttribute("data-top", window.scrollY <= after);
-    };
+    const sync = () =>
+      el.toggleAttribute(
+        "data-float",
+        window.scrollY > (el.hasAttribute("data-float") ? FLOAT_UNTIL : FLOAT_AFTER),
+      );
     sync();
     window.addEventListener("scroll", sync, { passive: true });
     return () => window.removeEventListener("scroll", sync);
+  }, []);
+
+  // The beam, and the bar opening up for Search.
+  useLayoutEffect(() => {
+    if (!header.current || !tabRow.current) return;
+    beam.current = createBeam(tabRow.current);
+    opening.current = createOpening(header.current, () => setQ(""));
+    return () => beam.current?.stop();
+  }, []);
+  const lit = tabs.findIndex((t) => t.key === current);
+  useLayoutEffect(() => beam.current?.rest(lit), [lit]);
+  useLayoutEffect(() => opening.current?.slide(searching), [searching]);
+
+  // Another width is another layout: search closes at once. Only the width: a phone's keyboard
+  // changes the height.
+  useEffect(() => {
+    let width = window.innerWidth;
+    const onResize = () => {
+      if (window.innerWidth === width) return;
+      width = window.innerWidth;
+      if (!header.current?.hasAttribute("data-wide")) return;
+      setSearching(false);
+      opening.current?.settle();
+    };
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
   }, []);
 
   // The search box takes focus once it is drawn, with any keys typed meanwhile; on close,
   // the Search link that opened it gets focus back.
   useLayoutEffect(() => {
     if (!searching) {
-      if (refocus.current) searchPill.current?.focus();
+      if (refocus.current) searchPill.current?.focus({ preventScroll: true });
       refocus.current = false;
       return;
     }
     const keys = typeAhead.current;
     typeAhead.current = null;
     if (keys) setQ((v) => v + keys);
-    input.current?.focus();
+    input.current?.focus({ preventScroll: true });
   }, [searching]);
 
   // `/` opens search from anywhere except a text field or an open dialog.
@@ -267,24 +296,42 @@ export function SiteNav({ languages = false }: { languages?: boolean }) {
     return () => document.removeEventListener("keydown", onKey);
   }, []);
 
-  // A click outside closes the open menu, and collapses search back into the pill.
+  // A press outside closes whatever is open.
   useEffect(() => {
-    if (!pop && !engaged) return;
+    if (!pop && !menu && !engaged) return;
     const onDown = (e: PointerEvent) => {
       const t = e.target as Element;
       if (pop && !t.closest(`[data-pop="${pop}"]`)) setPop(null);
-      if (engaged && !t.closest(".nav-search, .nav-search-link")) closeSearch(false);
+      if (menu && !t.closest(".nav-menu, .nav-menu-btn")) setMenu(false);
+      if (engaged && !t.closest(".nav-finder")) closeSearch(false);
     };
     document.addEventListener("pointerdown", onDown);
     return () => document.removeEventListener("pointerdown", onDown);
   });
+  // Escape closes the menu wherever the focus is (the city list inside it handles its own first).
+  useEffect(() => {
+    if (!menu) return;
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      setPop(null);
+      setMenu(false);
+      menuBtn.current?.focus({ preventScroll: true });
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [menu]);
 
-  // Opening a menu moves focus into it: the selected item, else the first.
+  // Opening the city list moves focus into it: the selected item, else the first. In the phone's
+  // menu the list may still be sliding in, so the focus must not scroll to where it is now.
   useEffect(() => {
     if (!pop) return;
-    const menu = document.getElementById(`${id}-${pop}`);
-    const items = menu ? menuItems(menu) : [];
-    (items.find((el) => el.getAttribute("aria-selected") === "true") ?? items[0])?.focus();
+    const list = document.getElementById(`${id}-${pop}`);
+    if (!list) return;
+    const items = menuItems(list);
+    const item = items.find((el) => el.getAttribute("aria-selected") === "true") ?? items[0];
+    const panel = list.closest<HTMLElement>(".nav-menu-in");
+    item?.focus({ preventScroll: panel !== null });
+    if (panel) panel.scrollTop = list.offsetTop;
   }, [pop, id]);
 
   const togglePop = (p: Exclude<Pop, null>) => setPop((cur) => (cur === p ? null : p));
@@ -330,8 +377,9 @@ export function SiteNav({ languages = false }: { languages?: boolean }) {
    */
   const go = (to: string | null) => {
     setPop(null);
+    setMenu(false);
     // Focus leaves the closing menu first; a scope's handler may move it on (to its heading).
-    cityBtn.current?.focus();
+    (narrow ? menuBtn : cityBtn).current?.focus({ preventScroll: true });
     if (scope) {
       scope.onChoose(to);
       return;
@@ -343,6 +391,7 @@ export function SiteNav({ languages = false }: { languages?: boolean }) {
   // Other parts of the page open this menu instead of drawing a city list of their own.
   useCityMenuOpener(() => {
     if (searching) closeSearch(false);
+    setMenu(narrow);
     setPop("city");
   });
 
@@ -498,7 +547,8 @@ export function SiteNav({ languages = false }: { languages?: boolean }) {
   /** The Search link opens the field in place (on /search too, with the page's query). */
   const onSearchLink = (e: MouseEvent) => {
     e.preventDefault();
-    openSearch();
+    if (searching) closeSearch();
+    else openSearch();
   };
 
   const option = (o: Option, i: number) => (
@@ -540,298 +590,317 @@ export function SiteNav({ languages = false }: { languages?: boolean }) {
             ? `${msg.location.missing} ${msg.location.pickList}`
             : "";
 
-  return (
-    <>
-      <header
-        ref={header}
-        className="site-header"
-        data-home={home ? "" : undefined}
-        data-top=""
-        data-search={searching ? "" : undefined}
-      >
-        <div className="site-bar">
-          <div className="nav-main">
-            <Link
-              href="/"
-              className="site-brand"
-              translate="no"
-              aria-label={fill(msg.nav.home, { site: SITE_NAME })}
+  /** The language and the city: in the bar, or under 900px in the menu. Never in both. */
+  const end = (
+    <div className="nav-end">
+      {languages ? <LanguageSwitch /> : null}
+      <div className="nav-popwrap" data-pop="city" onKeyDown={onTriggerKey("city")}>
+        <button
+          ref={cityBtn}
+          type="button"
+          className="nav-city"
+          aria-label={fill(msg.nav.city, { city: place })}
+          aria-haspopup="listbox"
+          aria-expanded={pop === "city"}
+          aria-controls={`${id}-city`}
+          onClick={() => togglePop("city")}
+        >
+          <span className="nav-city-name">{place}</span>
+          <span className="nav-city-pin">
+            <Icon
+              d={
+                <>
+                  <path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" />
+                  <circle cx="12" cy="9.5" r="2.5" />
+                </>
+              }
+              size={18}
+            />
+          </span>
+        </button>
+        <div
+          id={`${id}-city`}
+          role="listbox"
+          aria-label={msg.nav.chooseCity}
+          className="nav-pop"
+          hidden={pop !== "city"}
+          onKeyDown={onMenuKey}
+        >
+          <button
+            type="button"
+            role="option"
+            aria-selected={false}
+            className="nav-item"
+            onClick={() => loc.requestLocation((slug) => go(slug))}
+          >
+            {msg.location.use}
+          </button>
+          <p className="nav-note" aria-live="polite" hidden={!geoNote}>
+            {geoNote}
+          </p>
+          <div className="nav-divider" aria-hidden="true" />
+          <button
+            type="button"
+            role="option"
+            aria-selected={city === null}
+            className="nav-item"
+            onClick={() => {
+              loc.forget(); // nothing chosen is "All cities"
+              go(null);
+            }}
+          >
+            {msg.allCities}
+          </button>
+          {CITIES.map((c) => (
+            <button
+              key={c.slug}
+              type="button"
+              role="option"
+              aria-selected={c.slug === slug}
+              className="nav-item"
+              onClick={() => {
+                loc.pickCity(c.slug);
+                go(c.slug);
+              }}
             >
-              {/* A stand-in until there is a logo (brand is temporary). */}
-              <span className="nav-mark" aria-hidden="true" />
-              <span className="nav-wordmark">{SITE_NAME}</span>
-            </Link>
+              {cityName(c)}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+  const pages = (className: string) =>
+    tabs.map((t) => (
+      <Link
+        key={t.key}
+        href={t.href}
+        className={className}
+        data-label={t.label}
+        aria-current={current === t.key ? "page" : undefined}
+        onClick={() => setMenu(false)}
+      >
+        {t.label}
+      </Link>
+    ));
 
-            <nav aria-label={msg.nav.primary} className="nav-tabs">
-              {tabs.map((t) => (
-                <Link
-                  key={t.key}
-                  href={t.href}
-                  className="nav-pill"
-                  aria-current={current === t.key ? "page" : undefined}
-                >
-                  {t.label}
-                </Link>
-              ))}
-            </nav>
+  return (
+    <header ref={header} className="site-header" data-search={searching ? "" : undefined}>
+      <div className="site-bar">
+        <span className="bar-shape" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+          <u />
+          <b />
+        </span>
+
+        <button
+          ref={menuBtn}
+          type="button"
+          className="nav-round nav-menu-btn"
+          aria-label={msg.nav.menu}
+          aria-expanded={menu}
+          aria-controls={`${id}-menu`}
+          onClick={() => {
+            setPop(null);
+            setMenu(!menu);
+          }}
+        >
+          <i />
+          <i />
+          <i />
+        </button>
+        <div
+          id={`${id}-menu`}
+          className="nav-menu"
+          data-open={menu ? "" : undefined}
+          onBlur={(e) => {
+            const to = e.relatedTarget as Node | null;
+            if (to && !header.current?.contains(to)) setMenu(false);
+          }}
+        >
+          <div className="nav-menu-in">
+            <nav aria-label={msg.nav.sections}>{pages("nav-menu-item")}</nav>
+            {narrow ? end : null}
           </div>
+        </div>
 
-          <div className="nav-tools">
-            <div className="nav-finder">
+        <Link
+          href="/"
+          className="site-brand"
+          translate="no"
+          aria-label={fill(msg.nav.home, { site: SITE_NAME })}
+        >
+          {/* A stand-in until there is a logo (brand is temporary). */}
+          <span className="nav-mark" aria-hidden="true" />
+          <span className="nav-wordmark">{SITE_NAME}</span>
+        </Link>
+
+        <nav ref={tabRow} aria-label={msg.nav.primary} className="nav-tabs">
+          {pages("nav-tab")}
+          {/* Two lights: one fades into the other when the colour changes. */}
+          <span className="nav-beam" aria-hidden="true">
+            <span className="nav-glow" data-on="">
+              <i />
+            </span>
+            <span className="nav-glow">
+              <i />
+            </span>
+          </span>
+        </nav>
+
+        <div className="nav-tools">
+          <div
+            className="nav-finder"
+            onBlur={(e) => {
+              const to = e.relatedTarget as Node | null;
+              if (searching && to && !e.currentTarget.contains(to) && media(WIDE))
+                closeSearch(false);
+            }}
+          >
+            <div className="nav-box">
+              <span className="field-shape" aria-hidden="true">
+                <span className="field-ring">
+                  <i />
+                </span>
+                <span>
+                  <i />
+                </span>
+              </span>
               <Link
                 ref={searchPill}
-                inert={searching}
                 href="/search"
-                className="nav-btn nav-search-link nav-search-pill"
+                className="nav-round nav-search-pill"
                 aria-label={msg.nav.search}
                 aria-current={current === "search" ? "page" : undefined}
                 aria-expanded={searching}
-                title={msg.nav.searchTitle}
+                title={searching ? undefined : msg.nav.searchTitle}
                 onClick={onSearchLink}
               >
-                <Icon d={glass} />
+                <Icon d={glass} size={18} />
               </Link>
-
-              <div
-                className="nav-search"
+              <form
+                role="search"
+                action={localPath(locale, "/search")}
+                className="nav-search nav-field"
                 inert={!searching}
-                onBlur={(e) => {
-                  const to = e.relatedTarget as Node | null;
-                  if (to && !e.currentTarget.contains(to) && media(WIDE)) closeSearch(false);
-                }}
+                onSubmit={(e) => e.preventDefault()}
               >
-                <form
-                  role="search"
-                  action={localPath(locale, "/search")}
-                  className="nav-field"
-                  onSubmit={(e) => e.preventDefault()}
+                <input
+                  ref={input}
+                  type="search"
+                  name="q"
+                  role="combobox"
+                  aria-label={msg.nav.searchLabel}
+                  placeholder={msg.nav.placeholder}
+                  autoComplete="off"
+                  spellCheck={false}
+                  aria-autocomplete="list"
+                  aria-expanded={showPanel}
+                  aria-controls={`${id}-results`}
+                  aria-activedescendant={showPanel && active >= 0 ? optId(active) : undefined}
+                  value={q}
+                  onFocus={() => setPanel(true)}
+                  onChange={(e) => {
+                    setQ(e.target.value);
+                    setPanel(true);
+                    setActive(-1);
+                  }}
+                  onKeyDown={onSearchKey}
+                />
+                <button
+                  type="button"
+                  className="nav-close"
+                  aria-label={q ? msg.nav.clearSearch : msg.nav.closeSearch}
+                  onClick={() => {
+                    if (!q) return closeSearch();
+                    setQ("");
+                    input.current?.focus();
+                  }}
                 >
-                  <button
-                    type="button"
-                    className="nav-btn nav-icon nav-back"
-                    aria-label={msg.nav.closeSearch}
-                    onClick={() => closeSearch()}
-                  >
-                    <Icon d={<path d="M15 18l-6-6 6-6" />} size={18} flip />
-                  </button>
-                  <span className="nav-field-icon nav-chevron">
-                    <Icon d={glass} />
-                  </span>
-                  <input
-                    ref={input}
-                    type="search"
-                    name="q"
-                    role="combobox"
-                    aria-label={msg.nav.searchLabel}
-                    placeholder={msg.nav.placeholder}
-                    autoComplete="off"
-                    spellCheck={false}
-                    aria-autocomplete="list"
-                    aria-expanded={showPanel}
-                    aria-controls={`${id}-results`}
-                    aria-activedescendant={showPanel && active >= 0 ? optId(active) : undefined}
-                    value={q}
-                    onFocus={() => setPanel(true)}
-                    onChange={(e) => {
-                      setQ(e.target.value);
-                      setPanel(true);
-                      setActive(-1);
-                    }}
-                    onKeyDown={onSearchKey}
-                  />
-                  <button
-                    type="button"
-                    className="nav-btn nav-icon nav-close"
-                    aria-label={q ? msg.nav.clearSearch : msg.nav.closeSearch}
-                    onClick={() => {
-                      if (!q) return closeSearch();
-                      setQ("");
-                      input.current?.focus();
-                    }}
-                  >
-                    <Icon d={<path d="M18 6L6 18M6 6l12 12" />} size={14} />
-                  </button>
-                </form>
-                <div className="nav-pop nav-results" hidden={!showPanel}>
-                  <div className="nav-results-view">
-                    {mode === "loading" ? (
-                      <p className="nav-note" role="status">
-                        {city
-                          ? fill(msg.nav.searching, { city: cityName(city) })
-                          : msg.nav.searchingAll}
+                  <Icon d={<path d="M18 6L6 18M6 6l12 12" />} size={14} />
+                </button>
+              </form>
+            </div>
+            <div className="nav-pop nav-results" hidden={!showPanel}>
+              <div className="nav-results-view">
+                {mode === "loading" ? (
+                  <p className="nav-note" role="status">
+                    {city
+                      ? fill(msg.nav.searching, { city: cityName(city) })
+                      : msg.nav.searchingAll}
+                  </p>
+                ) : null}
+                {mode === "empty" ? (
+                  <div className="nav-empty">
+                    <span className="nav-empty-icon">
+                      <Icon d={glass} size={20} />
+                    </span>
+                    <div role="status">
+                      <p className="nav-empty-title">
+                        {rich(msg.nav.nothing, { q: <bdi>{q.trim()}</bdi> })}
                       </p>
-                    ) : null}
-                    {mode === "empty" ? (
-                      <div className="nav-empty">
-                        <span className="nav-empty-icon">
-                          <Icon d={glass} size={20} />
-                        </span>
-                        <div role="status">
-                          <p className="nav-empty-title">
-                            {rich(msg.nav.nothing, { q: <bdi>{q.trim()}</bdi> })}
-                          </p>
-                          <p className="nav-empty-help">{msg.nav.help}</p>
-                        </div>
-                        {suggestions.length > 0 ? (
-                          <div
-                            className="nav-suggest"
-                            aria-label={msg.nav.suggestions}
-                            role="group"
-                          >
-                            {suggestions.map((s) => (
-                              <button
-                                key={s}
-                                type="button"
-                                className="chip"
-                                onClick={() => suggest(s)}
-                              >
-                                {s}
-                              </button>
-                            ))}
-                          </div>
-                        ) : null}
+                      <p className="nav-empty-help">{msg.nav.help}</p>
+                    </div>
+                    {suggestions.length > 0 ? (
+                      <div className="nav-suggest" aria-label={msg.nav.suggestions} role="group">
+                        {suggestions.map((s) => (
+                          <button key={s} type="button" className="chip" onClick={() => suggest(s)}>
+                            {s}
+                          </button>
+                        ))}
                       </div>
                     ) : null}
-                    <div
-                      id={`${id}-results`}
-                      role="listbox"
-                      aria-label={msg.nav.results}
-                      className="nav-listbox"
-                      hidden={options.length === 0}
-                    >
-                      {mode === "popular" ? (
-                        <div role="group" aria-labelledby={`${id}-gp`}>
-                          <p id={`${id}-gp`} className="nav-group">
-                            {city
-                              ? fill(msg.nav.popular, { city: cityName(city) })
-                              : msg.nav.popularAll}
-                          </p>
-                          {popular.map((o, i) => option(o, i))}
-                        </div>
-                      ) : null}
-                      {mode === "results" && movies.length > 0 ? (
-                        <div role="group" aria-labelledby={`${id}-gm`}>
-                          <p id={`${id}-gm`} className="nav-group">
-                            {msg.movies}
-                          </p>
-                          {movies.map((o, i) => option(o, i))}
-                        </div>
-                      ) : null}
-                      {mode === "results" && cinemas.length > 0 ? (
-                        <div role="group" aria-labelledby={`${id}-gc`}>
-                          <p id={`${id}-gc`} className="nav-group">
-                            {msg.cinemas}
-                          </p>
-                          {cinemas.map((o, i) => option(o, movies.length + i))}
-                        </div>
-                      ) : null}
-                      {mode === "results" ? (
-                        <>
-                          <div className="nav-divider" aria-hidden="true" />
-                          {option(options[options.length - 1]!, options.length - 1)}
-                        </>
-                      ) : null}
-                    </div>
                   </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="nav-end">
-              {languages ? <LanguageSwitch /> : null}
-              <div className="nav-popwrap" data-pop="city" onKeyDown={onTriggerKey("city")}>
-                <button
-                  ref={cityBtn}
-                  type="button"
-                  className="nav-btn nav-city"
-                  aria-label={fill(msg.nav.city, { city: place })}
-                  aria-haspopup="listbox"
-                  aria-expanded={pop === "city"}
-                  aria-controls={`${id}-city`}
-                  onClick={() => togglePop("city")}
-                >
-                  <span className="nav-city-name">{place}</span>
-                  <span className="nav-city-pin">
-                    <Icon
-                      d={
-                        <>
-                          <path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" />
-                          <circle cx="12" cy="9.5" r="2.5" />
-                        </>
-                      }
-                      size={18}
-                    />
-                  </span>
-                </button>
+                ) : null}
                 <div
-                  id={`${id}-city`}
+                  id={`${id}-results`}
                   role="listbox"
-                  aria-label={msg.nav.chooseCity}
-                  className="nav-pop"
-                  hidden={pop !== "city"}
-                  onKeyDown={onMenuKey}
+                  aria-label={msg.nav.results}
+                  className="nav-listbox"
+                  hidden={options.length === 0}
                 >
-                  <button
-                    type="button"
-                    role="option"
-                    aria-selected={false}
-                    className="nav-item"
-                    onClick={() => loc.requestLocation((slug) => go(slug))}
-                  >
-                    {msg.location.use}
-                  </button>
-                  <p className="nav-note" aria-live="polite" hidden={!geoNote}>
-                    {geoNote}
-                  </p>
-                  <div className="nav-divider" aria-hidden="true" />
-                  <button
-                    type="button"
-                    role="option"
-                    aria-selected={city === null}
-                    className="nav-item"
-                    onClick={() => {
-                      loc.forget(); // nothing chosen is "All cities"
-                      go(null);
-                    }}
-                  >
-                    {msg.allCities}
-                  </button>
-                  {CITIES.map((c) => (
-                    <button
-                      key={c.slug}
-                      type="button"
-                      role="option"
-                      aria-selected={c.slug === slug}
-                      className="nav-item"
-                      onClick={() => {
-                        loc.pickCity(c.slug);
-                        go(c.slug);
-                      }}
-                    >
-                      {cityName(c)}
-                    </button>
-                  ))}
+                  {mode === "popular" ? (
+                    <div role="group" aria-labelledby={`${id}-gp`}>
+                      <p id={`${id}-gp`} className="nav-group">
+                        {city
+                          ? fill(msg.nav.popular, { city: cityName(city) })
+                          : msg.nav.popularAll}
+                      </p>
+                      {popular.map((o, i) => option(o, i))}
+                    </div>
+                  ) : null}
+                  {mode === "results" && movies.length > 0 ? (
+                    <div role="group" aria-labelledby={`${id}-gm`}>
+                      <p id={`${id}-gm`} className="nav-group">
+                        {msg.movies}
+                      </p>
+                      {movies.map((o, i) => option(o, i))}
+                    </div>
+                  ) : null}
+                  {mode === "results" && cinemas.length > 0 ? (
+                    <div role="group" aria-labelledby={`${id}-gc`}>
+                      <p id={`${id}-gc`} className="nav-group">
+                        {msg.cinemas}
+                      </p>
+                      {cinemas.map((o, i) => option(o, movies.length + i))}
+                    </div>
+                  ) : null}
+                  {mode === "results" ? (
+                    <>
+                      <div className="nav-divider" aria-hidden="true" />
+                      {option(options[options.length - 1]!, options.length - 1)}
+                    </>
+                  ) : null}
                 </div>
               </div>
             </div>
           </div>
+          {narrow ? null : end}
         </div>
-      </header>
-
-      <nav aria-label={msg.nav.sections} className="tabbar">
-        {tabs.map((t) => (
-          <Link
-            key={t.key}
-            href={t.href}
-            className="nav-pill"
-            aria-current={current === t.key ? "page" : undefined}
-          >
-            <Icon d={ICONS[t.key]} size={20} />
-            {t.label}
-          </Link>
-        ))}
-      </nav>
-    </>
+      </div>
+    </header>
   );
 }
 

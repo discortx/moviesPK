@@ -620,3 +620,11 @@ Line 395 is the switch's name, read out by screen readers. Lines 396 to 401 are 
 | 399 | {site} uses no analytics, no advertising and no third-party scripts. We do not have accounts and do not collect personal data. | {site} پر نہ اینالیٹکس ہے، نہ اشتہار، نہ کسی اور کمپنی کے اسکرپٹ۔ یہاں اکاؤنٹ نہیں بنتے اور ہم ذاتی معلومات جمع نہیں کرتے۔ |
 | 400 | One cookie, for your language | ایک کوکی، آپ کی زبان کے لیے |
 | 401 | When you choose English or اردو, your browser saves a cookie called {name} with that choice, so the home page opens in your language next time. It holds nothing else, lasts one year and is shared with the other Wadi sites. If you never use the switch, no cookie is saved. Clearing your browser's site data deletes it. | جب آپ English یا اردو چنتے ہیں تو آپ کا براؤزر یہ انتخاب {name} نام کی کوکی میں محفوظ کر لیتا ہے، تاکہ اگلی بار صفحۂ اول آپ کی زبان میں کھلے۔ اس میں اور کچھ نہیں ہوتا، یہ ایک سال رہتی ہے اور وادی کی دوسری سائٹیں بھی اسے پڑھ سکتی ہیں۔ آپ زبان نہ بدلیں تو کوئی کوکی محفوظ نہیں ہوتی۔ براؤزر سے سائٹ کا ڈیٹا صاف کرنے سے یہ مٹ جاتی ہے۔ |
+
+### Added with the phone menu (26 December 2026)
+
+The menu button's name, read out by screen readers.
+
+| No. | English | Urdu |
+|---|---|---|
+| 402 | Menu | مینو |
