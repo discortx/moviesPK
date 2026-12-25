@@ -37,6 +37,7 @@ from moviespk_scraper.services.tmdb import PosterDownloadError, TmdbClient, Tmdb
 NOW = datetime(2026, 11, 28, 12, 0, tzinfo=UTC)
 BUCKET = "moviespk-dev"
 MOVIE = ObjectId("6740a1b2c3d4e5f6a7b8c9d0")
+_SERIES = {"id": 9, "poster_path": "/tv-p.jpg", "backdrop_path": "/tv-b.jpg"}
 
 
 def wide(width: int = 1920, height: int = 1080) -> bytes:
@@ -599,8 +600,9 @@ def test_dry_run_builds_no_image_step(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 class RecordingImages:
-    def __init__(self, rebuild: bool = False) -> None:
+    def __init__(self, rebuild: bool = False, series_art: dict[int, int] | None = None) -> None:
         self.rebuild = rebuild
+        self.tmdb = SimpleNamespace(series_art=series_art or {})
         self.calls: list[str] = []
 
     def poster_for(self, *_a: Any) -> tuple[str, int]:
@@ -656,3 +658,50 @@ def test_runner_asks_for_each_image_only_when_needed(
     assert images.calls == expected
     assert result.images_uploaded == (3 if "poster" in expected else 0)
     assert result.images_failed == (1 if "backdrop" in expected else 0)
+
+
+def test_runner_asks_again_for_a_backdrop_the_film_can_borrow() -> None:
+    images = RecordingImages(series_art={7: 9})
+    run_images(images, stored("p", None, True))  # checked before the series was configured
+    assert images.calls == ["backdrop"]
+    images = RecordingImages(series_art={7: 9})
+    run_images(images, stored("p", "b", True))
+    assert images.calls == []
+
+
+# --- series art (aliases.yml series_art_id) -----------------------------------------------
+
+API = "https://api.themoviedb.org/3"
+
+
+@pytest.mark.parametrize(
+    ("own", "series", "expected"),
+    [
+        ((None, None), httpx.Response(200, json=_SERIES), ("/tv-p.jpg", "/tv-b.jpg")),
+        (("/film.jpg", None), httpx.Response(200, json=_SERIES), ("/film.jpg", "/tv-b.jpg")),
+        ((None, None), httpx.Response(404), (None, None)),  # art never fails the match
+    ],
+)
+@respx.mock
+def test_missing_art_is_borrowed_from_the_series(
+    own: tuple[str | None, str | None],
+    series: httpx.Response,
+    expected: tuple[str | None, str | None],
+) -> None:
+    film = {"id": 7, "title": "Finale", "poster_path": own[0], "backdrop_path": own[1]}
+    respx.get(f"{API}/movie/7").mock(return_value=httpx.Response(200, json=film))
+    respx.get(f"{API}/tv/9").mock(return_value=series)
+    with TmdbClient("eyJv4token", sleep=lambda _s: None, series_art={7: 9}) as client:
+        movie = client.movie_details(7)
+    assert (movie.poster_path, movie.backdrop_path) == expected
+    assert movie.title == "Finale"
+
+
+@respx.mock
+def test_a_film_with_its_own_art_never_asks_for_the_series() -> None:
+    film = {"id": 7, "title": "Finale", "poster_path": "/p.jpg", "backdrop_path": "/b.jpg"}
+    respx.get(f"{API}/movie/7").mock(return_value=httpx.Response(200, json=film))
+    series = respx.get(f"{API}/tv/9")
+    with TmdbClient("eyJv4token", sleep=lambda _s: None, series_art={7: 9}) as client:
+        assert client.movie_details(7).poster_path == "/p.jpg"
+    assert not series.called

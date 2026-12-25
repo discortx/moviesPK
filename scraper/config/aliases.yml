@@ -3,6 +3,8 @@
 # - alias: "<normalized title>"   # lowercase, single spaces
 #   tmdb_id: 123                   # or local_key: "...", exactly one of the two
 #   cinema_id: cinepax-packages-mall   # optional: only for this cinema
+#   series_art_id: 456             # optional: TMDB TV series whose poster/backdrop stand in
+#                                  # while the film has none of its own on TMDB
 #   note: why this correction exists
 
 - alias: "belkis"
@@ -13,3 +15,8 @@
 - alias: "avengers endgame encore"
   tmdb_id: 299534
   note: "Universal's 'Avengers: Endgame Encore (Re-release)' is Avengers: Endgame (2019), 2026-12-05."
+
+- alias: "dar e nijaat final episode"
+  tmdb_id: 1887706
+  series_art_id: 328722
+  note: "Cue's name for Dar-e-Nijaat: The Movie, the TV series' finale (1 Jan 2027). TMDB has no art for the film yet, 2026-12-25."

@@ -19,7 +19,7 @@ import random
 import threading
 import time
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, timedelta
 from types import TracebackType
 from typing import Any, Self
@@ -145,6 +145,7 @@ class TmdbClient:
         logger: FilteringBoundLogger | None = None,
         language: str = "en-US",
         region: str = "PK",
+        series_art: Mapping[int, int] | None = None,
     ) -> None:
         key = api_key.strip()
         if not key:
@@ -156,6 +157,9 @@ class TmdbClient:
         else:  # v3 API key
             self._params["api_key"] = key
         self.region = region
+        #: Film ``tmdbId`` → TMDB TV series whose art stands in while the film has none
+        #: (``series_art_id`` in aliases.yml).
+        self.series_art = dict(series_art or {})
         self._client = httpx.Client(
             base_url=API_BASE, headers=headers, timeout=TIMEOUT_S, transport=transport
         )
@@ -273,7 +277,7 @@ class TmdbClient:
             for g in data.get("genres") or []
             if isinstance(g, dict) and _str(g.get("name"))
         )
-        return TmdbMovie(
+        movie = TmdbMovie(
             tmdb_id=tmdb_id,
             title=_str(data.get("title")) or "",
             original_title=_str(data.get("original_title")),
@@ -283,6 +287,26 @@ class TmdbClient:
             release_date=_date(data.get("release_date")),
             poster_path=_str(data.get("poster_path")),
             backdrop_path=_str(data.get("backdrop_path")),
+        )
+        return self._with_series_art(movie)
+
+    def _with_series_art(self, movie: TmdbMovie) -> TmdbMovie:
+        """The film's own art always wins; its series fills in only what is missing."""
+        series_id = self.series_art.get(movie.tmdb_id)
+        if series_id is None or (movie.poster_path and movie.backdrop_path):
+            return movie
+        try:
+            data = self._get(f"/tv/{series_id}")
+        except TmdbError as exc:  # art only: never fail the match for it
+            self._log.warning("tmdb.series_art_failed", tmdbId=movie.tmdb_id, error=str(exc))
+            return movie
+        if not isinstance(data, dict) or data.get("id") != series_id:
+            self._log.warning("tmdb.series_art_failed", tmdbId=movie.tmdb_id, error="payload")
+            return movie
+        return replace(
+            movie,
+            poster_path=movie.poster_path or _str(data.get("poster_path")),
+            backdrop_path=movie.backdrop_path or _str(data.get("backdrop_path")),
         )
 
     def configuration(
