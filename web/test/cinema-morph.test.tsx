@@ -72,7 +72,7 @@ describe("cinema cards and the poster flight", () => {
       { movie: movie(2), showtimes: [show(6)] },
     ];
     const { container } = render(
-      <CinemaProgramme groups={groups} posterSet="list" posters={12} cinemaName="CineStar" />,
+      <CinemaProgramme groups={groups} posterSet="list" cinemaName="CineStar" />,
     );
     const cards = [...container.querySelectorAll<HTMLElement>("li.cine-card")];
     expect(cards.map((c) => [c.dataset.slug, c.dataset.place])).toEqual([
@@ -91,16 +91,5 @@ describe("cinema cards and the poster flight", () => {
     }
     // The first card's dialog does have a copy of the poster; it is left unnamed.
     expect(cards[0]?.querySelector("dialog a.cine-card-poster")).not.toBeNull();
-  });
-
-  it("a movie past the poster limit has no poster to fly", () => {
-    const groups = [movie(1), movie(2)].map((m, i) => ({ movie: m, showtimes: [show(i + 1)] }));
-    const { container } = render(
-      <CinemaProgramme groups={groups} posterSet="list" posters={1} cinemaName="CineStar" />,
-    );
-    const cards = [...container.querySelectorAll<HTMLElement>("li.cine-card")];
-    expect(cards.map((c) => c.querySelectorAll("[data-flight]").length)).toEqual([1, 0]);
-    // It is still a card Back can return focus to.
-    expect(cards[1]?.dataset.slug).toBe("film-2");
   });
 });

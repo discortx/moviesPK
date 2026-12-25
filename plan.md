@@ -915,12 +915,12 @@ Mapping:
   | Page | Max poster requests per page view | Allowed widths in `srcset` |
   |---|---|---|
   | `/`, `/[city]` | **18**; more only through a "Show more" button (18 per click) | w185, w342 |
-  | `/cinemas/[id]` | **12** | w185, w342 |
+  | `/cinemas/[id]` | **One per movie listed**, all lazy (2026-12-25; was 12, which left later movies without a poster) | w185, w342 |
   | `/near-me`, `/search` | **18** | w185 |
   | `/movies/[slug]` | **1** (hero) | w342, w780 |
   | `/status`, `/about`, `/privacy`, error pages | **0** | — |
 
-  The maximum on any page is **18**. **w780 appears only on the movie hero.** There is no prefetching or preloading of off-screen posters: no `<link rel=preload>` except the hero, and route prefetching does not load images.
+  The maximum on any page is **18**, except a cinema page listing more movies than that and scrolled to its end. **w780 appears only on the movie hero.** There is no prefetching or preloading of off-screen posters: no `<link rel=preload>` except the hero, and route prefetching does not load images.
 
 #### 11.3.5 Image sources and the TMDB rule
 
