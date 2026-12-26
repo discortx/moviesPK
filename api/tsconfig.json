@@ -4,14 +4,10 @@
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
     "strict": true,
-    "noUncheckedIndexedAccess": true,
-    "exactOptionalPropertyTypes": true,
     "esModuleInterop": true,
-    "resolveJsonModule": true,
     "skipLibCheck": true,
-    "outDir": "dist",
-    "rootDir": "..",
+    "noEmit": true,
     "types": ["node"]
   },
-  "include": ["src", "test", "../shared/constants/*.json"]
+  "include": ["src", "test"]
 }

@@ -2,7 +2,7 @@
   "name": "moviespk-api",
   "version": "0.1.0",
   "private": true,
-  "description": "MoviesPK read-only REST API (Express on Vercel)",
+  "description": "Cinema Ki Wadi read-only API (Express on Vercel)",
   "license": "MIT",
   "type": "module",
   "engines": {
@@ -19,10 +19,7 @@
   },
   "dependencies": {
     "express": "^5.3.0",
-    "helmet": "^8.3.0",
-    "mongodb": "^7.9.1",
-    "pino": "^10.4.0",
-    "zod": "^4.6.7"
+    "mongodb": "^7.9.1"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

@@ -1,7 +1,4 @@
-// Cities served by GET /api/v1/cities (plan §9.1, §9.2). No DB read.
-// Mirrors shared/constants/cities.json (generated from scraper/config/cities.yml by
-// scripts/gen_constants.py). test/cities.test.ts fails CI if the two differ, so after editing
-// cities.yml: regenerate cities.json, then update this list.
+// The cities on the site. The same list is in shared/constants/cities.json and web/lib/cities.ts.
 
 export interface City {
   slug: string;
