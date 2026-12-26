@@ -1,11 +1,7 @@
-# Build and test output (never formatted)
 .next/
-.next-noimg/
 node_modules/
-test-results/
-playwright-report/
-.lighthouseci/
 next-env.d.ts
+package-lock.json
 
-# Search engine verification files: served byte for byte as issued (plan_seo.md SEO-01)
+# Google checks this file exactly as it is
 public/google*.html
