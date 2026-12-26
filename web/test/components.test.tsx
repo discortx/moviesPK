@@ -1,12 +1,16 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CinemaList } from "@/components/CinemaList";
+import { CityMenu } from "@/components/CityMenu";
 import { Footer } from "@/components/Footer";
 import { HeroSlider } from "@/components/HeroSlider";
 import { MovieCard } from "@/components/MovieCard";
 import { ShowtimeList } from "@/components/ShowtimeList";
 import { TMDB_NOTICE } from "@/lib/site";
 import { makeCinema, makeListItem } from "./sample-data";
+
+const push = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 
 afterEach(cleanup);
 
@@ -79,6 +83,19 @@ it("sorts the cinemas by distance after the visitor shares their location", () =
   expect(screen.getByRole("heading", { name: "Karachi" })).toBeTruthy();
   fireEvent.click(screen.getByText("Use my location"));
   expect(names()).toEqual(["Cinema karachi", "Cinema lahore"]);
+  vi.unstubAllGlobals();
+});
+
+it("opens the nearest city from the city menu", () => {
+  const getCurrentPosition = (found: (position: object) => void) =>
+    found({ coords: { latitude: 24.9, longitude: 67.1 } });
+  vi.stubGlobal("navigator", { geolocation: { getCurrentPosition } });
+  HTMLElement.prototype.hidePopover = vi.fn(); // the test browser has no popovers
+
+  render(<CityMenu path="/movies" />);
+  expect(screen.getByText("Multan").getAttribute("href")).toBe("/movies?city=multan");
+  fireEvent.click(screen.getByText("Use my location"));
+  expect(push).toHaveBeenCalledWith("/movies?city=karachi");
   vi.unstubAllGlobals();
 });
 

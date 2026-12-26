@@ -19,7 +19,6 @@ export function Footer() {
           <Link href="/">Now showing</Link>
           <Link href="/movies">All movies</Link>
           <Link href="/cinemas">All cinemas</Link>
-          <Link href="/search">Search</Link>
         </nav>
         <nav aria-label="Cities" className="footer-cities">
           <h2>Cities</h2>

@@ -12,8 +12,9 @@ export default function PrivacyPage() {
       <h2>Your location stays on your device</h2>
       <p>
         We ask for your location only when you press “Use my location”, and your browser asks your
-        permission first. Distances are worked out in your browser. Your location is{" "}
-        <strong>never sent</strong> to us and is not saved: it is gone when you leave the page.
+        permission first. Your browser works out the distances and your nearest city. Your exact
+        location is <strong>never sent</strong> to us and is not saved. In the city menu, the button
+        opens the page of your nearest city, so we receive the name of that city.
       </p>
 
       <h2>Who else sees your requests</h2>

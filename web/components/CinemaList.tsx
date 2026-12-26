@@ -39,6 +39,7 @@ function NearestCinemas({ cinemas, movieCounts, place }: Props & { place: Point 
   return (
     <section>
       <h2>Nearest to you</h2>
+      <p className="note">Distances are in a straight line.</p>
       <ul className="cinema-grid">
         {items.map(({ cinema, distance }) => (
           <CinemaCard

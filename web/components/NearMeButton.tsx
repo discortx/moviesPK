@@ -16,7 +16,7 @@ export function NearMeButton({ onFound }: { onFound: (place: Point) => void }) {
     navigator.geolocation.getCurrentPosition(
       (position) => {
         onFound({ lat: position.coords.latitude, lng: position.coords.longitude });
-        setMessage("Nearest cinemas first. Distances are in a straight line.");
+        setMessage("");
       },
       () => setMessage("We could not get your location. Choose a city instead."),
       { timeout: 10_000 },

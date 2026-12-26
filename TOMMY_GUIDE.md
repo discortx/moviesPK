@@ -83,7 +83,8 @@ Next.js makes a page for every `page.tsx` file in `app/`. The folder name is the
 
 | File in `web/components/` | What it does |
 |---|---|
-| `Navbar.tsx`, `Footer.tsx` | Top and bottom of every page |
+| `Navbar.tsx`, `Footer.tsx` | Top and bottom of every page. The navbar has the search box |
+| `CityMenu.tsx` | The city button in the navbar, with "Use my location" |
 | `TmdbLogo.tsx` | The TMDB logo, with a link |
 | `HomeView.tsx` | The content of the home page and the city pages |
 | `HeroSlider.tsx` | The big slider with up to 4 movies |
@@ -101,7 +102,7 @@ Next.js makes a page for every `page.tsx` file in `app/`. The folder name is the
 |---|---|
 | `api.ts` | `getData()` asks the API. `makeQuery()` builds the `?city=...` part of an address |
 | `types.ts` | The shape of the API's answers |
-| `cities.ts` | The 11 cities |
+| `cities.ts` | The 11 cities, and which one is nearest to a place |
 | `dates.ts` | Dates and times in Pakistan |
 | `movies.ts` | Picks the hero movies, filters, sorts, groups shows, and writes names |
 | `distance.ts` | Distance between two places |
@@ -243,7 +244,7 @@ a day in Pakistan starts in UTC, and `web/lib/dates.ts` shows times in Pakistan 
 **10. What is server-side rendering, and where do you use it?**
 The page is made on the server and arrives as ready HTML. Pages such as `app/movies/page.tsx` are
 `async` functions that get their data and return HTML. Only files that start with `"use client"`
-also run in the browser: `Navbar`, `HeroSlider`, `CinemaList`, `NearMeButton` and `error.tsx`, and
+also run in the browser: `Navbar`, `CityMenu`, `HeroSlider`, `CinemaList`, `NearMeButton` and `error.tsx`, and
 the small components they use. `Navbar` needs it to highlight the page you are on.
 
 **11. How does the hero slider work?**
@@ -259,8 +260,9 @@ address such as `/movies?city=lahore&lang=ur`. The genre buttons are normal link
 
 **13. How does "Use my location" protect privacy?**
 `NearMeButton.tsx` asks the browser for the location only after a click. `lib/distance.ts` works out
-the distances with the haversine formula, in the browser. The location is not sent to our server and
-not saved.
+the distances with the haversine formula, in the browser. The exact location is not sent to our server
+and not saved. In the navbar, the button opens the page of the nearest city, so the server learns only
+the city.
 
 **14. How do you make it fast without asking the database every time?**
 There are two caches. `getData` lets Next.js keep an answer for 5 minutes. The API also tells Vercel

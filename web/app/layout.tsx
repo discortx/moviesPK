@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Manrope } from "next/font/google";
-import type { ReactNode } from "react";
+import { type ReactNode, Suspense } from "react";
 import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
 import { SITE_NAME, siteUrl } from "@/lib/site";
@@ -19,7 +19,10 @@ export default function Layout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <body className={font.className}>
-        <Navbar />
+        {/* The navbar reads the address, which is not known yet when a text page is built. */}
+        <Suspense fallback={<header className="navbar" />}>
+          <Navbar />
+        </Suspense>
         <main>{children}</main>
         <Footer />
       </body>

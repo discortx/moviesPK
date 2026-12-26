@@ -12,21 +12,12 @@ export default async function SearchPage({ searchParams }: { searchParams: PageQ
 
   return (
     <>
-      <h1>Search</h1>
-      <form action="/search" className="search-form" role="search" key={text}>
-        <input
-          type="search"
-          name="q"
-          defaultValue={text}
-          minLength={2}
-          maxLength={40}
-          required
-          aria-label="Movie or cinema"
-          placeholder="Movie or cinema"
-        />
-        <button className="button">Search</button>
-      </form>
-      {text.length >= 2 && <Results text={text} />}
+      <h1>{text ? `“${text}”` : "Search"}</h1>
+      {text.length >= 2 ? (
+        <Results text={text} />
+      ) : (
+        <p className="note">Type at least 2 letters in the search box at the top.</p>
+      )}
     </>
   );
 }
@@ -34,7 +25,7 @@ export default async function SearchPage({ searchParams }: { searchParams: PageQ
 async function Results({ text }: { text: string }) {
   const { movies, cinemas } = await getData<SearchResults>(`/search?q=${encodeURIComponent(text)}`);
   if (movies.length === 0 && cinemas.length === 0) {
-    return <p>Nothing found for “{text}”.</p>;
+    return <p className="note">Nothing found. Try another name.</p>;
   }
   return (
     <>
