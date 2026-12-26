@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { DateLinks } from "@/components/DateLinks";
+import { LinkRow } from "@/components/LinkRow";
 import { MovieCard } from "@/components/MovieCard";
 import { MovieFilterForm } from "@/components/MovieFilterForm";
 import { getData, makeQuery, type PageQuery, readQuery } from "@/lib/api";
 import { findCity } from "@/lib/cities";
 import { chooseDate, formatDay } from "@/lib/dates";
-import { filterMovies } from "@/lib/movies";
+import { filterMovies, genreName } from "@/lib/movies";
 import type { Day, MovieListItem } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Movies", alternates: { canonical: "/movies" } };
@@ -24,10 +25,18 @@ export default async function MoviesPage({ searchParams }: { searchParams: PageQ
   const allMovies = await getData<MovieListItem[]>(`/movies${makeQuery({ city, date })}`);
   const movies = filterMovies(allMovies, filters);
 
+  const genres = [...new Set(allMovies.flatMap((movie) => movie.genres))].sort();
+  const genreChoices = [undefined, ...genres].map((genre) => ({
+    text: genre ? genreName(genre) : "All",
+    href: `/movies${makeQuery({ city, date, ...filters, genre })}`,
+    selected: (genre ?? "") === (filters.genre ?? ""),
+  }));
+
   return (
     <>
       <h1>Movies</h1>
       <DateLinks days={days} selected={date} path="/movies" query={{ city, ...filters }} />
+      <LinkRow label="Choose a genre" choices={genreChoices} />
       <MovieFilterForm movies={allMovies} city={city} date={date} filters={filters} />
       <h2>{formatDay(date)}</h2>
       {movies.length === 0 && <p>No movies match. Try another day or fewer filters.</p>}

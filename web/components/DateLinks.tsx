@@ -1,7 +1,7 @@
+import Link from "next/link";
 import { makeQuery } from "@/lib/api";
-import { formatDay } from "@/lib/dates";
+import { formatWeekday } from "@/lib/dates";
 import type { Day } from "@/lib/types";
-import { LinkRow } from "./LinkRow";
 
 interface Props {
   days: Day[];
@@ -12,12 +12,21 @@ interface Props {
   query?: Record<string, string | undefined>;
 }
 
-/** One link for each day that has shows. */
+/** One small calendar card for each day that has shows. */
 export function DateLinks({ days, selected, path, query }: Props) {
-  const choices = days.map(({ date }) => ({
-    text: formatDay(date),
-    href: path + makeQuery({ ...query, date }),
-    selected: date === selected,
-  }));
-  return <LinkRow label="Choose a day" choices={choices} />;
+  return (
+    <nav className="link-row dates" aria-label="Choose a day">
+      {days.map(({ date }) => (
+        <Link
+          key={date}
+          href={path + makeQuery({ ...query, date })}
+          aria-current={date === selected ? "true" : undefined}
+          scroll={false}
+        >
+          {formatWeekday(date)}
+          <strong>{Number(date.slice(8))}</strong>
+        </Link>
+      ))}
+    </nav>
+  );
 }

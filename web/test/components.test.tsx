@@ -50,7 +50,7 @@ describe("HeroSlider", () => {
 
   it("stays on the slide the visitor chose", () => {
     render(<HeroSlider slides={slides} />);
-    fireEvent.click(screen.getByLabelText("2: Two"));
+    fireEvent.click(screen.getByLabelText("Show Two"));
     wait(20);
     expect(title()).toBe("Two");
   });
@@ -65,18 +65,20 @@ describe("HeroSlider", () => {
 
 it("sorts the cinemas by distance after the visitor shares their location", () => {
   const cinemas = [
-    makeCinema("karachi", { location: { lat: 24.86, lng: 67.0 } }),
-    makeCinema("lahore", { location: { lat: 31.52, lng: 74.36 } }),
+    makeCinema("karachi", { city: "karachi", location: { lat: 24.86, lng: 67.0 } }),
+    makeCinema("lahore", { city: "lahore", location: { lat: 31.52, lng: 74.36 } }),
   ];
   const getCurrentPosition = (found: (position: object) => void) =>
-    found({ coords: { latitude: 31.5, longitude: 74.3 } });
+    found({ coords: { latitude: 24.9, longitude: 67.1 } });
   vi.stubGlobal("navigator", { geolocation: { getCurrentPosition } });
 
-  render(<CinemaList cinemas={cinemas} />);
-  const names = () => screen.getAllByRole("heading").map((heading) => heading.textContent);
-  expect(names()).toEqual(["Cinema karachi", "Cinema lahore"]);
-  fireEvent.click(screen.getByText("Use my location"));
+  render(<CinemaList cinemas={cinemas} movieCounts={{ lahore: 2 }} />);
+  const names = () =>
+    screen.getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent);
   expect(names()).toEqual(["Cinema lahore", "Cinema karachi"]);
+  expect(screen.getByRole("heading", { name: "Karachi" })).toBeTruthy();
+  fireEvent.click(screen.getByText("Use my location"));
+  expect(names()).toEqual(["Cinema karachi", "Cinema lahore"]);
   vi.unstubAllGlobals();
 });
 
@@ -91,7 +93,7 @@ it("links a time to the cinema's booking page", () => {
     />,
   );
   expect(screen.getByRole("link").getAttribute("href")).toBe("https://book.example/1");
-  expect(screen.getAllByText("2D")).toHaveLength(2); // an unknown language is not shown
+  expect(screen.getAllByText("2D")).toHaveLength(1); // one row, and the unknown language is not shown
 });
 
 it("links a movie card to its page in the chosen city", () => {

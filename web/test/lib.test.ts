@@ -3,7 +3,14 @@ import { makeQuery } from "@/lib/api";
 import { chooseDate, dateInPakistan, formatDay, formatTime, isOld } from "@/lib/dates";
 import { distanceKm } from "@/lib/distance";
 import { backdropUrl, posterUrl } from "@/lib/images";
-import { filterMovies, findNextShow, formatRuntime, pickHeroMovies } from "@/lib/movies";
+import {
+  countMoviesByCinema,
+  filterMovies,
+  findNextShow,
+  formatRuntime,
+  groupShows,
+  pickHeroMovies,
+} from "@/lib/movies";
 import { makeCinema, makeListItem } from "./sample-data";
 
 describe("dates", () => {
@@ -91,6 +98,16 @@ describe("movies", () => {
     });
     expect(next?.cinema.id).toBe("early");
     expect(findNextShow({ cinemas: [] })).toBeUndefined();
+  });
+
+  it("groups shows by format and language", () => {
+    const show = (id: string, format: string) => ({ id, format, startsAt: "", language: "ur" });
+    const groups = groupShows([show("1", "2D"), show("2", "3D"), show("3", "2D")]);
+    expect(groups.map((group) => group.shows.map((item) => item.id))).toEqual([["1", "3"], ["2"]]);
+  });
+
+  it("counts the movies at each cinema", () => {
+    expect(countMoviesByCinema([small, blurry, popular])).toEqual({ a: 3, b: 2, c: 1 });
   });
 
   it("writes the running time", () => {

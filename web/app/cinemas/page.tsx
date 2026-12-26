@@ -3,7 +3,9 @@ import { CinemaList } from "@/components/CinemaList";
 import { LinkRow } from "@/components/LinkRow";
 import { getData, makeQuery, type PageQuery, readQuery } from "@/lib/api";
 import { CITIES, findCity } from "@/lib/cities";
-import type { Cinema } from "@/lib/types";
+import { chooseDate, formatDay } from "@/lib/dates";
+import { countMoviesByCinema } from "@/lib/movies";
+import type { Cinema, Day, MovieListItem } from "@/lib/types";
 
 export const metadata: Metadata = {
   title: "Cinemas in Pakistan",
@@ -13,6 +15,9 @@ export const metadata: Metadata = {
 export default async function CinemasPage({ searchParams }: { searchParams: PageQuery }) {
   const city = findCity(await readQuery(searchParams, "city"))?.slug;
   const cinemas = await getData<Cinema[]>(`/cinemas${makeQuery({ city })}`);
+  const days = await getData<Day[]>(`/days${makeQuery({ city })}`);
+  const date = chooseDate(days, undefined);
+  const movies = await getData<MovieListItem[]>(`/movies${makeQuery({ city, date })}`);
   const cityChoices = [
     { text: "All cities", href: "/cinemas", selected: !city },
     ...CITIES.map(({ slug, name }) => ({
@@ -26,8 +31,10 @@ export default async function CinemasPage({ searchParams }: { searchParams: Page
     <>
       <h1>Cinemas</h1>
       <LinkRow label="Choose a city" choices={cityChoices} />
-      <h2>{findCity(city)?.name ?? "All cities"}</h2>
-      <CinemaList cinemas={cinemas} />
+      <p className="note">
+        Each ticket shows how many movies play {formatDay(date).toLowerCase()}.
+      </p>
+      <CinemaList cinemas={cinemas} movieCounts={countMoviesByCinema(movies)} />
     </>
   );
 }

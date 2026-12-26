@@ -87,13 +87,15 @@ Next.js makes a page for every `page.tsx` file in `app/`. The folder name is the
 | `TmdbLogo.tsx` | The TMDB logo, with a link |
 | `HomeView.tsx` | The content of the home page and the city pages |
 | `HeroSlider.tsx` | The big slider with up to 4 movies |
+| `MovieRow.tsx` | A titled group of movies on the home page, such as "Horror nights" |
 | `MovieCard.tsx`, `CinemaCard.tsx` | One movie or one cinema in a list |
+| `Chips.tsx` | The small rounded labels, such as genres |
 | `Poster.tsx`, `ChainLogo.tsx` | A movie poster and a cinema logo |
 | `CinemaList.tsx` | The list of cinemas, which can be sorted by distance |
 | `NearMeButton.tsx` | Asks the browser for the visitor's location |
-| `LinkRow.tsx`, `DateLinks.tsx` | A row of links to choose a city or a day |
+| `LinkRow.tsx`, `DateLinks.tsx` | A row of links to choose a city or genre, or a day |
 | `MovieFilterForm.tsx` | The filter form on the movies page |
-| `ShowtimeList.tsx` | The times, with links for booking |
+| `ShowtimeList.tsx` | The times, grouped by format and language, with links for booking |
 
 | File in `web/lib/` | What it does |
 |---|---|
@@ -101,12 +103,12 @@ Next.js makes a page for every `page.tsx` file in `app/`. The folder name is the
 | `types.ts` | The shape of the API's answers |
 | `cities.ts` | The 11 cities |
 | `dates.ts` | Dates and times in Pakistan |
-| `movies.ts` | Picks the hero movies, filters, sorts, and writes names |
+| `movies.ts` | Picks the hero movies, filters, sorts, groups shows, and writes names |
 | `distance.ts` | Distance between two places |
 | `images.ts` | Addresses of posters and logos |
 | `site.ts` | Site name, contact email, TMDB sentence |
 
-Other files: `public/` has the logos, `test/` has the tests, and `next.config.ts` has the security
+Other files: `public/` has the logos and the footer picture, `test/` has the tests, and `next.config.ts` has the security
 headers, the redirects and the rule that sends `/api/...` to the API.
 
 ### `api/`: the API
@@ -241,8 +243,8 @@ a day in Pakistan starts in UTC, and `web/lib/dates.ts` shows times in Pakistan 
 **10. What is server-side rendering, and where do you use it?**
 The page is made on the server and arrives as ready HTML. Pages such as `app/movies/page.tsx` are
 `async` functions that get their data and return HTML. Only files that start with `"use client"`
-also run in the browser: `HeroSlider`, `CinemaList`, `NearMeButton` and `error.tsx`. `CinemaCard`
-and `ChainLogo` run there too when `CinemaList` uses them.
+also run in the browser: `Navbar`, `HeroSlider`, `CinemaList`, `NearMeButton` and `error.tsx`, and
+the small components they use. `Navbar` needs it to highlight the page you are on.
 
 **11. How does the hero slider work?**
 `pickHeroMovies` in `web/lib/movies.ts` chooses up to 4 movies. The movie at the most cinemas is
@@ -252,7 +254,7 @@ visitor chooses a slide, it stops. It also does not move for people who turned o
 
 **12. How do the filters work without JavaScript code?**
 `MovieFilterForm.tsx` is a normal HTML form. When you press "Show movies", the browser opens an
-address such as `/movies?city=lahore&genre=action`. The page reads these values on the server, and
+address such as `/movies?city=lahore&lang=ur`. The genre buttons are normal links that work the same way. The page reads these values on the server, and
 `filterMovies` picks the matching movies. This also means you can share the link.
 
 **13. How does "Use my location" protect privacy?**

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { countCinemas, genreName } from "@/lib/movies";
 import type { Movie } from "@/lib/types";
+import { Chips } from "./Chips";
 import { Poster } from "./Poster";
 
 interface Props {
@@ -11,14 +12,16 @@ interface Props {
 }
 
 export function MovieCard({ movie, query = "", cinemaCount }: Props) {
+  const genre = movie.genres[0];
   return (
     <li className="movie-card">
       <Link href={`/movies/${movie.slug}${query}`}>
         <Poster poster={movie.poster} title={movie.title} />
         <h3>{movie.title}</h3>
       </Link>
-      {movie.genres[0] && <p>{genreName(movie.genres[0])}</p>}
-      {cinemaCount !== undefined && <p>{countCinemas(cinemaCount)}</p>}
+      <Chips
+        items={[genre && genreName(genre), cinemaCount ? countCinemas(cinemaCount) : undefined]}
+      />
     </li>
   );
 }

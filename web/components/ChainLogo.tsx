@@ -5,8 +5,6 @@ export function ChainLogo({ chain }: { chain: string }) {
   const logo = CHAIN_LOGOS[chain];
   if (!logo) return null;
   return (
-    <div className="cinema-logo">
-      <img src={logo.file} alt="" width={logo.width} height={logo.height} />
-    </div>
+    <img className="chain-logo" src={logo.file} alt="" width={logo.width} height={logo.height} />
   );
 }

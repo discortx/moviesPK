@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { Chips } from "./Chips";
 
 const SECONDS_PER_SLIDE = 8;
 
@@ -12,7 +13,7 @@ export interface Slide {
   facts: string[];
   wideImage: string | null;
   phoneImage: string | null;
-  nextShow: { time: string; cinema: string; details: string } | null;
+  nextShow: { time: string; cinema: string; details: string[] } | null;
 }
 
 export function HeroSlider({ slides }: { slides: Slide[] }) {
@@ -42,45 +43,43 @@ export function HeroSlider({ slides }: { slides: Slide[] }) {
     <section className="hero" aria-label="Featured movies">
       <SlideImage slide={slide} />
       <div className="hero-content">
-        <div>
+        <div className="hero-movie">
           <h2>
             <Link href={slide.href}>{slide.title}</Link>
           </h2>
-          <p>{slide.facts.join(" · ")}</p>
+          <Chips items={slide.facts} />
+          {slides.length > 1 && (
+            <div className="hero-buttons">
+              {slides.map((item, index) => (
+                <button
+                  key={item.href}
+                  type="button"
+                  className="hero-bar"
+                  aria-label={`Show ${item.title}`}
+                  aria-current={index === current}
+                  onClick={() => choose(index)}
+                />
+              ))}
+              <button type="button" className="hero-pause" onClick={() => setPlaying(!playing)}>
+                {playing ? "Pause" : "Play"}
+              </button>
+            </div>
+          )}
         </div>
 
         <div className="hero-next">
           {slide.nextShow && (
             <>
-              <p>Next show</p>
+              <p className="hero-label">Next show</p>
               <p className="hero-time">{slide.nextShow.time}</p>
               <p>{slide.nextShow.cinema}</p>
-              <p>{slide.nextShow.details}</p>
+              <Chips items={slide.nextShow.details} />
             </>
           )}
-          <Link href={`${slide.href}#showtimes`} className="button">
-            Showtimes
+          <Link href={`${slide.href}#showtimes`} className="button outline">
+            Showtimes <span aria-hidden="true">→</span>
           </Link>
         </div>
-
-        {slides.length > 1 && (
-          <div className="hero-buttons">
-            {slides.map((item, index) => (
-              <button
-                key={item.href}
-                type="button"
-                aria-label={`${index + 1}: ${item.title}`}
-                aria-current={index === current}
-                onClick={() => choose(index)}
-              >
-                {index + 1}
-              </button>
-            ))}
-            <button type="button" className="hero-pause" onClick={() => setPlaying(!playing)}>
-              {playing ? "Pause" : "Play"}
-            </button>
-          </div>
-        )}
       </div>
     </section>
   );

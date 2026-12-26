@@ -1,3 +1,5 @@
+import type { Image } from "./types";
+
 // Posters and backdrops are files on our image server, one file for each width:
 // <NEXT_PUBLIC_IMAGE_BASE>/<key>-w342.webp
 
@@ -14,8 +16,13 @@ export function posterUrl(key: string, width: 185 | 342 | 780): string | null {
 }
 
 /** Wide picture. The widths that exist for every movie are 780 and 1280. */
-export function backdropUrl(key: string, width: 780 | 1280): string | null {
+export function backdropUrl(key: string, width: 780 | 1280 | 1920): string | null {
   return imageUrl(key, width);
+}
+
+/** The sharpest file of a wide picture. 1920 exists only when the original was big enough. */
+export function bestBackdropUrl({ key, width }: Image): string | null {
+  return backdropUrl(key, width > 1280 ? 1920 : 1280);
 }
 
 /** The logo of each cinema chain, with its size in pixels. The files are in public/logos. */

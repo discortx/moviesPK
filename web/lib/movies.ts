@@ -1,4 +1,4 @@
-import type { MovieListItem, MovieShowtimes } from "./types";
+import type { MovieListItem, MovieShowtimes, Showtime } from "./types";
 
 const LANGUAGES: Record<string, string> = {
   ur: "Urdu",
@@ -57,6 +57,28 @@ export function findNextShow({ cinemas }: MovieShowtimes) {
   );
   shows.sort((a, b) => a.show.startsAt.localeCompare(b.show.startsAt));
   return shows[0];
+}
+
+/** Puts shows with the same format and language together. */
+export function groupShows(showtimes: Showtime[]) {
+  const groups: { format: string; language: string; shows: Showtime[] }[] = [];
+  for (const show of showtimes) {
+    const group = groups.find(
+      (item) => item.format === show.format && item.language === show.language,
+    );
+    if (group) group.shows.push(show);
+    else groups.push({ format: show.format, language: show.language, shows: [show] });
+  }
+  return groups;
+}
+
+/** How many of these movies each cinema shows, by cinema id. */
+export function countMoviesByCinema(movies: MovieListItem[]): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const cinemaId of movies.flatMap((movie) => movie.cinemaIds)) {
+    counts[cinemaId] = (counts[cinemaId] ?? 0) + 1;
+  }
+  return counts;
 }
 
 export interface MovieFilters {

@@ -44,6 +44,11 @@ export function formatDay(date: string, now = Date.now()): string {
     .replace(",", "");
 }
 
+/** "Today", "Tomorrow" or "Mon": the small text on a date card. */
+export function formatWeekday(date: string): string {
+  return formatDay(date).split(" ")[0] ?? "";
+}
+
 /**
  * The day to show: the one in the address if it has shows, else the first day that has shows.
  * Late at night today has no shows left, so the first day is then tomorrow.
