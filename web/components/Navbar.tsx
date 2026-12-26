@@ -55,7 +55,7 @@ export function Navbar() {
           </Link>
         ))}
       </nav>
-      <CityMenu city={city} path={path} />
+      <CityMenu city={city} path={path} date={query.get("date") ?? undefined} />
     </header>
   );
 }

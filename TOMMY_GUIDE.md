@@ -94,7 +94,7 @@ Next.js makes a page for every `page.tsx` file in `app/`. The folder name is the
 | `Poster.tsx`, `ChainLogo.tsx` | A movie poster and a cinema logo |
 | `CinemaList.tsx` | The list of cinemas, which can be sorted by distance |
 | `NearMeButton.tsx` | Asks the browser for the visitor's location |
-| `LinkRow.tsx`, `DateLinks.tsx` | A row of links to choose a city or genre, or a day |
+| `LinkRow.tsx`, `DateLinks.tsx` | A row of links to choose a genre, or a day |
 | `MovieFilterForm.tsx` | The filter form on the movies page |
 | `ShowtimeList.tsx` | The times, grouped by format and language, with links for booking |
 

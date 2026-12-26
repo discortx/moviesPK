@@ -92,10 +92,12 @@ it("opens the nearest city from the city menu", () => {
   vi.stubGlobal("navigator", { geolocation: { getCurrentPosition } });
   HTMLElement.prototype.hidePopover = vi.fn(); // the test browser has no popovers
 
-  render(<CityMenu path="/movies" />);
-  expect(screen.getByText("Multan").getAttribute("href")).toBe("/movies?city=multan");
+  render(<CityMenu path="/movies" date="2026-12-27" />);
+  expect(screen.getByText("Multan").getAttribute("href")).toBe(
+    "/movies?city=multan&date=2026-12-27",
+  );
   fireEvent.click(screen.getByText("Use my location"));
-  expect(push).toHaveBeenCalledWith("/movies?city=karachi");
+  expect(push).toHaveBeenCalledWith("/movies?city=karachi&date=2026-12-27");
   vi.unstubAllGlobals();
 });
 

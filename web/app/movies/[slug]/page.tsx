@@ -3,11 +3,10 @@ import Link from "next/link";
 import { ChainLogo } from "@/components/ChainLogo";
 import { Chips } from "@/components/Chips";
 import { DateLinks } from "@/components/DateLinks";
-import { LinkRow } from "@/components/LinkRow";
 import { Poster } from "@/components/Poster";
 import { ShowtimeList } from "@/components/ShowtimeList";
 import { getData, makeQuery, type PageQuery, readQuery } from "@/lib/api";
-import { CITIES, findCity } from "@/lib/cities";
+import { findCity } from "@/lib/cities";
 import { chooseDate } from "@/lib/dates";
 import { bestBackdropUrl } from "@/lib/images";
 import { formatRuntime, genreName, languageName } from "@/lib/movies";
@@ -40,21 +39,11 @@ export default async function MoviePage({ params, searchParams }: Props) {
   );
 
   const path = `/movies/${slug}`;
-  const cityChoices = [
-    { text: "All cities", href: path + makeQuery({ date }), selected: !city },
-    ...CITIES.map((item) => ({
-      text: item.name,
-      href: path + makeQuery({ city: item.slug, date }),
-      selected: item.slug === city,
-    })),
-  ];
-
   return (
     <>
       <MovieHeader movie={movie} />
       <section id="showtimes">
         <h2>Showtimes in {findCity(city)?.name ?? "all cities"}</h2>
-        <LinkRow label="Choose a city" choices={cityChoices} />
         <DateLinks days={days} selected={date} path={path} query={{ city }} />
         {cinemas.length === 0 && <p>No showtimes here. Try another city.</p>}
         {cinemas.map(({ cinema, showtimes }) => (

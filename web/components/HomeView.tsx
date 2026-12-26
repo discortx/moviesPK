@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getData, makeQuery } from "@/lib/api";
-import { CITIES, findCity } from "@/lib/cities";
+import { findCity } from "@/lib/cities";
 import { chooseDate, dateInPakistan, formatDay, formatTime } from "@/lib/dates";
 import { bestBackdropUrl, posterUrl } from "@/lib/images";
 import {
@@ -15,7 +15,6 @@ import {
 import type { Cinema, Day, MovieListItem, MovieShowtimes } from "@/lib/types";
 import { CinemaCard } from "./CinemaCard";
 import { HeroSlider, type Slide } from "./HeroSlider";
-import { LinkRow } from "./LinkRow";
 import { MovieRow } from "./MovieRow";
 
 const CINEMAS_SHOWN = 6;
@@ -33,11 +32,6 @@ export async function HomeView({ city }: { city?: string }) {
   const slides = await Promise.all(pickHeroMovies(movies).map((movie) => makeSlide(movie, query)));
   const movieCounts = countMoviesByCinema(movies);
 
-  const cityChoices = [
-    { text: "All cities", href: "/", selected: !city },
-    ...CITIES.map(({ slug, name }) => ({ text: name, href: `/${slug}`, selected: slug === city })),
-  ];
-
   return (
     <>
       <HeroSlider slides={slides} />
@@ -45,7 +39,6 @@ export async function HomeView({ city }: { city?: string }) {
         <h1>
           All of {findCity(city)?.name ?? "Pakistan"}&apos;s <em>showtimes</em>, in one place
         </h1>
-        <LinkRow label="Choose a city" choices={cityChoices} />
       </div>
 
       {movies.length === 0 && <p>No showtimes yet. Please check again later.</p>}

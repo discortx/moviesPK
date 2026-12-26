@@ -6,7 +6,7 @@ export interface Choice {
   selected: boolean;
 }
 
-/** A row of links where one is selected. Used to choose a city or a day. */
+/** A row of links where one is selected. Used to choose a genre. */
 export function LinkRow({ label, choices }: { label: string; choices: Choice[] }) {
   return (
     <nav className="link-row" aria-label={label}>

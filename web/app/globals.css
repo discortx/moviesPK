@@ -169,7 +169,7 @@ a {
   font-weight: 600;
 }
 
-/* Used to choose a city, a genre or a day. It scrolls sideways on a phone. */
+/* Used to choose a genre or a day. It scrolls sideways on a phone. */
 .link-row {
   display: flex;
   gap: 8px;
@@ -533,19 +533,13 @@ a {
 
 .tagline h1 {
   max-width: 15em;
-  margin: 0 auto 32px;
+  margin: 0 auto;
   text-wrap: balance; /* lines of about the same length */
 }
 
 .tagline em {
   color: var(--accent);
   font-style: normal;
-}
-
-@media (min-width: 640px) {
-  .tagline .link-row {
-    justify-content: center;
-  }
 }
 
 .section-title {
