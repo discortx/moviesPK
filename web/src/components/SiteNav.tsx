@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { fill, rich } from "../messages/format";
 import { useQuery } from "@tanstack/react-query";
 import { LanguageSwitch } from "./LanguageSwitch";
@@ -733,14 +732,14 @@ export function SiteNav({ languages = false }: { languages?: boolean }) {
           translate="no"
           aria-label={fill(msg.nav.home, { site: SITE_NAME })}
         >
-          <Image
+          {/* eslint-disable-next-line @next/next/no-img-element -- next/image adds CSP-blocked inline styles */}
+          <img
             className="nav-mark"
             src="/logo-header-on-dark.webp"
             alt="Wadi"
             width={45}
             height={46}
             loading="eager"
-            unoptimized
           />
           <span className="nav-wordmark">{SITE_NAME}</span>
         </Link>

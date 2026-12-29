@@ -13,18 +13,23 @@ const SCHEMES = ["light", "dark"] as const;
 const WIDTHS = [360, 1280] as const;
 /** Sandstone stays the same under either system colour preference. */
 const BACKGROUND = "rgb(243, 235, 221)";
-/** The footer strip art's path (its URL also carries a content hash). */
-const WADI_MARK = MARK_SRC.split("?")[0];
+const BRAND_ART = new Set([
+  MARK_SRC.split("?")[0],
+  "/logo-header-on-dark.webp",
+  "/logo-footer-on-dark.webp",
+]);
 
 /**
- * Image requests on the page, less the footer's Wadi strip art: one static same-origin file
- * (public/wadi/mark.svg, GR-UI-7) that every page's footer shows, error pages included. The
- * rule is about posters and backdrops from the image host.
+ * Error pages share the site's local Wadi logos and footer strip.
+ * Any other image request, including posters and backdrops, fails the test.
  */
 function imageRequests(page: Page): string[] {
   const urls: string[] = [];
   page.on("request", (r) => {
-    if (r.resourceType() === "image" && new URL(r.url()).pathname !== WADI_MARK) urls.push(r.url());
+    if (r.resourceType() !== "image") return;
+    const url = new URL(r.url());
+    if (url.origin === new URL(r.frame().url()).origin && BRAND_ART.has(url.pathname)) return;
+    urls.push(r.url());
   });
   return urls;
 }

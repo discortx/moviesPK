@@ -1143,6 +1143,9 @@ a.lang-side:active {
 /* Where there is no room to push things aside, the site's name (and the language) leave the row
    and fade. */
 @media (max-width: 1239px) {
+  .site-header[data-wide] .nav-mark {
+    width: 36px;
+  }
   .site-header[data-wide] .site-brand {
     position: relative;
   }
