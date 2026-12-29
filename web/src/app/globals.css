@@ -683,7 +683,7 @@ html {
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: 10px;
+  gap: 6px;
   min-height: 44px;
   border-radius: 12px;
   color: inherit;
@@ -694,19 +694,9 @@ html {
   white-space: nowrap;
 }
 .nav-mark {
-  display: grid;
   flex: none;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  background: var(--bar-ink);
-  color: var(--dark-olive);
-  font-size: 0.9375rem;
-}
-/* Drawn, not written: the link's words are the site's name alone. */
-.nav-mark::before {
-  content: "CW";
+  width: 45px;
+  height: auto;
 }
 
 /* The tabs: three equal columns, so the beam's place is a number of them. */
@@ -1153,12 +1143,15 @@ a.lang-side:active {
 /* Where there is no room to push things aside, the site's name (and the language) leave the row
    and fade. */
 @media (max-width: 1239px) {
+  .site-header[data-wide] .nav-mark {
+    width: 36px;
+  }
   .site-header[data-wide] .site-brand {
     position: relative;
   }
   .site-header[data-wide] .nav-wordmark {
     position: absolute;
-    inset-inline-start: 46px;
+    inset-inline-start: calc(100% + 6px);
   }
 }
 @media (min-width: 900px) {

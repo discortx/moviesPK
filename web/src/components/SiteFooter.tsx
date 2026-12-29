@@ -67,6 +67,15 @@ export function SiteFooter({
     <InView as="footer" className="site-footer">
       <div className="footer-in">
         <div className="footer-intro">
+          {/* eslint-disable-next-line @next/next/no-img-element -- next/image adds CSP-blocked inline styles */}
+          <img
+            className="mb-4 h-auto w-32"
+            src="/logo-footer-on-dark.webp"
+            alt="Wadi"
+            width={128}
+            height={131}
+            loading="lazy"
+          />
           <p className="footer-brand" translate="no">
             <a href="https://wadi.pk">WADI</a>
             <span aria-hidden="true" />

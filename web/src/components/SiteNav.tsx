@@ -732,8 +732,15 @@ export function SiteNav({ languages = false }: { languages?: boolean }) {
           translate="no"
           aria-label={fill(msg.nav.home, { site: SITE_NAME })}
         >
-          {/* A stand-in until there is a logo (brand is temporary). */}
-          <span className="nav-mark" aria-hidden="true" />
+          {/* eslint-disable-next-line @next/next/no-img-element -- next/image adds CSP-blocked inline styles */}
+          <img
+            className="nav-mark"
+            src="/logo-header-on-dark.webp"
+            alt="Wadi"
+            width={45}
+            height={46}
+            loading="eager"
+          />
           <span className="nav-wordmark">{SITE_NAME}</span>
         </Link>
 
