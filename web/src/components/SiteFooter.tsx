@@ -14,7 +14,7 @@ import WadiFooterStrip from "./wadi/WadiFooterStrip";
 /**
  * Site footer (design.md §0.6, M22; owner, 2026-12-23): the page's colours inverted, sandstone
  * on olive, laid out like the other Wadi sites' footers.
- * - WADI | the site's name, one line and one sentence about it.
+ * - The Wadi wreath beside the site's name, tagline and description.
  * - Browse; the cities, as plain links (the city menu is a button list, so these are the
  *   crawlable links to the city pages); About, Privacy, Terms, Status and Contact (their main place).
  * - The TMDB logo and the notice TMDB's API terms (§3) require, naming the site; the logo
@@ -67,22 +67,23 @@ export function SiteFooter({
     <InView as="footer" className="site-footer">
       <div className="footer-in">
         <div className="footer-intro">
-          {/* eslint-disable-next-line @next/next/no-img-element -- next/image adds CSP-blocked inline styles */}
-          <img
-            className="mb-4 h-auto w-32"
-            src="/logo-footer-on-dark.webp"
-            alt="Wadi"
-            width={128}
-            height={131}
-            loading="lazy"
-          />
-          <p className="footer-brand" translate="no">
-            <a href="https://wadi.pk">WADI</a>
-            <span aria-hidden="true" />
-            <Link href="/">{SITE_NAME}</Link>
-          </p>
-          <p className="footer-tag">{t.tag}</p>
-          <p className="footer-about">{fill(t.about, { n: CITIES.length })}</p>
+          <a href="https://wadi.pk">
+            {/* eslint-disable-next-line @next/next/no-img-element -- next/image adds CSP-blocked inline styles */}
+            <img
+              src="/logo-footer-on-dark.webp"
+              alt="Wadi"
+              width={176}
+              height={180}
+              loading="lazy"
+            />
+          </a>
+          <div>
+            <p className="footer-brand" translate="no">
+              <Link href="/">{SITE_NAME}</Link>
+            </p>
+            <p className="footer-tag">{t.tag}</p>
+            <p className="footer-about">{fill(t.about, { n: CITIES.length })}</p>
+          </div>
         </div>
         <Column title={t.browse}>
           {item("/movies", t.allMovies)}

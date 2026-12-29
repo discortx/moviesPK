@@ -1694,48 +1694,43 @@ a.lang-side:active {
 }
 .footer-in {
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 36px 40px;
   max-width: 1240px;
   margin: 0 auto;
   padding: clamp(40px, 5vw, 64px) var(--page-x) 28px;
 }
+.footer-intro {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: clamp(76px, 23vw, 176px) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(14px, 3vw, 24px);
+}
+.footer-intro img {
+  width: 100%;
+  height: auto;
+}
 .footer-intro p {
   margin: 0;
 }
-.footer-brand {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
 .footer-brand a {
-  color: var(--footer-accent);
-  font-size: 0.9375rem;
-  font-weight: 500;
-  letter-spacing: 0.38em;
-  text-decoration: none;
-}
-.footer-brand span {
-  width: 2px;
-  height: 22px;
-  border-radius: 2px;
-  background: var(--footer-accent);
-}
-.footer-brand a:last-child {
   color: var(--sandstone);
-  font-size: 1.25rem;
+  font-size: clamp(1.25rem, 4vw, 1.875rem);
   font-weight: 800;
   letter-spacing: -0.04em;
+  line-height: 1.2;
+  text-decoration: none;
 }
 .footer-intro .footer-tag {
-  margin-top: 18px;
+  margin-top: 10px;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.8125rem;
+  font-size: clamp(0.8125rem, 2vw, 1rem);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 .footer-intro .footer-about {
-  max-width: 26rem;
+  max-width: 33rem;
   margin-top: 14px;
   color: var(--footer-text);
   font-size: 0.9375rem;
@@ -1793,14 +1788,6 @@ a.lang-side:active {
   border-top: 1px solid color-mix(in srgb, var(--sandstone) 14%, transparent);
   color: var(--footer-text);
   font-size: 0.8125rem;
-}
-@media (max-width: 1023px) {
-  .footer-in {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .footer-intro {
-    grid-column: 1 / -1;
-  }
 }
 @media (max-width: 640px) {
   .footer-in {
