@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { fill, rich } from "../messages/format";
 import { useQuery } from "@tanstack/react-query";
 import { LanguageSwitch } from "./LanguageSwitch";
@@ -732,8 +733,15 @@ export function SiteNav({ languages = false }: { languages?: boolean }) {
           translate="no"
           aria-label={fill(msg.nav.home, { site: SITE_NAME })}
         >
-          {/* A stand-in until there is a logo (brand is temporary). */}
-          <span className="nav-mark" aria-hidden="true" />
+          <Image
+            className="nav-mark"
+            src="/logo-header-on-dark.webp"
+            alt="Wadi"
+            width={45}
+            height={46}
+            loading="eager"
+            unoptimized
+          />
           <span className="nav-wordmark">{SITE_NAME}</span>
         </Link>
 

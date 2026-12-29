@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { Link } from "./LocaleLink";
 import type { ReactNode } from "react";
 import type { Locale } from "../lib/locale";
@@ -67,6 +68,14 @@ export function SiteFooter({
     <InView as="footer" className="site-footer">
       <div className="footer-in">
         <div className="footer-intro">
+          <Image
+            className="mb-4 h-auto w-32"
+            src="/logo-footer-on-dark.webp"
+            alt="Wadi"
+            width={128}
+            height={131}
+            unoptimized
+          />
           <p className="footer-brand" translate="no">
             <a href="https://wadi.pk">WADI</a>
             <span aria-hidden="true" />
