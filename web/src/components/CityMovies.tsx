@@ -24,12 +24,22 @@ import { cityAnd } from "../lib/cities";
 import { addDays, formatPktShortDay } from "../lib/time";
 import type { MovieListItem } from "../lib/types";
 import { DateTabs, dayPhrase, validDate } from "./DateTabs";
+import { MovieCard } from "./MovieCard";
+import { MovieRow } from "./MovieRow";
+import { SeeAll } from "./SeeAll";
 import { FilterSheet, type FilterSheetHandle } from "./FilterSheet";
 import { useGlide } from "./useGlide";
 import { FIRST_PAGE, MORE_PAGE, MovieGrid } from "./MovieGrid";
 
 /** How many genres sit in the toolbar; the rest are in the filter sheet (design.md M6). */
 export const TOP_GENRES = 3;
+
+/** The row under the grid: movies on `date` that the grid's own day does not have. */
+export interface NextDay {
+  date: string;
+  title: string;
+  movies: readonly MovieListItem[];
+}
 
 interface Props {
   /** The city, or null for all cities. */
@@ -49,6 +59,8 @@ interface Props {
   days: readonly string[] | null;
   /** How many cinemas the scope lists (the link to /cinemas). */
   cinemaCount: number;
+  /** Shown under today's full list only: a chosen day, city or filter has its own answer. */
+  next?: NextDay | null;
   /** The page's heading (server-rendered), drawn above the toolbar. */
   header: ReactNode;
 }
@@ -88,6 +100,7 @@ export function Programme({
   serverCity = citySlug,
   days,
   cinemaCount,
+  next = null,
   header,
   query,
 }: Props & { query: string }) {
@@ -320,6 +333,23 @@ export function Programme({
             />
           )}
         </section>
+
+        {next && fromServer && day === today && setCount === 0 ? (
+          <MovieRow
+            title={next.title}
+            action={
+              <SeeAll
+                href={`/movies?date=${next.date}`}
+                text={msg.home.seeTomorrow}
+                short={{ text: msg.seeAll, rest: next.title }}
+              />
+            }
+          >
+            {next.movies.map((m) => (
+              <MovieCard key={m.id} movie={m} day={next.date} place="next" />
+            ))}
+          </MovieRow>
+        ) : null}
 
         {cinemaCount > 0 ? (
           <p className="m-0">

@@ -1,6 +1,6 @@
 # Urdu wording to review
 
-Every line the site writes, in English and Urdu. The owner approved the Urdu on 2026-12-24, and lines 8, 9, 33, 386 and 402 to 410 (design.md M32) on 2026-12-30.
+Every line the site writes, in English and Urdu. The owner approved the Urdu on 2026-12-24, and lines 8, 9, 33, 386 and 402 to 411 (design.md M19 and M32) on 2026-12-30.
 
 **How to review:** note the line number and what it should say, for example "14: کل کے شو". Lines you don't mention are taken as fine.
 
@@ -126,6 +126,7 @@ Every line the site writes, in English and Urdu. The owner approved the Urdu on 
 | No. | English | Urdu |
 |---|---|---|
 | 82 | Movies in {city} | {city} میں فلمیں |
+| 411 | More movies on {day} | {day} کو مزید فلمیں |
 | 83 | Genre | قسم |
 | 84 | Language | زبان |
 | 85 | Format | فارمیٹ |

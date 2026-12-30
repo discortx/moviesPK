@@ -2471,6 +2471,19 @@ a.lang-side:active {
   }
 }
 
+/* The posters past "Show more" (MovieGrid.tsx); without JavaScript there is no button to press. */
+.movie-later {
+  display: none;
+}
+@media (scripting: none) {
+  .movie-later {
+    display: list-item;
+  }
+  .show-more {
+    display: none;
+  }
+}
+
 /* The part of /movies above its grid, and the grid. */
 .city-body,
 .city-rest {

@@ -1027,6 +1027,71 @@ describe("/movies (owner, 2026-12-17)", () => {
     expect(urls).toContain("/api/v1/days?city=lahore");
   });
 
+  it("posters past Show more: one button, their links already in the page", async () => {
+    nav.path = "/movies";
+    const { MoviesBrowser } = await import("../src/components/MoviesBrowser");
+    const today = pktDate();
+    const many = Array.from({ length: 15 }, (_, i) => movie(i + 1));
+    render(
+      wrap(<MoviesBrowser movies={many} serverDate={today} serverToday={today} days={null} />),
+    );
+    const cards = () => [...document.querySelectorAll("[data-grid] > li")];
+    const waiting = () => cards().filter((li) => li.classList.contains("movie-later"));
+    expect(cards()).toHaveLength(15);
+    expect(waiting()).toHaveLength(3);
+    expect(waiting().every((li) => li.querySelector('a[href^="/movies/film-"]'))).toBe(true);
+    expect(document.querySelector("details")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Show more (3 more)" }));
+    expect(waiting()).toHaveLength(0);
+    expect(screen.queryByRole("button", { name: /^Show more/ })).toBeNull();
+  });
+
+  it("movies that start tomorrow: a row of posters, under today's full list only", async () => {
+    nav.path = "/movies";
+    const today = pktDate();
+    const tomorrow = addDays(today, 1);
+    vi.stubEnv("API_ORIGIN", "https://api.example.test");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string) =>
+        Promise.resolve(
+          envelope(
+            url.includes("/days")
+              ? []
+              : url.includes(tomorrow)
+                ? [SAMPLE[0], movie(9, { title: "Clayface" })]
+                : SAMPLE,
+          ),
+        ),
+      ),
+    );
+    const { default: Page } = await import("../src/app/[locale]/movies/page");
+    const at = async (search: string, locale = "en") => {
+      cleanup();
+      nav.search = search;
+      const ui = await Page({
+        params: Promise.resolve({ locale }),
+        searchParams: Promise.resolve({}),
+      });
+      await act(async () => void render(wrap(ui)));
+    };
+    const title = `More movies on ${formatPktDay(tomorrow, en).replaceAll(" ", "\u00a0")}`;
+    await at("");
+    const row = screen.getByRole("region", { name: title });
+    const cards = within(row).getAllByRole("listitem");
+    expect(cards.map((li) => li.dataset.slug)).toEqual(["film-9"]); // Sanjog is on today
+    expect(cards[0]!.querySelector(".movie-card-poster")).toBeTruthy();
+    expect(
+      within(row)
+        .getAllByRole("link")
+        .map((a) => a.getAttribute("href")),
+    ).toEqual([`/movies?date=${tomorrow}`, "/movies/film-9"]);
+    for (const search of [`date=${tomorrow}`, "genre=horror", "city=lahore"]) {
+      await at(search);
+      expect(screen.queryByRole("region", { name: title }), search).toBeNull();
+    }
+  });
+
   it("is ISR with one canonical", async () => {
     const page = await import("../src/app/[locale]/movies/page");
     expect(page.revalidate).toBe(300);

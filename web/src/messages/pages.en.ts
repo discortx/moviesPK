@@ -29,7 +29,7 @@ const enPages = {
   },
   movies: {
     title: "Movies in Cinemas Across Pakistan",
-    nextDay: "More films across Pakistan on",
+    nextDay: "More movies on {day}",
     description:
       "Browse films by date, language and format, then check which cinemas in Pakistan have published screenings.",
   },

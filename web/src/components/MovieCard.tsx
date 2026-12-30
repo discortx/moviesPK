@@ -42,6 +42,7 @@ export function MovieCard({
   eager = false,
   lcp = false,
   place = "grid",
+  later = false,
 }: {
   movie: MovieListItem;
   /** The movie page, with the city page's `?city=` when there is one. */
@@ -52,6 +53,8 @@ export function MovieCard({
   lcp?: boolean;
   /** Where the card sits on the page (the grid, a row's key): one card per movie per place. */
   place?: string;
+  /** Past the grid's "Show more": in the page but hidden (MovieGrid.tsx). */
+  later?: boolean;
 }) {
   const msg = useMessages();
   const genre = shownGenres(movie.genres)[0];
@@ -90,7 +93,7 @@ export function MovieCard({
     </span>
   );
   return (
-    <li data-slug={movie.slug} data-place={place}>
+    <li data-slug={movie.slug} data-place={place} className={later ? "movie-later" : undefined}>
       <Link
         href={href}
         onClick={(e) => armRecede(e.currentTarget.closest("li"), e)}

@@ -85,10 +85,13 @@ export async function CityView({
     if (programme?.movies) times[cinema.id] = filmTimes(programme, renderedAt);
   });
   // The cinema list is cached far longer than the times (an hour, then stale for a day): the age
-  // shown is that of the times, or a page built a minute ago would call them old.
-  const scraped = new Map(
+  // shown is that of the times, or a page built a minute ago would call them old. The featured
+  // movies' times name their cinemas too, which is what the home page goes by.
+  const scraped = new Map<string, string | undefined>(
     listed.map(({ cinema }, i) => [cinema.id, programmes[i]?.data.cinema?.lastScrapedAt]),
   );
+  for (const { cinema } of payloads.flatMap((p) => p?.data.cinemas ?? []))
+    scraped.set(cinema.id, later(cinema.lastScrapedAt, scraped.get(cinema.id)));
   const dated = cinemas?.data.map((c) => ({
     ...c,
     lastScrapedAt: later(c.lastScrapedAt, scraped.get(c.id)),

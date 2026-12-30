@@ -14,6 +14,14 @@ test.describe("Anonymous schedule reading", () => {
       for (const path of films) expect(directory.includes('href="' + path + '"'), path).toBe(true);
     }
   });
+  test("every poster on /movies shows without JavaScript, and no dead button", async ({ page }) => {
+    test.skip(!!process.env.E2E_API_ORIGIN, "Requires the isolated programme fixture");
+    await page.goto("/movies");
+    const cards = page.locator("#movies [data-grid] > li");
+    expect(await cards.count()).toBeGreaterThan(12);
+    await expect(cards.last()).toBeVisible();
+    await expect(page.locator(".show-more")).toBeHidden();
+  });
   for (const [path, day] of [
     ["/lahore", "Cinemas · "],
     ["/ur/lahore", "سنیما گھر · "],

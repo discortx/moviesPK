@@ -10,7 +10,7 @@ import { useUrlQuery } from "../features/url/useUrlQuery";
 import { browserGet } from "../lib/api";
 import { CITIES } from "../lib/cities";
 import type { DayInfo, MovieListItem } from "../lib/types";
-import { Programme } from "./CityMovies";
+import { Programme, type NextDay } from "./CityMovies";
 import { PageHeader } from "./PageHeader";
 
 interface Props {
@@ -22,6 +22,8 @@ interface Props {
   serverToday: string;
   /** The dates with shows in any city (`/api/v1/days`); null shows every day. */
   days: readonly string[] | null;
+  /** The movies that start showing tomorrow, in any city; null when there are none. */
+  next?: NextDay | null;
 }
 
 /**
@@ -44,7 +46,14 @@ export function MoviesBrowser(props: Props) {
   );
 }
 
-function Browser({ movies, serverDate, serverToday, days, query }: Props & { query: string }) {
+function Browser({
+  movies,
+  serverDate,
+  serverToday,
+  days,
+  next = null,
+  query,
+}: Props & { query: string }) {
   const msg = useMessages();
   const router = useRouter();
   const pathname = usePathname();
@@ -84,6 +93,7 @@ function Browser({ movies, serverDate, serverToday, days, query }: Props & { que
       serverCity={null}
       days={shownDays}
       cinemaCount={0}
+      next={next}
       header={
         <PageHeader title={citySlug ? fill(msg.list.inCity, { city: cityName }) : msg.movies} />
       }
