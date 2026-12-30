@@ -7,7 +7,7 @@ import { Link } from "./LocaleLink";
 import { useId, useRef, type MouseEvent } from "react";
 import { certification } from "../lib/schedule";
 import { label, shownGenres } from "../features/movies/filters";
-import { backdropUrl, type PosterSet } from "../lib/images";
+import { backdropUrl, posterSources, type PosterSet } from "../lib/images";
 import type { Movie, Showtime } from "../lib/types";
 import { runtimeLabel } from "../features/movies/facts";
 import { Poster } from "./Poster";
@@ -32,6 +32,9 @@ import { useReveal } from "./useReveal";
  * the page is requested only when someone scrolls near it. The dialog's poster is the same
  * file, and a closed dialog loads nothing.
  *
+ * Behind the head: the movie's backdrop, faded. A movie without one gets its poster there, the
+ * same file at the same size, so the browser asks for nothing more.
+ *
  * Opening a movie from a card flies its poster to the movie page and Back flies it home, as on
  * the poster grids (design.md M18; cardMotion.ts, FlightPoster.tsx). The card's place is
  * {@link PLACE}: a cinema has one card per movie. Only the card carries the poster's shared
@@ -44,6 +47,9 @@ export interface MovieShows {
   movie: Movie;
   showtimes: Showtime[];
 }
+
+/** How wide a card's poster is drawn; its copy behind the head says the same, to pick the same file. */
+const CARD_POSTER_SIZES = "(min-width: 640px) 150px, 112px";
 
 /** How many time pills a card shows before "All N showtimes". */
 export const CARD_TIMES = 3;
@@ -104,12 +110,7 @@ function CardHead({
   // carry it into the flight.
   const frame = (
     <span className="cine-card-poster-frame">
-      <Poster
-        poster={movie.poster}
-        title={movie.title}
-        set={posterSet}
-        sizes="(min-width: 640px) 150px, 112px"
-      />
+      <Poster poster={movie.poster} title={movie.title} set={posterSet} sizes={CARD_POSTER_SIZES} />
     </span>
   );
   return (
@@ -182,6 +183,7 @@ function CinemaMovieCard({
   const still = movie.backdrop
     ? backdropUrl(movie.backdrop.key, movie.backdrop.phone ? 640 : 780)
     : null;
+  const posterCopy = !still && movie.poster ? posterSources(movie.poster.key, posterSet) : null;
 
   // Opening and closing carry the card to the dialog and back (cardMorph.ts).
   const open = () => {
@@ -231,6 +233,20 @@ function CinemaMovieCard({
           <img
             key={still}
             src={still}
+            alt=""
+            loading="lazy"
+            fetchPriority="low"
+            onError={(event) => (event.currentTarget.hidden = true)}
+          />
+        </span>
+      ) : posterCopy ? (
+        <span className="cine-card-backdrop">
+          {/* eslint-disable-next-line @next/next/no-img-element -- the poster's own file */}
+          <img
+            key={posterCopy.src}
+            src={posterCopy.src}
+            srcSet={posterCopy.srcSet}
+            sizes={CARD_POSTER_SIZES}
             alt=""
             loading="lazy"
             fetchPriority="low"

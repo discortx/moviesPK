@@ -22,7 +22,7 @@ from typing import Any
 
 import boto3
 from botocore.config import Config
-from botocore.exceptions import ClientError
+from botocore.exceptions import BotoCoreError, ClientError
 
 MAX_OBJECT_BYTES = 1024 * 1024
 MAX_UPLOADS_PER_RUN = 200
@@ -36,6 +36,18 @@ class R2Error(Exception):
 
 class UploadCapReached(R2Error):
     """The 200-uploads-per-run cap is used up."""
+
+
+#: An answer from R2 that is an error, or no answer at all (connection, timeout). Both become
+#: :class:`R2Error`, so a storage problem never fails a cinema's run.
+_FAILURES = (ClientError, BotoCoreError)
+
+
+def _reason(exc: Exception) -> str:
+    """R2's error code, or the kind of connection error."""
+    if isinstance(exc, ClientError):
+        return str(exc.response.get("Error", {}).get("Code"))
+    return type(exc).__name__
 
 
 @dataclass(frozen=True)
@@ -97,7 +109,9 @@ class R2Store:
         except ClientError as exc:
             if str(exc.response.get("Error", {}).get("Code")) in ("404", "NoSuchKey", "NotFound"):
                 return False
-            raise R2Error(f"HEAD failed: {exc.response.get('Error', {}).get('Code')}") from exc
+            raise R2Error(f"HEAD failed: {_reason(exc)}") from exc
+        except BotoCoreError as exc:
+            raise R2Error(f"HEAD failed: {_reason(exc)}") from exc
         return True
 
     def ensure(self, key: str, body: bytes) -> bool:
@@ -118,8 +132,8 @@ class R2Store:
                 ContentType=CONTENT_TYPE,
                 CacheControl=CACHE_CONTROL,
             )
-        except ClientError as exc:
-            raise R2Error(f"PUT failed: {exc.response.get('Error', {}).get('Code')}") from exc
+        except _FAILURES as exc:
+            raise R2Error(f"PUT failed: {_reason(exc)}") from exc
         return True
 
 
@@ -136,15 +150,15 @@ def list_objects(client: Any, bucket: str, prefix: str = "") -> Iterator[StoredO
         for page in client.get_paginator("list_objects_v2").paginate(Bucket=bucket, Prefix=prefix):
             for item in page.get("Contents", []):
                 yield StoredObject(item["Key"], int(item["Size"]), item["LastModified"])
-    except ClientError as exc:
-        raise R2Error(f"LIST failed: {exc.response.get('Error', {}).get('Code')}") from exc
+    except _FAILURES as exc:
+        raise R2Error(f"LIST failed: {_reason(exc)}") from exc
 
 
 def delete_object(client: Any, bucket: str, key: str) -> None:
     try:
         client.delete_object(Bucket=bucket, Key=key)
-    except ClientError as exc:
-        raise R2Error(f"DELETE failed: {exc.response.get('Error', {}).get('Code')}") from exc
+    except _FAILURES as exc:
+        raise R2Error(f"DELETE failed: {_reason(exc)}") from exc
 
 
 class R2Bucket:

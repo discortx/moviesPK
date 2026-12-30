@@ -301,6 +301,11 @@ def test_a_corrected_alias_replaces_the_old_films_data(db: DB) -> None:
     run_pipeline(db, ["cinepax-ocean-mall"])
     (_, _, _, _), now = rows("cinepax-ocean-mall")
     rerun(db, FakeTmdb(), now)
+    old_art = {"key": "movies/x/poster-1", "width": 780, "height": 1170}
+    db.movies.update_one(
+        {"tmdbId": 1196970}, {"$set": {"poster": old_art, "backdrop": {"key": "old"}}}
+    )
+    assert 1196970 not in repo.tmdb_ids_missing_art(db)
     # The owner corrects the alias to another film: no stored movie has that tmdbId yet.
     corrected = AliasTable(manual=[Alias("resident evil", "manual", tmdb_id=42)])
     tmdb = FakeTmdb("The Right Film")
@@ -308,6 +313,9 @@ def test_a_corrected_alias_replaces_the_old_films_data(db: DB) -> None:
     assert tmdb.calls == 1
     stored = db.movies.find_one({"tmdbId": 42})
     assert stored is not None and stored["title"] == "The Right Film"
+    # Not the old film's art: asked for again, daily until it has some.
+    assert stored["poster"] is None and "backdrop" not in stored
+    assert repo.tmdb_ids_missing_art(db) == {42}
 
 
 # --- P2-02: seats from the listing ---------------------------------------------------------

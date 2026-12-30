@@ -12,7 +12,8 @@
 6. < 70 or no result → ``unmatched`` (local movie; listed in the digest).
 7. TMDB failure → ``provisional``, nothing cached, retried next run; never a crash.
 8. Refresh (§10.4 step 8): a title matched through an alias makes no search, but when its
-   film's stored TMDB data is 7 days old or more, or no stored movie has that ``tmdbId`` yet
+   film's stored TMDB data is 7 days old or more (one day while the film has no poster or no
+   backdrop, so art added to TMDB later shows soon), or no stored movie has that ``tmdbId`` yet
    (a corrected alias, a film showing again after the purge), its details are fetched, at
    most once per film per run. A failure is not retried in the run, and the movie keeps
    what it has (it is never downgraded).
@@ -22,7 +23,7 @@ from __future__ import annotations
 
 import threading
 import unicodedata
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Collection, Iterable, Mapping
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from typing import Any
@@ -42,6 +43,8 @@ YEAR_BONUS = 5
 RUNTIME_PENALTY = 10
 RUNTIME_TOLERANCE_MIN = 15
 REFRESH_EVERY = timedelta(days=7)
+#: For a film that lacks a poster or a backdrop.
+MISSING_ART_REFRESH_EVERY = timedelta(days=1)
 
 
 @dataclass(frozen=True)
@@ -137,19 +140,25 @@ def score_candidate(movie: NormalizedMovie, candidate: TmdbCandidate) -> float:
     return min(base, 100.0)
 
 
-def needs_refresh(refreshed_at: datetime | None, now: datetime) -> bool:
+def needs_refresh(
+    refreshed_at: datetime | None, now: datetime, every: timedelta = REFRESH_EVERY
+) -> bool:
     """Matched, now-showing movies are refreshed from TMDB at least every 7 days."""
-    return refreshed_at is None or now - refreshed_at >= REFRESH_EVERY
+    return refreshed_at is None or now - refreshed_at >= every
 
 
 def refresh_schedule(
-    refreshed: Mapping[int, datetime | None], now: datetime
+    refreshed: Mapping[int, datetime | None],
+    now: datetime,
+    missing_art: Collection[int] = frozenset(),
 ) -> Callable[[int], bool]:
     """``tmdbId → due``, from the stored movies' ``tmdbRefreshedAt`` by ``tmdbId``. A film no
-    stored movie has is due: its TMDB data was never fetched for this ``tmdbId``."""
+    stored movie has is due: its TMDB data was never fetched for this ``tmdbId``. The films in
+    ``missing_art`` are due after a day."""
 
     def due(tmdb_id: int) -> bool:
-        return needs_refresh(refreshed.get(tmdb_id), now)
+        every = MISSING_ART_REFRESH_EVERY if tmdb_id in missing_art else REFRESH_EVERY
+        return needs_refresh(refreshed.get(tmdb_id), now, every)
 
     return due
 

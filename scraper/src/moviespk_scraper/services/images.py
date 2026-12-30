@@ -32,8 +32,10 @@ same path with their own step, so a backdrop problem never touches the poster:
   has are found by HEAD and kept (one PUT, the w640), then `phone` is set;
 * TMDB has no backdrop → `movies.backdrop = null`, which means "checked, none" (a missing
   field means "not checked yet"), so the movie is not asked again until its TMDB data is
-  refreshed. A previous backdrop is dropped then too, so a re-matched movie never keeps
-  another film's still; its objects become orphans for the monthly cleanup;
+  refreshed: daily while it lacks art (`pipeline/match.py`). A previous backdrop is dropped
+  then too, as TMDB no longer has it; its objects become orphans for the monthly cleanup.
+  When the art of the film's TV series could not be read, nothing is known: the stored
+  backdrop stays and the step counts as failed;
 * not denormalised into showtimes (only the hero uses it).
 """
 
@@ -149,8 +151,10 @@ class ImageStep:
     #: ``localKey`` → approved poster URL, for films TMDB does not have (``poster_url``).
     local_posters: dict[str, str] = field(default_factory=dict)
     user_agent: str = ""
-    _done: set[str] = field(default_factory=set)
-    _backdrops_done: set[str] = field(default_factory=set)
+    #: Movie id → the ``tmdbId`` it was handled as (``None`` = a film TMDB does not have). A
+    #: movie that becomes another film in the run has lost its art, so it is handled again.
+    _done: dict[str, int | None] = field(default_factory=dict)
+    _backdrops_done: dict[str, int | None] = field(default_factory=dict)
     _details: dict[int, TmdbMovie] = field(default_factory=dict)
     _lock: threading.Lock = field(default_factory=threading.Lock)
     _image_base: str | None = None
@@ -171,9 +175,9 @@ class ImageStep:
     ) -> tuple[Outcome, int]:
         """Run steps 1-5 for one movie. Returns (outcome, PUT count). Never raises."""
         with self._lock:
-            if movie_id in self._done:
+            if self._done.get(movie_id, 0) == tmdb_id:
                 return "skipped", 0
-            self._done.add(movie_id)
+            self._done[movie_id] = tmdb_id
         log = self.log.bind(phase="images", movieId=movie_id)
         try:
             if poster_path is None:
@@ -193,7 +197,7 @@ class ImageStep:
         with self._lock:
             if movie_id in self._done:
                 return "skipped", 0
-            self._done.add(movie_id)
+            self._done[movie_id] = None
         log = self.log.bind(phase="images", movieId=movie_id)
         try:
             data = self.tmdb.download_external_poster(url, self.user_agent)
@@ -245,17 +249,21 @@ class ImageStep:
         *,
         has_phone: bool = False,
     ) -> tuple[Outcome, int]:
-        """The backdrop for one movie, at most once per run. ``details`` is this run's TMDB
+        """The backdrop for one movie, at most once per run and film. ``details`` is this run's TMDB
         data when it was refreshed, else ``None`` (fetched here, shared with the poster).
         ``has_phone``: the stored backdrop is marked as having its w640 copy.
         Returns (outcome, PUT count). Never raises."""
         with self._lock:
-            if movie_id in self._backdrops_done:
+            if self._backdrops_done.get(movie_id, 0) == tmdb_id:
                 return "skipped", 0
-            self._backdrops_done.add(movie_id)
+            self._backdrops_done[movie_id] = tmdb_id
         log = self.log.bind(phase="images", movieId=movie_id)
         try:
-            path = (details or self._movie_details(tmdb_id)).backdrop_path
+            found = details or self._movie_details(tmdb_id)
+            path = found.backdrop_path
+            if path is None and found.art_failed:  # unknown, not "TMDB has none": keep it
+                log.warning("images.backdrop_unknown", tmdbId=tmdb_id, kept=current_key)
+                return "failed", 0
             if path is None:
                 log.info("images.no_backdrop", tmdbId=tmdb_id, dropped=current_key)
                 self._store_backdrop(movie_id, None, now)

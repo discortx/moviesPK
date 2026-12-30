@@ -772,7 +772,7 @@ Adapters only parse. Fetching goes through `ctx.http`, which owns robots checks,
 5. Score 70–89 → `provisional`: the movie is built from cinema data; alias `pending`; listed in the daily digest issue.
 6. Below 70, or no result → `unmatched` local movie; listed in the digest.
 7. TMDB errors, timeouts or 429 → keep the alias cache; unknown titles become `provisional` and are retried next run. **TMDB calls (API and image downloads) are throttled to at most 5 requests per second, with exponential backoff on 429** (architecture §5.6, §10.7; the upper limit is "in the 40 requests per second range" [V]).
-8. Each unique normalized title costs at most one search per run. `matched` movies that are **now showing** are refreshed from TMDB details (and step 5a) **at least every 7 days** (`tmdbRefreshedAt`). This keeps TMDB-derived data well inside the 6-month cache limit (§11.3.5).
+8. Each unique normalized title costs at most one search per run. `matched` movies that are **now showing** are refreshed from TMDB details (and step 5a) **at least every 7 days** (`tmdbRefreshedAt`), and **daily while the film has no poster or no backdrop**, so art added to TMDB later shows within a day. This keeps TMDB-derived data well inside the 6-month cache limit (§11.3.5).
 
 ### 10.5 Jobs and schedules (UTC; PKT = UTC+5)
 

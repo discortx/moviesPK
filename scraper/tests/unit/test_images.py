@@ -13,6 +13,7 @@ import httpx
 import mongomock
 import pytest
 import respx
+from botocore.exceptions import ClientError, ConnectTimeoutError
 from botocore.stub import ANY, Stubber
 from bson import ObjectId
 from PIL import Image
@@ -31,6 +32,8 @@ from moviespk_scraper.services.r2 import (
     R2Error,
     R2Store,
     UploadCapReached,
+    delete_object,
+    list_objects,
 )
 from moviespk_scraper.services.tmdb import PosterDownloadError, TmdbClient, TmdbMovie
 
@@ -317,6 +320,36 @@ def test_head_server_error_is_an_r2_error(s3: tuple[Any, Stubber]) -> None:
         R2Store(client, BUCKET).ensure("k.webp", b"1")
 
 
+class DownR2:
+    """R2 out of reach: no answer at all, so botocore raises no ``ClientError``."""
+
+    def __init__(self, reachable: str | None = None) -> None:
+        self.reachable = reachable
+
+    def __getattr__(self, name: str) -> Any:
+        def call(**_kw: Any) -> Any:
+            if name == self.reachable:
+                raise ClientError({"Error": {"Code": "404"}}, "HeadObject")
+            raise ConnectTimeoutError(endpoint_url="https://acct.r2.cloudflarestorage.com")
+
+        return call
+
+    def get_paginator(self, _name: str) -> Any:
+        return SimpleNamespace(paginate=self.list_objects_v2)
+
+
+def test_a_connection_problem_is_an_r2_error() -> None:
+    down: Any = DownR2()
+    with pytest.raises(R2Error, match="HEAD failed: ConnectTimeoutError"):
+        R2Store(down, BUCKET).ensure("k.webp", b"1")
+    with pytest.raises(R2Error, match="PUT failed: ConnectTimeoutError"):
+        R2Store(DownR2("head_object"), BUCKET).ensure("k.webp", b"1")
+    with pytest.raises(R2Error, match="LIST failed: ConnectTimeoutError"):
+        list(list_objects(down, BUCKET))
+    with pytest.raises(R2Error, match="DELETE failed: ConnectTimeoutError"):
+        delete_object(down, BUCKET, "k.webp")
+
+
 # --- the step ---------------------------------------------------------------------------------
 
 
@@ -430,6 +463,29 @@ def test_each_movie_at_most_once_per_run(s3: tuple[Any, Stubber], db: Any) -> No
     assert fake.downloads == 1
 
 
+def test_a_movie_that_becomes_another_film_in_the_run_gets_that_films_art(
+    s3: tuple[Any, Stubber], db: Any
+) -> None:
+    # One title, two films (a cinema's own alias): the upsert cleared the first film's art, so
+    # "once per run" counts per film, or the movie would be left without any.
+    client, stubber = s3
+    fake = FakeTmdb(jpeg())
+    images = step(fake, client, db)
+    poster, backdrop = process_poster(jpeg()), process_backdrop(wide())
+    for tmdb_id in (1, 2, 1):
+        db.movies.update_one({"_id": MOVIE}, {"$set": {"poster": None}, "$unset": {"backdrop": ""}})
+        for w in WIDTHS:
+            key = f"{poster.stem(str(MOVIE))}-w{w}.webp"
+            stubber.add_response("head_object", {}, {"Bucket": BUCKET, "Key": key})
+        for w in BACKDROP_WIDTHS:
+            key = f"{backdrop.stem(str(MOVIE))}-w{w}.webp"
+            stubber.add_response("head_object", {}, {"Bucket": BUCKET, "Key": key})
+        images.poster_for(str(MOVIE), tmdb_id, "/p.jpg", None, NOW)
+        images.backdrop_for(str(MOVIE), tmdb_id, None, None, NOW)
+        stored = db.movies.find_one({"_id": MOVIE})
+        assert stored["poster"] is not None and stored["backdrop"] is not None
+
+
 def test_missing_poster_path_fetches_details_and_skips_when_tmdb_has_none(
     s3: tuple[Any, Stubber], db: Any
 ) -> None:
@@ -490,6 +546,24 @@ def test_tmdb_without_backdrop_records_checked_none_and_drops_the_old_one(
     assert step(fake, client, db).backdrop_for(str(MOVIE), 7, None, old, NOW) == ("skipped", 0)
     assert db.movies.find_one({"_id": MOVIE})["backdrop"] is None  # checked: TMDB has none
     assert fake.backdrop_downloads == 0
+
+
+def test_an_unreadable_series_keeps_the_stored_backdrop(s3: tuple[Any, Stubber], db: Any) -> None:
+    client, _ = s3
+    old = {"key": f"movies/{MOVIE}/backdrop-00000000", "width": 1280, "height": 720}
+    db.movies.update_one({"_id": MOVIE}, {"$set": {"backdrop": old}})
+    details = TmdbMovie(7, "T", None, None, 100, (), None, "/p.jpg", None, art_failed=True)
+    images = step(FakeTmdb(jpeg()), client, db)
+    assert images.backdrop_for(str(MOVIE), 7, details, old["key"], NOW) == ("failed", 0)  # type: ignore[arg-type]
+    assert db.movies.find_one({"_id": MOVIE})["backdrop"] == old
+
+
+def test_r2_out_of_reach_fails_the_images_not_the_run(db: Any) -> None:
+    images = step(FakeTmdb(jpeg()), DownR2(), db)
+    assert images.poster_for(str(MOVIE), 7, "/p.jpg", None, NOW) == ("failed", 0)
+    assert images.backdrop_for(str(MOVIE), 7, None, None, NOW) == ("failed", 0)
+    stored = db.movies.find_one({"_id": MOVIE})
+    assert stored["poster"] is None and "backdrop" not in stored  # both asked for again
 
 
 def test_refreshed_details_are_used_without_another_tmdb_call(
@@ -682,11 +756,13 @@ API = "https://api.themoviedb.org/3"
 
 
 @pytest.mark.parametrize(
-    ("own", "series", "expected"),
+    ("own", "series", "expected", "failed"),
     [
-        ((None, None), httpx.Response(200, json=_SERIES), ("/tv-p.jpg", "/tv-b.jpg")),
-        (("/film.jpg", None), httpx.Response(200, json=_SERIES), ("/film.jpg", "/tv-b.jpg")),
-        ((None, None), httpx.Response(404), (None, None)),  # art never fails the match
+        ((None, None), httpx.Response(200, json=_SERIES), ("/tv-p.jpg", "/tv-b.jpg"), False),
+        (("/film.jpg", None), httpx.Response(200, json=_SERIES), ("/film.jpg", "/tv-b.jpg"), False),
+        # Art never fails the match, but "could not read it" is not "there is none".
+        ((None, None), httpx.Response(404), (None, None), True),
+        (("/film.jpg", None), httpx.Response(200, json={"id": 1}), ("/film.jpg", None), True),
     ],
 )
 @respx.mock
@@ -694,6 +770,7 @@ def test_missing_art_is_borrowed_from_the_series(
     own: tuple[str | None, str | None],
     series: httpx.Response,
     expected: tuple[str | None, str | None],
+    failed: bool,
 ) -> None:
     film = {"id": 7, "title": "Finale", "poster_path": own[0], "backdrop_path": own[1]}
     respx.get(f"{API}/movie/7").mock(return_value=httpx.Response(200, json=film))
@@ -701,6 +778,7 @@ def test_missing_art_is_borrowed_from_the_series(
     with TmdbClient("eyJv4token", sleep=lambda _s: None, series_art={7: 9}) as client:
         movie = client.movie_details(7)
     assert (movie.poster_path, movie.backdrop_path) == expected
+    assert movie.art_failed is failed
     assert movie.title == "Finale"
 
 
@@ -712,6 +790,83 @@ def test_a_film_with_its_own_art_never_asks_for_the_series() -> None:
     with TmdbClient("eyJv4token", sleep=lambda _s: None, series_art={7: 9}) as client:
         assert client.movie_details(7).poster_path == "/p.jpg"
     assert not series.called
+
+
+# --- a wider backdrop than TMDB's default -------------------------------------------------
+
+
+def still(path: str, width: Any, rating: float = 0.0, lang: str | None = None) -> dict[str, Any]:
+    return {"file_path": path, "width": width, "vote_average": rating, "iso_639_1": lang}
+
+
+@pytest.mark.parametrize(
+    ("default", "backdrops", "expected"),
+    [
+        # Too narrow, and TMDB has wider ones: the widest.
+        (
+            "/b.jpg",
+            [still("/b.jpg", 1280, 9), still("/m.jpg", 1600), still("/w.jpg", 1920)],
+            "/w.jpg",
+        ),
+        # 4K gains nothing over 1920, the widest stored copy, and may be over the 5 MB limit.
+        (
+            "/b.jpg",
+            [still("/b.jpg", 1280), still("/4k.jpg", 3840, 9), still("/w.jpg", 1920)],
+            "/w.jpg",
+        ),
+        (
+            "/b.jpg",
+            [still("/b.jpg", 1280), still("/m.jpg", 1600), still("/4k.jpg", 3840)],
+            "/4k.jpg",
+        ),
+        # Equal widths: the best rated, then the path, whatever the order.
+        (
+            "/b.jpg",
+            [still("/b.jpg", 1280), still("/x.jpg", 1920), still("/y.jpg", 1920, 5)],
+            "/y.jpg",
+        ),
+        ("/b.jpg", [still("/b.jpg", 1280), still("/y.jpg", 1920), still("/x.jpg", 1920)], "/x.jpg"),
+        # Sharp enough: TMDB's own choice stays, even next to a wider one.
+        ("/b.jpg", [still("/b.jpg", 1600), still("/w.jpg", 3840, 9)], "/b.jpg"),
+        # Nothing sharp to change to.
+        ("/b.jpg", [still("/b.jpg", 1280), still("/c.jpg", 1599)], "/b.jpg"),
+        # One with lettering is never chosen.
+        ("/b.jpg", [still("/b.jpg", 1280), still("/ur.jpg", 1920, 9, "ur")], "/b.jpg"),
+        # The default's width is unknown: it stays.
+        ("/b.jpg", [still("/w.jpg", 1920)], "/b.jpg"),
+        # No default (never seen while the list has images): use what there is.
+        (None, [still("/w.jpg", 1920)], "/w.jpg"),
+        (None, [], None),
+        # Odd payloads never fail the details.
+        ("/b.jpg", None, "/b.jpg"),
+        ("/b.jpg", [None, {}, still("/b.jpg", "1280"), still("/w.jpg", None)], "/b.jpg"),
+    ],
+)
+@respx.mock
+def test_a_narrow_default_backdrop_gives_way_to_a_sharp_one(
+    default: str | None, backdrops: Any, expected: str | None
+) -> None:
+    film = {"id": 7, "title": "Finale", "poster_path": "/p.jpg", "backdrop_path": default}
+    body = {**film, "images": {"backdrops": backdrops}}
+    route = respx.get(f"{API}/movie/7").mock(return_value=httpx.Response(200, json=body))
+    with TmdbClient("eyJv4token", sleep=lambda _s: None) as client:
+        movie = client.movie_details(7)
+    assert (movie.poster_path, movie.backdrop_path) == ("/p.jpg", expected)
+    params = route.calls.last.request.url.params  # one request, for textless images only
+    assert route.call_count == 1
+    assert (params["append_to_response"], params["include_image_language"]) == ("images", "null")
+
+
+@respx.mock
+def test_a_borrowed_backdrop_is_a_sharp_one_too() -> None:
+    film = {"id": 7, "title": "Finale", "poster_path": "/p.jpg", "backdrop_path": None}
+    images = {"backdrops": [still("/tv-b.jpg", 1280), still("/tv-w.jpg", 1920)]}
+    respx.get(f"{API}/movie/7").mock(return_value=httpx.Response(200, json=film))
+    respx.get(f"{API}/tv/9").mock(
+        return_value=httpx.Response(200, json={**_SERIES, "images": images})
+    )
+    with TmdbClient("eyJv4token", sleep=lambda _s: None, series_art={7: 9}) as client:
+        assert client.movie_details(7).backdrop_path == "/tv-w.jpg"
 
 
 # --- approved cinema posters (aliases.yml poster_url) -------------------------------------

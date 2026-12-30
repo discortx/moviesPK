@@ -176,7 +176,7 @@ describe("directions link", () => {
 });
 
 describe("cinema card images", () => {
-  it("loads the smallest decorative still only where a movie has one and hides failed artwork", () => {
+  it("loads the smallest decorative still, else the poster's own file, and hides failed artwork", () => {
     const groups = [1, 2, 3, 4].map((i) => ({
       movie: {
         ...movie(i),
@@ -196,12 +196,28 @@ describe("cinema card images", () => {
       <CinemaProgramme groups={groups} posterSet="list" cinemaName="CineStar" />,
     );
     const images = container.querySelectorAll<HTMLImageElement>(".cine-card-backdrop img");
-    expect(images).toHaveLength(3);
+    expect(images).toHaveLength(4);
     expect(images[0].src).toContain("-w640.webp");
     expect(images[1].src).toContain("-w780.webp");
     expect(images[0].alt).toBe("");
     fireEvent.error(images[0]);
     expect(images[0].hidden).toBe(true);
+    // Film 3 has no backdrop: its poster there instead, asked for exactly as the poster is,
+    // so the browser fetches one file.
+    const poster = container.querySelectorAll<HTMLImageElement>(".cine-card-poster img")[2];
+    for (const attr of ["src", "srcset", "sizes"])
+      expect(images[2].getAttribute(attr)).toBe(poster.getAttribute(attr));
+    expect(images[2].alt).toBe("");
+    fireEvent.error(images[2]);
+    expect(images[2].hidden).toBe(true);
+  });
+
+  it("a movie with neither a backdrop nor a poster has no artwork behind it", () => {
+    const groups = [{ movie: { ...movie(1), poster: null }, showtimes: [show()] }];
+    const { container } = render(
+      <CinemaProgramme groups={groups} posterSet="list" cinemaName="CineStar" />,
+    );
+    expect(container.querySelector(".cine-card-backdrop")).toBeNull();
   });
 
   it("every movie of a long programme has its poster (w185 and w342), loaded lazily", () => {

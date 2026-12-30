@@ -30,6 +30,7 @@ from tenacity import RetryCallState, Retrying, retry_if_exception, stop_after_at
 
 from ..core.logging import get_logger
 from ..core.retry import parse_retry_after
+from ..models.vocab import BACKDROP_WIDTHS
 
 API_BASE = "https://api.themoviedb.org/3"
 DEFAULT_IMAGE_BASE = "https://image.tmdb.org/t/p/"
@@ -44,6 +45,13 @@ POSTER_SIZE = "w780"
 BACKDROP_SIZE = "original"
 #: Used when the original is refused (over 5 MB, or an unexpected type or status).
 BACKDROP_FALLBACK_SIZE = "w1280"
+#: Narrower backdrops are too soft for the movie page's header and the hero's extra slides
+#: (web ``HERO_BACKDROP_MIN_WIDTH``), so a wider one replaces a default below this.
+SHARP_BACKDROP_WIDTH = 1600
+#: Added to a details call: the textless backdrops with their sizes, in the same request.
+#: ``include_image_language`` is needed because ``language`` filters images too. Textless
+#: only: TMDB's default is a textless one whenever it has any (checked 2026-12-30).
+ART_PARAMS = {"append_to_response": "images", "include_image_language": "null"}
 POSTER_MAX_BYTES = 5 * 1024 * 1024
 POSTER_TYPES = frozenset({"image/jpeg", "image/png", "image/webp"})
 
@@ -111,6 +119,8 @@ class TmdbMovie:
     release_date: date | None
     poster_path: str | None  # handed to the image step (P1-23); never stored
     backdrop_path: str | None = None  # likewise, for the backdrop
+    #: The lookup of borrowed art failed: a missing path here does not mean "TMDB has none".
+    art_failed: bool = False
 
 
 @dataclass(frozen=True)
@@ -131,6 +141,33 @@ def _date(value: Any) -> date | None:
 
 def _str(value: Any) -> str | None:
     return value.strip() or None if isinstance(value, str) else None
+
+
+def _backdrop_path(data: Mapping[str, Any]) -> str | None:
+    """TMDB's default backdrop, unless it is known to be too narrow to look sharp and TMDB has
+    a textless one that is wide enough: then the one nearest the widest stored copy, as a 4K
+    original gains nothing and may be over the download limit (ties: best rated, then the
+    path, so the choice is stable). Details without a usable ``images`` block keep the default."""
+    default = _str(data.get("backdrop_path"))
+    images = data.get("images")
+    listed = images.get("backdrops") if isinstance(images, dict) else None
+    widths: dict[str, int] = {}
+    ratings: dict[str, float] = {}
+    for item in listed if isinstance(listed, list) else []:
+        if not isinstance(item, dict) or item.get("iso_639_1"):
+            continue
+        path, width = _str(item.get("file_path")), item.get("width")
+        rating = item.get("vote_average")
+        if path and isinstance(width, int):
+            widths[path] = width
+            ratings[path] = float(rating) if isinstance(rating, int | float) else 0.0
+    if default is not None and widths.get(default, SHARP_BACKDROP_WIDTH) >= SHARP_BACKDROP_WIDTH:
+        return default
+    sharp = [path for path, width in widths.items() if width >= SHARP_BACKDROP_WIDTH]
+    if not sharp:
+        return default
+    full = max(BACKDROP_WIDTHS)
+    return min(sharp, key=lambda p: (-min(widths[p], full), widths[p], -ratings[p], p))
 
 
 class TmdbClient:
@@ -268,7 +305,7 @@ class TmdbClient:
         return out
 
     def movie_details(self, tmdb_id: int) -> TmdbMovie:
-        data = self._get(f"/movie/{tmdb_id}")
+        data = self._get(f"/movie/{tmdb_id}", ART_PARAMS)
         if not isinstance(data, dict) or data.get("id") != tmdb_id:
             raise TmdbError(f"TMDB /movie/{tmdb_id}: unexpected payload")
         runtime = data.get("runtime")
@@ -286,27 +323,28 @@ class TmdbClient:
             genres=genres,
             release_date=_date(data.get("release_date")),
             poster_path=_str(data.get("poster_path")),
-            backdrop_path=_str(data.get("backdrop_path")),
+            backdrop_path=_backdrop_path(data),
         )
         return self._with_series_art(movie)
 
     def _with_series_art(self, movie: TmdbMovie) -> TmdbMovie:
-        """The film's own art always wins; its series fills in only what is missing."""
+        """The film's own art always wins; its series fills in only what is missing. When the
+        series cannot be read, ``art_failed`` says so: the film keeps the art it has."""
         series_id = self.series_art.get(movie.tmdb_id)
         if series_id is None or (movie.poster_path and movie.backdrop_path):
             return movie
         try:
-            data = self._get(f"/tv/{series_id}")
+            data = self._get(f"/tv/{series_id}", ART_PARAMS)
         except TmdbError as exc:  # art only: never fail the match for it
             self._log.warning("tmdb.series_art_failed", tmdbId=movie.tmdb_id, error=str(exc))
-            return movie
+            return replace(movie, art_failed=True)
         if not isinstance(data, dict) or data.get("id") != series_id:
             self._log.warning("tmdb.series_art_failed", tmdbId=movie.tmdb_id, error="payload")
-            return movie
+            return replace(movie, art_failed=True)
         return replace(
             movie,
             poster_path=movie.poster_path or _str(data.get("poster_path")),
-            backdrop_path=movie.backdrop_path or _str(data.get("backdrop_path")),
+            backdrop_path=movie.backdrop_path or _backdrop_path(data),
         )
 
     def configuration(
