@@ -120,7 +120,7 @@ beforeAll(async () => {
     startedAt: new Date(Date.UTC(2026, 10, 30, i)),
     finishedAt: new Date(Date.UTC(2026, 10, 30, i, 1)),
     status: i === 8 ? "drift" : "ok",
-    counts: {},
+    counts: i === 7 ? { showtimes: 0 } : i === 6 ? { showtimes: 12 } : {},
     errors:
       i === 8
         ? [
@@ -305,6 +305,9 @@ describe("GET /api/v1/status", () => {
     expect(res.body.data.map((c: { id: string }) => c.id)).not.toContain("canary");
     const township = res.body.data.find((c: { id: string }) => c.id === "cinestar-township-lahore");
     expect(township.runs).toHaveLength(7);
+    expect(township.runs[0]).not.toHaveProperty("listed");
+    expect(township.runs[1].listed).toBe(0);
+    expect(township.runs[2].listed).toBe(12);
     expect(township.runs[0].status).toBe("drift"); // newest first
     const [error] = township.runs[0].errors;
     expect(error.type).toBe("SchemaDriftError");

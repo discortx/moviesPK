@@ -69,7 +69,13 @@ put();
 all('[data-in="wait"]').forEach(function(el){if(el.getBoundingClientRect().top<innerHeight)el.setAttribute("data-in","go")});
 document.getAnimations().forEach(function(m){if(m.timeline===document.timeline&&(m.transitionProperty||/^(enter|detail)-/.test(m.animationName)))m.finish()});
 var ro=new ResizeObserver(put),on=["wheel","touchstart","pointerdown","keydown"];
-var stop=function(){ro.disconnect();on.forEach(function(n){removeEventListener(n,stop)})};
+// Hydration can insert hero tags without resizing the body. Recheck the
+// saved block when the list matches, before the reader starts navigating.
+var mo=new MutationObserver(function(){
+if(all(BLOCKS).length===p.n){put();mo.disconnect()}
+});
+if(all(BLOCKS).length!==p.n)mo.observe(document.body,{childList:true,subtree:true});
+var stop=function(){ro.disconnect();mo.disconnect();on.forEach(function(n){removeEventListener(n,stop)})};
 ro.observe(document.body);on.forEach(function(n){addEventListener(n,stop,{passive:true})});
 addEventListener("load",function(){setTimeout(stop,4000)});
 if(p.k){var a=all("a[data-language]").filter(function(el){return el.offsetWidth})[0];if(a)a.focus({preventScroll:true})}

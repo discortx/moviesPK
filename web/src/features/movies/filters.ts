@@ -81,7 +81,9 @@ export function applyFilters(movies: readonly MovieListItem[], filters: Filters)
 export function withFilter(params: URLSearchParams, key: string, value: string | null): string {
   const next = new URLSearchParams(params);
   if (value === null) next.delete(key);
+  else if (key === "lang") next.set(key, [...new Set(value.split(",").filter(Boolean))].join(","));
   else next.set(key, value);
+  next.sort();
   const qs = next.toString();
   return qs ? `?${qs}` : "";
 }

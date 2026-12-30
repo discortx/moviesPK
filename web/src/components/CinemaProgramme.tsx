@@ -5,6 +5,7 @@ import type { Messages } from "../messages/en";
 import { fill } from "../messages/format";
 import { Link } from "./LocaleLink";
 import { useId, useRef, type MouseEvent } from "react";
+import { certification } from "../lib/schedule";
 import { label, shownGenres } from "../features/movies/filters";
 import { backdropUrl, type PosterSet } from "../lib/images";
 import type { Movie, Showtime } from "../lib/types";
@@ -49,11 +50,10 @@ export const CARD_TIMES = 3;
 
 /** "Rated U", "2h 6m", "Comedy": certification, runtime and top genre, when known. */
 function facts(movie: Movie, msg: Messages): string[] {
+  const certificate = certification(movie.rating.certification);
   const genre = shownGenres(movie.genres)[0];
   return [
-    movie.rating.certification
-      ? fill(msg.rated, { certificate: movie.rating.certification })
-      : null,
+    certificate ? fill(msg.rated, { certificate }) : null,
     runtimeLabel(movie.runtimeMin, msg),
     genre ? label("genre", genre, msg) : null,
   ].filter((f): f is string => f !== null && f !== "");

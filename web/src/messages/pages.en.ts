@@ -16,25 +16,34 @@ const enPages = {
       "Movie showtimes today at Cinepax, Cinestar, CineGold and more cinemas in Lahore, Karachi, Islamabad and other cities, for the next two weeks.",
   },
   city: {
-    title: "Movies in {city} Today · Cinema Showtimes",
+    title: "Movies in {city} Today · Cinema Timings",
+    /** With the day's cinemas by name; `description` when they could not be loaded. */
+    named: "Movies {when} at {cinemas} in {city}, with showtimes and timings.",
+    namedMore: {
+      one: "Movies {when} at {cinemas} and {n} more cinema in {city}, with showtimes and timings.",
+      other:
+        "Movies {when} at {cinemas} and {n} more cinemas in {city}, with showtimes and timings.",
+    },
     description:
       "Movies playing today at every cinema in {city}, with showtimes and timings for the next two weeks.",
   },
   movies: {
+    title: "Movies in Cinemas Across Pakistan",
+    nextDay: "More films across Pakistan on",
     description:
-      "Every movie showing at cinemas in Lahore, Karachi, Islamabad and more, with showtimes for the next two weeks.",
+      "Browse films by date, language and format, then check which cinemas in Pakistan have published screenings.",
   },
   cinemas: {
-    title: "Cinemas in Pakistan",
+    title: "Cinemas in Pakistan by City",
     description:
-      "Cinepax, Cinestar, CineGold and other cinemas in Lahore, Karachi, Islamabad and more, with how many movies each shows today.",
+      "Find a cinema in Pakistan by city or distance. Check branch addresses, directions and available screening times.",
     failed: "Couldn't load cinemas. Reload the page to try again.",
   },
   search: { description: "Find a movie or a cinema." },
   movie: {
-    title: "{title} Showtimes",
-    /** Before the synopsis, in the description for search engines. */
-    description: "{title} showtimes at cinemas in Pakistan.",
+    title: "{title} Showtimes in Pakistan",
+    description:
+      "Check published screening dates, cities and cinema booking options for {title} in Pakistan.",
     trailer: "Trailer",
     newTab: "(opens in a new tab)",
     more: "More",
@@ -43,9 +52,9 @@ const enPages = {
     synopsisNote: "",
   },
   cinema: {
-    title: "{cinema} Showtimes Today",
+    title: "{cinema} · Cinema Showtimes",
     description:
-      "Movie showtimes and timings today at {cinema}, {address}. See what is playing for the next two weeks.",
+      "Check published film times, directions and booking information for {cinema} at {address}.",
     directions: "Directions",
     website: "Cinema website",
   },
@@ -92,7 +101,10 @@ const enPages = {
     run: "{when}: {job} run, {state}",
     notYet: "Not yet",
     states: {
-      ok: "Up to date",
+      ok: "Check succeeded",
+      empty: "No shows listed",
+      review: "Source needs review",
+      stale: "Schedule may be outdated",
       partial: "Partly updated",
       failed: "Last update failed",
       blocked: "Blocked by the site",

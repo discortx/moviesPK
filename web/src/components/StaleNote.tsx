@@ -16,7 +16,27 @@ import { formatPktDay, formatPktTime, pktDate } from "../lib/time";
  * appears after hydration. `lastScrapedAt` moves only on a successful full scrape.
  */
 const MINUTE = 60_000;
-const subscribe = () => () => {};
+// All visible venues share one timer. Returning from a suspended tab also
+// refreshes the warning immediately without making a network request.
+const listeners = new Set<() => void>();
+let timer: ReturnType<typeof setInterval>;
+const notify = () => listeners.forEach((listener) => listener());
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  if (listeners.size === 1) {
+    timer = setInterval(notify, MINUTE);
+    window.addEventListener("focus", notify);
+    document.addEventListener("visibilitychange", notify);
+  }
+  return () => {
+    listeners.delete(listener);
+    if (listeners.size === 0) {
+      clearInterval(timer);
+      window.removeEventListener("focus", notify);
+      document.removeEventListener("visibilitychange", notify);
+    }
+  };
+}
 const clientMinute = () => Math.floor(Date.now() / MINUTE);
 const noMinute = () => null;
 
@@ -57,11 +77,17 @@ export function StaleNote({
 
 /**
  * The short flag beside a cinema's name in a list of showtimes (design.md §0.6, M11): its times
- * are over 6 hours old. Judged in the browser only (the lists are client-rendered anyway).
+ * are over 6 hours old. Judged in the browser; with `renderedAt`, first by the server's clock.
  */
-export function StaleFlag({ lastScrapedAt }: { lastScrapedAt?: string }) {
+export function StaleFlag({
+  lastScrapedAt,
+  renderedAt,
+}: {
+  lastScrapedAt?: string;
+  renderedAt?: number;
+}) {
   const msg = useMessages();
-  const when = useStaleSince(lastScrapedAt);
+  const when = useStaleSince(lastScrapedAt, renderedAt);
   if (when === null) return null;
   return (
     <span className="stale-flag" title={fill(msg.stale.title, { when })}>

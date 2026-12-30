@@ -459,6 +459,13 @@ describe("chain logos (owner, 2026-12-16)", () => {
 });
 
 describe("cinema page", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-30T10:00:00Z"));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
   it("info, directions, website, no as-of line; today's programme from the server", async () => {
     const today = pktDate();
     const fetchMock = stubApi((url) =>

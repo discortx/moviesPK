@@ -5,6 +5,7 @@ import { fill } from "../messages/format";
 import { useRef } from "react";
 import { moviePageQuery } from "../lib/cities";
 import type { MovieListItem } from "../lib/types";
+import { Link } from "./LocaleLink";
 import { MovieCard } from "./MovieCard";
 import { useReveal } from "./useReveal";
 
@@ -57,6 +58,22 @@ export function MovieGrid({
           />
         ))}
       </ul>
+      {movies.length > limit && !citySlug && (
+        <details>
+          <summary className="cursor-pointer py-3">
+            {msg.movies} ({movies.length - limit})
+          </summary>
+          <ul className="flex flex-wrap gap-4">
+            {movies.slice(limit).map((m) => (
+              <li key={m.id}>
+                <Link className="inline-block py-3 underline" href={`/movies/${m.slug}`}>
+                  <bdi>{m.title}</bdi>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
       {movies.length > limit ? (
         <button
           type="button"

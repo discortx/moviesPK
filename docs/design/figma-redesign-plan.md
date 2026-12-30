@@ -12,7 +12,8 @@ data, routes and some features do not match the real site.
 - **No logo yet.** The owner adds it later. Keep the wordmark as `SITE_NAME` text in one component,
   with room for a logo beside it.
 - **Steel grey only.** No red from the logo concepts.
-- **No Showtimes page.** The city-wide showtimes list stays deferred. The menu is Movies, Cinemas,
+- **No Showtimes page.** The city-wide showtimes list stays deferred (except the short list on city
+  pages, `design.md` M32). The menu is Movies, Cinemas,
   Near me.
 - **No ratings.** No ★ score anywhere. `rating.tmdbScore` is never filled, and many local films
   have too few TMDB votes for a score to mean anything.

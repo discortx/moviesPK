@@ -4360,6 +4360,57 @@ a.lang-side:active {
     display: none;
   }
 }
+/*
+ * A city's cinemas with their next times (CinemaTimes; design.md M32): plain text in the
+ * tickets' grid, a line over each cinema. The name is the only link: 44px to press, though the
+ * box that flies to the cinema's page is no larger than its words.
+ */
+.directory-list.cinema-times {
+  gap: 24px 32px;
+}
+.directory-list.cinema-times > li {
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.cinema-times p {
+  margin: 0;
+}
+.cinema-times-name {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.cinema-times-name a {
+  position: relative;
+  display: inline-block;
+  color: var(--foreground);
+}
+.cinema-times-name a::after {
+  position: absolute;
+  inset: -11px 0;
+  content: "";
+}
+.cinema-times-area {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.cinema-times-title {
+  font-weight: 600;
+}
+.cinema-times-variant,
+.cinema-times-more {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.cinema-times-times {
+  font-variant-numeric: tabular-nums;
+}
+.cinema-times-times time {
+  white-space: nowrap;
+}
 .directory-list[aria-busy="true"] {
   cursor: progress;
 }

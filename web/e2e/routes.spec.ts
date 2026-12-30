@@ -120,7 +120,7 @@ test.describe("real data", () => {
     // Each themed row shown has movies (an empty one is left out).
     for (const list of await page.locator(".movie-row-list").all())
       expect(await list.locator("> li").count()).toBeGreaterThan(0);
-    const cards = page.getByRole("region", { name: "Cinemas" }).locator("a.ticket");
+    const cards = page.locator(".cinema-times h3 a");
     expect(await cards.count()).toBeGreaterThan(0);
     expect(await cards.count()).toBeLessThanOrEqual(6);
     await expect(cards.first()).toHaveAttribute("href", /^\/cinemas\/[a-z0-9-]+$/);
@@ -470,7 +470,7 @@ test.describe("real data: status", () => {
     await expect(
       page
         .getByRole("cell", {
-          name: /Up to date|Partly updated|failed|Blocked|Site changed|Not checked/,
+          name: /Check succeeded|Schedule may be outdated|No shows listed|Source needs review|Partly updated|failed|Blocked|Site changed|Not checked/,
         })
         .first(),
     ).toBeVisible();

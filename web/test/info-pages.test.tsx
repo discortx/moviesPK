@@ -186,7 +186,7 @@ describe("/status", () => {
     const rows = screen.getAllByRole("row").slice(1);
     expect(rows).toHaveLength(2);
     const [lahore, karachi] = rows.map((r) => r.textContent ?? "");
-    expect(lahore).toMatch(/Up to date/);
+    expect(lahore).toMatch(/Schedule may be outdated/);
     expect(lahore).toMatch(/7:08 PM PKT.*7:08 PM PKT/);
     expect(karachi).toMatch(/Blocked by the site/);
     expect(karachi).toMatch(/KarachiBlocked by the siteNot yetNot yet$/);

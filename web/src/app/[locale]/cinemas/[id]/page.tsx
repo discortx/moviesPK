@@ -3,14 +3,13 @@ import { localeOf, localPath } from "../../../../lib/locale";
 import { pagesOf } from "../../../../messages";
 import { fill } from "../../../../messages/format";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
+import { remaining } from "../../../../lib/schedule";
 import {
   CinemaShowtimes,
   type CinemaShowtimesPayload,
 } from "../../../../components/CinemaShowtimes";
 import { JsonLdScript } from "../../../../components/JsonLdScript";
 import { CinemaFlight } from "../../../../components/CinemaFlight";
-import { ShowtimesSkeleton } from "../../../../components/Skeleton";
 import { StaleNote } from "../../../../components/StaleNote";
 import { serverGet, serverGetOrNull } from "../../../../lib/api";
 import { directionsUrl } from "../../../../lib/maps";
@@ -33,7 +32,8 @@ import { MAIN_ID } from "../../../../lib/site";
  * then the programme with the day pills (today in the HTML, other days in the browser).
  * Unknown or disabled cinemas are the custom 404.
  */
-export const revalidate = 300;
+export const revalidate = 0;
+const fetchSeconds = 300;
 
 const PIN =
   "M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0ZM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z";
@@ -69,7 +69,7 @@ function Icon({ d }: { d: string }) {
  */
 async function loadCinema(id: string): Promise<Cinema> {
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(id) || id.length > 80) notFound();
-  const cinemas = await serverGet<Cinema[]>("cinemas", revalidate);
+  const cinemas = await serverGet<Cinema[]>("cinemas", fetchSeconds);
   const cinema = cinemas.data.find((c) => c.id === id);
   if (!cinema) notFound();
   return cinema;
@@ -107,11 +107,17 @@ export default async function CinemaPage({ params }: PageProps<"/[locale]/cinema
   const load = (date: string) =>
     serverGetOrNull<CinemaShowtimesPayload>(
       `cinemas/${cinema.id}/showtimes?date=${date}`,
-      revalidate,
+      fetchSeconds,
     );
-  const todays = await load(pktDate());
-  const tomorrows = todays?.data.movies.length === 0 ? await load(addDays(pktDate(), 1)) : null;
-  const today = tomorrows && tomorrows.data.movies.length > 0 ? tomorrows : todays;
+  const date = pktDate();
+  const todays = await load(date);
+  const tomorrow =
+    todays && !remaining(todays.data.movies, nowMs()).length ? await load(addDays(date, 1)) : null;
+  const at = nowMs();
+  const source = tomorrow?.data.movies.length ? tomorrow : todays;
+  const today = source
+    ? { ...source, data: { ...source.data, movies: remaining(source.data.movies, at) } }
+    : null;
   const asOf = cinema.lastScrapedAt;
   const logo = chainLogo(cinema.chain);
   return (
@@ -194,9 +200,7 @@ export default async function CinemaPage({ params }: PageProps<"/[locale]/cinema
       </CinemaFlight>
 
       <div className="detail-body mx-auto flex w-full max-w-(--container-max) flex-col gap-12 px-(--page-x)">
-        <Suspense fallback={<ShowtimesSkeleton />}>
-          <CinemaShowtimes cinema={cinema} today={today} />
-        </Suspense>
+        <CinemaShowtimes cinema={cinema} today={today} renderedAt={at} />
       </div>
     </main>
   );

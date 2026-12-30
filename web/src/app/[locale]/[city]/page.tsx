@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
-import { localeOf, localPath } from "../../../lib/locale";
-import { alternatesOf } from "../../../lib/seo";
+import { localeOf, localPath, type Locale } from "../../../lib/locale";
+import { alternatesOf, metaDescription } from "../../../lib/seo";
 import { messagesOf, pagesOf } from "../../../messages";
-import { fill } from "../../../messages/format";
+import { fill, plural } from "../../../messages/format";
 import { notFound } from "next/navigation";
 import { CityView } from "../../../components/CityView";
+import { cityDay } from "../../../features/movies/cityDay";
+import { topCinemas } from "../../../features/movies/rows";
 import { CITIES } from "../../../lib/cities";
 
 /**
@@ -21,6 +23,26 @@ export function generateStaticParams(): { city: string }[] {
 
 const findCity = (slug: string) => CITIES.find((c) => c.slug === slug);
 
+/** A search result shows about this much. */
+const DESCRIPTION_MAX = 160;
+
+/** The page's day at its cinemas, as many by name as fit; the plain line when they are unknown. */
+async function describe(slug: string, locale: Locale, city: string): Promise<string> {
+  const msg = messagesOf(locale);
+  const t = pagesOf(locale).city;
+  const { movies, cinemas, rolled } = await cityDay(slug);
+  const names = topCinemas(cinemas?.data ?? [], movies).map((c) => c.cinema.name);
+  const playing = new Set((movies ?? []).flatMap((m) => m.cinemaIds));
+  const open = (cinemas?.data ?? []).filter((c) => playing.has(c.id)).length;
+  const when = rolled ? msg.when.tomorrow : msg.when.today;
+  for (let k = names.length; k > 0; k--) {
+    const values = { city, when, cinemas: names.slice(0, k).join(msg.listComma) };
+    const text = open > k ? plural(t.namedMore, open - k, values) : fill(t.named, values);
+    if (text.length <= DESCRIPTION_MAX || k === 1) return metaDescription(text, DESCRIPTION_MAX);
+  }
+  return fill(t.description, { city });
+}
+
 export async function generateMetadata({
   params,
 }: PageProps<"/[locale]/[city]">): Promise<Metadata> {
@@ -34,7 +56,7 @@ export async function generateMetadata({
   const url = localPath(locale, `/${city.slug}`);
   return {
     title,
-    description: fill(t.description, name),
+    description: await describe(city.slug, locale, name.city),
     alternates: alternatesOf(locale, `/${city.slug}`),
     openGraph: { title, url },
   };

@@ -118,8 +118,8 @@ const en = {
     choose: "Choose a movie",
     play: "Play the slideshow",
     pause: "Pause the slideshow",
-    next: { today: "Next show today", tomorrow: "Next show tomorrow" },
-    showing: { today: "Showing today", tomorrow: "Showing tomorrow" },
+    next: "Next show · {day}",
+    showingTomorrow: "Showing tomorrow",
     where: "City and format",
     showtimesFor: "Showtimes for {title}",
   },
@@ -139,8 +139,10 @@ const en = {
   home: {
     now: "Now showing",
     nowIn: "Now showing in {city}",
-    /** After `cinemaCount`: "24 cinemas in 9 cities". */
-    inCities: { one: "{cinemas} in {n} city", other: "{cinemas} in {n} cities" },
+    /** The heading's line; `{movies}` is `movieCount`, `{when}` is today or tomorrow. */
+    counts: { one: "{movies} at {n} cinema {when}", other: "{movies} at {n} cinemas {when}" },
+    /** The same with two cities or more. */
+    countsInCities: "{movies} at {cinemas} cinemas in {cities} cities {when}",
     updated: "Updated {time} PKT",
     seeAllMovies: "See all movies",
     rolled: "No more shows today {place}, so these are tomorrow's.",
@@ -155,6 +157,12 @@ const en = {
       horror: { title: "Horror nights", all: "All horror movies", rest: "horror movies" },
       action: { title: "Action", all: "All action movies", rest: "action movies" },
     } as Record<string, { title: string; all: string; rest: string }>,
+    /** A city's cinemas with their next times: "Cinemas · Thu, 31 Dec". */
+    cinemasOn: "Cinemas · {day}",
+    /** After three times of a movie. */
+    moreTimes: "{n} more",
+    moreMovies: { one: "{n} more movie", other: "{n} more movies" },
+    ended: "No more shows today.",
     rowBack: "{title}: back",
     rowMore: "{title}: more",
   },

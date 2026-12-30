@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { localeOf } from "../../../lib/locale";
 import { alternatesOf } from "../../../lib/seo";
-import { messagesOf, pagesOf } from "../../../messages";
+import { Link } from "../../../components/LocaleLink";
+import { pagesOf } from "../../../messages";
 import { MoviesBrowser } from "../../../components/MoviesBrowser";
 import { serverGetOrNull } from "../../../lib/api";
 import { MAIN_ID } from "../../../lib/site";
@@ -22,24 +23,27 @@ export async function generateMetadata({
   const locale = localeOf(await params);
   const t = pagesOf(locale);
   return {
-    title: messagesOf(locale).movies,
+    title: t.movies.title,
     description: t.movies.description,
     alternates: alternatesOf(locale, "/movies"),
   };
 }
 
-export default async function MoviesPage() {
+export default async function MoviesPage({ params }: PageProps<"/[locale]/movies">) {
+  const t = pagesOf(localeOf(await params)).movies;
   const today = pktDate();
   const load = (date: string) =>
     serverGetOrNull<MovieListItem[]>(`movies?date=${date}`, revalidate);
-  const [todays, days] = await Promise.all([
+  const tomorrow = addDays(today, 1);
+  const [todays, days, tomorrows] = await Promise.all([
     load(today),
     serverGetOrNull<DayInfo[]>("days", revalidate),
+    load(tomorrow),
   ]);
   // After the last show of the evening, today's list is empty: open on tomorrow instead.
-  const tomorrow = addDays(today, 1);
-  const tomorrows = todays?.data.length === 0 ? await load(tomorrow) : null;
-  const rolled = tomorrows !== null && tomorrows.data.length > 0;
+  const rolled = todays?.data.length === 0 && !!tomorrows?.data.length;
+  const listed = new Set(todays?.data.map((m) => m.slug));
+  const extra = rolled ? [] : (tomorrows?.data ?? []).filter((m) => !listed.has(m.slug));
   const movies = rolled ? tomorrows : todays;
   return (
     <main id={MAIN_ID} tabIndex={-1} className="flex w-full flex-col pb-8">
@@ -49,6 +53,22 @@ export default async function MoviesPage() {
         serverToday={today}
         days={days ? days.data.map((d) => d.date) : null}
       />
+      {extra.length > 0 && (
+        <section className="page-shell" aria-labelledby="next-day">
+          <h2 id="next-day" className="section-title">
+            {t.nextDay} <time dateTime={tomorrow}>{tomorrow}</time>
+          </h2>
+          <ul className="flex flex-wrap gap-4">
+            {extra.map((m) => (
+              <li key={m.slug}>
+                <Link className="underline" href={`/movies/${m.slug}`}>
+                  <bdi>{m.title}</bdi>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </main>
   );
 }

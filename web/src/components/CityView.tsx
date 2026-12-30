@@ -1,11 +1,12 @@
+import { filmTimes, type CinemaDayPayload, type FilmTimes } from "../features/movies/cinemaTimes";
+import { cityDay, SHOWTIMES_REVALIDATE } from "../features/movies/cityDay";
 import { featuredPicks, nextShows, type NextShow } from "../features/movies/hero";
+import { topCinemas } from "../features/movies/rows";
 import { serverGetOrNull } from "../lib/api";
 import { type Locale } from "../lib/locale";
 import { messagesOf } from "../messages";
-import { cityAnd, cityParam, type City } from "../lib/cities";
-import { addDays, nowMs, pktDate } from "../lib/time";
-import type { Cinema, MovieListItem } from "../lib/types";
-import { LocationBar } from "./LocationBar";
+import { cityAnd, type City } from "../lib/cities";
+import { nowMs } from "../lib/time";
 import { HomeRows } from "./HomeRows";
 import type { MovieShowtimesPayload } from "./MovieShowtimes";
 import { DataAgeBar } from "./StaleNote";
@@ -24,14 +25,20 @@ import { MAIN_ID } from "../lib/site";
  * have: they come from the same showtimes request the movie page makes (at most
  * `HERO_SLIDES`). One that fails only leaves that card with less to say.
  *
- * Also read here, under the same ISR: the scope's cinemas (the heading's counts, the cinema
- * cards and the link to /cinemas).
+ * Also read here: the scope's cinemas (the heading's counts, the cinema cards and the link to
+ * /cinemas) and, in a city with several, the coming shows at the cinemas listed (at most
+ * `CINEMA_CARDS`; M32). One that fails leaves that cinema with its number of movies.
  *
  * Freshness: "Updated … PKT" (the heading's line) is `meta.dataAsOf` from /cinemas (the newest
  * successful scrape among the listed cinemas), an absolute PKT time that stays true on a cached
  * page. The warning bar is judged in the browser.
  */
-export const SHOWTIMES_REVALIDATE = 300;
+/** A cinema's day changes with the hourly scrape; asked for less often than the page is built. */
+const CINEMA_DAY_REVALIDATE = 900;
+
+/** The later of two ISO instants, either of which may be missing. */
+const later = (a: string | undefined, b: string | undefined) =>
+  a && b ? (a > b ? a : b) : (a ?? b);
 
 export async function CityView({
   city,
@@ -43,45 +50,50 @@ export async function CityView({
   locale?: Locale;
 }) {
   const msg = messagesOf(locale);
-  const today = pktDate();
-  const load = (date: string) =>
-    serverGetOrNull<MovieListItem[]>(
-      `movies?${cityAnd(city?.slug)}date=${date}`,
-      SHOWTIMES_REVALIDATE,
-    );
-  const [todays, cinemas] = await Promise.all([
-    load(today),
-    serverGetOrNull<Cinema[]>(`cinemas${cityParam(city?.slug, "?")}`, 3600),
-  ]);
-  // After the last show of the evening, today's list is empty (past shows are not listed):
-  // the page then opens on tomorrow, so it is never blank at night.
-  const tomorrow = addDays(today, 1);
-  const tomorrows = todays?.data.length === 0 ? await load(tomorrow) : null;
-  const rolled = tomorrows !== null && tomorrows.data.length > 0;
-  const movies = rolled ? tomorrows : todays;
-  const day = rolled ? tomorrow : today;
-  const picks = featuredPicks(movies?.data ?? []);
-  const payloads = await Promise.all(
-    picks.map((m) =>
-      serverGetOrNull<MovieShowtimesPayload>(
-        `movies/${m.slug}/showtimes?${cityAnd(city?.slug)}date=${day}`,
-        SHOWTIMES_REVALIDATE,
+  const slug = city?.slug ?? null;
+  const { today, day, movies, cinemas } = await cityDay(slug);
+  const picks = featuredPicks(movies ?? []);
+  // A city with several cinemas lists their times (M32); one with a single cinema keeps its ticket.
+  const listed = slug && (cinemas?.data.length ?? 0) > 1 ? topCinemas(cinemas!.data, movies) : [];
+  const [payloads, programmes] = await Promise.all([
+    Promise.all(
+      picks.map((m) =>
+        serverGetOrNull<MovieShowtimesPayload>(
+          `movies/${m.slug}/showtimes?${cityAnd(slug)}date=${day}`,
+          SHOWTIMES_REVALIDATE,
+        ),
       ),
     ),
-  );
+    Promise.all(
+      listed.map(({ cinema }) =>
+        serverGetOrNull<CinemaDayPayload>(
+          `cinemas/${cinema.id}/showtimes?date=${day}`,
+          CINEMA_DAY_REVALIDATE,
+        ),
+      ),
+    ),
+  ]);
   const shows: Record<string, NextShow[]> = {};
   picks.forEach((m, i) => {
     const cinemasWithShows = payloads[i]?.data.cinemas;
     if (cinemasWithShows) shows[m.id] = nextShows(cinemasWithShows);
   });
-  const asOf = cinemas?.meta.dataAsOf;
-  // The heading's counts (design.md Δ17): the listed cinemas that show something on the
-  // page's day, and on "All cities" how many cities they are in.
-  const showing = new Set((movies?.data ?? []).flatMap((m) => m.cinemaIds));
-  const open = (cinemas?.data ?? []).filter((c) => showing.has(c.id));
-  const cityCount = city ? null : new Set(open.map((c) => c.city)).size;
-
   const renderedAt = nowMs();
+  const times: Record<string, FilmTimes[]> = {};
+  listed.forEach(({ cinema }, i) => {
+    const programme = programmes[i]?.data;
+    if (programme?.movies) times[cinema.id] = filmTimes(programme, renderedAt);
+  });
+  // The cinema list is cached far longer than the times (an hour, then stale for a day): the age
+  // shown is that of the times, or a page built a minute ago would call them old.
+  const scraped = new Map(
+    listed.map(({ cinema }, i) => [cinema.id, programmes[i]?.data.cinema?.lastScrapedAt]),
+  );
+  const dated = cinemas?.data.map((c) => ({
+    ...c,
+    lastScrapedAt: later(c.lastScrapedAt, scraped.get(c.id)),
+  }));
+  const asOf = [...scraped.values()].reduce(later, cinemas?.meta.dataAsOf);
 
   // Everything here hydrates from the server's HTML, so the featured movie, the page's largest
   // element, paints once.
@@ -92,23 +104,17 @@ export async function CityView({
       className={`home-main flex w-full flex-col${picks.length > 0 ? "" : " home-bare"}`}
     >
       <HomeRows
-        citySlug={city?.slug ?? null}
+        citySlug={slug}
         cityName={city ? (msg.cities[city.slug] ?? city.name) : msg.allCities}
         serverDate={day}
         serverToday={today}
-        movies={movies?.data ?? null}
-        cinemas={cinemas?.data ?? null}
+        movies={movies}
+        cinemas={dated ?? null}
         shows={shows}
         renderedAt={renderedAt}
-        header={
-          <LocationBar
-            heading={heading}
-            asOf={asOf}
-            cinemaCount={open.length}
-            cityCount={cityCount}
-            msg={msg}
-          />
-        }
+        times={Object.keys(times).length > 0 ? times : null}
+        heading={heading}
+        asOf={asOf}
         notice={<DataAgeBar dataAsOf={asOf} renderedAt={renderedAt} />}
       />
     </main>

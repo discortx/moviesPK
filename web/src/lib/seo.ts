@@ -5,6 +5,7 @@
  * from the data can close the <script> element.
  */
 
+import { certification } from "./schedule";
 import { posterUrl } from "./images";
 import { localPath, urduEnabled, type Locale } from "./locale";
 import type { Cinema, Movie, Showtime } from "./types";
@@ -89,6 +90,7 @@ export function movieJsonLd(movie: Movie): JsonLd {
   return {
     "@context": "https://schema.org",
     "@type": "Movie",
+    "@id": absoluteUrl(`/movies/${movie.slug}#film`),
     name: movie.title,
     url: absoluteUrl(`/movies/${movie.slug}`),
     ...(movie.originalTitle && movie.originalTitle !== movie.title
@@ -98,7 +100,9 @@ export function movieJsonLd(movie: Movie): JsonLd {
     ...(movie.releaseDate ? { datePublished: movie.releaseDate } : {}),
     ...(movie.runtimeMin ? { duration: isoDuration(movie.runtimeMin) } : {}),
     ...(movie.genres.length ? { genre: movie.genres } : {}),
-    ...(movie.rating.certification ? { contentRating: movie.rating.certification } : {}),
+    ...(certification(movie.rating.certification)
+      ? { contentRating: certification(movie.rating.certification) }
+      : {}),
     ...(image ? { image } : {}),
   };
 }
@@ -151,6 +155,7 @@ export function screeningEventsJsonLd(
         },
         workPresented: {
           "@type": "Movie",
+          "@id": absoluteUrl(`/movies/${movie.slug}#film`),
           name: movie.title,
           url: absoluteUrl(`/movies/${movie.slug}`),
         },

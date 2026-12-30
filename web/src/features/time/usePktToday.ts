@@ -16,7 +16,13 @@ export function usePktToday(initial: string): string {
     const check = () => setToday(pktDate());
     check(); // after hydration, so the first render matches the server HTML
     const timer = setInterval(check, DAY_CHECK_MS);
-    return () => clearInterval(timer);
+    window.addEventListener("focus", check);
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("focus", check);
+      document.removeEventListener("visibilitychange", check);
+    };
   }, []);
   return today;
 }

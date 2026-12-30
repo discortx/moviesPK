@@ -37,6 +37,7 @@ export const SearchResponse = envelope(
 /** One run on `/status`: type and summary only, never raw error text (plan P3-01). */
 export const StatusRun = z.strictObject({
   job: z.enum(JOBS),
+  listed: z.number().int().nonnegative().optional(),
   status: z.enum(RUN_STATUSES),
   startedAt: UtcDateTime,
   finishedAt: UtcDateTime.optional(),
