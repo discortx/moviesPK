@@ -5,7 +5,6 @@ import { fill } from "../messages/format";
 import { useRef } from "react";
 import { moviePageQuery } from "../lib/cities";
 import type { MovieListItem } from "../lib/types";
-import { Link } from "./LocaleLink";
 import { MovieCard } from "./MovieCard";
 import { useReveal } from "./useReveal";
 
@@ -16,6 +15,10 @@ import { useReveal } from "./useReveal";
  * more. Without a hero above it (`priorityFirst`), the first two posters (a phone's first
  * row) load at once, the first with high priority as the likely LCP element; otherwise the
  * hero's poster is the LCP element and every grid poster loads lazily.
+ *
+ * "All cities" is what the server's HTML holds, so there the posters past the limit are in the
+ * page too, hidden (`movie-later`): search engines can follow every movie's link, and a hidden
+ * lazy poster is never fetched. Without JavaScript they all show (globals.css).
  */
 export const FIRST_PAGE = 12;
 export const MORE_PAGE = 18;
@@ -47,7 +50,7 @@ export function MovieGrid({
         data-grid
         className="grid grid-cols-2 gap-x-4 gap-y-6 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6"
       >
-        {movies.slice(0, limit).map((movie, i) => (
+        {(citySlug ? movies.slice(0, limit) : movies).map((movie, i) => (
           <MovieCard
             key={movie.id}
             movie={movie}
@@ -55,30 +58,15 @@ export function MovieGrid({
             href={`/movies/${movie.slug}${moviePageQuery(citySlug)}`}
             eager={priorityFirst && i < EAGER}
             lcp={priorityFirst && i === 0}
+            later={i >= limit}
           />
         ))}
       </ul>
-      {movies.length > limit && !citySlug && (
-        <details>
-          <summary className="cursor-pointer py-3">
-            {msg.movies} ({movies.length - limit})
-          </summary>
-          <ul className="flex flex-wrap gap-4">
-            {movies.slice(limit).map((m) => (
-              <li key={m.id}>
-                <Link className="inline-block py-3 underline" href={`/movies/${m.slug}`}>
-                  <bdi>{m.title}</bdi>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
       {movies.length > limit ? (
         <button
           type="button"
           onClick={onMore ?? undefined}
-          className="min-h-11 self-center rounded-full border border-control px-5 font-medium hover:bg-foreground/5 active:scale-[0.98]"
+          className="show-more min-h-11 self-center rounded-full border border-control px-5 font-medium hover:bg-foreground/5 active:scale-[0.98]"
         >
           {fill(msg.list.more, { n: movies.length - limit })}
         </button>

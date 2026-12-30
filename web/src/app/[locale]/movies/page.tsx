@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import { localeOf } from "../../../lib/locale";
 import { alternatesOf } from "../../../lib/seo";
-import { Link } from "../../../components/LocaleLink";
-import { pagesOf } from "../../../messages";
+import { messagesOf, pagesOf } from "../../../messages";
+import { fill } from "../../../messages/format";
 import { MoviesBrowser } from "../../../components/MoviesBrowser";
 import { serverGetOrNull } from "../../../lib/api";
 import { MAIN_ID } from "../../../lib/site";
-import { addDays, pktDate } from "../../../lib/time";
+import { addDays, formatPktDay, pktDate } from "../../../lib/time";
 import type { DayInfo, MovieListItem } from "../../../lib/types";
 
 /**
@@ -30,7 +30,7 @@ export async function generateMetadata({
 }
 
 export default async function MoviesPage({ params }: PageProps<"/[locale]/movies">) {
-  const t = pagesOf(localeOf(await params)).movies;
+  const locale = localeOf(await params);
   const today = pktDate();
   const load = (date: string) =>
     serverGetOrNull<MovieListItem[]>(`movies?date=${date}`, revalidate);
@@ -42,6 +42,7 @@ export default async function MoviesPage({ params }: PageProps<"/[locale]/movies
   ]);
   // After the last show of the evening, today's list is empty: open on tomorrow instead.
   const rolled = todays?.data.length === 0 && !!tomorrows?.data.length;
+  // Movies showing tomorrow but not today get their own row, so every one has a link here.
   const listed = new Set(todays?.data.map((m) => m.slug));
   const extra = rolled ? [] : (tomorrows?.data ?? []).filter((m) => !listed.has(m.slug));
   const movies = rolled ? tomorrows : todays;
@@ -52,23 +53,19 @@ export default async function MoviesPage({ params }: PageProps<"/[locale]/movies
         serverDate={rolled ? tomorrow : today}
         serverToday={today}
         days={days ? days.data.map((d) => d.date) : null}
+        next={
+          extra.length > 0
+            ? {
+                date: tomorrow,
+                title: fill(pagesOf(locale).movies.nextDay, {
+                  // Kept on one line where the heading wraps.
+                  day: formatPktDay(tomorrow, messagesOf(locale)).replaceAll(" ", "\u00a0"),
+                }),
+                movies: extra,
+              }
+            : null
+        }
       />
-      {extra.length > 0 && (
-        <section className="page-shell" aria-labelledby="next-day">
-          <h2 id="next-day" className="section-title">
-            {t.nextDay} <time dateTime={tomorrow}>{tomorrow}</time>
-          </h2>
-          <ul className="flex flex-wrap gap-4">
-            {extra.map((m) => (
-              <li key={m.slug}>
-                <Link className="underline" href={`/movies/${m.slug}`}>
-                  <bdi>{m.title}</bdi>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
     </main>
   );
 }

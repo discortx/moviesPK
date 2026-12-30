@@ -217,6 +217,36 @@ describe("a city with several cinemas", () => {
     expect(screen.queryByText(/times may be old|may be out of date/)).toBeNull();
   });
 
+  it("the home page's age is that of the featured movies' times too", async () => {
+    vi.setSystemTime(new Date(at("08:00")));
+    vi.stubEnv("API_ORIGIN", "https://api.example.test");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        const data = url.includes("/showtimes")
+          ? {
+              cinemas: ["07:10", "07:30"].map((t, i) => ({
+                cinema: { ...CINEMAS[i], lastScrapedAt: at(t) },
+                showtimes: EVENING,
+              })),
+            }
+          : url.includes("/cinemas")
+            ? CINEMAS.map((c) => ({ ...c, lastScrapedAt: at("01:00") }))
+            : karachi(url);
+        return Response.json({ data, meta: { generatedAt: "x", dataAsOf: at("01:00") } });
+      }),
+    );
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <LocationProvider cities={CITIES}>
+          {await CityView({ city: null, heading: "Now showing" })}
+        </LocationProvider>
+      </QueryClientProvider>,
+    );
+    expect(document.querySelector(".locbar-line")?.textContent).toMatch(/Updated 12:30 PM PKT$/);
+    expect(screen.queryByText(/may be out of date/)).toBeNull();
+  });
+
   it("just after midnight: the old day's list until the new day has loaded, then tickets", async () => {
     api(karachi);
     const ui = await page();
