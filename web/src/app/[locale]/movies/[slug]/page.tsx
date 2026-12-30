@@ -3,12 +3,12 @@ import { localeOf, localPath } from "../../../../lib/locale";
 import { messagesOf, pagesOf } from "../../../../messages";
 import { fill } from "../../../../messages/format";
 import { notFound } from "next/navigation";
-import { Suspense, ViewTransition } from "react";
+import { certification, remaining } from "../../../../lib/schedule";
+import { ViewTransition } from "react";
 import { DetailBackdrop } from "../../../../components/DetailBackdrop";
 import { JsonLdScript } from "../../../../components/JsonLdScript";
 import {
   MovieShowtimes,
-  MovieShowtimesStatic,
   type MovieShowtimesInitial,
   type MovieShowtimesPayload,
 } from "../../../../components/MovieShowtimes";
@@ -20,7 +20,7 @@ import { hasSharpBackdrop } from "../../../../features/movies/hero";
 import { ApiRequestError, serverGet, serverGetOrNull } from "../../../../lib/api";
 import { posterUrl } from "../../../../lib/images";
 import { alternatesOf, metaDescription, movieJsonLd } from "../../../../lib/seo";
-import { addDays, pktDate } from "../../../../lib/time";
+import { addDays, nowMs, pktDate } from "../../../../lib/time";
 import type { DayInfo, Envelope, Movie } from "../../../../lib/types";
 import { MAIN_ID } from "../../../../lib/site";
 
@@ -40,7 +40,8 @@ import { MAIN_ID } from "../../../../lib/site";
  * unknown slug is the custom 404; an API failure is an error (ISR then keeps serving the last
  * good page); a showtimes failure only leaves them to the browser.
  */
-export const revalidate = 300;
+export const revalidate = 0;
+const fetchSeconds = 300;
 
 /** The header poster's width on screen (and so the file the browser picks for it). */
 const HERO_POSTER_SIZES = "(min-width: 768px) 300px, 116px";
@@ -48,7 +49,7 @@ const HERO_POSTER_SIZES = "(min-width: 768px) 300px, 116px";
 async function loadMovie(slug: string): Promise<Movie> {
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) || slug.length > 80) notFound();
   try {
-    return (await serverGet<Movie>(`movies/${slug}`, revalidate)).data;
+    return (await serverGet<Movie>(`movies/${slug}`, fetchSeconds)).data;
   } catch (error) {
     if (error instanceof ApiRequestError && error.status === 404) notFound();
     throw error;
@@ -64,20 +65,26 @@ export async function generateMetadata({
   const t = pagesOf(locale).movie;
   const url = localPath(locale, `/movies/${movie.slug}`);
   // w342, not w780: social crawlers fetch it from the image Worker too (§11.3.4 budget).
+  const description = metaDescription(fill(t.description, { title: movie.title }));
+  // A purged stub is still useful as an address on a return. A failed lookup
+  // is not evidence that its theatrical run ended.
+  const dates =
+    movie.nowShowing === false && !movie.poster && !movie.synopsis
+      ? await serverGetOrNull<DayInfo[]>(`days?movie=${slug}`, fetchSeconds)
+      : null;
   const image = movie.poster ? posterUrl(movie.poster.key, 342) : null;
   return {
     title: fill(t.title, {
       title: movie.year ? `${movie.title} (${movie.year})` : movie.title,
     }),
-    description: metaDescription(
-      `${fill(t.description, { title: movie.title })}${movie.synopsis ? ` ${movie.synopsis}` : ""}`,
-    ),
+    description,
+    ...(dates?.data.length === 0 ? { robots: { index: false, follow: true } } : {}),
     alternates: alternatesOf(locale, `/movies/${movie.slug}`),
     openGraph: {
       type: "video.movie",
       title: movie.title,
       url,
-      ...(movie.synopsis ? { description: movie.synopsis.slice(0, 200) } : {}),
+      description,
       ...(image ? { images: [{ url: image, width: 342 }] } : {}),
     },
   };
@@ -89,14 +96,24 @@ export async function generateMetadata({
  */
 async function loadShowtimes(slug: string): Promise<MovieShowtimesInitial> {
   const load = (date: string) =>
-    serverGetOrNull<MovieShowtimesPayload>(`movies/${slug}/showtimes?date=${date}`, revalidate);
+    serverGetOrNull<MovieShowtimesPayload>(`movies/${slug}/showtimes?date=${date}`, fetchSeconds);
+  const date = pktDate();
   const [todays, dates] = await Promise.all([
-    load(pktDate()),
-    serverGetOrNull<DayInfo[]>(`days?movie=${slug}`, revalidate),
+    load(date),
+    serverGetOrNull<DayInfo[]>(`days?movie=${slug}`, fetchSeconds),
   ]);
-  const tomorrows = todays?.data.cinemas.length === 0 ? await load(addDays(pktDate(), 1)) : null;
+  const tomorrows =
+    todays && !remaining(todays.data.cinemas, nowMs()).length ? await load(addDays(date, 1)) : null;
   const days = [todays, tomorrows].filter((d): d is Envelope<MovieShowtimesPayload> => d !== null);
-  return { days, dates: Array.isArray(dates?.data) ? dates.data.map((d) => d.date) : null };
+  const renderedAt = nowMs();
+  return {
+    renderedAt,
+    days: days.map((d) => ({
+      ...d,
+      data: { ...d.data, cinemas: remaining(d.data.cinemas, renderedAt) },
+    })),
+    dates: Array.isArray(dates?.data) ? dates.data.map((d) => d.date) : null,
+  };
 }
 
 /** A synopsis longer than this gets "More" (about three lines on a phone). */
@@ -131,7 +148,7 @@ export default async function MoviePage({ params }: PageProps<"/[locale]/movies/
       .map((g) => label("genre", g, msg)),
     ...languages,
   ].filter((f): f is string => f !== null);
-  const certificate = movie.rating.certification;
+  const certificate = certification(movie.rating.certification);
   // The title word by word (CSS staggers them; spaces stay text, so it reads as one line).
   const words = movie.title.split(/(\s+)/).filter(Boolean);
 
@@ -258,13 +275,7 @@ export default async function MoviePage({ params }: PageProps<"/[locale]/movies/
       </section>
 
       <div className="detail-body mx-auto flex w-full max-w-(--container-max) flex-col gap-12 px-(--page-x)">
-        <Suspense
-          fallback={
-            <MovieShowtimesStatic slug={movie.slug} title={movie.title} initial={initial} />
-          }
-        >
-          <MovieShowtimes slug={movie.slug} title={movie.title} initial={initial} />
-        </Suspense>
+        <MovieShowtimes slug={movie.slug} title={movie.title} initial={initial} />
       </div>
     </main>
   );

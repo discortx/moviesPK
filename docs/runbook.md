@@ -56,6 +56,10 @@ Worker `moviespk-img` with the private bucket `moviespk-prod`. Account facts:
 - **Alerts:** issues `[alert] <cinema>: <type>`; closed automatically by the next `ok` run. The canary adds its own alert types and a daily digest (below).
 - **Debug:** on failure, the `debug-<run id>` artifact holds the cleaned raw payloads
   (7 days).
+- **Refresh city pages:** the runs that start at 03, 07, 11, 15, 19 and 23 UTC (19 is midnight PKT)
+  then ask for `/lahore`, `/karachi` and `/islamabad` once, so the site rebuilds them
+  (`scripts/refresh_pages.py`). It never fails the run. If Vercel's ISR writes near 50% of the
+  monthly 200,000, remove this step first.
 
 ### `scrape-canary` (plan §10.5, P2-03)
 

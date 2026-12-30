@@ -3,7 +3,10 @@
 import { useMessages } from "../features/locale/LocaleProvider";
 import { fill, rich } from "../messages/format";
 import { useQuery } from "@tanstack/react-query";
-import { useSearchParams } from "next/navigation";
+import { useUrlQuery } from "../features/url/useUrlQuery";
+import { useScheduleClock } from "../features/time/useScheduleClock";
+import { usePktToday } from "../features/time/usePktToday";
+import { remaining } from "../lib/schedule";
 import { usePathname, useRouter } from "../features/locale/navigation";
 import { useId, useMemo, useRef } from "react";
 import { sortByDistance } from "../features/location/distance";
@@ -11,7 +14,7 @@ import { useRegisterPageScope } from "../features/location/PageScope";
 import { useLocation } from "../features/location/useLocation";
 import { browserGet } from "../lib/api";
 import { CITIES, cityAnd, cityParam, type City } from "../lib/cities";
-import { addDays, formatPktTime, pktDate } from "../lib/time";
+import { addDays, formatPktTime, nowMs, pktDate } from "../lib/time";
 import type { Cinema, DayInfo, Envelope, Movie, Showtime } from "../lib/types";
 import { CinemaShowtimeList, type CinemaShows } from "./CinemaShowtimeList";
 import { DateTabs, dayPhrase, validDate } from "./DateTabs";
@@ -24,9 +27,7 @@ import { ShowtimesSkeleton } from "./Skeleton";
  * every city's cinemas, under one heading per city. The server renders the "All cities" view
  * of today (or tomorrow, late at night) into the HTML (`initial`, plan_seo.md SEO-05), so
  * search engines see the showtimes and cinema links; other cities and days load in the browser
- * from the same-origin API. `useSearchParams` makes Next skip a static page's Suspense
- * children on the server, so the page uses `MovieShowtimesStatic` (no URL query) as the
- * fallback: that is what the HTML carries, and the browser swaps in `MovieShowtimes`.
+ * from the same-origin API. Only the query reader suspends.
  *
  * Right after the page header: the h2 naming the scope, the day strip (days with shows, from
  * `/api/v1/days`), one note line ("Times from each cinema's website · as of 7:08 PM PKT ·
@@ -76,6 +77,7 @@ type Payload = MovieShowtimesPayload;
 /** The server's "All cities" data: one envelope per day it loaded, and the dates with shows. */
 export interface MovieShowtimesInitial {
   days: Envelope<Payload>[];
+  renderedAt?: number;
   /** `/api/v1/days?movie=` for all cities; null when it could not be loaded. */
   dates: string[] | null;
 }
@@ -84,27 +86,16 @@ export interface MovieShowtimesInitial {
 const FRESH_MS = 5 * 60 * 1000;
 
 type Props = { slug: string; title: string; initial?: MovieShowtimesInitial };
-type Query = Pick<URLSearchParams, "get" | "toString">;
-const NO_QUERY: Query = new URLSearchParams();
-
-/** The showtimes for the URL's city, date and filters (needs a Suspense boundary). */
-export function MovieShowtimes(props: Props) {
-  return <ShowtimesView {...props} params={useSearchParams()} />;
-}
-
-/** The same view with no URL query: the server-rendered "All cities" fallback. */
-export function MovieShowtimesStatic(props: Props) {
-  return <ShowtimesView {...props} params={NO_QUERY} />;
-}
-
-function ShowtimesView({ slug, title, initial, params }: Props & { params: Query }) {
+export function MovieShowtimes({ slug, title, initial }: Props) {
+  const { query: search, reader } = useUrlQuery();
+  const params = new URLSearchParams(search);
   const msg = useMessages();
   const router = useRouter();
   const pathname = usePathname();
   const id = useId();
   const location = useLocation();
 
-  const today = pktDate();
+  const today = usePktToday(pktDate(new Date(initial?.renderedAt ?? nowMs())));
   const urlCity = params.get("city");
   const city = location.cities.find((c) => c.slug === urlCity) ?? location.city;
   const picked = params.get("date");
@@ -141,8 +132,13 @@ function ShowtimesView({ slug, title, initial, params }: Props & { params: Query
   });
   // No day in the URL and none left today (late evening): show tomorrow instead.
   const tomorrow = addDays(today, 1);
-  const tryTomorrow =
-    picked === null && askedQuery.isSuccess && askedQuery.data.data.cinemas.length === 0;
+  const raw = askedQuery.data?.data.cinemas ?? [];
+  const now =
+    useScheduleClock(
+      initial?.renderedAt ?? nowMs(),
+      raw.flatMap((g) => g.showtimes.map((s) => s.startsAt)),
+    ) ?? nowMs();
+  const tryTomorrow = picked === null && askedQuery.isSuccess && remaining(raw, now).length === 0;
   const tomorrowQuery = useQuery({
     queryKey: ["movie-showtimes", slug, citySlug, tomorrow],
     queryFn: load(tomorrow),
@@ -171,7 +167,7 @@ function ShowtimesView({ slug, title, initial, params }: Props & { params: Query
     staleTime: FRESH_MS,
   });
 
-  const cinemas = useMemo(() => query.data?.data.cinemas ?? [], [query.data]);
+  const cinemas = useMemo(() => remaining(query.data?.data.cinemas ?? [], now), [query.data, now]);
   const groups: CinemaShows[] = useMemo(() => {
     const raw = cinemas.filter((g) => g.showtimes.length > 0);
     const point = location.source === "gps" ? location.point : null;
@@ -191,6 +187,7 @@ function ShowtimesView({ slug, title, initial, params }: Props & { params: Query
       aria-labelledby={`${id}-h`}
       className="flex scroll-mt-24 flex-col gap-5"
     >
+      {reader}
       <h2 id={`${id}-h`} ref={heading} tabIndex={-1} className="section-title">
         {cityName ? fill(msg.movie.inCity, { city: cityName }) : msg.movie.inAll}
       </h2>

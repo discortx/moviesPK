@@ -164,6 +164,32 @@ export function HistoryHold() {
   return null;
 }
 
+/** How long a link that had focus after Back is given it again if the page redraws it. */
+const KEEP_FOCUS_MS = 3000;
+
+/**
+ * Focuses a link of the page Back has opened, and again if that link is replaced while the page
+ * settles (a movie page draws every city's cinemas, then its address's city), until the reader
+ * does something or leaves.
+ */
+function keepFocus(key: string, find: () => HTMLElement | null | undefined) {
+  const focus = () => find()?.focus({ preventScroll: true });
+  focus();
+  const own = ["pointerdown", "keydown"];
+  const stop = () => {
+    redrawn.disconnect();
+    clearTimeout(until);
+    own.forEach((type) => removeEventListener(type, stop));
+  };
+  const redrawn = new MutationObserver(() => {
+    if (shownKey !== key) stop();
+    else if (document.activeElement === document.body) focus();
+  });
+  redrawn.observe(document.body, { childList: true, subtree: true });
+  const until = window.setTimeout(stop, KEEP_FOCUS_MS);
+  own.forEach((type) => addEventListener(type, stop));
+}
+
 /** After Back or Forward, puts the page back where it was. Reads the query: needs Suspense. */
 export function HistoryScroll() {
   const path = usePathname();
@@ -205,18 +231,20 @@ export function HistoryScroll() {
     // The card that was clicked, not another card of the same movie (cardMotion.ts).
     const slug = /^(?:\/ur)?\/movies\/([^/?]+)/.exec(left)?.[1];
     if (slug)
-      returnCard(decodeURIComponent(slug))
-        ?.querySelector<HTMLElement>('a:not([aria-hidden="true"])') // a cinema card's poster link is hidden
-        ?.focus({ preventScroll: true });
+      keepFocus(key, () =>
+        returnCard(decodeURIComponent(slug))?.querySelector<HTMLElement>(
+          'a:not([aria-hidden="true"])', // a cinema card's poster link is hidden
+        ),
+      );
     // Back from a cinema page: that cinema's link (a cinema is on a page once).
     const cinema = /^(?:\/ur)?\/cinemas\/([^/?]+)/.exec(left)?.[1];
     if (cinema) {
       const id = decodeURIComponent(cinema);
-      document
-        .querySelector<HTMLElement>(
+      keepFocus(key, () =>
+        document.querySelector<HTMLElement>(
           `main :is(a[href$="/cinemas/${id}"], a[href*="/cinemas/${id}?"])`,
-        )
-        ?.focus({ preventScroll: true });
+        ),
+      );
     }
   }, [key, path]);
 

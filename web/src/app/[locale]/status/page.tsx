@@ -1,3 +1,4 @@
+import { scheduleState } from "../../../lib/schedule";
 import type { Metadata } from "next";
 import { localeOf } from "../../../lib/locale";
 import { alternatesOf } from "../../../lib/seo";
@@ -7,7 +8,7 @@ import { Link } from "../../../components/LocaleLink";
 import { serverGetOrNull } from "../../../lib/api";
 import type { Messages } from "../../../messages/en";
 import { MAIN_ID, SITE_NAME } from "../../../lib/site";
-import { formatPktDay, formatPktTime, pktDate } from "../../../lib/time";
+import { nowMs, formatPktDay, formatPktTime, pktDate } from "../../../lib/time";
 import type { HealthStatus } from "../../../lib/types";
 import { PageHeader } from "../../../components/PageHeader";
 import { StatusBadge } from "../../../components/StatusBadge";
@@ -18,7 +19,7 @@ import { StatusBadge } from "../../../components/StatusBadge";
  * were updated, and its last 7 runs (type and summary only, never raw error text). The API
  * has no session count, so that column waits for ui.md §11.6.
  */
-export const revalidate = 300;
+export const revalidate = 0;
 
 export async function generateMetadata({
   params,
@@ -33,6 +34,7 @@ export async function generateMetadata({
 }
 
 interface StatusRun {
+  listed?: number;
   job: string;
   status: Exclude<HealthStatus, "unknown">;
   startedAt: string;
@@ -58,11 +60,24 @@ function when(iso: string, msg: Messages): string {
   });
 }
 
+function ScheduleBadge({
+  venue,
+  labels,
+}: {
+  venue: StatusCinema;
+  labels: ReturnType<typeof pagesOf>["status"]["states"];
+}) {
+  const state = scheduleState(venue, nowMs());
+  const colour =
+    state === "empty" || state === "stale" ? "unknown" : state === "review" ? "blocked" : state;
+  return <StatusBadge status={colour} text={labels[state]} />;
+}
+
 export default async function StatusPage({ params }: PageProps<"/[locale]/status">) {
   const locale = localeOf(await params);
   const msg = messagesOf(locale);
   const t = pagesOf(locale).status;
-  const body = await serverGetOrNull<StatusCinema[]>("status", revalidate);
+  const body = await serverGetOrNull<StatusCinema[]>("status", 300);
   const cityName = (slug: string) => msg.cities[slug] ?? slug;
   return (
     <main id={MAIN_ID} tabIndex={-1} className="page-shell">
@@ -125,7 +140,7 @@ export default async function StatusPage({ params }: PageProps<"/[locale]/status
                     ) : null}
                   </th>
                   <td className="px-4 py-3">
-                    <StatusBadge status={c.status} text={t.states[c.status]} />
+                    <ScheduleBadge venue={c} labels={t.states} />
                   </td>
                   <td className="px-4 py-3 tabular-nums">
                     {c.lastSuccessAt ? when(c.lastSuccessAt, msg) : t.notYet}

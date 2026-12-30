@@ -30,6 +30,11 @@ function runItem(run: Document): Record<string, unknown> {
   return {
     job: run.job,
     status: run.status,
+    ...(run.job === "full" &&
+    Number.isSafeInteger(run.counts?.showtimes) &&
+    run.counts.showtimes >= 0
+      ? { listed: run.counts.showtimes }
+      : {}),
     startedAt: iso(run.startedAt),
     ...(finished ? { finishedAt: finished } : {}),
     errors: errors.slice(0, MAX_ERRORS).map((e) => ({

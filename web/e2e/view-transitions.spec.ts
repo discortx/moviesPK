@@ -364,9 +364,18 @@ test("the home page's cinema ticket grows into the cinema page's header and shri
 }) => {
   await cinemaFlight(
     page,
-    "/lahore",
+    "/",
     (p) => p.locator('.home-tickets a.ticket[href="/cinemas/cinestar-township-lahore"]'),
     ["surface", "body", "logo", "name"],
+  );
+});
+
+test("a city page's cinema name flies to the cinema page and back", async ({ page }) => {
+  await cinemaFlight(
+    page,
+    "/lahore",
+    (p) => p.locator('.cinema-times a[href="/cinemas/cinestar-township-lahore"]'),
+    ["name"],
   );
 });
 

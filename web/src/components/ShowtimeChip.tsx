@@ -102,6 +102,9 @@ export function ShowtimeChip({
       {show.bookingUrl ? (
         <a
           href={show.bookingUrl}
+          onClick={(event) => {
+            if (!(Date.parse(show.startsAt) > Date.now())) event.preventDefault();
+          }}
           target="_blank"
           rel="noopener noreferrer"
           aria-label={label}

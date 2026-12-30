@@ -1,6 +1,6 @@
 # Urdu wording to review
 
-Every line the site writes, in English and Urdu: 401 lines. The owner approved the Urdu on 2026-12-24.
+Every line the site writes, in English and Urdu. The owner approved the Urdu on 2026-12-24, and lines 8, 9, 33, 386 and 402 to 410 (design.md M32) on 2026-12-30.
 
 **How to review:** note the line number and what it should say, for example "14: کل کے شو". Lines you don't mention are taken as fine.
 
@@ -27,8 +27,8 @@ Every line the site writes, in English and Urdu: 401 lines. The owner approved t
 |---|---|---|
 | 6 | Now showing | اب سنیما گھروں میں |
 | 7 | Now showing in {city} | اب {city} کے سنیما گھروں میں |
-| 8 | {cinemas} in {n} city | {n} شہر میں {cinemas} |
-| 9 | {cinemas} in {n} cities | {n} شہروں میں {cinemas} |
+| 8 | {movies} at {n} cinema {when} | {n} سنیما گھر میں {when} کی {movies} |
+| 9 | {movies} at {n} cinemas {when} | {n} سنیما گھروں میں {when} کی {movies} |
 | 10 | Updated {time} PKT | آخری اپ ڈیٹ {time} |
 | 11 | See all movies | تمام فلمیں دیکھیں |
 | 12 | No more shows today {place}, so these are tomorrow's. | آج {place} مزید کوئی شو نہیں، اس لیے یہ کل کی فلمیں ہیں۔ |
@@ -45,6 +45,12 @@ Every line the site writes, in English and Urdu: 401 lines. The owner approved t
 | 23 | action movies | ایکشن فلمیں |
 | 24 | {title}: back | {title}: پیچھے |
 | 25 | {title}: more | {title}: مزید |
+| 402 | {movies} at {cinemas} cinemas in {cities} cities {when} | {cities} شہروں کے {cinemas} سنیما گھروں میں {when} کی {movies} |
+| 403 | Cinemas · {day} | سنیما گھر · {day} |
+| 404 | {n} more | مزید {n} |
+| 405 | {n} more movie | مزید {n} فلم |
+| 406 | {n} more movies | مزید {n} فلمیں |
+| 407 | No more shows today. | آج مزید کوئی شو نہیں۔ |
 
 ### Featured movie (top of the home page)
 
@@ -57,9 +63,7 @@ Every line the site writes, in English and Urdu: 401 lines. The owner approved t
 | 30 | Pause the slideshow | سلائیڈ شو روکیں |
 | 31 | Language | زبان |
 | 32 | Languages | زبانیں |
-| 33 | Next show today | آج کا اگلا شو |
-| 34 | Next show tomorrow | کل کا پہلا شو |
-| 35 | Showing today | آج لگی ہے |
+| 33 | Next show · {day} | اگلا شو · {day} |
 | 36 | Showing tomorrow | کل لگے گی |
 | 37 | City and format | شہر اور فارمیٹ |
 | 38 | Showtimes for {title} | {title} کے شو کے اوقات |
@@ -577,8 +581,11 @@ Every line the site writes, in English and Urdu: 401 lines. The owner approved t
 
 | No. | English | Urdu |
 |---|---|---|
-| 386 | Movies in {city} Today · Cinema Showtimes | {city} میں آج کی فلمیں · شو کے اوقات |
+| 386 | Movies in {city} Today · Cinema Timings | {city} میں آج کی فلمیں · سنیما کے اوقات |
 | 387 | Movies playing today at every cinema in {city}, with showtimes and timings for the next two weeks. | {city} کے ہر سنیما گھر میں آج لگی فلمیں، اگلے دو ہفتوں کے شو کے اوقات کے ساتھ۔ |
+| 408 | Movies {when} at {cinemas} in {city}, with showtimes and timings. | {city} میں {when} {cinemas} میں لگنے والی فلمیں اور شو کے اوقات۔ |
+| 409 | Movies {when} at {cinemas} and {n} more cinema in {city}, with showtimes and timings. | {city} میں {when} {cinemas} اور مزید {n} سنیما گھر میں لگنے والی فلمیں اور شو کے اوقات۔ |
+| 410 | Movies {when} at {cinemas} and {n} more cinemas in {city}, with showtimes and timings. | {city} میں {when} {cinemas} اور مزید {n} سنیما گھروں میں لگنے والی فلمیں اور شو کے اوقات۔ |
 
 ### Movies page: description for Google
 

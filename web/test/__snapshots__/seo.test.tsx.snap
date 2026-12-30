@@ -22,6 +22,7 @@ exports[`JSON-LD > Movie, MovieTheater and ScreeningEvent match the snapshot 1`]
       "startDate": "2026-11-30T14:45:00.000Z",
       "videoFormat": "2D",
       "workPresented": {
+        "@id": "https://moviespk.example/movies/sanjog-2026#film",
         "@type": "Movie",
         "name": "Sanjog",
         "url": "https://moviespk.example/movies/sanjog-2026",
@@ -30,6 +31,7 @@ exports[`JSON-LD > Movie, MovieTheater and ScreeningEvent match the snapshot 1`]
   ],
   "movie": {
     "@context": "https://schema.org",
+    "@id": "https://moviespk.example/movies/sanjog-2026#film",
     "@type": "Movie",
     "alternateName": "ਸੰਜੋਗ",
     "contentRating": "U",

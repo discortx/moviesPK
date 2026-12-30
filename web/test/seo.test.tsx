@@ -121,6 +121,37 @@ describe("JSON-LD", () => {
     );
   });
 
+  it.each(["inactive", "active", "returns", "unavailable"])(
+    "movie metadata during %s lifecycle",
+    async (phase) => {
+      vi.stubEnv("API_ORIGIN", "https://api.example.test");
+      const movie = {
+        ...SANJOG,
+        poster: undefined,
+        synopsis: undefined,
+        nowShowing: phase === "active",
+      };
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (url: string) => {
+          if (url.includes("/days?")) {
+            if (phase === "unavailable") return new Response(null, { status: 503 });
+            return Response.json({ data: phase === "returns" ? [{ date: "2026-12-31" }] : [] });
+          }
+          return Response.json({ data: movie });
+        }),
+      );
+      const page = await import("../src/app/[locale]/movies/[slug]/page");
+      const meta = await page.generateMetadata({
+        params: Promise.resolve({ slug: movie.slug, locale: "ur" }),
+      } as never);
+      expect(meta.description).toMatch(/[\u0600-\u06ff]/);
+      expect(meta.robots).toEqual(
+        phase === "inactive" ? { index: false, follow: true } : undefined,
+      );
+    },
+  );
+
   it("the movie page carries the Movie JSON-LD", async () => {
     vi.stubEnv("API_ORIGIN", "https://api.example.test");
     // The movie, and (SEO-05) its showtimes and the day's movies, which the page also loads.
@@ -167,7 +198,7 @@ describe("sitemap and robots", () => {
     vi.stubEnv("API_ORIGIN", "https://api.example.test");
     vi.stubGlobal(
       "fetch",
-      vi.fn(() => Promise.reject(new Error("down"))),
+      vi.fn(() => Promise.resolve(Response.json({ data: [], meta: {} }))),
     );
     const entries = await sitemap();
     const english = englishOf(entries);
@@ -271,17 +302,34 @@ describe("sitemap and robots", () => {
     }
   });
 
-  it("API down: the home page, the cities and the movie and cinema lists are still listed", async () => {
-    vi.stubEnv("API_ORIGIN", "https://api.example.test");
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(() => Promise.reject(new Error("down"))),
-    );
+  it("no API configured (CI's build): lists the pages that need no API, and asks for nothing", async () => {
+    vi.stubEnv("API_ORIGIN", "");
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
     const urls = englishOf(await sitemap());
     expect(urls).toHaveLength(3 + CITIES.length);
     expect(urls).toContain(`${SITE}/movies`);
     expect(urls).toContain(`${SITE}/cinemas`);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  it.each(["down", "partial", "invalid", "bad-key"])(
+    "rejects %s feeds rather than publishing truncated XML",
+    async (mode) => {
+      vi.stubEnv("API_ORIGIN", "https://api.example.test");
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (url: string) => {
+          if (mode === "down" || (mode === "partial" && url.includes("city=lahore")))
+            return new Response(null, { status: 503 });
+          return Response.json({
+            data: mode === "invalid" ? null : mode === "bad-key" ? [{ id: "?x", slug: "?x" }] : [],
+          });
+        }),
+      );
+      await expect(sitemap()).rejects.toThrow();
+    },
+  );
 
   it("robots: everything but the API and test routes; points at the sitemap", () => {
     expect(robots()).toEqual({

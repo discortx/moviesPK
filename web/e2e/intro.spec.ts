@@ -22,6 +22,20 @@ const intro = (page: Page) => page.locator("#intro");
 
 test("plays on the first visit, ignores taps and keys, then reveals the page", async ({ page }) => {
   await human(page);
+  // Hold the CSS iris and its independent fallback timer while the browser
+  // receives the real input events. Slow runners can miss this 1.9s window.
+  const start = new Date();
+  await page.clock.install({ time: start });
+  await page.clock.pauseAt(new Date(start.getTime() + 60_000));
+  await page.addInitScript(() => {
+    const observer = new MutationObserver(() => {
+      const element = document.getElementById("intro");
+      if (!element) return;
+      element.style.animationPlayState = "paused";
+      observer.disconnect();
+    });
+    observer.observe(document, { childList: true, subtree: true });
+  });
   await page.goto("/");
   await expect(playing(page)).toHaveCount(1);
   await expect(intro(page)).toBeVisible();
@@ -33,6 +47,8 @@ test("plays on the first visit, ignores taps and keys, then reveals the page", a
   await page.keyboard.press("Escape");
   await page.keyboard.press("Enter");
   await expect(intro(page)).toBeVisible();
+  await intro(page).evaluate((element) => element.style.removeProperty("animation-play-state"));
+  await page.clock.resume();
 
   await expect(playing(page)).toHaveCount(0, { timeout: 5_000 });
   await expect(intro(page)).toBeHidden();

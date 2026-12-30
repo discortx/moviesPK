@@ -2,18 +2,21 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useMessages } from "../features/locale/LocaleProvider";
-import { fill, plural } from "../messages/format";
+import { fill, plural, rich } from "../messages/format";
 import { Link } from "./LocaleLink";
 import { useId, useRef, type ReactNode } from "react";
 import { featuredPicks, type NextShow } from "../features/movies/hero";
 import { nowShowing, themeRows, topCinemas } from "../features/movies/rows";
 import { usePktToday } from "../features/time/usePktToday";
+import type { FilmTimes } from "../features/movies/cinemaTimes";
 import { browserGet } from "../lib/api";
 import { cityAnd, moviePageQuery } from "../lib/cities";
 import { areaLabel } from "../lib/area";
-import { addDays } from "../lib/time";
+import { addDays, formatPktDay } from "../lib/time";
 import type { Cinema, MovieListItem } from "../lib/types";
+import { CinemaTimes } from "./CinemaTimes";
 import { Hero } from "./Hero";
+import { LocationBar } from "./LocationBar";
 import { SeeAll } from "./SeeAll";
 import { CinemaTagline, Tagline } from "./Tagline";
 import { MovieCard } from "./MovieCard";
@@ -38,8 +41,12 @@ interface Props {
   shows: Readonly<Record<string, readonly NextShow[]>>;
   /** The server's clock when it rendered the page. */
   renderedAt: number;
-  /** The page's heading (server-rendered), at the start of "Now showing". */
-  header: ReactNode;
+  /** A city's coming shows on `serverDate` by cinema id; null where the page has tickets only. */
+  times?: Readonly<Record<string, readonly FilmTimes[]>> | null;
+  /** The page's h1, at the start of "Now showing". */
+  heading: string;
+  /** The newest scrape among the scope's cinemas. */
+  asOf?: string;
   /** The out-of-date bar (server-rendered), or nothing. */
   notice?: ReactNode;
 }
@@ -47,8 +54,9 @@ interface Props {
 /**
  * The home and city pages (design.md M19; owner, 2026-12-17): the hero, a headline, "Now
  * showing" (the page's h1) as two lines of posters, the themed rows (In Urdu and Punjabi, Horror
- * nights, Action; each slides sideways, and is left out on a day with none of its movies), then
- * a second headline and a few cinema cards. Each row's heading ends with a button to the full
+ * nights, Action; each slides sideways, and is left out on a day with none of its movies or with
+ * none that "Now showing" lacks), then a second headline and a few cinemas: with their next times
+ * in a city that has several (CinemaTimes, M32), else as tickets. Each row's heading ends with a button to the full
  * list (M22). The day, genres and filters are on
  * `/movies`; these pages always show today, or tomorrow once today has no shows left.
  *
@@ -65,7 +73,9 @@ export function HomeRows({
   cinemas,
   shows,
   renderedAt,
-  header,
+  times = null,
+  heading,
+  asOf,
   notice,
 }: Props) {
   const msg = useMessages();
@@ -87,7 +97,14 @@ export function HomeRows({
   const featured = featuredPicks(list ?? []);
   const now = nowShowing(list ?? []);
   const rows = themeRows(list ?? []);
-  const cards = topCinemas(cinemas ?? [], list);
+  const cards = topCinemas(cinemas ?? [], list, citySlug === null);
+  // The server's times stay, under their own date, until another day's list has arrived.
+  const ownDay = fromServer || !dayQuery.isSuccess;
+  const withTimes = times !== null && ownDay && cards.length > 0;
+  // The counts say "today": not on a copy opened on a later day, unless that day's list is here.
+  const counted = ownDay ? clientToday <= serverDate : true;
+  const showing = new Set((list ?? []).flatMap((m) => m.cinemaIds));
+  const open = (cinemas ?? []).filter((c) => showing.has(c.id));
   const cinemaCount = cinemas?.length ?? 0;
   const movieHref = (m: MovieListItem) => `/movies/${m.slug}${moviePageQuery(citySlug)}`;
   const allMovies = `/movies${moviePageQuery(citySlug)}`;
@@ -115,7 +132,15 @@ export function HomeRows({
       <div className="home-rows mx-auto flex w-full max-w-(--container-max) flex-col px-(--page-x)">
         <section aria-label={msg.home.now} className="flex flex-col gap-4">
           <div className="row-head row-head-top">
-            {header}
+            <LocationBar
+              heading={heading}
+              asOf={asOf}
+              movieCount={counted ? list?.length : 0}
+              cinemaCount={open.length}
+              cityCount={citySlug ? null : new Set(open.map((c) => c.city)).size}
+              when={rolled ? msg.when.tomorrow : msg.when.today}
+              msg={msg}
+            />
             {list && list.length > 0 ? (
               <SeeAll href={allMovies} text={msg.home.seeAllMovies} />
             ) : null}
@@ -166,11 +191,24 @@ export function HomeRows({
             <section aria-labelledby={cinemasId} className="flex flex-col gap-4">
               <div className="row-head">
                 <h2 id={cinemasId} className="row-title">
-                  {msg.cinemas}
+                  {withTimes
+                    ? rich(msg.home.cinemasOn, {
+                        day: (
+                          <span className="whitespace-nowrap">{formatPktDay(serverDate, msg)}</span>
+                        ),
+                      })
+                    : msg.cinemas}
                 </h2>
                 <SeeAll href={allCinemas} text={plural(msg.allCinemasCount, cinemaCount)} />
               </div>
-              {cards.length > 0 ? (
+              {withTimes ? (
+                <CinemaTimes
+                  cinemas={cards}
+                  times={times}
+                  date={serverDate}
+                  renderedAt={renderedAt}
+                />
+              ) : cards.length > 0 ? (
                 <ul className="directory-list home-tickets">
                   {cards.map(({ cinema, count }) => {
                     const city = msg.cities[cinema.city] ?? "";

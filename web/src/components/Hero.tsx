@@ -8,7 +8,9 @@ import { label, shownGenres } from "../features/movies/filters";
 import type { NextShow } from "../features/movies/hero";
 import { moviePageQuery } from "../lib/cities";
 import { BACKDROP_PHONE_MEDIA, backdropSources, posterSources, posterUrl } from "../lib/images";
-import { formatPktTime } from "../lib/time";
+import { certification } from "../lib/schedule";
+import { useScheduleClock } from "../features/time/useScheduleClock";
+import { addDays, formatPktDay, formatPktTime, pktDate } from "../lib/time";
 import type { MovieListItem } from "../lib/types";
 import { BackdropPicture } from "./BackdropPicture";
 import { HeroProjector } from "./HeroProjector";
@@ -77,7 +79,7 @@ function HeroImage({ movie, priority }: { movie: MovieListItem; priority: boolea
           alt=""
           ref={img}
           loading="eager"
-          fetchPriority={priority ? "high" : undefined}
+          fetchPriority={priority ? "high" : "low"}
           decoding="async"
           onError={() => setFailed(true)}
           className="hero-backdrop"
@@ -91,7 +93,7 @@ function HeroImage({ movie, priority }: { movie: MovieListItem; priority: boolea
         sizes={HERO_SIZES}
         ref={img}
         loading="eager"
-        fetchPriority={priority ? "high" : undefined}
+        fetchPriority={priority ? "high" : "low"}
         decoding="async"
         onError={() => setFailed(true)}
         className="hero-backdrop"
@@ -114,7 +116,7 @@ function HeroImage({ movie, priority }: { movie: MovieListItem; priority: boolea
         sizes={phonePoster ? POSTER_SIZES : undefined}
         alt=""
         loading="eager"
-        fetchPriority={priority ? "high" : undefined}
+        fetchPriority={priority ? "high" : "low"}
         decoding="async"
         ref={img}
         onError={() => setPosterFailed(true)}
@@ -122,18 +124,6 @@ function HeroImage({ movie, priority }: { movie: MovieListItem; priority: boolea
       />
     </>
   );
-}
-
-/** The clock for "Next show": the server's at first, the visitor's after, every 30 seconds. */
-function useNow(initial: number): number {
-  const [now, setNow] = useState(initial);
-  useEffect(() => {
-    const tick = () => setNow(Date.now());
-    tick();
-    const timer = setInterval(tick, 30_000);
-    return () => clearInterval(timer);
-  }, []);
-  return now;
 }
 
 /** What the "Next show" card can say: a show, only its time, or neither. */
@@ -175,7 +165,15 @@ export function Hero({
   const [ready, setReady] = useState<readonly number[]>([0]);
   const [onScreen, setOnScreen] = useState(false);
   const [paused, setPaused] = useState(false);
-  const now = useNow(renderedAt);
+  // The server's clock first, so the next show is in the page's HTML. A cached copy can be hours
+  // old: the label names the show's date, never "today", and the visitor's clock then moves on.
+  const now = useScheduleClock(
+    renderedAt,
+    movies.flatMap((m) => [
+      ...(m.nextStartsAt ? [m.nextStartsAt] : []),
+      ...(shows[m.id] ?? []).map((s) => s.startsAt),
+    ]),
+  );
   const count = movies.length;
 
   useEffect(() => {
@@ -216,7 +214,7 @@ export function Hero({
 
   const movie = movies[told] ?? movies[0];
   if (!movie) return null;
-  const cert = movie.rating.certification;
+  const cert = certification(movie.rating.certification);
   const facts = [
     ...shownGenres(movie.genres)
       .slice(0, 2)
@@ -224,8 +222,9 @@ export function Hero({
     runtimeLabel(movie.runtimeMin, msg),
     plural(msg.cinemaCount, movie.cinemaIds.length),
   ].filter((t): t is string => Boolean(t));
-  const next = upcoming(movie, shows[movie.id], now);
-  const when = day ? "tomorrow" : "today";
+  const clock = now ?? renderedAt;
+  const tomorrow = day === addDays(pktDate(new Date(clock)), 1);
+  const next = upcoming(movie, shows[movie.id], clock);
   const href = `/movies/${movie.slug}${moviePageQuery(citySlug, day)}`;
   const swap = `hero-swap${told === slide ? "" : " hero-swap-out"}`;
 
@@ -305,7 +304,13 @@ export function Hero({
           <div className="hero-next">
             <div className={swap}>
               <p className="hero-next-label">
-                {next ? msg.hero.next[when] : msg.hero.showing[when]}
+                {next
+                  ? fill(msg.hero.next, {
+                      day: formatPktDay(pktDate(new Date(next.startsAt)), msg),
+                    })
+                  : tomorrow
+                    ? msg.hero.showingTomorrow
+                    : msg.showtimes}
               </p>
               <p className="hero-next-time">
                 {next ? (

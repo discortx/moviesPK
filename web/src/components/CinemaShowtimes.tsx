@@ -3,10 +3,13 @@
 import { useMessages } from "../features/locale/LocaleProvider";
 import { fill } from "../messages/format";
 import { useQuery } from "@tanstack/react-query";
-import { useSearchParams } from "next/navigation";
+import { useUrlQuery } from "../features/url/useUrlQuery";
+import { useScheduleClock } from "../features/time/useScheduleClock";
+import { usePktToday } from "../features/time/usePktToday";
+import { remaining } from "../lib/schedule";
 import { usePathname, useRouter } from "../features/locale/navigation";
 import { browserGet } from "../lib/api";
-import { pktDate } from "../lib/time";
+import { nowMs, pktDate } from "../lib/time";
 import type { Cinema, Envelope } from "../lib/types";
 import { BookingNote } from "./BookingNote";
 import { CinemaProgramme, type MovieShows } from "./CinemaProgramme";
@@ -29,16 +32,19 @@ export interface CinemaShowtimesPayload {
 export function CinemaShowtimes({
   cinema,
   today,
+  renderedAt,
 }: {
+  renderedAt?: number;
   cinema: Pick<Cinema, "id" | "chain" | "name" | "seatsEnabled">;
   today: Envelope<CinemaShowtimesPayload> | null;
 }) {
   const cinemaId = cinema.id;
-  const params = useSearchParams();
+  const { query: search, reader } = useUrlQuery();
+  const params = new URLSearchParams(search);
   const msg = useMessages();
   const router = useRouter();
   const pathname = usePathname();
-  const todayDate = pktDate();
+  const todayDate = usePktToday(pktDate(new Date(renderedAt ?? nowMs())));
   // The server may send tomorrow's programme when today has no shows left; with no day in
   // the URL, that is the day shown.
   const serverDay = today?.data.date;
@@ -62,9 +68,15 @@ export function CinemaShowtimes({
     router.replace(d === null ? pathname : `${pathname}?date=${d}`, { scroll: false });
   };
 
-  const movies = query.data?.data.movies ?? [];
+  const raw = query.data?.data.movies ?? [];
+  const now = useScheduleClock(
+    renderedAt ?? nowMs(),
+    raw.flatMap((g) => g.showtimes.map((s) => s.startsAt)),
+  );
+  const movies = remaining(raw, now ?? nowMs());
   return (
     <section aria-labelledby="programme" className="flex flex-col gap-5">
+      {reader}
       <div className="section-head">
         <div>
           <h2 id="programme">{msg.showtimes}</h2>
@@ -75,7 +87,9 @@ export function CinemaShowtimes({
         <DateTabs value={date} today={todayDate} onChange={setDate} />
         {rolled ? <p className="pt-2 text-sm font-medium">{msg.cinema.rolled}</p> : null}
       </div>
-      {query.isPending ? (
+      {query.isPending && !today && picked === null ? (
+        <p role="status">{msg.loadFailed}</p>
+      ) : query.isPending ? (
         <ShowtimesSkeleton />
       ) : query.isError ? (
         <p role="status">

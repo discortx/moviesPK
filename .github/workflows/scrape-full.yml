@@ -106,6 +106,7 @@ jobs:
           CINEMA: ${{ inputs.cinema }}
           REBUILD_IMAGES: ${{ inputs.rebuild_images }}
         run: |
+          echo "SCRAPE_HOUR=$(date -u +%-H)" >> "$GITHUB_ENV"
           args=(run --job full --config-dir scraper/config)
           if [ -n "$CINEMA" ]; then
             if ! [[ "$CINEMA" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]]; then
@@ -116,6 +117,15 @@ jobs:
           if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
           if [ "$REBUILD_IMAGES" = "true" ]; then args+=(--rebuild-images); fi
           python -m moviespk_scraper "${args[@]}"
+
+      # City pages are rebuilt only when somebody asks for them: ask, every 4th hour, so readers
+      # and search engines find today's times. One failed cinema does not stop it.
+      - name: Refresh city pages
+        if: >-
+          !cancelled() && env.SCRAPE_HOUR != '' && env.DRY_RUN != 'true' && inputs.cinema == ''
+          && vars.SCRAPE_ENVIRONMENT == 'production'
+        continue-on-error: true
+        run: python scripts/refresh_pages.py --hour "$SCRAPE_HOUR"
 
       - name: Save private seat observations
         if: always() && env.MOVIESPK_SEATS_ENABLED == 'true'

@@ -184,7 +184,9 @@ export function Programme({
         {header}
         <div className="city-toolbar">
           <DateTabs value={day} today={today} days={days} onChange={toDay} />
-          {(list?.length ?? 0) > 0 ? (
+          {loading ? (
+            <div className="min-h-11" aria-hidden="true" />
+          ) : (list?.length ?? 0) > 0 ? (
             <div className="city-filters">
               {topGenres.length > 1 ? (
                 <div
@@ -283,7 +285,9 @@ export function Programme({
             <p className="text-sm font-medium">{fill(msg.list.rolled, { place: inPlace })}</p>
           ) : null}
 
-          {loading ? null : list === null ? (
+          {loading ? (
+            <div className="min-h-screen" aria-hidden="true" />
+          ) : list === null ? (
             <p>{msg.unavailable}</p>
           ) : list.length === 0 ? (
             day === today ? (

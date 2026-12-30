@@ -383,6 +383,13 @@ describe("StaleNote and StaleFlag (ui.md §5.5; design.md M11)", () => {
 });
 
 describe("MovieShowtimes (client)", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-30T10:00:00Z"));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
   // These tests show one chosen city (no GPS point); "All cities" has its own test.
   beforeEach(() => {
     localStorage.setItem(
@@ -813,7 +820,7 @@ describe("movie page (server)", () => {
     expect(urls.some((u) => u.startsWith("/api/v1/movies?"))).toBe(false); // no "Also showing" list
   });
 
-  it("ISR 300 s, like the city and cinema pages (the HTML carries showtimes)", () => {
-    expect(moviePage.revalidate).toBe(300);
+  it("renders bookings per request so cached HTML cannot advertise expired times", () => {
+    expect(moviePage.revalidate).toBe(0);
   });
 });
