@@ -102,6 +102,16 @@ def tmdb_refresh_times(db: DB) -> dict[int, datetime | None]:
     return times
 
 
+def tmdb_ids_missing_art(db: DB) -> frozenset[int]:
+    """The ``tmdbId`` of every stored movie without a poster or without a backdrop (null, or
+    not checked yet): these are refreshed daily (§10.4 step 8)."""
+    query: Document = {
+        "tmdbId": {"$exists": True},
+        "$or": [{"poster": None}, {"backdrop": None}],  # null or absent
+    }
+    return frozenset(int(doc["tmdbId"]) for doc in db[MOVIES].find(query, {"tmdbId": 1}))
+
+
 def alias_id(alias: str, cinema_id: str | None) -> str:
     """``_id`` is the normalized alias; a cinema-specific alias is ``alias|cinemaId``."""
     return f"{alias}|{cinema_id}" if cinema_id else alias

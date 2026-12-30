@@ -340,6 +340,13 @@ def test_needs_refresh_every_7_days() -> None:
     assert needs_refresh(now - timedelta(days=7), now)
 
 
+def test_a_film_without_art_is_refreshed_daily() -> None:
+    now = datetime(2026, 11, 25, tzinfo=UTC)
+    recent, day_old = now - timedelta(hours=23), now - timedelta(days=1)
+    due = refresh_schedule({1: recent, 2: day_old, 3: day_old}, now, missing_art={1, 2})
+    assert [due(1), due(2), due(3)] == [False, True, False]  # 3 has its art: every 7 days
+
+
 # --- the 7-day refresh through aliases (§10.4 step 8, audit F-002) ------------------------
 
 

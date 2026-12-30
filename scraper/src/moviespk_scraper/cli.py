@@ -378,7 +378,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         except DatabaseUnavailableError as exc:
             return _error(str(exc))
         stored_aliases = [Alias.from_document(d) for d in repo.load_aliases(db)]
-        refresh_due = refresh_schedule(repo.tmdb_refresh_times(db), datetime.now(UTC))
+        refresh_due = refresh_schedule(
+            repo.tmdb_refresh_times(db), datetime.now(UTC), repo.tmdb_ids_missing_art(db)
+        )
         sync = sync_cinemas(db, config.cinemas, datetime.now(UTC))
         print(f"cinemas synced: {sync.upserted} from cinemas.yml, {sync.disabled_missing} disabled")
     aliases = AliasTable(

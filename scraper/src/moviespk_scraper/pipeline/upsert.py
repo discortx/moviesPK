@@ -8,6 +8,9 @@ Movies
   only, so URLs never change. Fields come from TMDB details when the match fetched them,
   otherwise from the cinema listing; a matched movie without fresh details keeps its
   TMDB-derived fields.
+* A movie whose ``tmdbId`` changes (a corrected alias) is another film: it loses the old
+  film's poster and backdrop, and without fresh details its ``tmdbRefreshedAt`` too, so the
+  next run fetches the right film's data.
 
 Showtimes
 * ``_id`` = ``pipeline.ids.showtime_id`` (cinemaId | movieKey | startsAt | hall | format),
@@ -217,7 +220,14 @@ def _upsert_movie(
         fields["tmdbId"] = tmdb_id
 
     on_insert: Document = {"slug": slug, "localKey": local_key, "poster": None, "createdAt": now}
-    repo.upsert_movie(db, movie_id, fields, on_insert)
+    unset: list[str] = []
+    old_tmdb_id = existing.get("tmdbId") if existing is not None else None
+    if tmdb_id is not None and old_tmdb_id is not None and old_tmdb_id != tmdb_id:
+        fields["poster"] = on_insert.pop("poster")  # one update may not name a path twice
+        unset.append("backdrop")
+        if match.details is None:
+            unset.append("tmdbRefreshedAt")
+    repo.upsert_movie(db, movie_id, fields, on_insert, unset)
     stored = db[repo.MOVIES].find_one(
         {"_id": movie_id},
         {"title": 1, "genres": 1, "runtimeMin": 1, "poster": 1, "backdrop": 1, "tmdbId": 1},
