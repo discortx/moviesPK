@@ -27,6 +27,8 @@ from moviespk_scraper.core.errors import SchemaDriftError
 from moviespk_scraper.core.http import ScraperHttpClient
 from moviespk_scraper.core.logging import get_logger
 from moviespk_scraper.core.offline import FixtureTransport, captured_at
+from moviespk_scraper.pipeline.ids import showtime_id
+from moviespk_scraper.pipeline.normalize import normalize_showtime
 
 TESTS = Path(__file__).resolve().parents[1]
 FIXTURES = TESTS / "fixtures"
@@ -160,6 +162,8 @@ def test_icon_alts_split_into_hall_format_and_language() -> None:
     assert _classify(["Gold", "3DX"]) == ("Gold", "3D", None)
     assert _classify(["Diamond10", "Japanese"]) == ("Diamond10", None, "Japanese")
     assert _classify(["Urdu", "SUPER ULTRA"]) == ("SUPER ULTRA", None, "Urdu")
+    assert _classify(["Gold", "LATE NIGHT SHOW"]) == ("Gold", None, None)
+    assert _classify(["ENG DUBBED", "Gold"]) == ("Gold", None, "English")
     assert _classify([]) == (None, None, None)
 
 
@@ -169,6 +173,23 @@ def test_universal_attributes_reach_the_showtimes(make_ctx: Run) -> None:
     assert sum(s.format_text == "3D" for s in shows) == 1
     assert sum(s.language_text == "Urdu" for s in shows) == 5
     assert sum(s.language_text == "Japanese" for s in shows) == 11
+
+
+def test_every_cue_session_gets_a_showtime_id_of_its_own(make_ctx: Run) -> None:
+    """CUE plays one film in several halls at the same time. Without the hall those shows had
+    one id, overwrote each other, and only one of them reached the site."""
+    fixture = FIXTURES / "cue-gulberg-lahore" / SNAPSHOT_CAPTURES["cue-gulberg-lahore"]
+    now = captured_at(fixture)
+    assert now is not None
+    adapter, ctx, _ = make_ctx(fixture, now=now)
+    cinema = cinema_config("cue-gulberg-lahore")
+    shows = [normalize_showtime(s, ctx.log) for s in adapter.list_showtimes(ctx, cinema, days=30)]
+    ids = {
+        showtime_id(cinema.id, s.movie_local_key or s.movie_title, s.starts_at, s.hall, s.format)
+        for s in shows
+    }
+    assert len(shows) == len(ids) == 249
+    assert {s.format for s in shows} == {"2D", "3D"}
 
 
 # --- acceptance: a drift fixture raises SchemaDriftError ------------------------------

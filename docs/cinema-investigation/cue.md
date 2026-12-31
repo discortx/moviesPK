@@ -19,6 +19,7 @@
 |---|---|
 | Data source | html: `GET https://cuecinemas.com/browsing/Cinemas/Details/1001`, the same Vista build as Universal and CineStar (`docs/cinema-investigation/vista.md`) |
 | Structure difference | `h4.session-date` only in the first `div.session` of each day; the other blocks of that day inherit it within the same film (#572) |
+| Hall, format, language | The icons are never on a show link. They stand once above each group of links (`div.session-times > div.session-attributes-list > img[alt]`) and describe every link in it: `3D` + `MAXIMUS`, `SCREEN 6` + `Urdu`. Read since 2026-12-31. Before that every CUE show was 2D without a hall, so one film at the same time in several halls was one showtime: on 2026-12-31, 193 sessions made 167 showtimes. A group that names two halls (`PLATINUM 7` + `PLATINUM 8`) leaves the hall unknown, and an evening (`.Sunday Night`) is not a hall. |
 | Fixture | `scraper/tests/fixtures/cue-gulberg-lahore/2026-12-20`: 7 movies, 249 shows over 14 days, 0 invalid; shows after midnight dated by `time[datetime]` (00:00–01:15 the next day) |
 | Requests per run | 2 (robots.txt + one details page) |
 | Seats | not used (`seats_allowed: false`) |

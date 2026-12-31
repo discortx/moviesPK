@@ -53,7 +53,7 @@ One GET per branch per run: `/browsing/Cinemas/Details/<branch>` (fixtures captu
 | Rating | `img.rating-image` src `…/RatingIconGraphic/<rating>` (M, U, G, PG, R as published) |
 | Start time | `a.session-time > time[datetime]`, naive PKT. A show after midnight is listed under the previous evening's `h4.session-date` heading, but `datetime` already has the real date (Sanjog `2026-11-29T00:00` under "Saturday, 28 November 2026"). A `datetime` that is neither the heading's date nor the early hours of the next day is drift. |
 | Session id | `txtSessionId` in the session link; its `cinemacode` must equal the branch |
-| Hall, format, language | the session's icon `img[alt]`: `3DX` → 3D (Universal's 3D branding), `Urdu`/`Japanese`/… → language, anything else is the hall (`Screen-9`, `Gold`, `Diamond 11`, `SUPER ULTRA`, `Screen 1`…) |
+| Hall, format, language | the session's icon `img[alt]`: `3DX` → 3D (Universal's 3D branding), `Urdu`/`Japanese`/… → language (`ENG DUBBED` → English), an evening (`Fri Night`, `.Sunday Night`, `LATE NIGHT SHOW`) → ignored, anything else is the hall (`Screen-9`, `Gold`, `Diamond 11`, `SUPER ULTRA`, `Screen 1`…). Two different hall names → hall unknown. CUE prints the icons above a group of links instead of on them; they then describe every link in the group (`cue.md`) |
 
 Drift (`SchemaDriftError`, page saved as `cinema-details.html`): non-200, no `div.film-list` or `div.film-item`, a film with sessions but no id or title, a session without `txtSessionId` or a parseable naive `datetime`, an unparseable or empty heading, a session block with no heading before it in its film, another cinema's code.
 

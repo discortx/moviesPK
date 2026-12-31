@@ -26,7 +26,12 @@ Reconcile (only for a cinema whose ``full`` run is ``ok``, after the upsert):
   in this run. Shows beyond what the cinema published this time are not judged, and past
   shows are left to the TTL index (``expireAt``);
 * a show in the window that was not seen gets ``missCount += 1``; at 2 it becomes
-  ``cancelled``. A show seen again is reset by the upsert (``active``, ``missCount: 0``).
+  ``cancelled``. A show seen again is reset by the upsert (``active``, ``missCount: 0``);
+* a replaced show does not wait for a second miss. The start time, hall and format are part
+  of the showtime id, so a session the cinema moved comes back under a new id. When its
+  booking link names one session (``session_urls``) and this run saw that link under another
+  id, the old row is ``cancelled`` at once, also after the latest start seen. Otherwise the
+  site would list the show at both times until the next run.
 """
 
 from __future__ import annotations
@@ -96,8 +101,29 @@ def reconcile(
     *,
     now: datetime,
     until: datetime,
+    session_urls: Collection[str] = (),
 ) -> ReconcileCounts:
-    """Count a miss for every active, unseen show in ``[now, until]``; cancel at 2 misses."""
+    """Count a miss for every active, unseen show in ``[now, until]``; cancel at 2 misses.
+
+    ``session_urls``: the booking links this run saw, only for a cinema whose links name one
+    session each. An unseen upcoming show with one of them was replaced: cancel it now. Never
+    pass links that several shows share, or good shows would be cancelled."""
+    replaced = 0
+    if session_urls:
+        replaced = (
+            db[repo.SHOWTIMES]
+            .update_many(
+                {
+                    "cinemaId": cinema_id,
+                    "status": "active",
+                    "startsAt": {"$gte": now},
+                    "_id": {"$nin": list(seen_ids)},
+                    "bookingUrl": {"$in": list(session_urls)},
+                },
+                {"$set": {"status": "cancelled", "updatedAt": now}},
+            )
+            .modified_count
+        )
     window = {
         "cinemaId": cinema_id,
         "status": "active",
@@ -112,5 +138,6 @@ def reconcile(
         {"$set": {"status": "cancelled", "updatedAt": now}},
     )
     return ReconcileCounts(
-        missed=int(missed.modified_count), cancelled=int(cancelled.modified_count)
+        missed=int(missed.modified_count),
+        cancelled=int(cancelled.modified_count) + int(replaced),
     )

@@ -237,6 +237,8 @@ def _run_full(ctx: RunContext, cinema: CinemaConfig, services: Services) -> Cine
         )
         result.upserted = counts.showtimes
         result.stored_keys = {k: v.key for k, v in counts.stored.items()}
+        # Only a link made from the session id names one show; other chains share theirs.
+        one_show_links = "{sessionId}" in (cinema.booking_url_template or "")
         # Reconcile only an ok run, and only up to the latest show this run saw.
         rec = reconcile(
             services.db,
@@ -244,6 +246,9 @@ def _run_full(ctx: RunContext, cinema: CinemaConfig, services: Services) -> Cine
             counts.showtime_ids,
             now=ctx.now,
             until=max(s.starts_at for s in checked.showtimes),
+            session_urls={s.booking_url for s in checked.showtimes if s.booking_url}
+            if one_show_links
+            else (),
         )
         result.cancelled = rec.cancelled
         if services.images is not None:

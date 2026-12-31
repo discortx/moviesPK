@@ -600,7 +600,7 @@ Further fields: `cinemaId` · `movieId` · `startsAt` (UTC) · `endsAt?` · `hal
 
 - All writes are upserts keyed by deterministic IDs. Re-running a job produces the same state.
 - Per cinema, writes happen only after that cinema's fetch and validation succeeded. A failed cinema writes nothing except its `scrape_runs` doc.
-- **Reconcile** runs only for a cinema whose `full` run is `ok`. Showtimes in the scraped date range that were not seen get `missCount += 1`; at 2 they become `cancelled`.
+- **Reconcile** runs only for a cinema whose `full` run is `ok`. Showtimes in the scraped date range that were not seen get `missCount += 1`; at 2 they become `cancelled`. A replaced show does not wait: when the cinema's booking links name one session each (`{sessionId}` in `booking_url_template`) and the run saw an unseen upcoming show's link under another showtime ID (new time, hall or format), the old row becomes `cancelled` in the same run.
 - **Zero-result guard:** if a cinema returns 0 showtimes, or fewer than 50% of its 7-run median (after warm-up), the run is `failed` and reconcile is skipped.
 - **Invalid-rate guard:** more than 20% invalid rows → `failed`, nothing written for that cinema.
 - The seats job updates only `seats.*` fields and never creates or deletes showtimes.

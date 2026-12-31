@@ -29,6 +29,9 @@ ROOT = Path(__file__).resolve().parents[3]
 SOURCE = ROOT / "scraper" / "tests" / "fixtures" / "cinepax-packages-mall" / "2026-11-25"
 CINEMA = "cinepax-packages-mall"
 Mutate = Callable[[list[dict[str, Any]]], Any]
+CUE = "cue-gulberg-lahore"
+CUE_SOURCE = ROOT / "scraper" / "tests" / "fixtures" / CUE / "2026-12-20"
+CUE_PAGE = "001-browsing-cinemas-details-1001.html"
 
 
 @pytest.fixture
@@ -62,6 +65,35 @@ def run(db: DB, tmp_path: Path) -> Callable[..., CinemaResult]:
                 now=now,
                 clock=time.monotonic,
                 services=Services(matcher=Matcher(None), db=db, alerter=alerter),
+            )
+
+    return _run
+
+
+@pytest.fixture
+def run_cue(db: DB, tmp_path: Path) -> Callable[..., CinemaResult]:
+    """Like ``run``, for CUE Gulberg: a cinema whose booking links name one session each.
+    ``edit`` changes the HTML of its details page."""
+    counter = iter(range(1000))
+
+    def _run(edit: Callable[[str], str] | None = None) -> CinemaResult:
+        fixture = tmp_path / f"cue{next(counter)}"
+        shutil.copytree(CUE_SOURCE, fixture)
+        if edit is not None:
+            page = fixture / CUE_PAGE
+            page.write_bytes(edit(page.read_bytes().decode("utf-8")).encode("utf-8"))
+        now = captured_at(fixture)
+        assert now is not None
+        with ScraperHttpClient(
+            "t", transport=FixtureTransport(fixture), sleep=lambda _s: None
+        ) as http:
+            return run_cinema(
+                http,
+                "full",
+                load_config().cinema(CUE),
+                now=now,
+                clock=time.monotonic,
+                services=Services(matcher=Matcher(None), db=db),
             )
 
     return _run
@@ -238,6 +270,117 @@ def test_other_cinemas_are_untouched(db: DB, run: Callable[..., CinemaResult]) -
     run()
     run()
     assert db.showtimes.find_one({"_id": other["_id"]}) == other
+
+
+# --- a session the cinema moved (its booking link names one session) ----------------------
+
+
+def move_session(show: dict[str, Any], minutes: int) -> Callable[[str], str]:
+    """Edit the CUE page: the session behind ``show`` starts ``minutes`` later."""
+    session_id = show["bookingUrl"].rpartition("txtSessionId=")[2]
+    local = show["startsAt"] + timedelta(hours=5)
+    old = f'datetime="{local:%Y-%m-%dT%H:%M:%S}"'
+    new = f'datetime="{local + timedelta(minutes=minutes):%Y-%m-%dT%H:%M:%S}"'
+
+    def edit(html: str) -> str:
+        assert html.count(f"txtSessionId={session_id}&") == 1
+        head, mark, tail = html.partition(f"txtSessionId={session_id}&")
+        before, found, after = tail.partition(old)
+        assert found and "</a>" not in before  # the time of this very link
+        return head + mark + before + new + after
+
+    return edit
+
+
+def cue_rows(db: DB, **query: Any) -> list[dict[str, Any]]:
+    return list(db.showtimes.find({"cinemaId": CUE, **query}).sort("startsAt", 1))
+
+
+def test_a_moved_session_replaces_its_old_time_in_the_same_run(
+    db: DB, run_cue: Callable[..., CinemaResult]
+) -> None:
+    assert run_cue().status == "ok"
+    before = cue_rows(db, status="active")
+    show = before[len(before) // 2]
+    edit = move_session(show, 45)
+
+    result = run_cue(edit)
+    assert (result.status, result.cancelled) == ("ok", 1)
+    active = cue_rows(db, bookingUrl=show["bookingUrl"], status="active")
+    assert [d["startsAt"] for d in active] == [show["startsAt"] + timedelta(minutes=45)]
+    old = db.showtimes.find_one({"_id": show["_id"]})
+    assert old is not None and old["status"] == "cancelled"
+    assert len(cue_rows(db, status="active")) == len(before)
+
+    assert run_cue(edit).cancelled == 0  # settled: nothing more changes
+    assert len(cue_rows(db, status="active")) == len(before)
+
+    run_cue()  # moved back: the first row returns and the second one goes
+    active = cue_rows(db, bookingUrl=show["bookingUrl"], status="active")
+    assert [d["_id"] for d in active] == [show["_id"]]
+
+
+def test_the_last_show_moved_earlier_is_replaced_too(
+    db: DB, run_cue: Callable[..., CinemaResult]
+) -> None:
+    """Its old start is then after the latest start seen, where misses are not counted."""
+    run_cue()
+    last = cue_rows(db, status="active")[-1]
+    latest = [d for d in cue_rows(db, status="active") if d["startsAt"] == last["startsAt"]]
+    assert len(latest) == 1
+    assert run_cue(move_session(last, -5)).cancelled == 1
+    active = cue_rows(db, bookingUrl=last["bookingUrl"], status="active")
+    assert [d["startsAt"] for d in active] == [last["startsAt"] - timedelta(minutes=5)]
+
+
+def test_rows_saved_without_hall_and_format_are_replaced_in_one_run(
+    db: DB, run_cue: Callable[..., CinemaResult]
+) -> None:
+    """The first run that reads CUE's halls gives nearly every show a new id. The rows saved
+    before it must not stay beside the new ones. (A show that has started is left to the TTL;
+    the API no longer lists it.)"""
+    now = captured_at(CUE_SOURCE)
+    upcoming = {"status": "active", "startsAt": {"$gte": now}}
+    run_cue()
+    want = {d["_id"] for d in cue_rows(db, **upcoming)}
+    old = [
+        {k: v for k, v in d.items() if k != "hall"} | {"_id": f"{i:040x}", "format": "2D"}
+        for i, d in enumerate(cue_rows(db))
+    ]
+    db.showtimes.delete_many({"cinemaId": CUE})
+    db.showtimes.insert_many(old)
+    assert run_cue().status == "ok"
+    active = cue_rows(db, **upcoming)
+    assert {d["_id"] for d in active} == want
+    assert len({d["bookingUrl"] for d in active}) == len(active)
+
+
+def test_a_cue_show_that_vanishes_still_needs_two_misses(
+    db: DB, run_cue: Callable[..., CinemaResult]
+) -> None:
+    run_cue()
+    rows = cue_rows(db, status="active")
+    show = rows[len(rows) // 2]
+    session_id = show["bookingUrl"].rpartition("txtSessionId=")[2]
+
+    def drop(html: str) -> str:
+        at = html.index(f"txtSessionId={session_id}&")
+        start, end = html.rindex("<a ", 0, at), html.index("</a>", at) + len("</a>")
+        return html[:start] + html[end:]
+
+    assert run_cue(drop).cancelled == 0
+    assert run_cue(drop).cancelled == 1
+    gone = db.showtimes.find_one({"_id": show["_id"]})
+    assert gone is not None and (gone["status"], gone["missCount"]) == ("cancelled", 2)
+
+
+def test_shared_booking_links_never_cancel_a_show(db: DB, run: Callable[..., CinemaResult]) -> None:
+    """Cinepax books per film: the dropped show's link is still on the film's other shows."""
+    run()
+    show = the_dropped_show(db)
+    assert db.showtimes.count_documents({"bookingUrl": show["bookingUrl"]}) > 1
+    assert run(drop_first_session).cancelled == 0
+    assert the_dropped_show(db)["status"] == "active"
 
 
 # --- P1-12: run health and alerts through the real job ------------------------------------
