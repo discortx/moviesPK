@@ -162,18 +162,66 @@ def test_a_malformed_heading_after_a_good_one_is_drift() -> None:
         )
 
 
-def test_grouped_labels_are_local_and_do_not_change_show_identity():
-    def group(label, sid):
-        return (
-            f'<div class="session-times"><div class="session-attributes-list">'
-            f'<img alt="{label}"></div>{link(sid, "2026-12-19T19:00:00")}</div>'
-        )
+def group(labels: str, *links: str) -> str:
+    """CUE's icons: one list (``|`` between the labels) above the links it describes."""
+    icons = "".join(f'<img alt="{label}">' for label in labels.split("|") if label)
+    return (
+        f'<div class="session-times"><div class="session-attributes-list">{icons}</div>'
+        f"{''.join(links)}</div>"
+    )
 
-    content = page(film("HO1", "Film", block(SAT, group("MAXIMUS", "1"), group("Screen 2", "2"))))
-    first, second = VistaAdapter._parse(content, cinema())[0].sessions
-    assert first.attributes == ("MAXIMUS",)
-    assert second.attributes == ("Screen 2",)
-    assert first.hall is None and second.hall is None
+
+def test_grouped_labels_name_the_hall_of_their_own_group_only() -> None:
+    content = page(
+        film(
+            "HO1",
+            "Film",
+            block(
+                SAT,
+                group(
+                    "MAXIMUS",
+                    link("1", "2026-12-19T19:00:00"),
+                    link("2", "2026-12-19T22:00:00"),
+                ),
+                group("Screen 2", link("3", "2026-12-19T19:00:00")),
+            ),
+        )
+    )
+    shows = VistaAdapter._parse(content, cinema())[0].sessions
+    assert [s.hall for s in shows] == ["MAXIMUS", "MAXIMUS", "Screen 2"]
+    assert [s.attributes for s in shows] == [("MAXIMUS",), ("MAXIMUS",), ("Screen 2",)]
+
+
+@pytest.mark.parametrize(
+    ("labels", "hall", "fmt", "language"),
+    [
+        ("3D|MAXIMUS", "MAXIMUS", "3D", None),
+        ("SCREEN 6|Urdu", "SCREEN 6", None, "Urdu"),
+        # Two halls: the page does not say which one, so the hall stays unknown.
+        ("3D|PLATINUM 7|PLATINUM 8", None, "3D", None),
+        ("SCREEN 6|SCREEN 6", "SCREEN 6", None, None),
+        # An evening is not a hall.
+        (".Sunday Night", None, None, None),
+        ("Fri Night|Screen 1", "Screen 1", None, None),
+        ("Fri Night|Urdu", None, None, "Urdu"),
+        ("", None, None, None),
+    ],
+)
+def test_grouped_labels_give_hall_format_and_language(
+    labels: str, hall: str | None, fmt: str | None, language: str | None
+) -> None:
+    content = page(film("HO1", "Film", block(SAT, group(labels, link("1", "2026-12-19T19:00:00")))))
+    (show,) = VistaAdapter._parse(content, cinema())[0].sessions
+    assert (show.hall, show.format_text, show.language_text) == (hall, fmt, language)
+    # The seat lookup compares the labels as printed.
+    assert show.attributes == tuple(a for a in labels.split("|") if a)
+
+
+def test_a_link_with_its_own_icon_ignores_the_group() -> None:
+    entry = link("1", "2026-12-19T19:00:00").replace("<time", '<img alt="Gold"><time')
+    content = page(film("HO1", "Film", block(SAT, group("3D|MAXIMUS", entry))))
+    (show,) = VistaAdapter._parse(content, cinema())[0].sessions
+    assert (show.hall, show.format_text, show.attributes) == ("Gold", None, ("Gold",))
 
 
 def test_status_is_never_a_screen_or_quicktickets_label():

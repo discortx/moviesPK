@@ -1,5 +1,5 @@
 """Vista adapter: the public cinema details page of a Vista "browsing" site (adapter group B;
-docs/cinema-investigation/vista.md). Used by Universal Cinemas and CineStar.
+docs/cinema-investigation/vista.md). Used by Universal Cinemas, CineStar and CUE Cinemas.
 
 One request per branch per run: ``GET /browsing/Cinemas/Details/<branch>`` lists every film
 at the branch with its sessions for the coming days::
@@ -22,6 +22,10 @@ Cinemas (same Vista build, ``cuecinemas.com``) prints it only in the first block
 the following blocks of that day (one per screen or format) have none. A block without a
 heading therefore inherits the previous block's date. A heading that is present but empty
 or unreadable, or a block before any heading, is still drift.
+
+Icons: Universal and CineStar put them on each show link. CUE puts them once above a group of
+links (``div.session-times > div.session-attributes-list``), and they describe every link in
+the group. A link with icons of its own ignores the group's.
 
 Films without sessions (coming soon) are skipped. Not used: posters (never mirrored, plan
 D1), the film details pages, seat maps.
@@ -64,6 +68,12 @@ _LANGUAGE_ALTS = frozenset(
         "telugu",
     }
 )
+
+#: Universal's icon key also has "ENG DUBBED" (not seen on a show yet).
+_DUBBED_ALTS = {"eng dubbed": "English"}
+#: Icon alts that name an evening ("Fri Night", ".Sunday Night"), not a hall. "LATE NIGHT
+#: SHOW" is in Universal's icon key (not seen on a show yet).
+_NIGHT = re.compile(r"^\W*((mon|tue|wed|thu|fri|sat|sun)[a-z]*\s+night|late night show)$", re.I)
 
 
 class _Session:
@@ -122,16 +132,21 @@ def _heading_date(text: str) -> date:
 
 def _classify(alts: list[str]) -> tuple[str | None, str | None, str | None]:
     """(hall, format, language) from a session's icon alts. Anything that is not a known
-    format or language is the hall name; the first one wins."""
-    hall = fmt = lang = None
+    format, language or evening is a hall name. Two different hall names leave the hall
+    unknown: the page does not say which one the show is in."""
+    fmt = lang = None
+    halls: list[str] = []
     for alt in alts:
         key = alt.lower()
         if key in _FORMAT_ALTS:
             fmt = fmt or _FORMAT_ALTS[key]
         elif key in _LANGUAGE_ALTS:
             lang = lang or alt
-        else:
-            hall = hall or alt
+        elif key in _DUBBED_ALTS:
+            lang = lang or _DUBBED_ALTS[key]
+        elif not _NIGHT.match(alt):
+            halls.append(alt)
+    hall = halls[0] if len(set(halls)) == 1 else None
     return hall, fmt, lang
 
 
@@ -267,9 +282,7 @@ class VistaAdapter:
         alts = [a for img in link.css("img") if (a := (img.attributes.get("alt") or "").strip())]
         alts = [alt for alt in alts if not status_label(alt)]
         status = listing_status(link)
-        hall, fmt, lang = _classify(alts)
-        # CUE also puts QuickTickets labels above a group of links. Keep these
-        # private to the optional lookup so canonical halls and IDs stay stable.
+        # CUE puts the icons above a group of links; they describe every link in it.
         parent = link.parent
         if (
             not alts
@@ -283,6 +296,7 @@ class VistaAdapter:
                     for img in groups[0].css("img")
                     if (a := (img.attributes.get("alt") or "").strip()) and not status_label(a)
                 ]
+        hall, fmt, lang = _classify(alts)
         return _Session(
             starts_at, session_id, hall, fmt, lang, tuple(alts), listing_count(link), status
         )
