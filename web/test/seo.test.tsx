@@ -14,7 +14,8 @@ vi.mock("next/navigation", () => ({
 
 const seo = await import("../src/lib/seo");
 const { CITIES } = await import("../src/lib/cities");
-const sitemap = (await import("../src/app/sitemap")).default;
+const { sitemapEntries, sitemapXml } = await import("../src/lib/sitemap");
+const sitemapFeed = await import("../src/app/sitemap-feed/route");
 const robots = (await import("../src/app/robots")).default;
 type Movie = import("../src/lib/types").Movie;
 type Cinema = import("../src/lib/types").Cinema;
@@ -190,7 +191,7 @@ describe("JSON-LD", () => {
 });
 
 /** The English entries' addresses; the Urdu ones are the same pages (their own test). */
-const englishOf = (entries: Awaited<ReturnType<typeof sitemap>>) =>
+const englishOf = (entries: Awaited<ReturnType<typeof sitemapEntries>>) =>
   entries.map((e) => e.url).filter((u) => !/\/ur(\/|$)/.test(u));
 
 describe("sitemap and robots", () => {
@@ -200,7 +201,7 @@ describe("sitemap and robots", () => {
       "fetch",
       vi.fn(() => Promise.resolve(Response.json({ data: [], meta: {} }))),
     );
-    const entries = await sitemap();
+    const entries = await sitemapEntries();
     const english = englishOf(entries);
     expect(entries).toHaveLength(2 * english.length);
     for (const url of english) {
@@ -231,7 +232,7 @@ describe("sitemap and robots", () => {
         ),
       ),
     );
-    const urls = englishOf(await sitemap());
+    const urls = englishOf(await sitemapEntries());
     expect(urls.every((u) => u.startsWith(`${SITE}/`))).toBe(true);
     expect(urls).toContain(`${SITE}/`);
     for (const c of CITIES) expect(urls).toContain(`${SITE}/${c.slug}`);
@@ -268,7 +269,7 @@ describe("sitemap and robots", () => {
     );
     vi.stubGlobal("fetch", fetchMock);
     try {
-      const urls = englishOf(await sitemap());
+      const urls = englishOf(await sitemapEntries());
       expect(urls.filter((u) => u.includes("/movies/"))).toEqual([`${SITE}/movies/sanjog-2026`]);
       const asked = fetchMock.mock.calls.map(([u]) => u).filter((u) => u.includes("/movies?"));
       expect(asked.every((u) => /&date=2026-12-1[89]$/.test(u))).toBe(true);
@@ -295,7 +296,7 @@ describe("sitemap and robots", () => {
       ),
     );
     try {
-      const urls = englishOf(await sitemap());
+      const urls = englishOf(await sitemapEntries());
       expect(urls.filter((u) => u.includes("/movies/"))).toEqual([`${SITE}/movies/verity`]);
     } finally {
       vi.useRealTimers();
@@ -306,7 +307,7 @@ describe("sitemap and robots", () => {
     vi.stubEnv("API_ORIGIN", "");
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
-    const urls = englishOf(await sitemap());
+    const urls = englishOf(await sitemapEntries());
     expect(urls).toHaveLength(3 + CITIES.length);
     expect(urls).toContain(`${SITE}/movies`);
     expect(urls).toContain(`${SITE}/cinemas`);
@@ -327,9 +328,57 @@ describe("sitemap and robots", () => {
           });
         }),
       );
-      await expect(sitemap()).rejects.toThrow();
+      await expect(sitemapEntries()).rejects.toThrow();
     },
   );
+
+  it("the XML names every page once, with both language addresses", async () => {
+    vi.stubEnv("API_ORIGIN", "https://api.example.test");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) =>
+        Response.json({
+          data: url.endsWith("/cinemas") ? [TOWNSHIP] : [{ slug: "sanjog-2026" }],
+        }),
+      ),
+    );
+    const entries = await sitemapEntries();
+    const xml = await sitemapXml();
+    const doc = new DOMParser().parseFromString(xml, "application/xml");
+    expect(doc.querySelector("parsererror")).toBeNull();
+    expect(doc.documentElement.namespaceURI).toBe("http://www.sitemaps.org/schemas/sitemap/0.9");
+    expect([...doc.querySelectorAll("url > loc")].map((l) => l.textContent)).toEqual(
+      entries.map((e) => e.url),
+    );
+    expect(xml).toContain(
+      [
+        "<url>",
+        `<loc>${SITE}/ur/movies/sanjog-2026</loc>`,
+        `<xhtml:link rel="alternate" hreflang="en-PK" href="${SITE}/movies/sanjog-2026" />`,
+        `<xhtml:link rel="alternate" hreflang="ur-PK" href="${SITE}/ur/movies/sanjog-2026" />`,
+        `<xhtml:link rel="alternate" hreflang="x-default" href="${SITE}/movies/sanjog-2026" />`,
+        "<changefreq>daily</changefreq>",
+        "<priority>0.8</priority>",
+        "</url>",
+      ].join("\n"),
+    );
+  });
+
+  it("the feed is rebuilt hourly, leaves caching to Next and fails when a list fails (QA-03)", async () => {
+    expect(sitemapFeed.revalidate).toBe(3600);
+    vi.stubEnv("API_ORIGIN", "");
+    const response = await sitemapFeed.GET();
+    expect(response.headers.get("content-type")).toBe("application/xml");
+    expect(response.headers.get("cache-control")).toBeNull();
+    expect(await response.text()).toBe(await sitemapXml());
+    // Next keeps the last good XML only when the rebuild throws.
+    vi.stubEnv("API_ORIGIN", "https://api.example.test");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(null, { status: 503 })),
+    );
+    await expect(sitemapFeed.GET()).rejects.toThrow();
+  });
 
   it("robots: everything but the API and test routes; points at the sitemap", () => {
     expect(robots()).toEqual({

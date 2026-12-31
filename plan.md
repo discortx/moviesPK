@@ -687,7 +687,7 @@ Common rules:
 - **SEO:**
   - Metadata and canonical URLs from `NEXT_PUBLIC_SITE_URL`.
   - JSON-LD: `Movie`, `MovieTheater`, `ScreeningEvent`. Serialize with `JSON.stringify` and escape `<` as `\u003c`.
-  - `sitemap.ts` (cities, movies, cinemas) and `robots.ts`.
+  - `/sitemap.xml` (cities, movies, cinemas; `lib/sitemap.ts`, served by `app/sitemap-feed` through a rewrite) and `robots.ts`.
   - `/near-me` and `/search` are `noindex`.
 - **Accessibility:** keyboard navigation, labels on all controls, never color-only status.
 

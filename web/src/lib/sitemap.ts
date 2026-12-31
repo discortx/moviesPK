@@ -1,14 +1,14 @@
 import type { MetadataRoute } from "next";
-import { apiOrigin, serverGet } from "../lib/api";
-import { CITIES } from "../lib/cities";
-import { absoluteUrl, languageLinks } from "../lib/seo";
-import { addDays, pktDate } from "../lib/time";
-import type { Cinema, MovieListItem } from "../lib/types";
+import { apiOrigin, serverGet } from "./api";
+import { CITIES } from "./cities";
+import { absoluteUrl, languageLinks } from "./seo";
+import { addDays, pktDate } from "./time";
+import type { Cinema, MovieListItem } from "./types";
 
 /**
- * `/sitemap.xml` (plan §9.3, P3-10): the home page, every city, the cinema list, every enabled
- * cinema and every movie showing today or tomorrow in any city, with absolute URLs from
- * `NEXT_PUBLIC_SITE_URL`.
+ * `/sitemap.xml` (plan §9.3, P3-10), served by `app/sitemap-feed/route.ts`: the home page, every
+ * city, the cinema list, every enabled cinema and every movie showing today or tomorrow in any
+ * city, with absolute URLs from `NEXT_PUBLIC_SITE_URL`.
  * Every page is listed in both languages, each naming the other.
  * Rebuilt at most hourly. Throw on an incomplete refresh so ISR can retain its last good XML.
  * With no `API_ORIGIN` at all (CI's plain `next build`) there is nothing to ask and no good XML
@@ -20,16 +20,18 @@ import type { Cinema, MovieListItem } from "../lib/types";
  * no movies. Tomorrow is listed too, because a sitemap built late in the evening, when
  * today has no shows left, is kept for up to an hour.
  */
-export const revalidate = 3600;
+const FEED_REVALIDATE = 3600;
 
 /** Every cinema ID and movie slug to list; throws when any feed fails or is malformed. */
 async function inventory(): Promise<{ cinemaIds: Set<string>; movieSlugs: Set<string> }> {
   const today = pktDate();
   const dates = [today, addDays(today, 1)];
   const [cinemas, ...perCity] = await Promise.all([
-    serverGet<Cinema[]>("cinemas", 3600),
+    serverGet<Cinema[]>("cinemas", FEED_REVALIDATE),
     ...CITIES.flatMap((c) =>
-      dates.map((d) => serverGet<MovieListItem[]>(`movies?city=${c.slug}&date=${d}`, 3600)),
+      dates.map((d) =>
+        serverGet<MovieListItem[]>(`movies?city=${c.slug}&date=${d}`, FEED_REVALIDATE),
+      ),
     ),
   ]);
 
@@ -46,7 +48,7 @@ async function inventory(): Promise<{ cinemaIds: Set<string>; movieSlugs: Set<st
   return { cinemaIds, movieSlugs };
 }
 
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+export async function sitemapEntries(): Promise<MetadataRoute.Sitemap> {
   const { cinemaIds, movieSlugs } =
     apiOrigin() === null
       ? { cinemaIds: new Set<string>(), movieSlugs: new Set<string>() }
@@ -85,4 +87,31 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       alternates: { languages },
     }));
   });
+}
+
+const escapeXml = (text: string) =>
+  text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+/** The entries as XML, in the form Next's own `app/sitemap.ts` writes. */
+export async function sitemapXml(): Promise<string> {
+  const entries = await sitemapEntries();
+  const urls = entries.map(({ url, alternates, changeFrequency, priority }) =>
+    [
+      "<url>",
+      `<loc>${escapeXml(url)}</loc>`,
+      ...Object.entries(alternates?.languages ?? {}).map(
+        ([lang, href]) =>
+          `<xhtml:link rel="alternate" hreflang="${lang}" href="${escapeXml(String(href))}" />`,
+      ),
+      `<changefreq>${changeFrequency}</changefreq>`,
+      `<priority>${priority}</priority>`,
+      "</url>",
+    ].join("\n"),
+  );
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">',
+    ...urls,
+    "</urlset>\n",
+  ].join("\n");
 }

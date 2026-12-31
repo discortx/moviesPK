@@ -219,7 +219,7 @@ Effort uses the plan's conventions: working days (d), "Must / Should / Could", a
 
 **SEO-08: Accurate `lastmod` in the sitemap**
 - **What and why:** Google uses `lastmod` "if it's consistently and verifiably accurate" and ignores `changefreq` and `priority` ([build-sitemap](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap)). We have real times.
-- **How:** in `app/sitemap.ts`:
+- **How:** in `web/src/lib/sitemap.ts` (`app/sitemap.ts` until 2026-12-31); `sitemapXml` there writes the XML, so it must write `<lastmod>` too:
   - city: the newest `lastScrapedAt` among its cinemas, or `meta.dataAsOf` from the movies call it already makes;
   - cinema: `lastScrapedAt`;
   - movie: leave it out unless the API exposes when its showtimes last changed (don't invent it);

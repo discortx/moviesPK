@@ -7,11 +7,12 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import assert from "node:assert/strict";
 
+// /sitemap.xml is a rewrite to /sitemap-feed, the page Next keeps (src/app/sitemap-feed).
 const manifest = JSON.parse(readFileSync(".next/prerender-manifest.json", "utf8"));
-assert.ok(manifest.routes["/sitemap.xml"]?.initialRevalidateSeconds);
-const body = readFileSync(".next/server/app/sitemap.xml.body", "utf8");
+assert.ok(manifest.routes["/sitemap-feed"]?.initialRevalidateSeconds);
+const body = readFileSync(".next/server/app/sitemap-feed.body", "utf8");
 assert.match(body, /http:\/\/127\.0\.0\.1:3100\/movies/);
-const meta = readFileSync(".next/server/app/sitemap.xml.meta");
+const meta = readFileSync(".next/server/app/sitemap-feed.meta");
 const origin = "http://127.0.0.1:3197";
 let phase = "complete",
   requests = 0,
@@ -107,6 +108,6 @@ try {
     }
   }
 } finally {
-  writeFileSync(".next/server/app/sitemap.xml.body", body);
-  writeFileSync(".next/server/app/sitemap.xml.meta", meta);
+  writeFileSync(".next/server/app/sitemap-feed.body", body);
+  writeFileSync(".next/server/app/sitemap-feed.meta", meta);
 }

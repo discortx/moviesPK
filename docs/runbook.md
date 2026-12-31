@@ -56,10 +56,18 @@ Worker `moviespk-img` with the private bucket `moviespk-prod`. Account facts:
 - **Alerts:** issues `[alert] <cinema>: <type>`; closed automatically by the next `ok` run. The canary adds its own alert types and a daily digest (below).
 - **Debug:** on failure, the `debug-<run id>` artifact holds the cleaned raw payloads
   (7 days).
-- **Refresh city pages:** the runs that start at 03, 07, 11, 15, 19 and 23 UTC (19 is midnight PKT)
-  then ask for `/lahore`, `/karachi` and `/islamabad` once, so the site rebuilds them
-  (`scripts/refresh_pages.py`). It never fails the run. If Vercel's ISR writes near 50% of the
-  monthly 200,000, remove this step first.
+- **Refresh list pages and the sitemap:** the runs that start at 03, 07, 11, 15, 19 and 23 UTC then
+  ask once for `/lahore`, `/karachi`, `/islamabad`, `/ur`, the same three cities in Urdu and
+  `/sitemap.xml`, so the site rebuilds them (`scripts/refresh_pages.py`). The 19 UTC run (midnight
+  PKT) also asks for the other cities, `/movies` and `/cinemas` in both languages. It never fails
+  the run. About 66,000 of Vercel's 200,000 ISR writes a month by estimate; if all writes near 50%,
+  cut the Urdu pages from the 4-hourly list first.
+- **Sitemap check:** `/sitemap.xml` is a rewrite to `/sitemap-feed`, because Next 16.4 on Vercel
+  never rebuilds a page named `sitemap.xml` (`web/src/app/sitemap-feed/route.ts`). More than an
+  hour after the last deployment, ask for it twice, about 10 seconds apart, and read the second
+  `Age` (seconds). Under 3600 is healthy: the copy is kept for an hour, then the next request
+  has it rebuilt. Still over 3600 means it is frozen or its rebuild fails (look at the API
+  first); a deployment refreshes it once.
 
 ### `scrape-canary` (plan §10.5, P2-03)
 
