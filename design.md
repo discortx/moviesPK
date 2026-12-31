@@ -1048,11 +1048,11 @@ A saved choice is never a silent redirect: opening `/karachi` with Lahore saved 
 
 ### G.5 Opening movie details
 
-From a card, the hero or search: go to `/movies/{slug}?city={scope}` (no `?city` on All cities). The header paints from the server HTML; showtimes load for the scope and today (or the day carried in `?date=`).
+From a card, the hero or search: go to `/movies/{slug}?city={scope}` (no `?city` on All cities). On `/movies` the link carries the day (`&date=`) when it is not the page's default. A movie or cinema page's links carry the day on show unless it is today and nobody picked it, so a page that moved to tomorrow by itself carries tomorrow. The server's HTML keeps these links clean; only the hero carries a rolled day there. The header paints from the server HTML; showtimes load for the scope and today (or the day carried in `?date=`).
 
 ### G.6 Browsing a cinema's showtimes
 
-From a showtime card's name, a cinema card or search: `/cinemas/{id}`. The day tabs change the programme in place (`?date=`), scrolled position kept.
+From a showtime card's name, a cinema card or search: `/cinemas/{id}`, with `?date=` when the page shows another day. A movie opened from here takes the cinema's city and the day on show (owner, 2026-12-31). The day tabs change the programme in place (`?date=`), scrolled position kept.
 
 ### G.7 Changing dates
 

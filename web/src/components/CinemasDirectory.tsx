@@ -9,7 +9,7 @@ import { useOpenCityMenu, useRegisterPageScope } from "../features/location/Page
 import { sortByDistance } from "../features/location/distance";
 import { useLocation } from "../features/location/useLocation";
 import { usePktToday } from "../features/time/usePktToday";
-import { useUrlQuery } from "../features/url/useUrlQuery";
+import { useUrlQuery, type AskQuery } from "../features/url/useUrlQuery";
 import { browserGet } from "../lib/api";
 import { areaLabel } from "../lib/area";
 import { CITIES } from "../lib/cities";
@@ -53,11 +53,11 @@ interface Props {
 }
 
 export function CinemasDirectory(props: Props) {
-  const { query, reader } = useUrlQuery();
+  const { query, ask, reader } = useUrlQuery();
   return (
     <>
       {reader}
-      <Directory {...props} query={query} />
+      <Directory {...props} query={query} ask={ask} />
     </>
   );
 }
@@ -68,7 +68,8 @@ function Directory({
   serverToday,
   days = null,
   query,
-}: Props & { query: string }) {
+  ask,
+}: Props & { query: string; ask: AskQuery }) {
   const msg = useMessages();
   const router = useRouter();
   const pathname = usePathname();
@@ -80,17 +81,16 @@ function Directory({
   const scopeSlug = CITIES.some((c) => c.slug === urlCity) ? urlCity : (loc.city?.slug ?? null);
   const scopeName = scopeSlug ? (msg.cities[scopeSlug] ?? null) : null;
 
-  const replace = (next: URLSearchParams) => {
-    const qs = next.toString();
-    router.replace(`${pathname}${qs ? `?${qs}` : ""}`, { scroll: false });
+  const setParam = (key: string, value: string | null) => {
+    const next = ask((p) => {
+      if (value) p.set(key, value);
+      else p.delete(key);
+      return p;
+    });
+    router.replace(`${pathname}${next}`, { scroll: false });
   };
   // A city picked in the nav (already saved or forgotten there) becomes this page's scope.
-  useRegisterPageScope(scopeSlug, (slug) => {
-    const next = new URLSearchParams(params);
-    if (slug) next.set("city", slug);
-    else next.delete("city");
-    replace(next);
-  });
+  useRegisterPageScope(scopeSlug, (slug) => setParam("city", slug));
 
   const clientToday = usePktToday(serverToday);
   const today = clientToday === addDays(serverToday, 1) ? clientToday : serverToday;
@@ -147,17 +147,7 @@ function Directory({
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-4">
-        <DateTabs
-          value={day}
-          today={today}
-          days={days}
-          onChange={(d) => {
-            const next = new URLSearchParams(params);
-            if (d) next.set("date", d);
-            else next.delete("date");
-            replace(next);
-          }}
-        />
+        <DateTabs value={day} today={today} days={days} onChange={(d) => setParam("date", d)} />
         <div className="directory-location">
           {gps ? (
             <p className="m-0 text-sm text-muted">

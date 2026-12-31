@@ -1,7 +1,18 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { Suspense, useLayoutEffect, useState, type ReactNode } from "react";
+import {
+  Suspense,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+
+/** Builds the page's next query string ("?a=1", or "" for none); see {@link useUrlQuery}. */
+export type AskQuery = (change: (params: URLSearchParams) => URLSearchParams | string) => string;
 
 /**
  * The page URL's query string, for a client view that is pre-rendered on the server.
@@ -19,14 +30,57 @@ import { Suspense, useLayoutEffect, useState, type ReactNode } from "react";
  * the usual case, nothing renders a second time.
  *
  * Put `reader` anywhere in the view's output.
+ *
+ * To change the query, build it with `ask` and pass it to `router.replace`. A replace reaches
+ * `query` only after a trip to the server, so a second choice made before then must start from
+ * the first one, not from the query on screen, or the first is lost. `ask` remembers the
+ * queries asked for and not shown yet, oldest first.
  */
-export function useUrlQuery(): { query: string; reader: ReactNode } {
+export function useUrlQuery(): { query: string; ask: AskQuery; reader: ReactNode } {
   const [query, setQuery] = useState("");
+  const shown = useRef("");
+  const asked = useRef<string[]>([]);
+
+  const settle = useCallback((now: string) => {
+    // A query that is not one of ours (Back, a link) wins: what was pending is forgotten.
+    const at = asked.current.lastIndexOf(now);
+    asked.current = at < 0 ? [] : asked.current.slice(at + 1);
+    shown.current = now;
+    setQuery(now);
+  }, []);
+
+  const ask = useCallback<AskQuery>((change) => {
+    const base = asked.current.at(-1) ?? shown.current;
+    const next = new URLSearchParams(change(new URLSearchParams(base))).toString();
+    if (next !== base) asked.current.push(next);
+    return next ? `?${next}` : "";
+  }, []);
+
+  // Back, Forward and a followed link drop a pending choice, also when they arrive at the query
+  // already shown. Capture: HistoryTransition can stop popstate before later listeners hear it.
+  useEffect(() => {
+    const forget = () => {
+      asked.current = [];
+    };
+    const onClick = (e: MouseEvent) => {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const link = e.target instanceof Element ? e.target.closest("a[href]") : null;
+      if (link && link.getAttribute("target") !== "_blank") forget();
+    };
+    window.addEventListener("popstate", forget, true);
+    window.addEventListener("click", onClick, true);
+    return () => {
+      window.removeEventListener("popstate", forget, true);
+      window.removeEventListener("click", onClick, true);
+    };
+  }, []);
+
   return {
     query,
+    ask,
     reader: (
       <Suspense fallback={null}>
-        <QueryReader onQuery={setQuery} />
+        <QueryReader onQuery={settle} />
       </Suspense>
     ),
   };

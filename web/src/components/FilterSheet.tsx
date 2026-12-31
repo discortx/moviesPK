@@ -75,7 +75,11 @@ export const FilterSheet = forwardRef<
                           name={`${id}-${g.key}`}
                           value={value}
                           checked={g.value === value}
-                          onChange={() => onChange(g.key, value === "" ? null : value)}
+                          // Drawn from the URL, which follows a moment later. A click on the
+                          // option still drawn as chosen fires no change event, so an undo made
+                          // before then is heard here. Arrow keys send a click too.
+                          onChange={() => undefined}
+                          onClick={() => onChange(g.key, value === "" ? null : value)}
                         />
                         <span>{text}</span>
                       </label>

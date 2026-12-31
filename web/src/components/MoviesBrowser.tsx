@@ -6,7 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { usePathname, useRouter } from "../features/locale/navigation";
 import { useRegisterPageScope } from "../features/location/PageScope";
 import { useLocation } from "../features/location/useLocation";
-import { useUrlQuery } from "../features/url/useUrlQuery";
+import { useUrlQuery, type AskQuery } from "../features/url/useUrlQuery";
 import { browserGet } from "../lib/api";
 import { CITIES } from "../lib/cities";
 import type { DayInfo, MovieListItem } from "../lib/types";
@@ -37,11 +37,11 @@ interface Props {
  *   The day, sort and filters are in the URL (`?date=&sort=&genre=&lang=&format=`).
  */
 export function MoviesBrowser(props: Props) {
-  const { query, reader } = useUrlQuery();
+  const { query, ask, reader } = useUrlQuery();
   return (
     <>
       {reader}
-      <Browser {...props} query={query} />
+      <Browser {...props} query={query} ask={ask} />
     </>
   );
 }
@@ -53,7 +53,8 @@ function Browser({
   days,
   next = null,
   query,
-}: Props & { query: string }) {
+  ask,
+}: Props & { query: string; ask: AskQuery }) {
   const msg = useMessages();
   const router = useRouter();
   const pathname = usePathname();
@@ -66,11 +67,12 @@ function Browser({
 
   // A city picked in the nav becomes this page's scope; the day and filters stay.
   useRegisterPageScope(citySlug, (slug) => {
-    const next = new URLSearchParams(params);
-    if (slug) next.set("city", slug);
-    else next.delete("city");
-    const qs = next.toString();
-    router.replace(`${pathname}${qs ? `?${qs}` : ""}`, { scroll: false });
+    const next = ask((p) => {
+      if (slug) p.set("city", slug);
+      else p.delete("city");
+      return p;
+    });
+    router.replace(`${pathname}${next}`, { scroll: false });
   });
 
   // A city's own dates with shows; until they arrive (or if they fail), the strip shows every day.
@@ -98,6 +100,7 @@ function Browser({
         <PageHeader title={citySlug ? fill(msg.list.inCity, { city: cityName }) : msg.movies} />
       }
       query={query}
+      ask={ask}
     />
   );
 }

@@ -30,6 +30,14 @@ export function validDate(raw: string | null, today = pktDate()): string {
   return raw !== null && raw >= today && raw <= addDays(today, DAYS_AHEAD) ? raw : today;
 }
 
+/**
+ * The day a page's links carry in `?date=`: the one on show, unless it is today and nobody
+ * picked it. A page that moved to tomorrow by itself carries tomorrow.
+ */
+export function linkDay(shown: string, today: string, picked: string | null): string | null {
+  return shown !== today || picked === today ? shown : null;
+}
+
 /** "today", "tomorrow" or "on Sat 12", for sentences about the chosen day. */
 export function dayPhrase(date: string, today: string, msg: Messages): string {
   if (date === today) return msg.when.today;

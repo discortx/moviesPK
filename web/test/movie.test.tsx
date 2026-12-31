@@ -715,11 +715,11 @@ describe("MovieShowtimes (client)", () => {
     nav.search = `date=${day}`;
     render(ui(<MovieShowtimes slug="sanjog-2026" title="Sanjog" />));
     const row = await screen.findByRole("region", { name: "More movies in Lahore" });
-    // The page's own movie is left out; the rest link to their pages in the same city.
+    // The page's own movie is left out; the rest open in the same city, on the same day.
     const links = within(row).getAllByRole("link");
     expect(links.map((l) => l.getAttribute("href"))).toEqual([
-      "/movies/superman-2025?city=lahore",
-      "/movies/dune-3?city=lahore",
+      `/movies/superman-2025?city=lahore&date=${day}`,
+      `/movies/dune-3?city=lahore&date=${day}`,
     ]);
     expect(fetchMock.mock.calls.map((c) => c[0])).toContain(
       `/api/v1/movies?city=lahore&date=${day}`,

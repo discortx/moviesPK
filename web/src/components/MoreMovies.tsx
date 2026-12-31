@@ -23,12 +23,15 @@ export function MoreMovies({
   citySlug,
   cityName,
   date,
+  linkDate = null,
 }: {
   /** The movie the page is about, left out of the row. */
   slug: string;
   citySlug: string | null;
   cityName: string | null;
   date: string;
+  /** The day the links carry; null leaves them clean. */
+  linkDate?: string | null;
 }) {
   const id = useId();
   const msg = useMessages();
@@ -55,7 +58,7 @@ export function MoreMovies({
             key={m.id}
             movie={m}
             day={date}
-            href={`/movies/${m.slug}${moviePageQuery(citySlug)}`}
+            href={`/movies/${m.slug}${moviePageQuery(citySlug, linkDate)}`}
             place="more"
           />
         ))}
