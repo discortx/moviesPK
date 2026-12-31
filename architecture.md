@@ -723,7 +723,7 @@ The API returns image **keys**. Clients build URLs with the public image base do
 | Validation | Zod schemas per route (`query`, `params`) via a `validate()` middleware. Unknown parameters, non-canonical coordinates, out-of-range dates and oversized `q` → 400 **without a DB call**. Parsed primitives only (NoSQL-injection safe). |
 | Payload bounds | No pagination needed for the bounded lists; payload caps per `plan.md` §9.1 (for example at most about 300 showtimes per city-day response). |
 | Caching | Edge TTL via `Vercel-CDN-Cache-Control` (the highest-priority header on Vercel): 300 s + `stale-while-revalidate` 600 s + `stale-if-error` 86400 s on showtime and movie lists; 3600 s on cinemas, cities and movie details; 600 s on search. Browsers get `Cache-Control: public, max-age=60`. `no-store` on `/health`. `x-vercel-enable-rewrite-caching: 1` is also sent as a safeguard. **Errors are never cached:** every 4xx and 5xx leaves with `Cache-Control: no-store` and without the edge headers, so a database blip or a movie not yet scraped is not served from the edge for the route's TTL, and a good cached answer stays in place for `stale-if-error` (audit F-001, 2026-12-12). **Cache-key hygiene:** the website requests per city and date only and never sends coordinates (`plan.md` §11.2). |
-| Cache freshness after scrapes | Short TTLs are the only mechanism; no purge. Worst case is about 20 min (edge TTL + SWR + ISR). |
+| Cache freshness after scrapes | Short TTLs are the only mechanism; no purge. Worst case on movie and cinema pages is about 15 min (edge TTL + SWR); they keep no copy of their own. An ISR page adds up to 5 min while it has visitors, or 20 min for the cinema times on a city page (kept 15 min of their own); after a quiet spell its first visitor gets the last built copy, however old. |
 | Rate limiting | One **Vercel Firewall** rate-limit rule (Hobby allows 1 within 3 custom rules) on `/api/*` per IP, about 300 requests per 60 s, returning 429. No in-memory rate limiter (ineffective on serverless). |
 | Error handling | A central error handler maps known errors to the standard format. Unknown errors are logged (pino, with a request ID) and return 500 without internals. |
 | Security headers | `helmet`, a strict CORS allow-list (the site origin), no request bodies. |
@@ -741,11 +741,11 @@ Next.js (App Router) with TypeScript, Tailwind CSS and TanStack Query (client da
 |---|---|---|
 | `/` | ISR (300 s) plus client enhancement | Landing: "All cities": the now-showing grid for every city, cinemas grouped by city |
 | `/{city}` (e.g. `/lahore`) | ISR (300 s) | City page: now showing, cinemas, SEO landing |
-| `/movies/[slug]` | ISR (300 s) | Movie details; today's all-city showtimes in the HTML (SEO-05), the chosen city and other dates loaded client-side, sorted by distance |
-| `/cinemas/[id]` | ISR (300 s) | Cinema page: info, "Directions" link, today's showtimes with a date switcher |
+| `/movies/[slug]` | Per request (times never kept by Next) | Movie details; today's all-city showtimes in the HTML (SEO-05), the chosen city and other dates loaded client-side, sorted by distance |
+| `/cinemas/[id]` | Per request (times never kept by Next) | Cinema page: info, "Directions" link, today's showtimes with a date switcher |
 | `/near-me` | Client-rendered, `noindex` | Nearest cinemas and their showtimes (computed in the browser) |
 | `/search` | Client-rendered, `noindex` | Search and filters |
-| `/status` | ISR (300 s) | Scraper health, and "last updated" per cinema |
+| `/status` | Per request | Scraper health, and "last updated" per cinema |
 | `/about`, `/privacy` | Static | Data sources, robots policy, TMDB attribution, the public image base, "Contact and data removal" (project email); privacy (location stays on the device; images load from Cloudflare) |
 
 SEO: server-rendered titles and meta tags, JSON-LD (`Movie`, `MovieTheater`, `ScreeningEvent`), `sitemap.xml` generated from API data, `robots.txt`, canonical URLs, clean slugs. Per-user location results (`/near-me`) are `noindex`.
@@ -769,7 +769,7 @@ flowchart TD
 ```
 
 ### 8.4 State and Data Fetching
-- **Server components** fetch static-ish data (movie, cinema, city lists) with ISR, server-side through `API_ORIGIN` (the API's production domain).
+- **Server components** fetch static-ish data (movie, cinema, city lists) with ISR, server-side through `API_ORIGIN` (the API's production domain). Pages rendered per request ask for showtimes and status with `FRESH` (`web/src/lib/api.ts`): Next would otherwise answer from an expired copy of any age.
 - **Client side:** TanStack Query for city/date data (`/movies?city&date`, `/movies/:slug/showtimes?city&date`) via the same-origin `/api/v1` rewrite. Stale time is about 2 min.
 - **Location state:** a `LocationProvider` stores `{lat, lng, city, source}` in memory plus `localStorage` (the user's own browser only). Coordinates are **never sent in any request**. Filters live in the URL query string, so pages are shareable.
 - **Styling:** Tailwind with a small design-token layer. Mobile-first. One dark theme; no light mode and no system switching.

@@ -67,6 +67,10 @@ export function lateNightOf(iso: string, msg: Messages): string | null {
   return dayNames(pktDate(new Date(at - 24 * 60 * 60 * 1000)), msg).weekday;
 }
 
+/** The later of two ISO instants, either of which may be missing. */
+export const later = (a: string | undefined, b: string | undefined): string | undefined =>
+  a && b ? (a > b ? a : b) : (a ?? b);
+
 /** "as of 7:30 PM PKT", for data freshness labels. */
 export function asOfLabel(iso: string, msg: Messages): string {
   return fill(msg.dates.asOf, { time: formatPktTime(iso) });

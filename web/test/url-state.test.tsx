@@ -118,9 +118,14 @@ beforeEach(() => {
   localStorage.clear();
   vi.stubGlobal(
     "fetch",
-    vi.fn((url: string) =>
-      Promise.resolve(Response.json(envelope(url.startsWith("/api/v1/movies?") ? LIST : []))),
-    ),
+    vi.fn((url: string) => {
+      const data = url.startsWith("/api/v1/movies?")
+        ? LIST
+        : url.includes("/showtimes?")
+          ? { cinemas: [], movies: [] }
+          : [];
+      return Promise.resolve(Response.json(envelope(data)));
+    }),
   );
 });
 afterEach(() => {

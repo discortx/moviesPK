@@ -17,7 +17,7 @@ import { BackLink, ShareButton } from "../../../../components/MovieHeroActions";
 import { Poster } from "../../../../components/Poster";
 import { label, shownGenres } from "../../../../features/movies/filters";
 import { hasSharpBackdrop } from "../../../../features/movies/hero";
-import { ApiRequestError, serverGet, serverGetOrNull } from "../../../../lib/api";
+import { ApiRequestError, FRESH, serverGet, serverGetOrNull } from "../../../../lib/api";
 import { posterUrl } from "../../../../lib/images";
 import { alternatesOf, metaDescription, movieJsonLd } from "../../../../lib/seo";
 import { addDays, nowMs, pktDate } from "../../../../lib/time";
@@ -25,8 +25,8 @@ import type { DayInfo, Envelope, Movie } from "../../../../lib/types";
 import { MAIN_ID } from "../../../../lib/site";
 
 /**
- * Movie details (plan §9.3, P3-07; design.md §0.6, M10 and M20): ISR 300 s. A cinematic
- * header (the owner's design preview): the TMDB backdrop (or a blurred copy of its poster)
+ * Movie details (plan §9.3, P3-07; design.md §0.6, M10 and M20): rendered per request. A
+ * cinematic header (the owner's design preview): the TMDB backdrop (or a blurred copy of its poster)
  * full width from behind the nav down past the buttons, fading into the page at the left and
  * the bottom; "← Back" at the top; the poster (300 px from 768 px) low on the left; beside it
  * the title (word by word as it arrives), the original title, pills (certificate, runtime,
@@ -36,11 +36,12 @@ import { MAIN_ID } from "../../../../lib/site";
  * Today's showtimes in all cities (tomorrow's when none are left today) are in the HTML, so
  * search engines see them and the cinema links (plan_seo.md SEO-05: they cannot load them
  * from `/api/`, which robots.txt disallows); the user's city and other days load in the
- * browser. ISR 300 s like the city and cinema pages, so the HTML's times stay fresh. An
- * unknown slug is the custom 404; an API failure is an error (ISR then keeps serving the last
- * good page); a showtimes failure only leaves them to the browser.
+ * browser. The times are asked for anew for every visitor (`FRESH`), the movie's details at most
+ * every 5 minutes. An unknown slug is the custom 404; an API failure is an error; a showtimes
+ * failure only leaves them to the browser.
  */
 export const revalidate = 0;
+/** The movie's details change rarely, so Next may keep a copy. */
 const fetchSeconds = 300;
 
 /** The header poster's width on screen (and so the file the browser picks for it). */
@@ -70,7 +71,7 @@ export async function generateMetadata({
   // is not evidence that its theatrical run ended.
   const dates =
     movie.nowShowing === false && !movie.poster && !movie.synopsis
-      ? await serverGetOrNull<DayInfo[]>(`days?movie=${slug}`, fetchSeconds)
+      ? await serverGetOrNull<DayInfo[]>(`days?movie=${slug}`, FRESH)
       : null;
   const image = movie.poster ? posterUrl(movie.poster.key, 342) : null;
   return {
@@ -96,11 +97,11 @@ export async function generateMetadata({
  */
 async function loadShowtimes(slug: string): Promise<MovieShowtimesInitial> {
   const load = (date: string) =>
-    serverGetOrNull<MovieShowtimesPayload>(`movies/${slug}/showtimes?date=${date}`, fetchSeconds);
+    serverGetOrNull<MovieShowtimesPayload>(`movies/${slug}/showtimes?date=${date}`, FRESH);
   const date = pktDate();
   const [todays, dates] = await Promise.all([
     load(date),
-    serverGetOrNull<DayInfo[]>(`days?movie=${slug}`, fetchSeconds),
+    serverGetOrNull<DayInfo[]>(`days?movie=${slug}`, FRESH),
   ]);
   const tomorrows =
     todays && !remaining(todays.data.cinemas, nowMs()).length ? await load(addDays(date, 1)) : null;

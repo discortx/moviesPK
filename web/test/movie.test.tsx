@@ -753,7 +753,7 @@ describe("movie page (server)", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("an API failure is an error, not a 404 (ISR keeps the last good page)", async () => {
+  it("an API failure is an error, not a 404", async () => {
     vi.stubEnv("API_ORIGIN", "https://api.example.test");
     vi.stubGlobal(
       "fetch",
@@ -818,6 +818,9 @@ describe("movie page (server)", () => {
       ]),
     );
     expect(urls.some((u) => u.startsWith("/api/v1/movies?"))).toBe(false); // no "Also showing" list
+    // Next keeps the movie's details, never its times or days (QA-04).
+    for (const [url, init] of fetchMock.mock.calls as unknown as [string, { next: unknown }][])
+      expect(init.next, url).toEqual({ revalidate: /showtimes|days/.test(url) ? 0 : 300 });
   });
 
   it("renders bookings per request so cached HTML cannot advertise expired times", () => {

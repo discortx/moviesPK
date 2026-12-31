@@ -521,6 +521,32 @@ describe("cinema page", () => {
     ]); // no browser fetch for today: the server data is used
   });
 
+  it("asks for the times anew, keeps the cinema list, and dates the page by the newer (QA-04)", async () => {
+    vi.stubEnv("API_ORIGIN", "https://api.example.test");
+    // An old copy of the list beside a programme that was just read.
+    const old = { ...TOWNSHIP, lastScrapedAt: new Date(Date.now() - 20 * 3_600_000).toISOString() };
+    const read = { ...TOWNSHIP, lastScrapedAt: new Date(Date.now() - 600_000).toISOString() };
+    const fetchMock = stubApi((url) =>
+      url.includes("/showtimes?")
+        ? { data: { cinema: read, date: pktDate(), movies: [] }, meta: {} }
+        : { data: [old], meta: {} },
+    );
+    render(
+      providers()(
+        await cinemaPage.default({ params: Promise.resolve({ id: TOWNSHIP.id }) } as never),
+      ),
+    );
+    expect(screen.queryByRole("note")).toBeNull();
+    const kept = (fetchMock.mock.calls as unknown as [string, { next?: unknown }][])
+      .filter(([url]) => url.startsWith("https://api.example.test"))
+      .map(([url, init]) => [url.includes("/showtimes?"), init.next]);
+    expect(kept).toEqual([
+      [false, { revalidate: 300 }],
+      [true, { revalidate: 0 }],
+      [true, { revalidate: 0 }], // nothing left today: tomorrow's
+    ]);
+  });
+
   it("another date loads in the browser from the same-origin API", async () => {
     const today = pktDate();
     const fetchMock = stubApi(() => ({

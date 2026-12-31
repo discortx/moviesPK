@@ -296,7 +296,7 @@ means the clock, not the sites. One cinema only → [Adapter drift](#adapter-dri
 step 1.
 
 0. **Live state:** `https://moviespk-api.vercel.app/api/v1/status` (per cinema, current). The
-   site's `/status` page is cached for up to ~10 minutes and can lag behind (P4-05).
+   site's `/status` page shows an answer up to ~5 minutes old and can lag behind (P4-05).
 1. **Are runs happening?** Actions → `scrape-full`: runs named `scrape-full (cron-worker)`
    should appear every hour at about :07 UTC.
    - **No runs at all:** Actions → `scrape-full` → if GitHub shows "This scheduled workflow
@@ -430,7 +430,8 @@ account, usually until the next cycle.
      flood](#traffic-flood-plan-184-r7-p3-03) (Attack Mode is free).
    - Longer caches: API edge TTLs in `api/src/policies.ts` (`SHOWTIMES`, `LIST`, …:
      `cdnTtl`, `swr`); page ISR in the pages' `revalidate` exports (`web/src/app/**/page.tsx`,
-     `SHOWTIMES_REVALIDATE` in `web/src/components/CityView.tsx`). Merge → deploys.
+     `SHOWTIMES_REVALIDATE` in `web/src/components/CityView.tsx`). Movie, cinema and status
+     pages ask the API on every visit (`FRESH` in `web/src/lib/api.ts`). Merge → deploys.
    - Fewer health checks: in `cron-worker/src/index.ts`, `dueWorkflows` dispatches
      `healthcheck.yml` every hour; change it to every 3 hours (`hour % 3 === 0`), merge,
      approve `deploy-cron-worker`.

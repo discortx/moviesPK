@@ -11,7 +11,7 @@ import {
 import { JsonLdScript } from "../../../../components/JsonLdScript";
 import { CinemaFlight } from "../../../../components/CinemaFlight";
 import { StaleNote } from "../../../../components/StaleNote";
-import { serverGet, serverGetOrNull } from "../../../../lib/api";
+import { FRESH, serverGet, serverGetOrNull } from "../../../../lib/api";
 import { directionsUrl } from "../../../../lib/maps";
 import {
   alternatesOf,
@@ -19,20 +19,21 @@ import {
   screeningEventsJsonLd,
   theaterJsonLd,
 } from "../../../../lib/seo";
-import { addDays, nowMs, pktDate } from "../../../../lib/time";
+import { addDays, later, nowMs, pktDate } from "../../../../lib/time";
 import type { Cinema } from "../../../../lib/types";
 import { chainLogo } from "../../../../lib/chainLogos";
 import { MAIN_ID } from "../../../../lib/site";
 
 /**
- * Cinema page (plan §9.3, P3-08; ui.md §4.4; figma-redesign-plan.md, PR 5): ISR 300 s. A
- * full-width header with the name, full address, Directions (Google Maps to the
- * cinema), the cinema's website and phone, and
- * a stale note when that is over 6 hours old (time rule only: ui.md §10, PR 2);
+ * Cinema page (plan §9.3, P3-08; ui.md §4.4; figma-redesign-plan.md, PR 5): rendered per
+ * request, with the times asked for anew for every visitor (`FRESH`). A full-width header with
+ * the name, full address, Directions (Google Maps to the cinema), the cinema's website and
+ * phone, and a stale note when the times are over 6 hours old (time rule only: ui.md §10, PR 2);
  * then the programme with the day pills (today in the HTML, other days in the browser).
  * Unknown or disabled cinemas are the custom 404.
  */
 export const revalidate = 0;
+/** The list of cinemas changes rarely, so Next may keep a copy. */
 const fetchSeconds = 300;
 
 const PIN =
@@ -102,13 +103,10 @@ export default async function CinemaPage({ params }: PageProps<"/[locale]/cinema
   const { id, ...rest } = await params;
   const cinema = await loadCinema(id);
   const t = pagesOf(localeOf(rest)).cinema;
-  // A cache entry per PKT day. After the evening's last show, today's programme is empty
+  // After the evening's last show, today's programme is empty
   // (past shows are not listed): the page then opens on tomorrow's.
   const load = (date: string) =>
-    serverGetOrNull<CinemaShowtimesPayload>(
-      `cinemas/${cinema.id}/showtimes?date=${date}`,
-      fetchSeconds,
-    );
+    serverGetOrNull<CinemaShowtimesPayload>(`cinemas/${cinema.id}/showtimes?date=${date}`, FRESH);
   const date = pktDate();
   const todays = await load(date);
   const tomorrow =
@@ -118,7 +116,11 @@ export default async function CinemaPage({ params }: PageProps<"/[locale]/cinema
   const today = source
     ? { ...source, data: { ...source.data, movies: remaining(source.data.movies, at) } }
     : null;
-  const asOf = cinema.lastScrapedAt;
+  // The list of cinemas may be an old copy; the programme says when it was read itself.
+  const asOf = [todays, tomorrow].reduce(
+    (at, day) => later(at, day?.data.cinema?.lastScrapedAt),
+    cinema.lastScrapedAt,
+  );
   const logo = chainLogo(cinema.chain);
   return (
     <main id={MAIN_ID} tabIndex={-1} className="flex w-full flex-col pb-8">

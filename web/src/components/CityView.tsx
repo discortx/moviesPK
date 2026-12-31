@@ -6,7 +6,7 @@ import { serverGetOrNull } from "../lib/api";
 import { type Locale } from "../lib/locale";
 import { messagesOf } from "../messages";
 import { cityAnd, type City } from "../lib/cities";
-import { nowMs } from "../lib/time";
+import { later, nowMs } from "../lib/time";
 import { HomeRows } from "./HomeRows";
 import type { MovieShowtimesPayload } from "./MovieShowtimes";
 import { DataAgeBar } from "./StaleNote";
@@ -35,10 +35,6 @@ import { MAIN_ID } from "../lib/site";
  */
 /** A cinema's day changes with the hourly scrape; asked for less often than the page is built. */
 const CINEMA_DAY_REVALIDATE = 900;
-
-/** The later of two ISO instants, either of which may be missing. */
-const later = (a: string | undefined, b: string | undefined) =>
-  a && b ? (a > b ? a : b) : (a ?? b);
 
 export async function CityView({
   city,

@@ -7,7 +7,7 @@ import NotFound, { generateMetadata as notFoundMetadata } from "../src/app/[loca
 import { BackdropPicture } from "../src/components/BackdropPicture";
 import { Poster } from "../src/components/Poster";
 import { SiteFooter, TMDB_NOTICE } from "../src/components/SiteFooter";
-import { browserGet, serverGet, serverGetOrNull } from "../src/lib/api";
+import { FRESH, browserGet, serverGet, serverGetOrNull } from "../src/lib/api";
 import {
   backdropSources,
   backdropUrl,
@@ -204,6 +204,25 @@ describe("lib/api", () => {
       { next: { revalidate: 3600 } },
     );
     expect(fetchMock).toHaveBeenNthCalledWith(2, "/api/v1/movies?city=lahore", {});
+  });
+
+  it("FRESH: Next keeps no copy, and an API that hangs is given up on (QA-04)", async () => {
+    vi.stubEnv("API_ORIGIN", "https://api.example.test");
+    const stop = new AbortController();
+    const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(stop.signal);
+    const fetchMock = vi.fn(
+      (_url: string, init: RequestInit) =>
+        new Promise<Response>((_, reject) =>
+          init.signal!.addEventListener("abort", () => reject(new Error("timed out"))),
+        ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const answer = serverGetOrNull("status", FRESH);
+    expect(fetchMock.mock.calls[0]![1]).toMatchObject({ next: { revalidate: 0 } });
+    expect(timeout).toHaveBeenCalledWith(8000);
+    stop.abort();
+    expect(await answer).toBeNull();
+    timeout.mockRestore();
   });
 
   it("errors: browserGet throws, serverGetOrNull returns null", async () => {

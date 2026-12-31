@@ -657,11 +657,11 @@ Common rules:
   |---|---|---|
   | `/` | ISR 300 s | Location prompt, now showing in the default city (Lahore) |
   | `/[city]` | ISR 300 s, `generateStaticParams` from cities, `dynamicParams = false` | City landing (only slugs in `cities.yml`) |
-  | `/movies/[slug]` | ISR 300 s (3600 s until 2026-12-13) | Details. Today's showtimes in all cities (tomorrow's late at night) are in the HTML, with a "Showing today at N cinemas in …" line linking each city (`plan_seo.md` SEO-05: crawlers cannot load `/api/`). The user's city and other dates load client-side, sorted by the user's distance. |
-  | `/cinemas/[id]` | ISR 300 s | Info, "Directions" link, today's showtimes with a date switcher |
+  | `/movies/[slug]` | Per request; times from the API's edge cache only, details kept 300 s | Details. Today's showtimes in all cities (tomorrow's late at night) are in the HTML, with a "Showing today at N cinemas in …" line linking each city (`plan_seo.md` SEO-05: crawlers cannot load `/api/`). The user's city and other dates load client-side, sorted by the user's distance. |
+  | `/cinemas/[id]` | Per request; times from the API's edge cache only, the cinema list kept 300 s | Info, "Directions" link, today's showtimes with a date switcher |
   | `/near-me` | Client-rendered, `noindex` | Nearest cinemas and their showtimes |
   | `/search` | Client-rendered | Title search plus filters in the URL |
-  | `/status` | ISR 300 s | Scraper health |
+  | `/status` | Per request, from the API's edge cache only | Scraper health |
   | `/about` | Static | Data sources; robots policy; TMDB attribution; the public image base URL for API consumers; "Contact and data removal" with the project email |
   | `/privacy` | Static | Location is processed only on your device; saved location stays in your browser; no trackers or cookies; poster images are loaded from Cloudflare (`workers.dev`), which receives your IP address and the page origin as for any web request |
   | Not found / error | Static `app/not-found.tsx` (HTTP 404); client error boundaries `app/error.tsx` and `app/global-error.tsx` (HTTP 500) | Custom pages with a link back to `/`; no posters (§11.3.4); `noindex` (P3-04) |
@@ -837,7 +837,7 @@ Mapping:
 ### 11.1 Layers
 
 1. **Vercel edge cache** for API GETs, via `Vercel-CDN-Cache-Control`, through the rewrite from the web project to the API project's production domain (tested in P0-05 and P1-16).
-2. **ISR** for pages (300 s or 3600 s).
+2. **ISR** for pages (300 s or 3600 s). Movie, cinema and status pages are rendered per request and keep no copy of the times (§9.3).
 3. **TanStack Query** in the browser (stale time 120 s).
 4. **Workers Caching** in front of the image Worker on `*.workers.dev`. Hits are served without running the Worker [V C-11]; R2 is read only on a miss.
 5. **Browser cache** for posters (`Cache-Control: public, max-age=31536000, immutable`).
@@ -986,7 +986,7 @@ Delivery and storage are kept easy to change, and nothing is added in advance:
 
 ### 11.4 Freshness after a scrape
 
-No purge. The worst case is the edge TTL plus SWR (5 + 10 min), plus ISR at most 5 min. Seat badges always show `asOf`, so a cached older value is labelled honestly. A changed poster gets a new key, so it appears as soon as the API and page caches refresh. Old poster objects are never served for new keys.
+No purge. The worst case on movie and cinema pages is the edge TTL plus SWR (5 + 10 min). An ISR page adds at most 5 min while it has visitors, or 20 min for the cinema times on a city page (kept 15 min of their own); after a quiet spell the first visitor gets the last built copy, however old, and starts its rebuild. Seat badges always show `asOf`, so a cached older value is labelled honestly. A changed poster gets a new key, so it appears as soon as the API and page caches refresh. Old poster objects are never served for new keys.
 
 ---
 
