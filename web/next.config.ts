@@ -97,6 +97,8 @@ const nextConfig: NextConfig = {
     return {
       beforeFiles: [HOME_REWRITE],
       afterFiles: [
+        // Before localeRewrites, whose last line takes every address left (app/sitemap-feed).
+        { source: "/sitemap.xml", destination: "/sitemap-feed" },
         ...(origin ? [{ source: "/api/:path*", destination: `${origin}/api/:path*` }] : []),
         ...localeRewrites(urduEnabled()),
       ],

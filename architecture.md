@@ -748,7 +748,7 @@ Next.js (App Router) with TypeScript, Tailwind CSS and TanStack Query (client da
 | `/status` | ISR (300 s) | Scraper health, and "last updated" per cinema |
 | `/about`, `/privacy` | Static | Data sources, robots policy, TMDB attribution, the public image base, "Contact and data removal" (project email); privacy (location stays on the device; images load from Cloudflare) |
 
-SEO: server-rendered titles and meta tags, JSON-LD (`Movie`, `MovieTheater`, `ScreeningEvent`), `sitemap.xml` generated from API data, `robots.txt`, canonical URLs, clean slugs. Per-user location results (`/near-me`) are `noindex`.
+SEO: server-rendered titles and meta tags, JSON-LD (`Movie`, `MovieTheater`, `ScreeningEvent`), `sitemap.xml` generated from API data at most hourly (a rewrite to `/sitemap-feed`), `robots.txt`, canonical URLs, clean slugs. Per-user location results (`/near-me`) are `noindex`.
 
 ### 8.3 Component Hierarchy (key parts)
 ```mermaid

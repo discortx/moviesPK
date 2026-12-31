@@ -118,13 +118,14 @@ jobs:
           if [ "$REBUILD_IMAGES" = "true" ]; then args+=(--rebuild-images); fi
           python -m moviespk_scraper "${args[@]}"
 
-      # City pages are rebuilt only when somebody asks for them: ask, every 4th hour, so readers
-      # and search engines find today's times. One failed cinema does not stop it.
-      - name: Refresh city pages
+      # List pages and the sitemap are rebuilt only when somebody asks for them: ask, every 4th
+      # hour, so readers and search engines find today's times. One failed cinema does not stop it.
+      - name: Refresh list pages and the sitemap
         if: >-
           !cancelled() && env.SCRAPE_HOUR != '' && env.DRY_RUN != 'true' && inputs.cinema == ''
           && vars.SCRAPE_ENVIRONMENT == 'production'
         continue-on-error: true
+        timeout-minutes: 5 # a slow site must not hold up the next scrape
         run: python scripts/refresh_pages.py --hour "$SCRAPE_HOUR"
 
       - name: Save private seat observations

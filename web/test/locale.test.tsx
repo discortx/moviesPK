@@ -1,6 +1,6 @@
 import ur from "../src/messages/ur";
 import { cleanup, render, screen } from "@testing-library/react";
-import { readdirSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import nextConfig from "../next.config";
@@ -72,6 +72,16 @@ describe("addresses", () => {
     expect(all.afterFiles?.some((r) => r.source === "/")).toBe(false);
     // Then it meets the rest, where the last line answers everything unknown with the 404 page.
     expect(all.afterFiles).toContainEqual({ source: "/en", destination: "/en" });
+  });
+
+  it("/sitemap.xml goes to the feed Next can rebuild, ahead of the 404 line (QA-03)", async () => {
+    const all = await nextConfig.rewrites!();
+    if (Array.isArray(all)) throw new Error("rewrites need their afterFiles list");
+    expect(all.afterFiles?.[0]).toEqual({ source: "/sitemap.xml", destination: "/sitemap-feed" });
+    // An address ending in sitemap.xml would be shipped as a file that never changes again.
+    expect(existsSync(join(__dirname, "../src/app/sitemap-feed/route.ts"))).toBe(true);
+    for (const f of ["sitemap.ts", "sitemap.xml"])
+      expect(existsSync(join(__dirname, "../src/app", f))).toBe(false);
   });
 
   it("the public site has no Urdu addresses until the owner turns them on", () => {
