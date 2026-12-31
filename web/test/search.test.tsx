@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import matchCases from "../../shared/fixtures/search-match.json";
 
 /** P3-09 and design.md §0.6 M15: search matching, and the results page `/search?q=` (every
  * match from the API, the loaded lists' matches meanwhile, no API call under 2 characters). */
@@ -129,6 +130,10 @@ describe("matching (same rules as the API)", () => {
     expect(match.wordPrefixMatch("(.*) test", "(.*")).toBe(true); // regex characters are text
     expect(match.searchable(" b ")).toBe(false);
   });
+
+  it.each(matchCases)("“$q” in “$name”: $matches", ({ q, name, matches }) => {
+    expect(match.wordPrefixMatch(name, q)).toBe(matches);
+  });
 });
 
 describe("SearchPage", () => {
@@ -224,6 +229,20 @@ describe("SearchPage", () => {
     expect(await screen.findByRole("link", { name: "Aag Lagay Basti Mein" })).toBeTruthy();
   });
 
+  it("a name typed without its hyphen is found, and highlighted as it is written", async () => {
+    fetchMock.mockImplementation((url) => {
+      if (url.startsWith("/api/v1/search")) return new Promise<Response>(() => undefined);
+      const data = url.startsWith("/api/v1/movies")
+        ? [...LAHORE_MOVIES, movie("4", "Spider-Man: Brand New Day")]
+        : LAHORE_CINEMAS;
+      return Promise.resolve(Response.json({ data, meta: {} }));
+    });
+    nav.search = "q=spiderman";
+    const { container } = renderSearch();
+    expect(await screen.findByRole("link", { name: "Spider-Man: Brand New Day" })).toBeTruthy();
+    expect(container.querySelector("mark")?.textContent).toBe("Spider-Man");
+  });
+
   it("no match: a clear text and a link to what's showing", async () => {
     fetchMock.mockImplementation((url) => {
       if (url.startsWith("/api/v1/search"))
@@ -264,6 +283,15 @@ describe("SearchPage", () => {
       { text: "Endg", match: true },
       { text: "ame", match: false },
     ]);
+    // A colon typed at the end is highlighted, the space after it is not.
+    expect(match.matchParts("Dune: Part Three", "dune:")[0]).toEqual({
+      text: "Dune:",
+      match: true,
+    });
+    expect(match.matchParts("Babil'in Laneti", "babilin l")[0]).toEqual({
+      text: "Babil'in L",
+      match: true,
+    });
     expect(match.matchParts("Sanjog", "x")).toEqual([{ text: "Sanjog", match: false }]);
   });
 });

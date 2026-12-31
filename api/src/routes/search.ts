@@ -2,6 +2,7 @@ import { Router } from "express";
 import type { Document, ObjectId } from "mongodb";
 import type { z } from "zod";
 import { dbAccess } from "../db.js";
+import { wordPrefix } from "../lib/searchMatch.js";
 import { cinemaItem, movieItem } from "../lib/serialize.js";
 import { capOf, policy, type SearchQuery } from "../policies.js";
 
@@ -10,17 +11,12 @@ import { capOf, policy, type SearchQuery } from "../policies.js";
  * 2-40 characters. Movies: those with upcoming active shows (in `city` when given), found
  * by the text index on title/original title plus a word-prefix match on the title (so
  * "aveng" finds "Avengers"); cinemas: enabled ones whose name has a word starting with
- * `q`. At most 10 of each (20 results). `q` only ever reaches MongoDB as an escaped
+ * `q`, whatever its punctuation (lib/searchMatch.ts). At most 10 of each (20 results). `q` only ever reaches MongoDB as an escaped
  * string. Edge 10 min.
  */
 export const searchRouter = Router();
 
 export const MAX_EACH = capOf("/api/v1/search");
-
-const escapeRegex = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-/** A word in `field` starts with `q` (case-insensitive). */
-const wordPrefix = (q: string): RegExp => new RegExp(`(^|[\\s\\-:'(])${escapeRegex(q)}`, "i");
 
 searchRouter.get("/api/v1/search", ...policy("/api/v1/search"), async (_req, res, next) => {
   try {

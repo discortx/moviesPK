@@ -133,9 +133,12 @@ const BOOKING = {
   cinestar: (id) => `https://cinestar.com.pk/booking/${id}`,
 };
 function shows(cinemaId, m, date) {
-  // 15:30Z = 8:30 PM PKT (the PKT display assertion); 17:15Z = 10:15 PM; Hexed also in 3D.
+  // 17:10Z = 10:10 PM PKT; 17:15Z = 10:15 PM (the PKT display assertion); Hexed also in 3D.
+  // Close together on purpose: the site hides started shows and moves to tomorrow after the last
+  // one, so between the two a page has half its times and tests that expect both fail (the first
+  // was at 8:30 PM until 2026-12-31, which failed a run at 9 PM).
   const base = [
-    { startsAt: at(date, "15:30"), format: "2D" },
+    { startsAt: at(date, "17:10"), format: "2D" },
     { startsAt: at(date, "17:15"), format: m.slug === "hexed" ? "3D" : "2D" },
   ];
   const c = cinema(cinemaId);
@@ -169,7 +172,7 @@ const listItem = (m, city, date) => {
     ...m,
     formats: m.slug === "hexed" ? ["2D", "3D"] : ["2D"],
     cinemaIds: ids,
-    nextStartsAt: at(date, "15:30"),
+    nextStartsAt: at(date, "17:10"),
   };
 };
 

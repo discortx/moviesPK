@@ -651,7 +651,7 @@ Binding definition: `plan.md` §9.1. All parameters are validated with Zod, and 
 | GET | `/api/v1/movies/:slug` | none | Movie detail; `languages` adds those of every show still to come |
 | GET | `/api/v1/movies/:slug/showtimes` | `city` (optional: every city without it), `date` | Showtimes grouped by cinema; the client sorts by distance |
 | GET | `/api/v1/days` | `city?`, `movie?` (slug), `cinema?` (id) | The PKT dates from today to today+14 (`MAX_DAYS_AHEAD`) with a show still to come, each with `movies` and `cinemas` counts (design.md §0.6 M7: the day strip leaves out later days with nothing on). An unknown movie or cinema is an empty list. Edge 5 min |
-| GET | `/api/v1/search` | `q` (2–40 chars), `city?` | Movies and cinemas matching `q` (at most 20) |
+| GET | `/api/v1/search` | `q` (2–40 chars), `city?` | Movies and cinemas matching `q`, whatever the punctuation (at most 20) |
 | GET | `/api/v1/status` | none | Per-cinema scraper health and last-updated times |
 
 ### 7.4 Sample Request / Response

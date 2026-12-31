@@ -7,7 +7,7 @@ import { expect, test, type Page } from "@playwright/test";
  * 1. /near-me → /cinemas → grant geolocation → nearest cinemas → one cinema's showtimes;
  * 2. deny → pick a city → open a movie → its showtimes;
  * 3. filters → URL and results (and a reload keeps them).
- * Throughout: no request URL contains the user's coordinates; a 15:30Z show reads 8:30 PM
+ * Throughout: no request URL contains the user's coordinates; a 17:15Z show reads 10:15 PM
  * (PKT) although the browser runs in New York time; poster requests are intercepted and
  * answered with a local fixture image, and stay within the §11.3.4 budget.
  */
@@ -103,7 +103,7 @@ test("flow 1: /near-me → grant geolocation → nearest cinemas → showtimes",
 
   await township.click();
   await expect(page).toHaveURL(/\/cinemas\/cinestar-township-lahore$/);
-  await expect(page.getByText("8:30 PM").first()).toBeVisible(); // 15:30Z in PKT
+  await expect(page.getByText("10:15 PM").first()).toBeVisible(); // 17:15Z in PKT
   // Seats are off for the site (SEATS_ENABLED): no seat line, though the mock has seat data.
   await expect(page.getByText(/seat/i)).toHaveCount(0);
   expectNoCoordinates(traffic.all);
@@ -168,7 +168,7 @@ test("flow 2: deny → pick a city → open a movie → its showtimes", async ({
   await expect(page.getByRole("heading", { level: 1, name: "Sanjog" })).toBeVisible();
   await expect(page.getByRole("heading", { level: 2, name: "Showtimes in Karachi" })).toBeVisible();
   await expect(page.getByRole("heading", { level: 3, name: "Cinepax Ocean Mall" })).toBeVisible();
-  await expect(page.getByText("8:30 PM").first()).toBeVisible();
+  await expect(page.getByText("10:15 PM").first()).toBeVisible();
   await expect(page.getByText(/seat/i)).toHaveCount(0); // seats are off for the site
   // The ↗ is always shown on a bookable chip, not only on hover (design.md Δ11).
   await expect(page.locator("a.time-chip .time-chip-arrow").first()).toHaveCSS("opacity", "1");
@@ -179,7 +179,7 @@ test("flow 2: deny → pick a city → open a movie → its showtimes", async ({
   ).toBeVisible();
   const book = page
     .getByRole("link", {
-      name: /^8:30 PM, Screen 1, 2D, .*Cinepax Ocean Mall, opens the cinema's site in a new tab$/,
+      name: /^10:15 PM, Screen 1, 2D, .*Cinepax Ocean Mall, opens the cinema's site in a new tab$/,
     })
     .first();
   expect(await book.getAttribute("target")).toBe("_blank");

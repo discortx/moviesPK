@@ -32,7 +32,7 @@ test.describe("Anonymous schedule reading", () => {
       await expect(page.getByRole("heading", { level: 2, name: day })).toBeVisible();
       const list = page.locator(".cinema-times");
       await expect(list.locator("> li")).toHaveCount(3);
-      // The fixture's shows are at 8:30 and 10:15 PM: gone from the list late in the evening.
+      // The fixture's shows are at 10:10 and 10:15 PM: gone from the list late in the evening.
       if (new Date(Date.now() + 5 * 3600_000).getUTCHours() < 20)
         await expect(list.locator("time").first()).toBeVisible();
       // No control but the names, each easy to press.
