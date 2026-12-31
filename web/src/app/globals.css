@@ -698,6 +698,15 @@ html {
   width: 45px;
   height: auto;
 }
+/* Under 360px the name takes two lines, so the menu and Search buttons fit in the bar. The width
+   is set, so the name is the same while Search opens and closes. */
+@media (max-width: 359px) {
+  .nav-wordmark {
+    width: 5.5em;
+    line-height: 1.1;
+    white-space: normal;
+  }
+}
 
 /* The tabs: three equal columns, so the beam's place is a number of them. */
 .nav-tabs {

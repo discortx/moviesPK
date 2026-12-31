@@ -179,7 +179,7 @@ test("flow 2: deny → pick a city → open a movie → its showtimes", async ({
   ).toBeVisible();
   const book = page
     .getByRole("link", {
-      name: /^8:30 PM, 2D, .*Cinepax Ocean Mall, opens the cinema's site in a new tab$/,
+      name: /^8:30 PM, Screen 1, 2D, .*Cinepax Ocean Mall, opens the cinema's site in a new tab$/,
     })
     .first();
   expect(await book.getAttribute("target")).toBe("_blank");
