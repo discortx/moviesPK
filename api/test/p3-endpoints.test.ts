@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { ObjectId, type Db, MongoClient } from "mongodb";
 import { MongoMemoryServer } from "mongodb-memory-server";
 import request from "supertest";
@@ -13,9 +14,14 @@ import {
   SearchResponse,
   StatusResponse,
 } from "../src/schemas/responses.js";
+import { wordPrefix } from "../src/lib/searchMatch.js";
 
 /** P3-01: /cinemas/nearby, /cinemas/:id, /cinemas/:id/showtimes, /movies/:slug, /search,
  * /status (plan §9.1). */
+
+const MATCH_CASES = JSON.parse(
+  readFileSync(new URL("../../shared/fixtures/search-match.json", import.meta.url), "utf8"),
+) as { q: string; name: string; matches: boolean }[];
 
 let mongo: MongoMemoryServer;
 let client: MongoClient;
@@ -280,6 +286,37 @@ describe("GET /api/v1/search", () => {
     ]);
     const lahoreOnly = await search("q=aveng&city=lahore");
     expect(lahoreOnly.body.data.movies).toHaveLength(1); // showing at Township
+  });
+
+  it("finds a name whatever its punctuation, in MongoDB too", async () => {
+    const id = new ObjectId();
+    await db
+      .collection("movies")
+      .insertOne(movie(id, "spider-man", "Spider-Man: Brand New Day") as never);
+    await db
+      .collection("showtimes")
+      .insertOne(show(id, "cinestar-township-lahore", pkt(D1, "17:00")) as never);
+    try {
+      for (const q of ["spiderman", "spider man", "spider-man", "spiderman brand"]) {
+        const res = await search(`q=${encodeURIComponent(q)}`);
+        expect(res.body.data.movies.map((m: { slug: string }) => m.slug)).toEqual(["spider-man"]);
+      }
+      expect((await search("q=pider")).body.data.movies).toEqual([]);
+    } finally {
+      await db.collection("movies").deleteOne({ _id: id });
+      await db.collection("showtimes").deleteMany({ movieId: id });
+    }
+  });
+
+  it("matches the examples the website is tested with, here and in MongoDB", async () => {
+    const names = db.collection("search_match_names");
+    await names.insertMany([...new Set(MATCH_CASES.map((c) => c.name))].map((name) => ({ name })));
+    for (const { q, name, matches } of MATCH_CASES) {
+      expect(wordPrefix(q).test(name), `${q} in ${name}`).toBe(matches);
+      const found = await names.countDocuments({ $and: [{ name }, { name: wordPrefix(q) }] });
+      expect(found, `${q} in ${name}, MongoDB`).toBe(matches ? 1 : 0);
+    }
+    await names.drop();
   });
 
   it("treats regex characters as text", async () => {

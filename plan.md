@@ -624,7 +624,7 @@ Further fields: `cinemaId` · `movieId` · `startsAt` (UTC) · `endsAt?` · `hal
 | `GET /movies` | `city` (enum, required), `date` (as above) | 300 s, SWR 600, SIE 86400 | Now-showing movies in the city on that date, each with genres, languages, formats, cinema IDs and `poster {key, width, height}`. Filters are applied client-side. |
 | `GET /movies/:slug` | slug | 3600 s | Movie detail |
 | `GET /movies/:slug/showtimes` | `city` (required), `date` | 300 s, SWR 600, SIE 86400 | Showtimes grouped by cinema (unsorted by distance; the client sorts) |
-| `GET /search` | `q`: 2–40 chars, normalized lowercase and trimmed; `city?` | 600 s | Text index on movies plus a name prefix match on cinemas; at most 20 results |
+| `GET /search` | `q`: 2–40 chars, normalized lowercase and trimmed; `city?` | 600 s | Text index on movies plus a word-prefix match on movie titles and cinema names that ignores punctuation ("spiderman" finds Spider-Man); at most 20 results |
 | `GET /status` | none | 300 s | Per-cinema status and last 7 runs (type and summary only) |
 
 Common rules:
@@ -1525,6 +1525,7 @@ Format: **ID — title** · Priority (Must / Should / Could) · Estimate in work
   - Accept: matching titles and cinemas show; `q` shorter than 2 chars does not call the API.
   - Tests: frontend unit.
   - Done 2026-11-30: `app/search/page.tsx` + `SearchPage` (`noindex`; typing filters the city's loaded movies, including original titles, and cinemas with the API's word-prefix rule, `features/search/match.ts`; Search calls `/search?q&city` and puts `q` in the URL; nothing under 2 characters reaches the API; at most 18 w185 posters); header links to Search and Near me. 5 unit tests (`web/test/search.test.tsx`) and a real-data E2E (no request while typing, one on submit).
+  - Changed 2026-12-31 (owner; QA audit): punctuation is ignored. "spiderman", "spider man" and "spider-man" all find Spider-Man; a space typed still needs a space or punctuation in the name. The same rule in the browser and the API (`api/src/lib/searchMatch.ts`), both tested with `shared/fixtures/search-match.json`.
 
 - [x] **P3-10 — SEO** · Should · 1.0 d · deps: P3-06, P3-07, P3-08
   - Details: per-page metadata, canonical URLs from `NEXT_PUBLIC_SITE_URL`, JSON-LD (`Movie`, `MovieTheater`, `ScreeningEvent`) with escaping, `sitemap.ts`, `robots.ts`.
