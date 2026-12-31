@@ -7,6 +7,7 @@ import { Link } from "./LocaleLink";
 import { useId, useRef, type MouseEvent } from "react";
 import { certification } from "../lib/schedule";
 import { label, shownGenres } from "../features/movies/filters";
+import { moviePageQuery } from "../lib/cities";
 import { backdropUrl, posterSources, type PosterSet } from "../lib/images";
 import type { Movie, Showtime } from "../lib/types";
 import { runtimeLabel } from "../features/movies/facts";
@@ -87,6 +88,7 @@ function CardHead({
   posterSet,
   Heading,
   headingId,
+  linkQuery,
   morph = false,
 }: {
   movie: Movie;
@@ -94,13 +96,14 @@ function CardHead({
   posterSet: PosterSet;
   Heading: "h2" | "h3" | "h4";
   headingId?: string;
+  linkQuery: string;
   /** The card (not the dialog's copy): its links start the poster's flight. */
   morph?: boolean;
 }) {
   const msg = useMessages();
   const { formats, languages } = variantsOf(shows, msg);
   const meta = facts(movie, msg);
-  const href = `/movies/${movie.slug}`;
+  const href = `/movies/${movie.slug}${linkQuery}`;
   // A plain click on either link notes this card as the one the poster leaves from.
   const arm = morph
     ? (e: MouseEvent<HTMLAnchorElement>) => armRecede(e.currentTarget.closest("li"), e)
@@ -165,10 +168,12 @@ function CinemaMovieCard({
   posterSet,
   Heading,
   cinemaName,
+  linkQuery,
 }: MovieShows & {
   posterSet: PosterSet;
   Heading: "h2" | "h3" | "h4";
   cinemaName: string;
+  linkQuery: string;
 }) {
   const id = useId();
   const msg = useMessages();
@@ -254,7 +259,14 @@ function CinemaMovieCard({
           />
         </span>
       ) : null}
-      <CardHead movie={movie} shows={sorted} posterSet={posterSet} Heading={Heading} morph />
+      <CardHead
+        movie={movie}
+        shows={sorted}
+        posterSet={posterSet}
+        Heading={Heading}
+        linkQuery={linkQuery}
+        morph
+      />
       <div className="cine-card-times">
         <ShowtimeGroups
           shows={sorted.slice(0, CARD_TIMES)}
@@ -297,6 +309,7 @@ function CinemaMovieCard({
                     posterSet={posterSet}
                     Heading="h2"
                     headingId={`${id}-title`}
+                    linkQuery={linkQuery}
                   />
                 </div>
                 <div className="cine-card-times">
@@ -328,12 +341,17 @@ export function CinemaProgramme({
   posterSet,
   headingLevel = 3,
   cinemaName,
+  linkCity = null,
+  linkDate = null,
 }: {
   groups: readonly MovieShows[];
   posterSet: PosterSet;
   headingLevel?: 2 | 3 | 4;
   /** The cinema, for the chips' accessible names. */
   cinemaName: string;
+  /** The city and day the movie links carry; null leaves them clean. */
+  linkCity?: string | null;
+  linkDate?: string | null;
 }) {
   const Heading = `h${headingLevel}` as const;
   const list = useRef<HTMLUListElement>(null);
@@ -348,6 +366,7 @@ export function CinemaProgramme({
           posterSet={posterSet}
           Heading={Heading}
           cinemaName={cinemaName}
+          linkQuery={moviePageQuery(linkCity, linkDate)}
         />
       ))}
     </ul>

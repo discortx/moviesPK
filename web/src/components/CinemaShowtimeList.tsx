@@ -7,6 +7,7 @@ import { CinemaFlight } from "./CinemaFlight";
 import { useEffect, useRef, useState } from "react";
 import { areaLabel } from "../lib/area";
 import { chainLogo, logoDrawSize } from "../lib/chainLogos";
+import { moviePageQuery } from "../lib/cities";
 import type { Cinema, Showtime } from "../lib/types";
 import { DistanceLabel } from "./DistanceLabel";
 import { SeatLine } from "./SeatLine";
@@ -43,12 +44,15 @@ export function CinemaShowtimeList({
   groups,
   cityName,
   level = 3,
+  date = null,
 }: {
   groups: readonly CinemaShows[];
   /** The city shown; each cinema's own city is used when it has one. */
   cityName: string;
   /** The cinema headings' level: 4 when the list sits under a city heading. */
   level?: 3 | 4;
+  /** The day the cinema links carry; null leaves them clean. */
+  date?: string | null;
 }) {
   const msg = useMessages();
   const Name = level === 4 ? "h4" : "h3";
@@ -71,7 +75,7 @@ export function CinemaShowtimeList({
               <CinemaMark cinema={cinema} />
               <Name className="showtime-card-name">
                 <CinemaFlight id={cinema.id} part="name">
-                  <Link href={`/cinemas/${cinema.id}`}>
+                  <Link href={`/cinemas/${cinema.id}${moviePageQuery(null, date)}`}>
                     <bdi>{cinema.name}</bdi>
                   </Link>
                 </CinemaFlight>

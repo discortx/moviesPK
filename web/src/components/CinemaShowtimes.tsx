@@ -13,7 +13,7 @@ import { nowMs, pktDate } from "../lib/time";
 import type { Cinema, Envelope } from "../lib/types";
 import { BookingNote } from "./BookingNote";
 import { CinemaProgramme, type MovieShows } from "./CinemaProgramme";
-import { DateTabs, dayPhrase, validDate } from "./DateTabs";
+import { DateTabs, dayPhrase, linkDay, validDate } from "./DateTabs";
 import { SeatLine } from "./SeatLine";
 import { ShowtimesSkeleton } from "./Skeleton";
 
@@ -35,7 +35,7 @@ export function CinemaShowtimes({
   renderedAt,
 }: {
   renderedAt?: number;
-  cinema: Pick<Cinema, "id" | "chain" | "name" | "seatsEnabled">;
+  cinema: Pick<Cinema, "id" | "chain" | "name" | "city" | "seatsEnabled">;
   today: Envelope<CinemaShowtimesPayload> | null;
 }) {
   const cinemaId = cinema.id;
@@ -74,6 +74,9 @@ export function CinemaShowtimes({
     raw.flatMap((g) => g.showtimes.map((s) => s.startsAt)),
   );
   const movies = remaining(raw, now ?? nowMs());
+  // A movie opens on this cinema's city and the day on show, not the visitor's saved city and
+  // today. The server's HTML keeps clean links; they gain both once the browser's clock ticks.
+  const inBrowser = now !== renderedAt;
   return (
     <section aria-labelledby="programme" className="flex flex-col gap-5">
       {reader}
@@ -109,7 +112,13 @@ export function CinemaShowtimes({
             />
             <BookingNote />
           </div>
-          <CinemaProgramme groups={movies} posterSet="list" cinemaName={cinema.name} />
+          <CinemaProgramme
+            groups={movies}
+            posterSet="list"
+            cinemaName={cinema.name}
+            linkCity={inBrowser ? cinema.city : null}
+            linkDate={inBrowser ? linkDay(date, todayDate, picked) : null}
+          />
         </>
       )}
     </section>

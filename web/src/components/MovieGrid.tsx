@@ -31,10 +31,13 @@ export function MovieGrid({
   onMore,
   priorityFirst = true,
   citySlug = null,
+  linkDay = null,
 }: {
   movies: readonly MovieListItem[];
   /** The page's city, carried to each movie page; null on "All cities". */
   citySlug?: string | null;
+  /** The chosen day, carried to each movie page; null on the page's own day (clean links). */
+  linkDay?: string | null;
   limit: number;
   day: string;
   onMore: (() => void) | null;
@@ -55,7 +58,7 @@ export function MovieGrid({
             key={movie.id}
             movie={movie}
             day={day}
-            href={`/movies/${movie.slug}${moviePageQuery(citySlug)}`}
+            href={`/movies/${movie.slug}${moviePageQuery(citySlug, linkDay)}`}
             eager={priorityFirst && i < EAGER}
             lcp={priorityFirst && i === 0}
             later={i >= limit}

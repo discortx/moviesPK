@@ -18,7 +18,7 @@ import {
   withFilter,
 } from "../features/movies/filters";
 import { usePktToday } from "../features/time/usePktToday";
-import { useUrlQuery } from "../features/url/useUrlQuery";
+import { useUrlQuery, type AskQuery } from "../features/url/useUrlQuery";
 import { browserGet } from "../lib/api";
 import { cityAnd } from "../lib/cities";
 import { addDays, formatPktShortDay } from "../lib/time";
@@ -82,11 +82,11 @@ interface Props {
  * (`useUrlQuery`) arrives just after, so the server's HTML is reused instead of rebuilt.
  */
 export function CityProgramme(props: Props) {
-  const { query, reader } = useUrlQuery();
+  const { query, ask, reader } = useUrlQuery();
   return (
     <>
       {reader}
-      <Programme {...props} query={query} />
+      <Programme {...props} query={query} ask={ask} />
     </>
   );
 }
@@ -103,7 +103,8 @@ export function Programme({
   next = null,
   header,
   query,
-}: Props & { query: string }) {
+  ask,
+}: Props & { query: string; ask: AskQuery }) {
   const msg = useMessages();
   const router = useRouter();
   const pathname = usePathname();
@@ -163,12 +164,13 @@ export function Programme({
   const limit = paging.key === query ? paging.limit : FIRST_PAGE;
 
   const setParam = (key: string, value: string | null) =>
-    router.replace(`${pathname}${withFilter(params, key, value)}`, { scroll: false });
+    router.replace(`${pathname}${ask((p) => withFilter(p, key, value))}`, { scroll: false });
   const clearAll = () => {
-    const next = new URLSearchParams(params);
-    for (const k of [...FILTER_KEYS, "sort"]) next.delete(k);
-    const qs = next.toString();
-    router.replace(`${pathname}${qs ? `?${qs}` : ""}`, { scroll: false });
+    const cleared = ask((p) => {
+      for (const k of [...FILTER_KEYS, "sort"]) p.delete(k);
+      return p;
+    });
+    router.replace(`${pathname}${cleared}`, { scroll: false });
   };
   const toDay = (d: string | null) => {
     const next = d ?? today;
@@ -329,6 +331,7 @@ export function Programme({
               priorityFirst
               limit={limit}
               day={day}
+              linkDay={day === defaultDay ? null : day}
               onMore={() => setPaging({ key: query, limit: limit + MORE_PAGE })}
             />
           )}

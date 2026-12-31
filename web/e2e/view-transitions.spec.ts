@@ -394,7 +394,8 @@ test("movie showtimes: cinema logo and name fly to the cinema page and back", as
   await cinemaFlight(
     page,
     "/movies/hexed?city=lahore",
-    (p) => p.locator('.showtime-card-name a[href="/cinemas/cinestar-township-lahore"]'),
+    // Late in the evening the page shows tomorrow, and the link says so (`?date=`).
+    (p) => p.locator('.showtime-card-name a[href^="/cinemas/cinestar-township-lahore"]'),
     ["logo", "name"],
   );
 });

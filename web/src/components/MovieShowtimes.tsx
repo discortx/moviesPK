@@ -17,7 +17,7 @@ import { CITIES, cityAnd, cityParam, type City } from "../lib/cities";
 import { addDays, formatPktTime, nowMs, pktDate } from "../lib/time";
 import type { Cinema, DayInfo, Envelope, Movie, Showtime } from "../lib/types";
 import { CinemaShowtimeList, type CinemaShows } from "./CinemaShowtimeList";
-import { DateTabs, dayPhrase, validDate } from "./DateTabs";
+import { DateTabs, dayPhrase, linkDay, validDate } from "./DateTabs";
 import { MoreMovies } from "./MoreMovies";
 import { ShowtimesSkeleton } from "./Skeleton";
 
@@ -87,7 +87,7 @@ const FRESH_MS = 5 * 60 * 1000;
 
 type Props = { slug: string; title: string; initial?: MovieShowtimesInitial };
 export function MovieShowtimes({ slug, title, initial }: Props) {
-  const { query: search, reader } = useUrlQuery();
+  const { query: search, ask, reader } = useUrlQuery();
   const params = new URLSearchParams(search);
   const msg = useMessages();
   const router = useRouter();
@@ -102,11 +102,12 @@ export function MovieShowtimes({ slug, title, initial }: Props) {
   const asked = validDate(picked, today);
 
   const setParam = (key: string, value: string | null) => {
-    const next = new URLSearchParams(params.toString());
-    if (value === null) next.delete(key);
-    else next.set(key, value);
-    const qs = next.toString();
-    router.replace(`${pathname}${qs ? `?${qs}` : ""}`, { scroll: false });
+    const next = ask((p) => {
+      if (value === null) p.delete(key);
+      else p.set(key, value);
+      return p;
+    });
+    router.replace(`${pathname}${next}`, { scroll: false });
   };
 
   const citySlug = city?.slug ?? null;
@@ -148,6 +149,10 @@ export function MovieShowtimes({ slug, title, initial }: Props) {
   });
   const rolled = tryTomorrow && (tomorrowQuery.data?.data.cinemas.length ?? 0) > 0;
   const date = rolled ? tomorrow : asked;
+  // The day the cinema and movie links carry. The server's HTML keeps clean links, so a page
+  // that moved to tomorrow by itself adds the day once the browser's clock has ticked.
+  const inBrowser = now !== initial?.renderedAt;
+  const carried = picked !== null || inBrowser ? linkDay(date, today, picked) : null;
   const query = rolled
     ? tomorrowQuery
     : tryTomorrow && tomorrowQuery.isPending
@@ -201,7 +206,9 @@ export function MovieShowtimes({ slug, title, initial }: Props) {
               ? dates.data.data.map((d) => d.date)
               : null
           }
-          onChange={(d) => setParam("date", d === null && rolled ? today : d)}
+          // Today is written out when another day is on show: with no day in the address and
+          // nothing left today, the page would move to tomorrow again.
+          onChange={(d) => setParam("date", d === null && date !== today ? today : d)}
         />
         {rolled ? (
           <p className="m-0 text-sm font-medium">
@@ -233,7 +240,7 @@ export function MovieShowtimes({ slug, title, initial }: Props) {
           {rich(msg.movie.none, { title: <bdi>{title}</bdi>, place: inPlace, when })}
         </p>
       ) : city ? (
-        <CinemaShowtimeList groups={groups} cityName={cityName ?? city.name} />
+        <CinemaShowtimeList groups={groups} cityName={cityName ?? city.name} date={carried} />
       ) : (
         byCity(groups).map((g) => (
           <section key={g.city.slug} aria-labelledby={`${id}-${g.city.slug}`}>
@@ -244,12 +251,19 @@ export function MovieShowtimes({ slug, title, initial }: Props) {
               groups={g.groups}
               cityName={msg.cities[g.city.slug] ?? g.city.name}
               level={4}
+              date={carried}
             />
           </section>
         ))
       )}
 
-      <MoreMovies slug={slug} citySlug={citySlug} cityName={cityName} date={date} />
+      <MoreMovies
+        slug={slug}
+        citySlug={citySlug}
+        cityName={cityName}
+        date={date}
+        linkDate={carried}
+      />
     </section>
   );
 }

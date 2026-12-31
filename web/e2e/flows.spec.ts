@@ -270,3 +270,76 @@ test("flow 3: filters update the URL and the results; reload keeps them", async 
   ]);
   await expect(firstCinema.getByText("10:15 PM")).toBeVisible();
 });
+
+test("a chosen day follows the visitor: movies, a movie, its cinema, Back and Forward", async ({
+  page,
+}) => {
+  await watch(page);
+  await page.goto("/movies?city=lahore");
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Tomorrow" }).click();
+  await expect(page).toHaveURL(/\/movies\?city=lahore&date=\d{4}-\d{2}-\d{2}$/);
+  const date = new URL(page.url()).searchParams.get("date")!;
+  const isTomorrow = () =>
+    expect(page.getByRole("button", { name: "Tomorrow" })).toHaveAttribute("aria-pressed", "true");
+
+  await page
+    .locator("[data-grid]")
+    .getByRole("link", { name: /Sanjog/ })
+    .first()
+    .click();
+  await expect(page).toHaveURL(new RegExp(`/movies/sanjog\\?city=lahore&date=${date}$`));
+  await isTomorrow();
+  await page.locator('.showtime-card-name a[href^="/cinemas/"]').first().click();
+  await expect(page).toHaveURL(new RegExp(`/cinemas/[a-z0-9-]+\\?date=${date}$`));
+  await isTomorrow();
+  await page.goBack();
+  await expect(page).toHaveURL(new RegExp(`/movies/sanjog\\?city=lahore&date=${date}$`));
+  // The address changes before the page does: wait for the page itself.
+  await expect(page.getByRole("heading", { level: 1, name: "Sanjog" })).toBeVisible();
+  await isTomorrow();
+  await page.goForward();
+  await expect(page).toHaveURL(new RegExp(`/cinemas/[a-z0-9-]+\\?date=${date}$`));
+  await expect(page.locator(".cinema-hero")).toBeVisible();
+  await isTomorrow();
+  // A film opened from here stays in the cinema's city, on the same day.
+  await expect(page.locator(".cine-card-title a").first()).toHaveAttribute(
+    "href",
+    new RegExp(`\\?city=lahore&date=${date}$`),
+  );
+});
+
+test("quick filter choices on a slow connection are all kept", async ({ page }) => {
+  await watch(page);
+  await page.goto("/");
+  await page.goto("/movies");
+  await page.waitForLoadState("networkidle");
+  // Each choice waits for the server; the next one is made before the answer.
+  await page.route(/[?&]_rsc=/, async (route) => {
+    await new Promise((r) => setTimeout(r, 500));
+    await route.continue().catch(() => undefined); // replaced by the next choice
+  });
+  await page.getByRole("button", { name: "Filters" }).click();
+  const sheet = page.getByRole("dialog", { name: "Filters" });
+  const pick = (group: string, name: string) =>
+    sheet.getByRole("group", { name: group }).getByText(name, { exact: true }).click();
+  await pick("Genre", "Comedy");
+  await pick("Genre", "Action");
+  await pick("Language", "Urdu");
+  await pick("Language", "All");
+  await pick("Format", "2D");
+  await pick("Sort", "Newest");
+  await expect(page).toHaveURL(/\/movies\?format=2D&genre=action&sort=newest$/);
+
+  // The arrow keys choose too: from Newest to the next order.
+  await sheet.getByRole("radio", { name: "Newest" }).focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(page).toHaveURL(/\/movies\?format=2D&genre=action&sort=az$/);
+  await sheet.getByRole("button", { name: "Done" }).click();
+
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Filters, 3 active" })).toBeVisible();
+  // Filters replace the address, so Back leaves /movies.
+  await page.goBack();
+  await expect(page).toHaveURL(/127\.0\.0\.1:\d+\/$/);
+});
