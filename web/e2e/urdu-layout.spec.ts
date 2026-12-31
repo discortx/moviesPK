@@ -69,9 +69,7 @@ for (const path of PAGES) {
   test(`${path} has no accessibility faults`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await ready(page, path);
-    // Showtime links name the format before the hall, in English too: a rule of its own to fix.
-    const axe = new AxeBuilder({ page }).disableRules(["label-content-name-mismatch"]);
-    expect((await axe.analyze()).violations).toEqual([]);
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   });
 }
 

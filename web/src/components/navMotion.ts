@@ -231,8 +231,10 @@ export function createOpening(header: HTMLElement, done: () => void): Opening {
     header.setAttribute("data-wide", "");
     const now = [bar, field, ...row].map(box);
     parts = [...barParts(was[0]!, now[0]!), ...fieldParts(was[1]!, now[1]!)];
+    // From the edge the row starts at: the mark and name change width, and grow from there.
+    const start = getComputedStyle(header).direction === "rtl" ? "right" : "left";
     row.forEach((el, i) => {
-      const shut = { transform: `translateX(${was[i + 2]!.left - now[i + 2]!.left}px)` };
+      const shut = { transform: `translateX(${was[i + 2]![start] - now[i + 2]![start]}px)` };
       if (el.matches(".lang-switch") && getComputedStyle(el).position === "absolute")
         parts.push({
           el,

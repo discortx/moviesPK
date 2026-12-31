@@ -227,7 +227,8 @@ test.describe("without JavaScript", () => {
 test("the bar holds everything on one line at every width", async ({ page }) => {
   for (const path of ["/gujranwala", "/ur/gujranwala"]) {
     await page.goto(path);
-    for (const width of [320, 375, 390, 430, 768, 900, 1000, 1160, 1440]) {
+    // Playwright hides scrollbars: 305 and 308 stand in for a 320px window with one.
+    for (const width of [305, 308, 320, 359, 360, 375, 390, 430, 768, 900, 1000, 1160, 1440]) {
       await page.setViewportSize({ width, height: 800 });
       const crowded = await page.evaluate(() => {
         const box = [
@@ -238,12 +239,18 @@ test("the bar holds everything on one line at every width", async ({ page }) => 
           .filter((el) => el.checkVisibility())
           .map((el) => el.getBoundingClientRect())
           .sort((a, b) => a.left - b.left);
+        const bar = document.querySelector(".site-bar")!.getBoundingClientRect();
         return (
           box.some((b, i) => i > 0 && b.left < box[i - 1]!.right - 1) ||
-          box.some((b) => b.left < 0 || b.right > innerWidth)
+          box.some((b) => b.left < bar.left || b.right > bar.right)
         );
       });
       expect(crowded, `${path} at ${width}px`).toBe(false);
+      if (width >= 900) continue;
+      for (const button of [".nav-menu-btn", ".nav-search-pill"]) {
+        const box = (await page.locator(button).boundingBox())!;
+        expect([box.width, box.height], `${button}, ${path} at ${width}px`).toEqual([44, 44]);
+      }
     }
   }
 });

@@ -125,7 +125,7 @@ for (const width of [1920, 1280, 920, 800])
     expect([...looks]).toHaveLength(1);
   });
 
-for (const width of [360, 768, 900, 1000, 1024, 1100, 1240, 1300, 1440])
+for (const width of [320, 360, 768, 900, 1000, 1024, 1100, 1240, 1300, 1440])
   test(`${width}px: open Search covers nothing in the bar`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     for (const path of ["/gujranwala", "/ur/gujranwala"]) {
@@ -167,6 +167,66 @@ for (const width of [360, 768, 900, 1000, 1024, 1100, 1240, 1300, 1440])
       expect(Math.max(...gaps), path).toBeGreaterThanOrEqual(12 + 12);
     }
     await page.screenshot({ path: `test-results/screenshots/nav-search-${width}.png` });
+  });
+
+test("320px: the name takes two lines and is the same size while Search opens and closes", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  for (const path of ["/gujranwala", "/ur/gujranwala"]) {
+    await page.goto(path);
+    await page.waitForLoadState("networkidle");
+    const name = page.locator(".nav-wordmark");
+    // The styled size: not rounded, and the same whatever the animation is doing.
+    const size = () =>
+      name.evaluate((el) => {
+        const { width, height } = getComputedStyle(el);
+        return [parseFloat(width), parseFloat(height)];
+      });
+    const shut = await size();
+    expect(shut[1], path).toBeGreaterThan(34); // two lines; one is 26px, or 31px in Urdu
+    await page.locator(".nav-search-pill").click();
+    await expect(page.locator(".nav-field input")).toBeFocused();
+    expect(await size(), `${path}, open`).toEqual(shut);
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".site-header")).not.toHaveAttribute("data-wide");
+    expect(await size(), `${path}, shut again`).toEqual(shut);
+    const search = page.locator(".nav-search-pill");
+    const [a, b] = [(await name.boundingBox())!, (await search.boundingBox())!];
+    expect(a.x + a.width <= b.x || b.x + b.width <= a.x, `${path}: over Search`).toBe(true);
+  }
+});
+
+for (const width of [320, 390])
+  test(`${width}px: the name does not cross Search while it opens and closes`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    for (const path of ["/gujranwala", "/ur/gujranwala"]) {
+      await page.goto(path);
+      await page.waitForLoadState("networkidle");
+      for (const act of ["open", "close"]) {
+        // Every frame from before the press until the bar is still again.
+        const crossed = page.evaluate(
+          () =>
+            new Promise<number>((done) => {
+              const name = document.querySelector(".nav-wordmark")!;
+              const search = document.querySelector(".nav-search-pill")!;
+              const from = performance.now();
+              let frames = 0;
+              const look = () => {
+                const [a, b] = [name.getBoundingClientRect(), search.getBoundingClientRect()];
+                const over = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+                if (over > 1 && Number(getComputedStyle(name).opacity) > 0.5) frames++;
+                if (performance.now() - from < 1500) requestAnimationFrame(look);
+                else done(frames);
+              };
+              look();
+            }),
+        );
+        if (act === "open") await page.locator(".nav-search-pill").click();
+        else await page.keyboard.press("Escape");
+        expect(await crossed, `${path}, ${act}`).toBe(0);
+      }
+    }
   });
 
 test("wide: Search opens in its place and pushes the rest aside; Escape puts everything back", async ({

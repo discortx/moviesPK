@@ -78,10 +78,11 @@ export default async function AboutPage({ params }: PageProps<"/[locale]/about">
                   <Link href={`/${city.slug}`} className="font-semibold text-foreground">
                     {msg.cities[city.slug] ?? city.name}
                   </Link>
-                  <ul className="flex flex-col gap-0.5 text-sm text-muted">
+                  {/* The space is inside the links: 28px targets (WCAG 2.5.8 asks for 24). */}
+                  <ul className="flex flex-col text-sm text-muted">
                     {list.map((c) => (
                       <li key={c.id}>
-                        <Link href={`/cinemas/${c.id}`} className="text-muted">
+                        <Link href={`/cinemas/${c.id}`} className="inline-block py-1 text-muted">
                           <bdi>{c.name}</bdi>
                         </Link>
                       </li>

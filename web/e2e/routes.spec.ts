@@ -461,6 +461,78 @@ test("about, privacy, terms and status: AA contrast in both schemes, linked from
   }
 });
 
+test("about: the cinema links are tall enough to tap (QA-06, WCAG 2.5.8)", async ({ page }) => {
+  const { default: AxeBuilder } = await import("@axe-core/playwright");
+  for (const path of ["/about", "/ur/about"])
+    for (const width of [390, 1366]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto(path);
+      const links = page.locator("[aria-labelledby=covered] ul ul a");
+      await expect(links.first()).toBeVisible();
+      const heights = await links.evaluateAll((all) =>
+        all.map((a) => a.getBoundingClientRect().height),
+      );
+      expect(Math.min(...heights), `${path} at ${width}px`).toBeGreaterThanOrEqual(24);
+      // This rule is off unless asked for.
+      const r = await new AxeBuilder({ page }).include("main").withRules(["target-size"]).analyze();
+      expect(r.violations, `${path} at ${width}px`).toEqual([]);
+    }
+});
+
+test("a time's spoken name holds the words on it, in order (QA-07, WCAG 2.5.3)", async ({
+  page,
+}) => {
+  const { default: AxeBuilder } = await import("@axe-core/playwright");
+  for (const path of ["/movies/sanjog", "/cinemas/cinepax-ocean-mall"]) {
+    await page.goto(path);
+    await expect(page.locator("a.time-chip", { hasText: "Screen 1" }).first()).toBeVisible();
+    const r = await new AxeBuilder({ page }).withRules(["label-content-name-mismatch"]).analyze();
+    expect(r.violations, path).toEqual([]);
+  }
+});
+
+for (const [width, height] of [
+  [390, 844],
+  [1366, 768],
+] as const)
+  test(`${width}px: the footer does not jump in view while /search loads (QA-05)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    // The API takes its time, so the page is seen before the results are in.
+    await page.route("**/api/v1/**", async (route) => {
+      await new Promise((r) => setTimeout(r, 600));
+      await route.continue();
+    });
+    await page.addInitScript(() => {
+      const w = window as unknown as { shifted: number };
+      w.shifted = 0;
+      new PerformanceObserver((list) => {
+        for (const e of list.getEntries()) w.shifted += (e as unknown as { value: number }).value;
+      }).observe({ type: "layout-shift", buffered: true });
+    });
+    const footerTop = () => page.locator("footer").evaluate((el) => el.getBoundingClientRect().top);
+    for (const [q, found] of [
+      [
+        "sanjog",
+        page
+          .locator("main")
+          .getByRole("link", { name: /Sanjog/ })
+          .first(),
+      ],
+      ["zzzz", page.locator("main").getByText(/No movies or cinemas match/)],
+    ] as const) {
+      const answered = page.waitForResponse((r) => r.url().includes("/api/v1/search"));
+      await page.goto(`/search?q=${q}`);
+      expect(await footerTop(), `${q}, before the results`).toBeGreaterThanOrEqual(height);
+      await answered;
+      await expect(found).toBeVisible();
+      expect(await footerTop(), `${q}, with the results`).toBeGreaterThanOrEqual(height);
+      const shifted = await page.evaluate(() => (window as unknown as { shifted: number }).shifted);
+      expect(shifted, q).toBeLessThan(0.02);
+    }
+  });
+
 test.describe("real data: status", () => {
   test.skip(!process.env.E2E_API_ORIGIN, "set E2E_API_ORIGIN to run against a real API");
   test("every enabled cinema is listed with a status", async ({ page }) => {

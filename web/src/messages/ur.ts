@@ -267,8 +267,6 @@ const ur: Messages = {
     night: "{day} کی رات",
     opens: "سنیما گھر کی ویب سائٹ نئے ٹیب میں کھلے گی",
     available: "نشستیں دستیاب ہیں",
-    filling: "چند نشستیں باقی ہیں",
-    soldOut: "تمام نشستیں بک ہو چکی ہیں",
     fillingLabel: "چند نشستیں باقی",
     soldOutLabel: "نشستیں ختم",
   },

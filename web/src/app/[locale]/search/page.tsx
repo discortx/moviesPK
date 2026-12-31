@@ -22,8 +22,10 @@ export async function generateMetadata({
 }
 
 export default function Search() {
+  // At least a screen tall, so the footer starts below the fold and does not jump in view while
+  // the form gives way to the results (QA-05).
   return (
-    <main id={MAIN_ID} tabIndex={-1} className="page-shell">
+    <main id={MAIN_ID} tabIndex={-1} className="page-shell min-h-screen">
       <Suspense fallback={<SearchStart />}>
         <SearchPage />
       </Suspense>

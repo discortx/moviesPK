@@ -237,8 +237,6 @@ const en = {
     night: "{day} night",
     opens: "opens the cinema's site in a new tab",
     available: "seats available",
-    filling: "few seats left",
-    soldOut: "sold out",
     fillingLabel: "Few seats left",
     soldOutLabel: "Sold out",
   },

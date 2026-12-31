@@ -16,9 +16,10 @@ import type { SeatStatusValue, Showtime } from "../lib/types";
  *
  * With a `bookingUrl` the whole chip is the link: the cinema's own booking page, in a new tab
  * with `rel="noopener noreferrer"`, with its ↗ always shown (Δ11). Its accessible name says
- * everything, so nothing depends on the label above it or on hover: "7:15 PM, 3D, Urdu,
- * Hall 2, Cinepax Packages Mall, opens the cinema's site in a new tab". Without one the chip is
- * plain text: no ↗, no hover, not focusable.
+ * everything, so nothing depends on the label above it or on hover: "7:15 PM, Hall 2, 3D,
+ * Urdu, Cinepax Packages Mall, opens the cinema's site in a new tab". It starts with the chip's
+ * own words in their order, so saying what is on the chip works by voice (WCAG 2.5.3). Without
+ * a `bookingUrl` the chip is plain text: no ↗, no hover, not focusable.
  *
  * Seat status (plan §10.6), only while the site shows it (`SEATS_ENABLED`):
  * - available: a dot before the time; the cinema's seat line carries the legend in words;
@@ -55,8 +56,8 @@ export function ShowtimeChip({
   const msg = useMessages();
   const spoken: Record<SeatStatusValue, string | null> = {
     available: msg.chip.available,
-    filling: msg.chip.filling,
-    sold_out: msg.chip.soldOut,
+    filling: msg.chip.fillingLabel,
+    sold_out: msg.chip.soldOutLabel,
     unknown: null,
   };
   const time = formatPktTime(show.startsAt);
@@ -70,9 +71,9 @@ export function ShowtimeChip({
   const label = [
     time,
     night,
-    ...variantParts(show, msg),
     hall,
     spoken[status],
+    ...variantParts(show, msg),
     cinemaName,
     msg.chip.opens,
   ]

@@ -32,7 +32,9 @@ const { ShowtimeGroups, byVariant } = await import("../src/components/ShowtimeGr
 const { CinemaShowtimeList } = await import("../src/components/CinemaShowtimeList");
 const { MovieShowtimes } = await import("../src/components/MovieShowtimes");
 const { PageScopeProvider, usePageScope } = await import("../src/features/location/PageScope");
+const { LocaleProvider } = await import("../src/features/locale/LocaleProvider");
 const { default: en } = await import("../src/messages/en");
+const { default: ur } = await import("../src/messages/ur");
 const { addDays, pktDate } = await import("../src/lib/time");
 const moviePage = await import("../src/app/[locale]/movies/[slug]/page");
 type Showtime = import("../src/lib/types").Showtime;
@@ -102,7 +104,7 @@ describe("ShowtimeChip and seat rules (§9.3, §10.6)", () => {
       </ul>,
     );
     const link = screen.getByRole("link", {
-      name: "7:30 PM, 3D, Urdu, Screen 2, Cinepax Packages Mall, opens the cinema's site in a new tab",
+      name: "7:30 PM, Screen 2, 3D, Urdu, Cinepax Packages Mall, opens the cinema's site in a new tab",
     });
     expect(link.getAttribute("href")).toBe("https://cinema.example/book/1");
     expect(link.getAttribute("target")).toBe("_blank");
@@ -154,7 +156,7 @@ describe("ShowtimeChip and seat rules (§9.3, §10.6)", () => {
     expect(
       screen
         .getByRole("link", {
-          name: "7:30 PM, 2D, Urdu, sold out, CineStar Township, opens the cinema's site in a new tab",
+          name: "7:30 PM, Sold out, 2D, Urdu, CineStar Township, opens the cinema's site in a new tab",
         })
         .getAttribute("href"),
     ).toBe("https://cinema.example/book/2");
@@ -175,7 +177,7 @@ describe("ShowtimeChip and seat rules (§9.3, §10.6)", () => {
     );
     expect(
       screen.getByRole("link", {
-        name: "7:30 PM, 2D, Urdu, seats available, Cinepax Packages Mall, opens the cinema's site in a new tab",
+        name: "7:30 PM, seats available, 2D, Urdu, Cinepax Packages Mall, opens the cinema's site in a new tab",
       }),
     ).toBeTruthy();
     expect(screen.queryByText("Seats available")).toBeNull(); // the words live in the seat line
@@ -197,9 +199,39 @@ describe("ShowtimeChip and seat rules (§9.3, §10.6)", () => {
     expect(screen.getByText("Few seats left")).toBeTruthy();
     expect(
       screen.getByRole("link", {
-        name: "7:30 PM, 2D, Urdu, few seats left, Cinepax Packages Mall, opens the cinema's site in a new tab",
+        name: "7:30 PM, Few seats left, 2D, Urdu, Cinepax Packages Mall, opens the cinema's site in a new tab",
       }),
     ).toBeTruthy();
+  });
+
+  it("the name starts with the chip's own words, in their order (QA-07, WCAG 2.5.3)", () => {
+    // 1:30 AM with a night, a hall and a seat state: everything the chip can show.
+    for (const [locale, messages] of [
+      ["en", en],
+      ["ur", ur],
+    ] as const) {
+      const { container, unmount } = render(
+        <LocaleProvider locale={locale} messages={messages}>
+          <ul>
+            <ShowtimeChip
+              show={show("2026-12-04T20:30:00Z", {
+                hall: "Screen 2",
+                seats: { status: "sold_out", asOf: "2026-12-04T13:05:00Z" },
+                bookingUrl: "https://cinema.example/book/7",
+              })}
+              cinemaName="Cinepax Packages Mall"
+              seatsShown
+            />
+          </ul>
+        </LocaleProvider>,
+      );
+      const link = container.querySelector("a")!;
+      const words = (s: string) => s.replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim();
+      const seen = words(link.textContent!);
+      expect(seen).toContain("Screen 2 " + messages.chip.soldOutLabel);
+      expect(words(link.getAttribute("aria-label")!).startsWith(seen + " 2D "), seen).toBe(true);
+      unmount();
+    }
   });
 
   it("seats switched off for the site (the default): no seat words, dots or names at all", () => {

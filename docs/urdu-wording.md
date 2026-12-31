@@ -348,8 +348,6 @@ Every line the site writes, in English and Urdu. The owner approved the Urdu on 
 | 226 | {day} night | {day} کی رات |
 | 227 | opens the cinema's site in a new tab | سنیما گھر کی ویب سائٹ نئے ٹیب میں کھلے گی |
 | 228 | seats available | نشستیں دستیاب ہیں |
-| 229 | few seats left | چند نشستیں باقی ہیں |
-| 230 | sold out | تمام نشستیں بک ہو چکی ہیں |
 | 231 | Few seats left | چند نشستیں باقی |
 | 232 | Sold out | نشستیں ختم |
 
