@@ -13,7 +13,7 @@ import { policy } from "../policies.js";
  * the page asking already handles its own 404.
  *
  * The site's day strip uses it to leave out later days with nothing on (Today and Tomorrow
- * always stay). Pages read it on the server, under their ISR, so it costs the browser
+ * always stay). Pages read it on the server, so it costs the browser
  * nothing. Edge 5 min, like the showtimes.
  */
 export const daysRouter = Router();

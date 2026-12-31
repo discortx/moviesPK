@@ -32,6 +32,21 @@ test("/near-me is a permanent redirect to /cinemas?near=1 (design.md §0.6)", as
   expect(res.headers()["location"]).toBe("/cinemas?near=1");
 });
 
+test("movie and cinema pages ask for the times on every visit (QA-04)", async ({ request }) => {
+  test.skip(!!process.env.E2E_API_ORIGIN, "the real API's edge keeps an answer for 5 minutes");
+  for (const path of ["/movies/sanjog", "/cinemas/cinepax-ocean-mall"]) {
+    await request.get(path); // a copy kept from this visit would answer the next one
+    const before = Date.now();
+    const html = await (await request.get(path)).text();
+    // When the API made each schedule in the page (the mock API stamps every answer).
+    const made = [...html.matchAll(/generatedAt\\*":\\*"(\d[^"\\]*)/g)].map((m) =>
+      Date.parse(m[1]!),
+    );
+    expect(made.length, path).toBeGreaterThan(0);
+    expect(Math.min(...made), path).toBeGreaterThanOrEqual(before);
+  }
+});
+
 test("/lahore renders the city page", async ({ page }) => {
   const res = await page.goto("/lahore");
   expect(res?.status()).toBe(200);

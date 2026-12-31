@@ -192,7 +192,8 @@ describe("/status", () => {
     expect(karachi).toMatch(/KarachiBlocked by the siteNot yetNot yet$/);
     expect(screen.getByText(/\(SchemaDriftError: vista: no div\.film-list\)/)).toBeTruthy();
     expect(fetchMock).toHaveBeenCalledWith("https://api.example.test/api/v1/status", {
-      next: { revalidate: 300 },
+      next: { revalidate: 0 }, // never an old copy from Next (QA-04)
+      signal: expect.any(AbortSignal),
     });
   });
 

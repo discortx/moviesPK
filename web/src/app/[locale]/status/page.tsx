@@ -5,7 +5,7 @@ import { alternatesOf } from "../../../lib/seo";
 import { messagesOf, pagesOf } from "../../../messages";
 import { fill, plural } from "../../../messages/format";
 import { Link } from "../../../components/LocaleLink";
-import { serverGetOrNull } from "../../../lib/api";
+import { FRESH, serverGetOrNull } from "../../../lib/api";
 import type { Messages } from "../../../messages/en";
 import { MAIN_ID, SITE_NAME } from "../../../lib/site";
 import { nowMs, formatPktDay, formatPktTime, pktDate } from "../../../lib/time";
@@ -14,7 +14,8 @@ import { PageHeader } from "../../../components/PageHeader";
 import { StatusBadge } from "../../../components/StatusBadge";
 
 /**
- * `/status` (plan §9.3, F9, P3-11; ui.md §4.8): ISR 300 s. A table, one row per cinema: its
+ * `/status` (plan §9.3, F9, P3-11; ui.md §4.8): rendered per request, at most 5
+ * minutes behind the runs (the API's edge cache). A table, one row per cinema: its
  * state in words (colour as a second cue), its last successful update, when its showtimes
  * were updated, and its last 7 runs (type and summary only, never raw error text). The API
  * has no session count, so that column waits for ui.md §11.6.
@@ -77,7 +78,7 @@ export default async function StatusPage({ params }: PageProps<"/[locale]/status
   const locale = localeOf(await params);
   const msg = messagesOf(locale);
   const t = pagesOf(locale).status;
-  const body = await serverGetOrNull<StatusCinema[]>("status", 300);
+  const body = await serverGetOrNull<StatusCinema[]>("status", FRESH);
   const cityName = (slug: string) => msg.cities[slug] ?? slug;
   return (
     <main id={MAIN_ID} tabIndex={-1} className="page-shell">
