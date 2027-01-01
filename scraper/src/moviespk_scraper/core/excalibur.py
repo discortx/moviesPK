@@ -15,8 +15,9 @@ import httpx
 
 _BRIDGE = Path(__file__).with_suffix(".mjs")
 _GET = re.compile(
-    r"https://(?:web\.cinepax\.com/api/(?:movies|advance-booking)\?cinemaId=[0-9]+"
+    r"https://(?:web\.cinepax\.com/api/(?:(?:movies|advance-booking)\?cinemaId=[0-9]+|upcoming)"
     r"|(?:cinestar\.pk|universalcinemas\.com|cuecinemas\.com)/browsing/Cinemas/Details/[0-9]+"
+    r"|(?:universalcinemas\.com|cuecinemas\.com)/Browsing/Movies/ComingSoon"
     r"|www\.chalocinemas\.com/showtimes\?branch=[0-9]+&date=\d{4}-\d{2}-\d{2}"
     r"|nueplex\.com/)"
 )

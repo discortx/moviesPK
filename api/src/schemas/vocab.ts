@@ -39,6 +39,7 @@ export const RESERVED_PATHS = [
   "search",
   "near-me",
   "movies",
+  "coming-soon",
   "cinemas",
   "api",
 ] as const;

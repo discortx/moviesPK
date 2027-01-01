@@ -5,9 +5,11 @@
   fields (``poster``, ``backdrop``, ``synopsis``, ``genres``, ``runtimeMin``, ``rating.tmdbScore``,
   ``trailerUrl``, ``releaseDate``, ``originalTitle``, ``tmdbRefreshedAt``). ``tmdbId``,
   ``title``, ``slug`` and the aliases stay as identifiers; a movie that shows again is
-  re-matched and refreshed. Only movies with TMDB data (a poster or ``tmdbRefreshedAt``)
-  are touched, so a purged movie is not purged again. ``backdrop`` is removed, not set to
-  null, so a movie that shows again is checked for one again.
+  re-matched and refreshed. A movie that was announced but never shown (no ``lastShowingAt``)
+  counts from when it was stored; one a chain still announces is never purged. Only movies
+  with TMDB data (a poster or ``tmdbRefreshedAt``) are touched, so a purged movie is not
+  purged again. ``backdrop`` is removed, not set to null, so a movie that shows again is
+  checked for one again.
 * **R2 usage (daily):** the bucket's total size and object count go into the canary's
   ``scrape_runs`` document; above 1 GB, one ``[alert] r2: storage`` issue (posted once,
   never repeated). It is an observation: uploads are never stopped (OD11).
@@ -99,11 +101,21 @@ def purge_candidates(db: DB, now: datetime, days: int = PURGE_AFTER_DAYS) -> lis
     return list(
         db[repo.MOVIES].find(
             {
-                "lastShowingAt": {"$lt": cutoff},
-                "$or": [
-                    {"poster": {"$ne": None}},
-                    {"backdrop.key": {"$exists": True}},
-                    {"tmdbRefreshedAt": {"$exists": True}},
+                "_id": {"$nin": repo.upcoming_movie_ids(db)},
+                "$and": [
+                    {
+                        "$or": [
+                            {"lastShowingAt": {"$lt": cutoff}},
+                            {"lastShowingAt": None, "createdAt": {"$lt": cutoff}},
+                        ]
+                    },
+                    {
+                        "$or": [
+                            {"poster": {"$ne": None}},
+                            {"backdrop.key": {"$exists": True}},
+                            {"tmdbRefreshedAt": {"$exists": True}},
+                        ]
+                    },
                 ],
             },
             {"poster": 1, "backdrop": 1, "title": 1},

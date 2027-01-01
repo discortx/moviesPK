@@ -10,7 +10,11 @@ test.describe("Anonymous schedule reading", () => {
     for (const prefix of ["", "/ur"]) {
       const films = locations.filter((path) => path.startsWith(prefix + "/movies/"));
       expect(films.length).toBeGreaterThan(0);
-      const directory = await (await request.get(prefix + "/movies")).text();
+      // Films with showtimes are listed on /movies, announced ones on /coming-soon.
+      const pages = ["/movies", "/coming-soon"].map(async (path) =>
+        (await request.get(prefix + path)).text(),
+      );
+      const directory = (await Promise.all(pages)).join("\n");
       for (const path of films) expect(directory.includes('href="' + path + '"'), path).toBe(true);
     }
   });

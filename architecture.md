@@ -544,7 +544,20 @@ Denormalized `cinema` and `movie` fields are refreshed by the scraper whenever t
 | `githubRunId` | string | Link back to the Actions log |
 | `expireAt` | date | TTL, 30 days |
 
-#### 6.1.6 Reserved for future scope (not created in v1)
+#### 6.1.6 `upcoming`
+The movies each chain has announced (design.md §0.6 M34), one document per chain and title. The `full` job replaces a chain's whole list after all showtimes; a list that cannot be read, or is empty, changes nothing and never fails the job. The movie itself is an ordinary `movies` document (`nowShowing: false` while new), so its address stays when showtimes begin.
+
+| Field | Type | Notes |
+|---|---|---|
+| `_id` | string | `chain\|normalized title` |
+| `chain` | string | From `cinemas.yml`; one cinema per chain has `upcoming_path` |
+| `movieId` | ObjectId | |
+| `releaseDate` | string | `YYYY-MM-DD`, the chain's own date |
+| `languages` | string[] | |
+| `seenAt` | date | |
+| `expireAt` | date | TTL, 7 days after `releaseDate` |
+
+#### 6.1.7 Reserved for future scope (not created in v1)
 `users`, `favorites`, `alert_subscriptions`. The API reserves an inert auth slot (`req.user` optional).
 
 ### 6.2 Indexes
@@ -560,6 +573,7 @@ Denormalized `cinema` and `movie` fields are refreshed by the scraper whenever t
 | showtimes | `{ "cinema.city": 1, startsAt: 1, status: 1 }` | City-wide queries |
 | showtimes | `{ expireAt: 1 }` with `expireAfterSeconds: 0` | **TTL delete** |
 | movie_aliases | `_id` (alias) | Lookup |
+| upcoming | `{ releaseDate: 1 }`; `{ movieId: 1 }`; TTL on `expireAt` | Coming soon |
 | scrape_runs | `{ cinemaId: 1, startedAt: -1 }`; TTL on `expireAt` | Health and cleanup |
 
 Geo note: the **website** computes distances in the browser from the full cinema list (100 or fewer documents) and never sends coordinates. The `2dsphere` index and `$geoNear` stay for API consumers of `/cinemas/nearby`. They run on the small `cinemas` collection, so no geo index is needed on `showtimes`.
@@ -648,9 +662,10 @@ Binding definition: `plan.md` §9.1. All parameters are validated with Zod, and 
 | GET | `/api/v1/cinemas/:id` | none | Cinema details |
 | GET | `/api/v1/cinemas/:id/showtimes` | `date` (YYYY-MM-DD, PKT, today…today+14; +7 until 2026-12-16) | Showtimes grouped by movie |
 | GET | `/api/v1/movies` | `city` (optional: every city without it), `date` | Now-showing movies in the city on that date, with genres, languages, formats, cinema IDs, `nextStartsAt` (the earliest show in scope: the hero's tie-break) and `poster {key, width, height}`; filters run client-side. `languages` adds the day's shows' languages to the stored ones (the stored list comes only from title markers) |
-| GET | `/api/v1/movies/:slug` | none | Movie detail; `languages` adds those of every show still to come |
+| GET | `/api/v1/movies/:slug` | none | Movie detail; `languages` adds those of every show still to come. While there are none, `announced` lists the dates the chains have given, `{chain, date}` (design.md §0.6 M34) |
 | GET | `/api/v1/movies/:slug/showtimes` | `city` (optional: every city without it), `date` | Showtimes grouped by cinema; the client sorts by distance |
 | GET | `/api/v1/days` | `city?`, `movie?` (slug), `cinema?` (id) | The PKT dates from today to today+14 (`MAX_DAYS_AHEAD`) with a show still to come, each with `movies` and `cinemas` counts (design.md §0.6 M7: the day strip leaves out later days with nothing on). An unknown movie or cinema is an empty list. Edge 5 min |
+| GET | `/api/v1/coming-soon` | none | Announced movies without showtimes, by `date` (the earliest), each with `announced: [{chain, date}]`; dates from today (PKT), chains with an enabled cinema. Edge 5 min |
 | GET | `/api/v1/search` | `q` (2–40 chars), `city?` | Movies and cinemas matching `q`, whatever the punctuation (at most 20) |
 | GET | `/api/v1/status` | none | Per-cinema scraper health and last-updated times |
 

@@ -5,6 +5,7 @@ import { fill } from "../../../../messages/format";
 import { notFound } from "next/navigation";
 import { certification, remaining } from "../../../../lib/schedule";
 import { ViewTransition } from "react";
+import { AnnouncedDates } from "../../../../components/AnnouncedDates";
 import { DetailBackdrop } from "../../../../components/DetailBackdrop";
 import { JsonLdScript } from "../../../../components/JsonLdScript";
 import {
@@ -17,6 +18,7 @@ import { BackLink, ShareButton } from "../../../../components/MovieHeroActions";
 import { Poster } from "../../../../components/Poster";
 import { label, shownGenres } from "../../../../features/movies/filters";
 import { hasDetailBackdrop } from "../../../../features/movies/hero";
+import { stillAhead } from "../../../../features/soon/soon";
 import { ApiRequestError, FRESH, serverGet, serverGetOrNull } from "../../../../lib/api";
 import { posterUrl } from "../../../../lib/images";
 import { alternatesOf, metaDescription, movieJsonLd } from "../../../../lib/seo";
@@ -38,7 +40,8 @@ import { MAIN_ID } from "../../../../lib/site";
  * from `/api/`, which robots.txt disallows); the user's city and other days load in the
  * browser. The times are asked for anew for every visitor (`FRESH`), the movie's details at most
  * every 5 minutes. An unknown slug is the custom 404; an API failure is an error; a showtimes
- * failure only leaves them to the browser.
+ * failure only leaves them to the browser. A movie that is only announced (M34) has the chains'
+ * dates in place of the showtimes.
  */
 export const revalidate = 0;
 /** The movie's details change rarely, so Next may keep a copy. */
@@ -66,16 +69,19 @@ export async function generateMetadata({
   const t = pagesOf(locale).movie;
   const url = localPath(locale, `/movies/${movie.slug}`);
   // w342, not w780: social crawlers fetch it from the image Worker too (§11.3.4 budget).
-  const description = metaDescription(fill(t.description, { title: movie.title }));
+  const soon = stillAhead(movie.announced, pktDate()).length > 0;
+  const description = metaDescription(
+    fill(soon ? t.soonDescription : t.description, { title: movie.title }),
+  );
   // A purged stub is still useful as an address on a return. A failed lookup
   // is not evidence that its theatrical run ended.
   const dates =
-    movie.nowShowing === false && !movie.poster && !movie.synopsis
+    movie.nowShowing === false && !movie.poster && !movie.synopsis && !soon
       ? await serverGetOrNull<DayInfo[]>(`days?movie=${slug}`, FRESH)
       : null;
   const image = movie.poster ? posterUrl(movie.poster.key, 342) : null;
   return {
-    title: fill(t.title, {
+    title: fill(soon ? t.soonTitle : t.title, {
       title: movie.year ? `${movie.title} (${movie.year})` : movie.title,
     }),
     description,
@@ -140,6 +146,10 @@ export default async function MoviePage({ params }: PageProps<"/[locale]/movies/
   const msg = messagesOf(locale);
   const t = pagesOf(locale).movie;
   const initial = await loadShowtimes(movie.slug);
+  const today = pktDate();
+  // The movie's details may be a few minutes old: real showtimes always win over announced dates.
+  const scheduled = initial.dates?.length || initial.days.some((d) => d.data.cinemas.length > 0);
+  const announced = scheduled ? [] : stillAhead(movie.announced, today);
   const languages = movie.languages.filter((l) => l !== "other").map((l) => msg.languages[l] ?? l);
   const pills = [
     runtimeLabel(movie.runtimeMin, msg),
@@ -251,7 +261,7 @@ export default async function MoviePage({ params }: PageProps<"/[locale]/movies/
                   <circle cx="12" cy="12" r="9" />
                   <path d="M12 7v5l3 2" />
                 </svg>
-                {msg.showtimes}
+                {announced.length > 0 ? msg.soon.dates : msg.showtimes}
               </a>
               {movie.trailerUrl ? (
                 <a
@@ -276,7 +286,11 @@ export default async function MoviePage({ params }: PageProps<"/[locale]/movies/
       </section>
 
       <div className="detail-body mx-auto flex w-full max-w-(--container-max) flex-col gap-12 px-(--page-x)">
-        <MovieShowtimes slug={movie.slug} title={movie.title} initial={initial} />
+        {announced.length > 0 ? (
+          <AnnouncedDates dates={announced} today={today} msg={msg} />
+        ) : (
+          <MovieShowtimes slug={movie.slug} title={movie.title} initial={initial} />
+        )}
       </div>
     </main>
   );

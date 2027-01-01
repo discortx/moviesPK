@@ -1,14 +1,14 @@
 import type { MetadataRoute } from "next";
-import { apiOrigin, serverGet } from "./api";
+import { ApiRequestError, apiOrigin, serverGet } from "./api";
 import { CITIES } from "./cities";
 import { absoluteUrl, languageLinks } from "./seo";
 import { addDays, pktDate } from "./time";
-import type { Cinema, MovieListItem } from "./types";
+import type { Cinema, Movie, MovieListItem } from "./types";
 
 /**
  * `/sitemap.xml` (plan §9.3, P3-10), served by `app/sitemap-feed/route.ts`: the home page, every
- * city, the cinema list, every enabled cinema and every movie showing today or tomorrow in any
- * city, with absolute URLs from `NEXT_PUBLIC_SITE_URL`.
+ * city, the cinema list, every enabled cinema, every movie showing today or tomorrow in any
+ * city and every announced one (M34), with absolute URLs from `NEXT_PUBLIC_SITE_URL`.
  * Every page is listed in both languages, each naming the other.
  * Rebuilt at most hourly. Throw on an incomplete refresh so ISR can retain its last good XML.
  * With no `API_ORIGIN` at all (CI's plain `next build`) there is nothing to ask and no good XML
@@ -26,8 +26,13 @@ const FEED_REVALIDATE = 3600;
 async function inventory(): Promise<{ cinemaIds: Set<string>; movieSlugs: Set<string> }> {
   const today = pktDate();
   const dates = [today, addDays(today, 1)];
-  const [cinemas, ...perCity] = await Promise.all([
+  const [cinemas, ...lists] = await Promise.all([
     serverGet<Cinema[]>("cinemas", FEED_REVALIDATE),
+    // An API from before this route (the two deploy side by side) has nothing announced.
+    serverGet<Movie[]>("coming-soon", FEED_REVALIDATE).catch((error: unknown) => {
+      if (error instanceof ApiRequestError && error.status === 404) return { data: [] };
+      throw error;
+    }),
     ...CITIES.flatMap((c) =>
       dates.map((d) =>
         serverGet<MovieListItem[]>(`movies?city=${c.slug}&date=${d}`, FEED_REVALIDATE),
@@ -40,11 +45,11 @@ async function inventory(): Promise<{ cinemaIds: Set<string>; movieSlugs: Set<st
       throw new Error("Invalid sitemap identity");
     return value;
   }
-  if (![cinemas, ...perCity].every((feed) => Array.isArray(feed.data)))
+  if (![cinemas, ...lists].every((feed) => Array.isArray(feed.data)))
     throw new Error("Incomplete sitemap inventory");
   const cinemaIds = new Set(cinemas.data.map((c) => key(c.id)));
   const movieSlugs = new Set<string>();
-  for (const list of perCity) for (const m of list.data) movieSlugs.add(key(m.slug));
+  for (const list of lists) for (const m of list.data) movieSlugs.add(key(m.slug));
   return { cinemaIds, movieSlugs };
 }
 
@@ -63,6 +68,7 @@ export async function sitemapEntries(): Promise<MetadataRoute.Sitemap> {
     })),
     // One entry each: `?city=`, `?date=` and the filters only narrow them (canonical).
     { path: "/movies", changeFrequency: "hourly" as const, priority: 0.8 },
+    { path: "/coming-soon", changeFrequency: "daily" as const, priority: 0.8 },
     { path: "/cinemas", changeFrequency: "hourly" as const, priority: 0.8 },
     ...[...cinemaIds].map((id) => ({
       path: `/cinemas/${id}`,

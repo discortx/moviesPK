@@ -20,7 +20,7 @@ data, routes and some features do not match the real site.
 - **Genre as filter chips above the grid,** not in the nav. Chips list only the genres playing that
   day in the chosen city, with counts. They replace the "Browse by genre" tiles.
 - **Dark theme only.** The prototype's light mode is dropped.
-- **Deferred features stay out:** Coming soon, city-wide sessions, Find a showtime, disabling empty
+- **Deferred features stay out:** Coming soon (built on 2027-01-01, design.md M34), city-wide sessions, Find a showtime, disabling empty
   days, a real area field.
 
 ## What we take from the design

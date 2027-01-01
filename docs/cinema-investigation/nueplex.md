@@ -31,3 +31,7 @@ the official site; it is now, on `/contact.html`, re-checked 2026-12-05).
 Captured by running the adapter live through the recording client
 (`scripts/capture_fixture.py`, `CAPTURE_BY_RUNNING`), 5 responses each (robots.txt 404,
 branch, homepage, two days). Only `content-type` and the redacted cookie name are kept.
+
+## Coming soon (design.md M34)
+
+The home page's `#comingg` tab, after the branch is chosen like for the showtimes: 35 entries on 2027-01-01, each with "Releasing On" and a date (one, "Not Alone", had none and is skipped). The same list for both branches, so only DHA asks (`upcoming_path: /`).

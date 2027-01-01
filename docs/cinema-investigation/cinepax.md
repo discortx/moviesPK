@@ -45,3 +45,7 @@ Implemented in `scraper/src/moviespk_scraper/adapters/cinepax.py` (P1-06, 2026-1
 | `cinepax-packages-mall` (`/api/movies?cinemaId=0000000014`) | 404 | 200 | 10561 | no | reachable |
 | `cinepax-world-trade-center` (`…=0000000011`) | 404 | 200 | 6961 | no | reachable |
 | `cinepax-ocean-mall` (`…=0000000002`) | 404 | 200 | 15312 | no | reachable |
+
+## Coming soon (design.md M34)
+
+`GET /api/upcoming` (the site's own JSON, no key): the fields of `/api/movies` with a `releaseDate` and no sessions. 13 entries on 2027-01-01. Read once per full run (`upcoming_path`), for the whole chain.

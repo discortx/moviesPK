@@ -46,7 +46,7 @@ def test_the_main_pages_every_time_and_every_list_page_at_midnight_pkt(pages: Mo
     assert night[: len(main)] == main
     assert len(night) == len(set(night))
     cities = json.loads(pages.CITIES_FILE.read_text(encoding="utf-8"))
-    lists = ["/movies", "/cinemas", *(f"/{city['slug']}" for city in cities)]
+    lists = ["/movies", "/coming-soon", "/cinemas", *(f"/{city['slug']}" for city in cities)]
     # "/" is asked for by the hourly health check.
     assert set(night) == {"/ur", "/sitemap.xml", *lists, *(f"/ur{page}" for page in lists)}
 

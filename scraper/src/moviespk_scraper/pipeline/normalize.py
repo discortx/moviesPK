@@ -86,8 +86,8 @@ OTHER_LANGUAGES = frozenset(
 DUBBED = frozenset({"dubbed", "dub", "dubbing"})
 SUBTITLED = frozenset({"subtitle", "subtitles", "subtitled", "sub", "subs"})
 #: Release labels, not part of the film's name: "(Re-release)", "(ADVANCE BOOKING)",
-#: "(4K Remastered)". A bracket made only of these (and other markers) is dropped, so the
-#: TMDB search sees the film's own title.
+#: "(4K Remastered)", and Nueplex's "(Extended Version)" and "(Pakistani)". A bracket made
+#: only of these (and other markers) is dropped, so the TMDB search sees the film's own title.
 EDITION_WORDS = frozenset(
     {
         "re-release",
@@ -101,6 +101,8 @@ EDITION_WORDS = frozenset(
         "booking",
         "pre-booking",
         "prebooking",
+        "extended",
+        "pakistani",
     }
 )
 MARKER_WORDS = (

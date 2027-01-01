@@ -2,12 +2,14 @@ import { filmTimes, type CinemaDayPayload, type FilmTimes } from "../features/mo
 import { cityDay, SHOWTIMES_REVALIDATE } from "../features/movies/cityDay";
 import { featuredPicks, nextShows, type NextShow } from "../features/movies/hero";
 import { topCinemas } from "../features/movies/rows";
+import { homeSoon } from "../features/soon/soon";
 import { serverGetOrNull } from "../lib/api";
 import { type Locale } from "../lib/locale";
 import { messagesOf } from "../messages";
 import { cityAnd, type City } from "../lib/cities";
 import { later, nowMs } from "../lib/time";
 import { HomeRows } from "./HomeRows";
+import type { ComingSoonMovie } from "../lib/types";
 import type { MovieShowtimesPayload } from "./MovieShowtimes";
 import { DataAgeBar } from "./StaleNote";
 import { MAIN_ID } from "../lib/site";
@@ -51,7 +53,7 @@ export async function CityView({
   const picks = featuredPicks(movies ?? []);
   // A city with several cinemas lists their times (M32); one with a single cinema keeps its ticket.
   const listed = slug && (cinemas?.data.length ?? 0) > 1 ? topCinemas(cinemas!.data, movies) : [];
-  const [payloads, programmes] = await Promise.all([
+  const [payloads, programmes, soon] = await Promise.all([
     Promise.all(
       picks.map((m) =>
         serverGetOrNull<MovieShowtimesPayload>(
@@ -68,6 +70,8 @@ export async function CityView({
         ),
       ),
     ),
+    // Chains announce for all their branches, so only the home page has the row (M34).
+    slug === null ? serverGetOrNull<ComingSoonMovie[]>("coming-soon", CINEMA_DAY_REVALIDATE) : null,
   ]);
   const shows: Record<string, NextShow[]> = {};
   picks.forEach((m, i) => {
@@ -110,6 +114,7 @@ export async function CityView({
         movies={movies}
         cinemas={dated ?? null}
         shows={shows}
+        soon={soon ? homeSoon(soon.data, today) : undefined}
         renderedAt={renderedAt}
         times={Object.keys(times).length > 0 ? times : null}
         heading={heading}

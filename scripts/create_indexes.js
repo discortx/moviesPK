@@ -35,6 +35,11 @@ const INDEXES = {
     { key: { expireAt: 1 }, name: "expireAt_ttl", expireAfterSeconds: 0 },
   ],
   movie_aliases: [],
+  upcoming: [
+    { key: { releaseDate: 1 }, name: "releaseDate" },
+    { key: { movieId: 1 }, name: "movieId" },
+    { key: { expireAt: 1 }, name: "expireAt_ttl", expireAfterSeconds: 0 },
+  ],
 };
 
 /** @param {import("mongodb").Db} db */

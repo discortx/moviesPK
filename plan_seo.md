@@ -365,6 +365,7 @@ Each type, checked against Google's current documentation:
 **"Coming soon".**
 - We only know films that already have showtimes, up to 7 days ahead. A real "coming soon" page would need release dates from TMDB, which is outside the scraper's job.
 - Skip it, and revisit only if Search Console shows demand for "upcoming movies <city>".
+- **Changed 2027-01-01 (owner):** built as `/coming-soon` (design.md M34). Four chains publish dated lists themselves, so no date comes from TMDB. The page and each announced movie are in the sitemap; the movie page's title is "… Release Date in Pakistan" until showtimes exist. One page for the whole country, not one per city.
 
 **Movie × city pages** (`/movies/{slug}/{city}`).
 - Not now. With 24 films and 11 cities that's up to 264 pages, most with one or two cinemas. That is close to doorway territory, and thin.

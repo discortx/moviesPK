@@ -7,6 +7,7 @@ import { notFoundError } from "../lib/errors.js";
 import { slugOr404 } from "../lib/params.js";
 import { cinemaItem, movieItem, showtimeItem } from "../lib/serialize.js";
 import { capOf, policy, type CityDateQuery } from "../policies.js";
+import { announcements } from "./comingSoon.js";
 
 /**
  * `GET /api/v1/movies?city&date`, `GET /api/v1/movies/:slug` (detail, edge 1 h) and
@@ -184,8 +185,17 @@ moviesRouter.get(
         status: "active",
         startsAt: { $gte: new Date() },
       });
+      // No showtimes yet: the dates the chains have announced for it (design.md M34).
+      const soon =
+        playing.length === 0
+          ? (await announcements(db, movie._id)).get(movie._id.toHexString())
+          : undefined;
       res.json({
-        data: { ...movieItem(movie), languages: mergeLanguages(movie.languages, playing) },
+        data: {
+          ...movieItem(movie),
+          languages: mergeLanguages(movie.languages, [...playing, ...(soon?.languages ?? [])]),
+          ...(soon ? { announced: soon.announced } : {}),
+        },
         meta: { generatedAt: new Date().toISOString() },
       });
     } catch (error) {

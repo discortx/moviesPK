@@ -50,8 +50,8 @@ import { createBeam, createOpening, type Beam, type Opening } from "./navMotion"
  * whole capsule. Nothing of it lies on the hero's picture. Its look is in globals.css ("Site
  * nav"), what moves in navMotion.ts.
  *
- * - From 900px: the mark and name, the tabs (Home, Movies, Cinemas; a projector beam lights the
- *   current one and follows the pointer), Search, the language and the city.
+ * - From 900px: the mark and name, the tabs (Home, Movies, Coming soon, Cinemas; a projector beam
+ *   lights the current one and follows the pointer), Search, the language and the city.
  * - Under 900px: a menu button, the mark and name, and Search. The menu slides out from behind the
  *   bar with the same pages, the language and the city.
  * - Search opens in the bar and pushes the rest aside.
@@ -159,16 +159,19 @@ export function SiteNav({ languages = false }: { languages?: boolean }) {
   const current =
     pathname === "/movies" || pathname.startsWith("/movies/")
       ? "movies"
-      : pathname === "/cinemas" || pathname.startsWith("/cinemas/")
-        ? "cinemas"
-        : pathname === "/search"
-          ? "search"
-          : pathname === "/"
-            ? "home"
-            : null;
+      : pathname === "/coming-soon"
+        ? "soon"
+        : pathname === "/cinemas" || pathname.startsWith("/cinemas/")
+          ? "cinemas"
+          : pathname === "/search"
+            ? "search"
+            : pathname === "/"
+              ? "home"
+              : null;
   const tabs = [
     { key: "home", label: msg.nav.homeTab, href: "/" },
     { key: "movies", label: msg.movies, href: city ? `/movies?city=${city.slug}` : "/movies" },
+    { key: "soon", label: msg.soon.title, href: "/coming-soon" },
     { key: "cinemas", label: msg.cinemas, href: city ? `/cinemas?city=${city.slug}` : "/cinemas" },
   ];
 

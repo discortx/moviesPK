@@ -17,6 +17,7 @@
    (a corrected alias, a film showing again after the purge), its details are fetched, at
    most once per film per run. A failure is not retried in the run, and the movie keeps
    what it has (it is never downgraded).
+9. A film that is only announced (coming soon) goes through ``match_upcoming`` instead.
 """
 
 from __future__ import annotations
@@ -25,7 +26,7 @@ import threading
 import unicodedata
 from collections.abc import Callable, Collection, Iterable, Mapping
 from dataclasses import dataclass, field, replace
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any
 
 from rapidfuzz import fuzz
@@ -45,6 +46,12 @@ RUNTIME_TOLERANCE_MIN = 15
 REFRESH_EVERY = timedelta(days=7)
 #: For a film that lacks a poster or a backdrop.
 MISSING_ART_REFRESH_EVERY = timedelta(days=1)
+#: How far a film's TMDB release may be from the date a cinema announces for it: films reach
+#: Pakistan up to a year and a half late, and TMDB's date can still be a later guess.
+RELEASED_BEFORE = timedelta(days=550)
+RELEASED_AFTER = timedelta(days=200)
+#: The same when the two titles are not equal ("The Doll: Ghawiah", "The Doll").
+OTHER_TITLE_WITHIN = timedelta(days=60)
 
 
 @dataclass(frozen=True)
@@ -140,6 +147,26 @@ def score_candidate(movie: NormalizedMovie, candidate: TmdbCandidate) -> float:
     return min(base, 100.0)
 
 
+def upcoming_rank(
+    movie: NormalizedMovie, candidate: TmdbCandidate, announced: date
+) -> tuple[bool, float, int] | None:
+    """How well a candidate fits a film announced for ``announced`` (higher is better), or
+    ``None`` when it may be another film. A film is announced by little more than its name,
+    and a short one ("Bunker", "Remain") belongs to many older films, so the release date has
+    to fit too. A doubtful match is no match: no poster is better than another film's."""
+    score = score_candidate(movie, candidate)
+    if score < MATCHED_MIN:
+        return None
+    titles = (candidate.title, candidate.original_title or candidate.title)
+    ours = fold_accents(movie.title_key)
+    same = any(fold_accents(title_key(t)) == ours for t in titles)
+    if candidate.release_date is None:  # announced on TMDB too, without a date
+        return (same, score, -RELEASED_BEFORE.days) if same else None
+    late = announced - candidate.release_date
+    fits = -RELEASED_AFTER <= late <= RELEASED_BEFORE if same else abs(late) <= OTHER_TITLE_WITHIN
+    return (same, score, -abs(late.days)) if fits else None
+
+
 def needs_refresh(
     refreshed_at: datetime | None, now: datetime, every: timedelta = REFRESH_EVERY
 ) -> bool:
@@ -199,6 +226,57 @@ class Matcher:
             if not result.tmdb_failed:  # failures are retried next run, not cached
                 self._cache[key] = result
             return result
+
+    def match_upcoming(
+        self, movie: NormalizedMovie, announced: date, cinema_id: str | None = None
+    ) -> MatchResult:
+        """Match a film that is announced but has no showtimes yet: aliases first, as in
+        :meth:`match`, then a search that only accepts a film released around that date
+        (:func:`upcoming_rank`). The result is ``matched`` or ``unmatched``."""
+        key = movie.title_key
+        if self.aliases.find(key, cinema_id) is not None:
+            return self.match(movie, cinema_id)
+        with self._guard:
+            lock = self._locks.setdefault(f"upcoming:{key}", threading.Lock())
+        with lock:
+            cached = self._cache.get(f"upcoming:{key}") or self._cache.get(key)
+            if cached is not None:
+                return cached
+            result = self._search_upcoming(movie, announced)
+            if not result.tmdb_failed:
+                self._cache[f"upcoming:{key}"] = result
+            return result
+
+    def _search_upcoming(self, movie: NormalizedMovie, announced: date) -> MatchResult:
+        key = movie.title_key
+        unmatched = MatchResult("unmatched", key, local_key=movie.local_key)
+        if self.tmdb is None:
+            return unmatched
+        try:
+            # By year first: a plain search lists the best-known films of that name. A film of
+            # exactly this name ends the search; "Bunker Hill" waits for a possible "Bunker".
+            ranked: list[tuple[tuple[bool, float, int], TmdbCandidate]] = []
+            for year in (announced.year, announced.year - 1, None):
+                for candidate in self.tmdb.search_movie(movie.title, year=year):
+                    rank = upcoming_rank(movie, candidate, announced)
+                    if rank is not None:
+                        ranked.append((rank, candidate))
+                if any(rank[0] for rank, _ in ranked):
+                    break
+            if ranked:
+                (_, score, _), best = max(ranked, key=lambda r: r[0])
+                return MatchResult(
+                    "matched",
+                    key,
+                    tmdb_id=best.tmdb_id,
+                    score=score,
+                    details=self.tmdb.movie_details(best.tmdb_id),
+                    new_alias_source="auto",
+                )
+        except TmdbError as exc:
+            self.log.warning("match.tmdb_failed", title=movie.title, error=str(exc))
+            return replace(unmatched, tmdb_failed=True)
+        return unmatched
 
     def _refresh(self, tmdb_id: int) -> TmdbMovie | None:
         """The film's details when its stored TMDB data is due, else ``None``."""

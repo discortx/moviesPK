@@ -26,3 +26,7 @@
 | Booking link | `/Ticketing/visSelectTickets.aspx?cinemacode=1001&txtSessionId=<id>` (the cinema's own flow; never requested) |
 | Location | `[74.350969, 31.530188]`: Yandex Maps and Mindtrip agree within ~10 m; about ±250 m on Main Boulevard. The cinema's own pin (31.582, 74.3293) is 6 km away in the old city and is not used. |
 | Status | **Enabled** 2026-12-20 by the owner after GitHub dry run 50612506430: robots.txt 404, 1 page request (200), 7 movies, 248 valid shows, 0 invalid, 7.2 s, no blocks. Watch the first 3 days (`docs/adding-a-cinema.md` step 9). |
+
+## Coming soon (design.md M34)
+
+`GET /Browsing/Movies/ComingSoon`, the Vista page (see vista.md): 9 entries on 2027-01-01.

@@ -303,12 +303,28 @@ describe("sitemap and robots", () => {
     }
   });
 
+  it("lists the announced movies; an API from before that route has none", async () => {
+    vi.stubEnv("API_ORIGIN", "https://api.example.test");
+    const answer = (status: number) =>
+      vi.fn(async (url: string) =>
+        url.endsWith("/coming-soon")
+          ? Response.json({ data: [{ slug: "bunker" }], meta: {} }, { status })
+          : Response.json({ data: [], meta: {} }),
+      );
+    vi.stubGlobal("fetch", answer(200));
+    expect(englishOf(await sitemapEntries())).toContain(`${SITE}/movies/bunker`);
+    vi.stubGlobal("fetch", answer(404));
+    expect((await sitemapEntries()).some((e) => e.url.includes("/movies/"))).toBe(false);
+    vi.stubGlobal("fetch", answer(503));
+    await expect(sitemapEntries()).rejects.toThrow();
+  });
+
   it("no API configured (CI's build): lists the pages that need no API, and asks for nothing", async () => {
     vi.stubEnv("API_ORIGIN", "");
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
     const urls = englishOf(await sitemapEntries());
-    expect(urls).toHaveLength(3 + CITIES.length);
+    expect(urls).toHaveLength(4 + CITIES.length);
     expect(urls).toContain(`${SITE}/movies`);
     expect(urls).toContain(`${SITE}/cinemas`);
     expect(fetchMock).not.toHaveBeenCalled();

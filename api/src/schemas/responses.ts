@@ -24,7 +24,15 @@ export const CinemaShowtimesResponse = envelope(
   }),
 );
 
-export const MovieDetailResponse = envelope(Movie);
+/** The dates chains have announced for a movie without showtimes, earliest first. */
+const AnnouncedDates = z.array(z.strictObject({ chain: z.string(), date: IsoDate })).min(1);
+
+/** `announced`: only while the movie has no showtimes and a date is still to come. */
+export const MovieDetailResponse = envelope(Movie.extend({ announced: AnnouncedDates.optional() }));
+
+export const ComingSoonResponse = envelope(
+  z.array(Movie.extend({ date: IsoDate, announced: AnnouncedDates })).max(200),
+);
 
 export const SearchResponse = envelope(
   z.strictObject({

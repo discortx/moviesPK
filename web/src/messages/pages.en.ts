@@ -39,11 +39,20 @@ const enPages = {
       "Find a cinema in Pakistan by city or distance. Check branch addresses, directions and available screening times.",
     failed: "Couldn't load cinemas. Reload the page to try again.",
   },
+  soon: {
+    title: "Coming Soon to Cinemas in Pakistan",
+    description:
+      "Upcoming movies and the release dates cinemas in Pakistan have announced, week by week. Showtimes appear here once cinemas publish them.",
+  },
   search: { description: "Find a movie or a cinema." },
   movie: {
     title: "{title} Showtimes in Pakistan",
     description:
       "Check published screening dates, cities and cinema booking options for {title} in Pakistan.",
+    /** While the movie is only announced. */
+    soonTitle: "{title} Release Date in Pakistan",
+    soonDescription:
+      "When {title} comes to cinemas in Pakistan: the date each cinema chain has announced. Showtimes appear here once they are published.",
     trailer: "Trailer",
     newTab: "(opens in a new tab)",
     more: "More",

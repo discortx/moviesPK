@@ -90,6 +90,7 @@ export const POLICIES = {
   "/api/v1/movies": { schema: CityDateQuery, cache: SHOWTIMES, cap: 200 },
   "/api/v1/movies/:slug": { schema: Empty, cache: HOUR },
   "/api/v1/movies/:slug/showtimes": { schema: CityDateQuery, cache: SHOWTIMES, cap: 300 },
+  "/api/v1/coming-soon": { schema: Empty, cache: SHOWTIMES, cap: 200 },
   "/api/v1/days": { schema: DaysQuery, cache: SHOWTIMES, cap: MAX_DAYS_AHEAD + 1 },
   "/api/v1/search": { schema: SearchQuery, cache: { cdnTtl: 600 }, cap: 10 },
   "/api/v1/status": { schema: Empty, cache: { cdnTtl: 300 }, cap: 7 },

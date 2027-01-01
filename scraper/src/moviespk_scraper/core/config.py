@@ -155,6 +155,8 @@ class CinemaConfig(_Model):
 
     #: The path seat data is fetched from; needs an Allowed evidence row when seats are on.
     seat_path: str | None = None
+    #: The chain's coming-soon list, set on the one cinema per chain that asks for it.
+    upcoming_path: str | None = None
     #: Schedules platform (CineGold Plex): lounge id → name; one request per lounge and day.
     lounges: dict[str, str] = Field(default_factory=dict)
     robots_policy: Literal["respect", "permission_granted"]
@@ -194,6 +196,15 @@ class CinemaConfig(_Model):
                     f"seats_allowed: true requires an evidence endpoint row for the seat path "
                     f"{self.seat_path!r} with allowed: true"
                 )
+        if (
+            self.upcoming_path is not None
+            and self.robots_policy == "respect"
+            and self.upcoming_path not in allowed
+        ):
+            raise ValueError(
+                f"upcoming_path {self.upcoming_path!r} requires an evidence endpoint row "
+                "with allowed: true"
+            )
         if self.enabled and self.robots_policy == "respect":
             refused = [e.path for e in self.evidence.endpoints if not e.allowed]
             if refused:
@@ -365,6 +376,8 @@ def load_config(config_dir: Path = CONFIG_DIR) -> AppConfig:
             problems.append(
                 f"{where}: adapter {c.adapter!r} is not implemented yet; keep enabled: false"
             )
+    for chain in _duplicates([c.chain for c in cinemas if c.upcoming_path is not None]):
+        problems.append(f"cinemas.yml: more than one {chain!r} cinema has an upcoming_path")
     for a in aliases:
         if a.cinema_id is not None and a.cinema_id not in cinema_ids:
             problems.append(f"aliases.yml ({a.alias}): unknown cinema_id {a.cinema_id!r}")

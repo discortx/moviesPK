@@ -170,3 +170,21 @@ def test_monthly_cleanup_keeps_every_backdrop_a_movie_uses(db: DB) -> None:
     assert all(k in bucket.objects for k in variant_keys(kept["backdrop"]["key"]))
     assert all(k in bucket.objects for k in variant_keys(kept["poster"]["key"]))
     assert not any(k.startswith(replaced) for k in bucket.objects)
+
+
+def test_announced_movies_are_kept_until_their_date(db: DB) -> None:
+    bucket = MemoryBucket()
+    never_shown = movie(db, bucket, last_shown_days=0)
+    announced = movie(db, bucket, last_shown_days=200)
+    for doc in (never_shown, announced):
+        db.movies.update_one(
+            {"_id": doc["_id"]},
+            {"$unset": {"lastShowingAt": ""}, "$set": {"createdAt": NOW - timedelta(days=100)}},
+        )
+    db.upcoming.insert_one({"_id": "cue|some film", "chain": "cue", "movieId": announced["_id"]})
+    counts = MaintenanceCounts()
+    purge_tmdb(db, bucket, NOW, counts, dry_run=False)
+    assert counts.purged_movies == 1
+    gone, kept = (db.movies.find_one({"_id": d["_id"]}) for d in (never_shown, announced))
+    assert gone is not None and gone["poster"] is None
+    assert kept is not None and kept["poster"] is not None
