@@ -45,7 +45,7 @@ export function tintBeam(genre: string | null | undefined) {
 /** Milliseconds between two worked-out positions. */
 const FRAME = 16;
 /** The middle of each tab, in widths of the beam: "Coming soon" is 1.42 wide (globals.css). */
-const SPOTS = [0, 1, 2.21, 3.42];
+const SPOTS = [0, 1, 2, 3.21];
 
 /** `x`: the beam's place in tabs (0: the first); `v`: its speed. */
 interface Swing {

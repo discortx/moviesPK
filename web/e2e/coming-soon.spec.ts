@@ -20,7 +20,17 @@ test("the tab opens the page; a card opens the movie with each chain's date", as
   await expect(page.getByRole("heading", { level: 1, name: "Coming soon" })).toBeVisible();
   const later = page.getByRole("region", { name: "Later" });
   await expect(later.getByRole("link")).toHaveCount(1);
-  await expect(page.locator(".soon-grid > li")).toHaveCount(4);
+  await expect(later.getByRole("img", { name: "Poster: Soon Film 05" })).toBeVisible();
+  await expect(page.locator(".soon-group [data-grid] > li")).toHaveCount(5);
+  await expect(page.getByRole("img", { name: "Soon Film 04 (no poster)" })).toHaveText(
+    "Soon Film 04",
+  );
+  // Each heading stands over its row, which starts at the page's edge.
+  const group = page.locator(".soon-group").first();
+  const head = (await group.getByRole("heading").boundingBox())!;
+  const card = (await group.getByRole("listitem").first().boundingBox())!;
+  expect(head.y + head.height).toBeLessThanOrEqual(card.y);
+  expect(Math.abs(head.x - card.x)).toBeLessThanOrEqual(1);
 
   await page.getByRole("link", { name: /Soon Film 03/ }).click();
   await expect(page).toHaveURL(/\/movies\/soon-film-03$/);

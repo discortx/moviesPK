@@ -7,8 +7,9 @@ import { MovieCard } from "./MovieCard";
 
 /**
  * An announced movie as a card (design.md M34): the grid's own card with its genre and
- * languages as chips, in place of a number of cinemas, and never "New". On the home page its
- * date is the flag on the poster; on /coming-soon the group's heading says it.
+ * languages as chips, in place of a number of cinemas, and never "New". On the home page and
+ * under "Later" its date is the flag on the poster; elsewhere on /coming-soon the group's
+ * heading says it. Without a poster, its name stands large in the frame.
  */
 export function SoonCard({
   movie,
@@ -37,6 +38,7 @@ export function SoonCard({
       ]}
       flag={flag}
       place={place}
+      titled
       eager={eager}
       lcp={lcp}
     />

@@ -117,8 +117,13 @@ def _store(
                 "expireAt": ends.replace(microsecond=0) + KEEP_AFTER,
             }
         )
-        # Posters from TMDB only, like every movie's. The wide picture waits for showtimes.
-        if (
+        # Posters from TMDB, or the cinema's own that the owner approved for a film TMDB does not
+        # have (``poster_url``), like every movie's. The wide picture waits for showtimes.
+        url = images.local_posters.get(match.local_key or "") if images is not None else None
+        if images is not None and match.status == "unmatched" and url is not None:
+            if stored.poster_key is None or images.rebuild:
+                images.local_poster_for(str(stored.id), url, stored.poster_key, now)
+        elif (
             images is not None
             and match.status == "matched"
             and match.tmdb_id is not None

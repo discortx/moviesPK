@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 from datetime import UTC, date, datetime
+from typing import Any
 
 import pytest
 
 from moviespk_scraper.adapters.base import RawMovie
 from moviespk_scraper.core.config import load_config
 from moviespk_scraper.db.client import DB
-from moviespk_scraper.pipeline.match import MatchResult
+from moviespk_scraper.pipeline.match import Alias, AliasTable, Matcher, MatchResult
 from moviespk_scraper.pipeline.normalize import NormalizedMovie, normalize_movie
 from moviespk_scraper.pipeline.upcoming import Announced, _store
 from moviespk_scraper.pipeline.upsert import upsert_movie
@@ -112,3 +113,55 @@ def test_an_announcement_finds_the_movie_another_chain_already_shows(db: DB) -> 
     assert db.movies.count_documents({}) == 1
     doc = db.upcoming.find_one({})
     assert doc is not None and doc["movieId"] == stored.id
+
+
+class RecordingImages:
+    """The image step's calls, without TMDB or the network."""
+
+    rebuild = False
+
+    def __init__(self) -> None:
+        self.local_posters = load_config().local_posters
+        self.calls: list[tuple[str, Any]] = []
+
+    def poster_for(self, _movie_id: str, tmdb_id: int, *_rest: Any) -> tuple[str, int]:
+        self.calls.append(("tmdb", tmdb_id))
+        return "uploaded", 3
+
+    def local_poster_for(self, _movie_id: str, url: str, *_rest: Any) -> tuple[str, int]:
+        self.calls.append(("cinema", url.rsplit("/", 1)[1]))
+        return "uploaded", 3
+
+
+def test_the_six_films_tmdb_did_not_find_get_a_poster(db: DB) -> None:
+    """The real names of 2027-01-02, already stored without one, with the real aliases.yml."""
+    films = [
+        announced("Saraab", date(2027, 1, 8)),
+        announced("Aakhri Darwaza The Last Door", date(2027, 1, 8)),
+        announced("WHISPERS OF SINDHURA (URDU)", date(2027, 1, 15)),
+        announced("18+Munafik:Fighting Devil (Indonesian Urdu Dubbed)", date(2027, 1, 15)),
+        announced("Yousaf Khan Tumhara", date(2027, 3, 8)),
+        announced("Winnie-the-Pooh: Blood and Honey III - The Lost Years", date(2027, 3, 10)),
+    ]
+    store(db, "cinepax-packages-mall", *films)
+    before = {d["_id"]: d["slug"] for d in db.movies.find()}
+
+    aliases = [Alias.from_config(a) for a in load_config().aliases]
+    matcher = Matcher(None, AliasTable(manual=aliases))
+    matches = {
+        f.movie.title_key: matcher.match_upcoming(f.movie, f.release_date, "cinepax-packages-mall")
+        for f in films
+    }
+    images: Any = RecordingImages()
+    _store(db, images, load_config().cinema("cinepax-packages-mall"), films, matches, NOW)
+    assert sorted(images.calls, key=str) == [
+        ("cinema", "HO00002546"),
+        ("cinema", "HO00002568"),
+        ("cinema", "HO00002573"),
+        ("tmdb", 1268053),
+        ("tmdb", 1567791),
+        ("tmdb", 1579442),
+    ]
+    slugs = {d["_id"]: d["slug"] for d in db.movies.find()}
+    slugs.pop(next(i for i, s in slugs.items() if s == "aakhri-darwaza"))
+    assert slugs.items() <= before.items()  # the same pages at the same addresses

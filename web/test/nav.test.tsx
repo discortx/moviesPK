@@ -119,8 +119,8 @@ describe("bar", () => {
       expect(links.map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
         ["Home", "/"],
         ["Movies", "/movies?city=karachi"],
-        ["Coming soon", "/coming-soon"],
         ["Cinemas", "/cinemas?city=karachi"],
+        ["Coming soon", "/coming-soon"],
       ]);
       expect(links.map((a) => a.getAttribute("aria-current"))).toEqual([null, null, null, null]);
     }
@@ -166,7 +166,7 @@ describe("bar", () => {
       Array.from(screen.getByRole("navigation", { name: "Sections" }).querySelectorAll("a")).map(
         (a) => a.textContent,
       ),
-    ).toEqual(["Home", "Movies", "Coming soon", "Cinemas"]);
+    ).toEqual(["Home", "Movies", "Cinemas", "Coming soon"]);
   });
 });
 
@@ -240,7 +240,7 @@ describe("city picker", () => {
     const tabs = Array.from(
       screen.getByRole("navigation", { name: "Primary" }).querySelectorAll("a"),
     ).map((a) => a.getAttribute("href"));
-    expect(tabs).toEqual(["/", "/movies", "/coming-soon", "/cinemas"]);
+    expect(tabs).toEqual(["/", "/movies", "/cinemas", "/coming-soon"]);
     expect(screen.getAllByRole("link", { name: "Home", current: "page" })).toHaveLength(2);
     home.unmount();
 

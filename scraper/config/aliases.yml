@@ -30,8 +30,31 @@
 
 - alias: "aakhri darwaza the last door"
   local_key: "aakhri-darwaza"
-  note: "Cinepax's name for Nueplex's 'Aakhri Darwaza (Pakistani)' (8 Jan 2027); no TMDB page found, 2027-01-01."
+  poster_url: "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002573"
+  note: "Cinepax's name for Nueplex's 'Aakhri Darwaza (Pakistani)' (8 Jan 2027); no TMDB page found, 2027-01-02. Nueplex's larger poster still says 1 January."
 
 - alias: "spider-man: brand new day 2d eng extended version"
   tmdb_id: 969681
   note: "Cinepax's name for the extended cut, back in cinemas on 8 Jan 2027; the same film as Spider-Man: Brand New Day (2026), 2027-01-01."
+
+- alias: "saraab"
+  local_key: "saraab"
+  poster_url: "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002546"
+  note: "Pakistani film by Saram Jaffery (8 Jan 2027), not on TMDB, 2027-01-02. Remove this entry if TMDB adds it."
+
+- alias: "whispers of sindhura"
+  local_key: "whispers-of-sindhura"
+  poster_url: "https://cinepax.com/CDN/media/entity/get/FilmPosterGraphic/HO00002568"
+  note: "Pakistani animated film (15 Jan 2027), not on TMDB, 2027-01-02. Remove this entry if TMDB adds it."
+
+- alias: "munafik fighting devil"
+  tmdb_id: 1567791
+  note: "Cinepax's name for the Indonesian remake Munafik: Melawan Iblis (2026, 103 min on both), 2027-01-02."
+
+- alias: "yousaf khan tumhara"
+  tmdb_id: 1579442
+  note: "Cue's name for Khan Tumhara (Bilal Ashraf as Yusuf Khan), delayed from Eid 2026, 2027-01-02."
+
+- alias: "winnie the pooh blood and honey iii the lost years"
+  tmdb_id: 1268053
+  note: "Nueplex's name for Winnie-the-Pooh: Blood and Honey - The Lost Years (2027), 2027-01-02."

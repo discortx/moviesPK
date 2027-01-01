@@ -59,6 +59,8 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(NOW);
   vi.stubEnv("API_ORIGIN", "https://api.example.test");
+  vi.stubEnv("NEXT_PUBLIC_IMAGE_BASE", "https://img.example.test/img");
+  vi.stubEnv("NEXT_PUBLIC_IMAGES_ENABLED", "true");
 });
 afterEach(() => {
   cleanup();
@@ -83,7 +85,7 @@ async function show(data: unknown, locale: "en" | "ur" = "en", status = 200) {
 }
 
 describe("/coming-soon", () => {
-  it("has six weeks of posters by date, then the Later list", async () => {
+  it("has six weeks of posters by date, then Later with the date on each poster", async () => {
     await show(LIST);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Coming soon");
     expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
@@ -100,10 +102,24 @@ describe("/coming-soon", () => {
         .map((a) => a.getAttribute("href")),
     ).toEqual(["/movies/saraab", "/movies/rinrada"]);
     const later = within(screen.getByRole("region", { name: "Later" }));
-    expect(later.getAllByRole("link").map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
-      ["12 FebruaryFirst Later", "/movies/first-later"],
-      ["7 January 2028Next Year", "/movies/next-year"],
+    expect(later.getAllByRole("img").map((i) => i.getAttribute("alt"))).toEqual([
+      "Poster: First Later",
+      "Poster: Next Year",
     ]);
+    expect(later.getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual([
+      "/movies/first-later",
+      "/movies/next-year",
+    ]);
+    expect(later.getByText("12 February")).toBeTruthy();
+    expect(later.getByText("7 January 2028")).toBeTruthy();
+    expect(within(first).queryByText(/January/, { selector: "li *" })).toBeNull();
+  });
+
+  it("a movie without a poster has its name in the frame", async () => {
+    await show([soon("Saraab", "2027-01-08", { poster: null })]);
+    const frame = screen.getByRole("img", { name: "Saraab (no poster)" });
+    expect(frame.textContent).toBe("Saraab");
+    expect(document.querySelector("main img")).toBeNull();
   });
 
   it("a card has its genre and languages, no cinemas and no New flag", async () => {

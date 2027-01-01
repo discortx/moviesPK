@@ -53,8 +53,8 @@ test("wide: tabs, Search and city; the beam is on the current tab and follows th
   await expect(bar(page).getByRole("link")).toHaveText([
     "Home",
     "Movies",
-    "Coming soon",
     "Cinemas",
+    "Coming soon",
   ]);
   await expect(header(page).getByRole("button", { name: "More" })).toHaveCount(0);
   await expect(pill(page)).toBeVisible();
