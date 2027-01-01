@@ -1,15 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { hasSharpBackdrop } from "../features/movies/hero";
+import { hasDetailBackdrop } from "../features/movies/hero";
 import { backdropSources, posterSources, type BackdropRef, type PosterRef } from "../lib/images";
 import { BackdropPicture } from "./BackdropPicture";
 
 /**
  * The picture behind the movie page's header (figma-redesign-plan.md, PR 4 follow-up):
- * - the TMDB backdrop, when it is sharp enough for a full-width header (the city hero's rule,
- *   `HERO_BACKDROP_MIN_WIDTH`). It is then the page's largest image, so it is the one with
- *   high priority, and the poster only loads eagerly;
+ * - the TMDB backdrop, when it is wide enough for the header (`DETAIL_BACKDROP_MIN_WIDTH`). It
+ *   is then the page's largest image, so it is the one with high priority, and the poster only
+ *   loads eagerly;
  * - otherwise a blurred copy of the poster. That copy has the poster's own srcset and sizes,
  *   so the browser fetches the same file (no extra request);
  * - if the backdrop fails, nothing: the header keeps its plain surface.
@@ -32,7 +32,7 @@ export function DetailBackdrop({
     if (el?.complete && el.naturalWidth === 0 && el.currentSrc) setFailed(true);
   }, []);
 
-  const wide = hasSharpBackdrop(backdrop) ? backdropSources(backdrop) : null;
+  const wide = hasDetailBackdrop(backdrop) ? backdropSources(backdrop) : null;
   // A failed backdrop leaves the header's plain surface. Not the blurred poster: when the
   // image host is failing, that would ask again for a poster that already failed.
   if (wide && failed) return null;

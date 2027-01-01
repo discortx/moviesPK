@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import type { ReactNode } from "react";
+import { isValidElement, type ReactElement, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /** P3-07: showtime filters, chips, seat rules, the cinema list and the movie page's client
@@ -36,6 +36,7 @@ const { LocaleProvider } = await import("../src/features/locale/LocaleProvider")
 const { default: en } = await import("../src/messages/en");
 const { default: ur } = await import("../src/messages/ur");
 const { addDays, pktDate } = await import("../src/lib/time");
+const { DetailBackdrop } = await import("../src/components/DetailBackdrop");
 const moviePage = await import("../src/app/[locale]/movies/[slug]/page");
 type Showtime = import("../src/lib/types").Showtime;
 type Cinema = import("../src/lib/types").Cinema;
@@ -770,6 +771,22 @@ const MOVIE = {
   poster: null,
 };
 
+/** The first element in a server page's tree that `match` accepts (nothing is rendered). */
+function find(node: ReactNode, match: (el: PageElement) => boolean): PageElement {
+  const queue: ReactNode[] = [node];
+  while (queue.length > 0) {
+    const next = queue.shift();
+    if (Array.isArray(next)) queue.push(...(next as ReactNode[]));
+    else if (isValidElement<PageProps>(next)) {
+      if (match(next)) return next;
+      queue.push(next.props.children);
+    }
+  }
+  throw new Error("no such element on the page");
+}
+type PageProps = Record<string, unknown> & { children?: ReactNode };
+type PageElement = ReactElement<PageProps>;
+
 describe("movie page (server)", () => {
   it("an unknown slug is the custom 404; a malformed one never calls the API", async () => {
     vi.stubEnv("API_ORIGIN", "https://api.example.test");
@@ -853,6 +870,45 @@ describe("movie page (server)", () => {
     // Next keeps the movie's details, never its times or days (QA-04).
     for (const [url, init] of fetchMock.mock.calls as unknown as [string, { next: unknown }][])
       expect(init.next, url).toEqual({ revalidate: /showtimes|days/.test(url) ? 0 : 300 });
+  });
+
+  it.each([
+    [1920, "detail-backdrop"],
+    [1280, "detail-backdrop"], // all TMDB has for some films (Dar-e-Nijaat, 2027-01-01)
+    [1279, "detail-ambience"],
+    [null, "detail-ambience"],
+  ])("a backdrop %s wide: the header shows %s, and one image goes first", async (width, shown) => {
+    vi.stubEnv("API_ORIGIN", "https://api.example.test");
+    vi.stubEnv("NEXT_PUBLIC_IMAGE_BASE", "https://img.example.test/img");
+    const stem = "movies/6b08dee190bcf1349ae4a3f2";
+    const movie = {
+      ...MOVIE,
+      poster: { key: `${stem}/poster-0a1b2c3d`, width: 780, height: 1170 },
+      ...(width
+        ? { backdrop: { key: `${stem}/backdrop-0a1b2c3d`, width, height: (width * 9) / 16 } }
+        : {}),
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string) =>
+        Promise.resolve(
+          /showtimes|days/.test(url)
+            ? new Response("", { status: 503 })
+            : Response.json({ data: movie, meta: {} }),
+        ),
+      ),
+    );
+    const page = await moviePage.default({
+      params: Promise.resolve({ slug: "sanjog-2026" }),
+    } as never);
+    const art = find(page, (el) => el.type === DetailBackdrop);
+    const poster = find(page, (el) => "priority" in el.props);
+    const { container } = render(art);
+    const img = container.querySelector("img");
+    expect(img?.className).toBe(shown);
+    // The page and the header picture follow the same rule: never two high priorities, or none.
+    expect(img?.getAttribute("fetchpriority") === "high").toBe(shown === "detail-backdrop");
+    expect(poster.props.priority).toBe(shown !== "detail-backdrop");
   });
 
   it("renders bookings per request so cached HTML cannot advertise expired times", () => {
