@@ -95,3 +95,7 @@ Live dry runs 2026-11-28: Universal 23 films / 97 shows, CineStar 9 films / 20 s
     cinemas** for seat data or API access (contact from `docs/cinema-investigation/`), and
     to record any permission in `cinemas.yml` (`permission_ref`).
 - **robots.txt:** both sites redirect `/robots.txt` to an error page (no rules).
+
+## Coming soon (design.md M34)
+
+`GET /Browsing/Movies/ComingSoon` (`#movies`): title, link and release date per film. Universal 13 entries and CUE 9 on 2027-01-01. CineStar's site is offline, so it has no `upcoming_path`.

@@ -13,6 +13,7 @@ const RESERVED = [
   ["/status", "Scraper status"],
   ["/search", "Search"],
   ["/cinemas", "Cinemas"],
+  ["/coming-soon", "Coming soon"],
 ] as const;
 
 for (const [path, heading] of RESERVED) {

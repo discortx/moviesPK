@@ -1,1 +1,11 @@
-["about", "privacy", "status", "search", "near-me", "movies", "cinemas", "api"]
+[
+  "about",
+  "privacy",
+  "status",
+  "search",
+  "near-me",
+  "movies",
+  "coming-soon",
+  "cinemas",
+  "api"
+]

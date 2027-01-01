@@ -39,7 +39,7 @@ import threading
 import unicodedata
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any
 
 from bson import ObjectId
@@ -152,11 +152,51 @@ def _unique_slug(db: DB, base: str, existing_id: Any) -> str:
 
 
 def upsert_movie(
-    db: DB, movie: NormalizedMovie, match: MatchResult, now: datetime, cinema_id: str
+    db: DB,
+    movie: NormalizedMovie,
+    match: MatchResult,
+    now: datetime,
+    cinema_id: str,
+    *,
+    announced: date | None = None,
 ) -> tuple[StoredMovie, int]:
-    """The stored movie and the number of showtimes re-linked to it."""
+    """The stored movie and the number of showtimes re-linked to it. ``announced``: the movie
+    has no showtimes yet, only this release date. A new one is stored as not showing; one that
+    is already stored only gains what it lacks, so a cinema's own listing of it is never
+    overwritten."""
     with _MOVIE_LOCK:
-        return _upsert_movie(db, movie, match, now, cinema_id)
+        return _upsert_movie(db, movie, match, now, cinema_id, announced)
+
+
+def _same_film(db: DB, movie: NormalizedMovie, announced: date | None) -> Document | None:
+    """The stored movie a listing continues although its key differs: an announcement has no
+    year in its key ("saraab"), a listing with showtimes may ("saraab-2027"). Without this, a
+    film TMDB does not have would get a second page, at another address, with its showtimes."""
+    base = slugify(movie.title, fallback_seed=movie.title_key)
+    if announced is not None:
+        years = (announced.year, announced.year - 1)
+        keys = [f"{base}-{year}" for year in years]
+        return db[repo.MOVIES].find_one({"localKey": {"$in": keys}, "nowShowing": True})
+    if movie.year is None:
+        return None
+    years_near = [str(movie.year + n) for n in (-1, 0, 1)]
+    return db[repo.MOVIES].find_one(
+        {"localKey": base, "announcedFor": {"$regex": f"^({'|'.join(years_near)})-"}}
+    )
+
+
+def _missing_fields(existing: Document, offered: Document) -> Document:
+    """What an announcement adds to a stored movie: fields it has not, real genres in place
+    of "other", and a title in normal letters in place of one in capitals."""
+    added: Document = {}
+    for key, value in offered.items():
+        have = existing.get(key)
+        if not value or value == ["other"]:
+            continue
+        shouted = key == "title" and str(have).isupper() and not str(value).isupper()
+        if not have or have == ["other"] or shouted:
+            added[key] = value
+    return added
 
 
 def relink_showtimes(
@@ -188,12 +228,21 @@ def relink_showtimes(
 
 
 def _upsert_movie(
-    db: DB, movie: NormalizedMovie, match: MatchResult, now: datetime, cinema_id: str
+    db: DB,
+    movie: NormalizedMovie,
+    match: MatchResult,
+    now: datetime,
+    cinema_id: str,
+    announced: date | None = None,
 ) -> tuple[StoredMovie, int]:
     tmdb_id = match.tmdb_id if match.status == "matched" else None
     natural_key = local_key_for(movie)
     local_key = match.local_key if match.via_alias and match.local_key else natural_key
     existing = repo.find_movie(db, tmdb_id=tmdb_id, local_key=local_key)
+    if existing is None and not match.via_alias:
+        existing = _same_film(db, movie, announced)
+        if existing is not None and tmdb_id and existing.get("tmdbId") not in (None, tmdb_id):
+            existing = None  # the same name, but TMDB says another film
     old_key = movie_key(existing.get("tmdbId"), existing["localKey"]) if existing else None
 
     if existing is not None:
@@ -213,13 +262,22 @@ def _upsert_movie(
         # Never downgrade: a matched movie keeps its TMDB fields and status when this run's
         # match is weaker (alias hit without details, TMDB down → provisional).
         fields, status = {}, "matched"
+    elif announced is not None and existing is not None:
+        fields = _missing_fields(existing, _cinema_fields(movie))
     else:
         fields = _cinema_fields(movie)
     fields.update({"matchStatus": status, "nowShowing": True, "updatedAt": now})
+    if announced is not None:
+        del fields["nowShowing"]
+        if existing is not None:  # what its cinemas' own listings say is not for this list
+            fields.pop("languages", None)
+            fields.pop("rating", None)
     if tmdb_id is not None:
         fields["tmdbId"] = tmdb_id
 
     on_insert: Document = {"slug": slug, "localKey": local_key, "poster": None, "createdAt": now}
+    if announced is not None:
+        on_insert.update({"nowShowing": False, "announcedFor": announced.isoformat()})
     unset: list[str] = []
     old_tmdb_id = existing.get("tmdbId") if existing is not None else None
     if tmdb_id is not None and old_tmdb_id is not None and old_tmdb_id != tmdb_id:
@@ -311,7 +369,7 @@ def showtime_update(
     return sid, UpdateOne({"_id": sid}, update, upsert=True)
 
 
-def _alias_ops(db: DB, matches: dict[str, MatchResult], now: datetime) -> list[UpdateOne]:
+def alias_ops(db: DB, matches: dict[str, MatchResult], now: datetime) -> list[UpdateOne]:
     existing = {d["_id"]: d.get("source") for d in repo.load_aliases(db)}
     ops = []
     for key, match in matches.items():
@@ -381,12 +439,12 @@ def upsert_cinema(
             latest[mid] = max(latest.get(mid, s.starts_at), s.starts_at)
     repo.raise_last_showing(db, latest)
 
-    alias_ops = _alias_ops(db, matches, now)
-    repo.bulk_upsert(db, repo.ALIASES, alias_ops)
+    aliases = alias_ops(db, matches, now)
+    repo.bulk_upsert(db, repo.ALIASES, aliases)
     return UpsertCounts(
         movies=len(stored),
         showtimes=len(ops),
-        aliases=len(alias_ops),
+        aliases=len(aliases),
         showtime_ids=frozenset(sid for sid, _ in built),
         stored=stored,
         relinked=relinked,

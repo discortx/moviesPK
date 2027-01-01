@@ -11,6 +11,7 @@ import { browserGet } from "../lib/api";
 import { CITIES } from "../lib/cities";
 import type { DayInfo, MovieListItem } from "../lib/types";
 import { Programme, type NextDay } from "./CityMovies";
+import { MoviesSwitch } from "./MoviesSwitch";
 import { PageHeader } from "./PageHeader";
 
 interface Props {
@@ -98,7 +99,9 @@ function Browser({
       cinemaCount={0}
       next={next}
       header={
-        <PageHeader title={citySlug ? fill(msg.list.inCity, { city: cityName }) : msg.movies} />
+        <PageHeader title={citySlug ? fill(msg.list.inCity, { city: cityName }) : msg.movies}>
+          <MoviesSwitch on="now" />
+        </PageHeader>
       }
       query={query}
       latest={latest}

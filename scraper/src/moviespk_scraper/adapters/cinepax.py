@@ -18,6 +18,9 @@ with ``lateNight: true``; ``calendarDate`` is the real date. The start time is a
 ``calendarDate`` + the clock time of ``showtime`` (plan §10.3 step 2), and a
 ``showtime`` whose date disagrees with ``calendarDate`` is treated as drift.
 
+Coming soon (``list_upcoming``): ``GET /api/upcoming``, one list for the whole chain, in the
+same shape with ``releaseDate`` and no sessions.
+
 Not used: posters and backdrops (cinema artwork is never mirrored, plan D1), cast,
 the branch list (``/api/cinemas``).
 """
@@ -33,7 +36,15 @@ import httpx
 from ..core.clock import pkt_date
 from ..core.config import CinemaConfig
 from ..core.errors import SchemaDriftError
-from .base import RawMovie, RawSeats, RawShowtime, RunContext, ShowRef, build_booking_url
+from .base import (
+    RawMovie,
+    RawSeats,
+    RawShowtime,
+    RawUpcoming,
+    RunContext,
+    ShowRef,
+    build_booking_url,
+)
 
 MOVIES_PATH = "/api/movies?cinemaId={branch}"
 ADVANCE_PATH = "/api/advance-booking?cinemaId={branch}"
@@ -149,21 +160,33 @@ class CinepaxAdapter:
     # --- adapter contract --------------------------------------------------------------
 
     def list_movies(self, ctx: RunContext, cinema: CinemaConfig) -> list[RawMovie]:
-        movies = []
-        for film in self._payload(ctx, cinema):
-            genre = _optional_str(film, "genre")
-            movies.append(
-                RawMovie(
-                    title=film["title"],
-                    local_key=film["id"],
-                    runtime_min=_runtime(_optional_str(film, "duration")),
-                    genres=(genre,) if genre else (),
-                    synopsis=_optional_str(film, "description"),
-                    release_date=_release_date(_optional_str(film, "releaseDate")),
-                    rating=_optional_str(film, "rating"),
-                )
-            )
-        return movies
+        return [self._movie(film) for film in self._payload(ctx, cinema)]
+
+    @staticmethod
+    def _movie(film: dict[str, Any]) -> RawMovie:
+        genre = _optional_str(film, "genre")
+        return RawMovie(
+            title=film["title"],
+            local_key=film["id"],
+            runtime_min=_runtime(_optional_str(film, "duration")),
+            genres=(genre,) if genre else (),
+            synopsis=_optional_str(film, "description"),
+            release_date=_release_date(_optional_str(film, "releaseDate")),
+            rating=_optional_str(film, "rating"),
+        )
+
+    def list_upcoming(self, ctx: RunContext, cinema: CinemaConfig) -> list[RawUpcoming]:
+        path = cinema.upcoming_path or ""
+        resp = ctx.fetch(cinema, cinema.base_url.rstrip("/") + path)
+        try:
+            movies = [self._movie(film) for film in self._check(resp, cinema, path)]
+            found = [RawUpcoming(m, m.release_date) for m in movies if m.release_date is not None]
+            if movies and not found:
+                raise SchemaDriftError(f"cinepax: {path} lists movies without a release date")
+        except SchemaDriftError:
+            ctx.save_debug(cinema, "upcoming", resp)
+            raise
+        return found
 
     def list_showtimes(
         self, ctx: RunContext, cinema: CinemaConfig, days: int = 7

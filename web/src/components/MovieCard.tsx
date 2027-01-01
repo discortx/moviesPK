@@ -43,6 +43,8 @@ export function MovieCard({
   lcp = false,
   place = "grid",
   later = false,
+  chips,
+  flag,
 }: {
   movie: MovieListItem;
   /** The movie page, with the city page's `?city=` when there is one. */
@@ -55,15 +57,21 @@ export function MovieCard({
   place?: string;
   /** Past the grid's "Show more": in the page but hidden (MovieGrid.tsx). */
   later?: boolean;
+  /** The chips under the title, in place of the genre and the number of cinemas (SoonCard). */
+  chips?: readonly string[];
+  /** The flag on the poster, in place of "New"; null for none. */
+  flag?: string | null;
 }) {
   const msg = useMessages();
   const genre = shownGenres(movie.genres)[0];
   const cinemas = movie.cinemaIds.length;
-  const meta = [
-    genre ? label("genre", genre, msg) : null,
-    cinemas > 0 ? plural(msg.cinemaCount, cinemas) : null,
-  ].filter((t): t is string => t !== null);
-  const fresh = isNew(movie.releaseDate, day);
+  const meta =
+    chips ??
+    [
+      genre ? label("genre", genre, msg) : null,
+      cinemas > 0 ? plural(msg.cinemaCount, cinemas) : null,
+    ].filter((t): t is string => t !== null);
+  const onPoster = flag === undefined && isNew(movie.releaseDate, day) ? msg.card.new : flag;
   const hoverInfo = [
     runtimeLabel(movie.runtimeMin, msg),
     ...movie.languages.slice(0, 2).map((l) => label("lang", l, msg)),
@@ -78,9 +86,9 @@ export function MovieCard({
         eager={eager}
         priority={lcp}
       />
-      {fresh ? (
+      {onPoster ? (
         <span className="absolute start-2 top-2 rounded-full bg-background px-2.5 py-0.5 text-xs font-bold text-foreground">
-          {msg.card.new}
+          {onPoster}
         </span>
       ) : null}
       {hoverInfo.length > 0 ? (

@@ -119,9 +119,10 @@ describe("bar", () => {
       expect(links.map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
         ["Home", "/"],
         ["Movies", "/movies?city=karachi"],
+        ["Coming soon", "/coming-soon"],
         ["Cinemas", "/cinemas?city=karachi"],
       ]);
-      expect(links.map((a) => a.getAttribute("aria-current"))).toEqual([null, null, null]);
+      expect(links.map((a) => a.getAttribute("aria-current"))).toEqual([null, null, null, null]);
     }
     expect(screen.getByRole("button", { name: /City: Karachi/ })).toBeTruthy();
   });
@@ -147,6 +148,10 @@ describe("bar", () => {
     const fourth = setup();
     expect(marked()).toEqual(["Movies", "Movies"]);
     fourth.unmount();
+    nav.path = "/coming-soon";
+    const fifth = setup();
+    expect(marked()).toEqual(["Coming soon", "Coming soon"]);
+    fifth.unmount();
     nav.path = "/movies/sanjog-2026";
     setup();
     expect(marked()).toEqual(["Movies", "Movies"]);
@@ -161,7 +166,7 @@ describe("bar", () => {
       Array.from(screen.getByRole("navigation", { name: "Sections" }).querySelectorAll("a")).map(
         (a) => a.textContent,
       ),
-    ).toEqual(["Home", "Movies", "Cinemas"]);
+    ).toEqual(["Home", "Movies", "Coming soon", "Cinemas"]);
   });
 });
 
@@ -235,7 +240,7 @@ describe("city picker", () => {
     const tabs = Array.from(
       screen.getByRole("navigation", { name: "Primary" }).querySelectorAll("a"),
     ).map((a) => a.getAttribute("href"));
-    expect(tabs).toEqual(["/", "/movies", "/cinemas"]);
+    expect(tabs).toEqual(["/", "/movies", "/coming-soon", "/cinemas"]);
     expect(screen.getAllByRole("link", { name: "Home", current: "page" })).toHaveLength(2);
     home.unmount();
 

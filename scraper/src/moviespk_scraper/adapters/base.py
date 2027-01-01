@@ -65,6 +65,15 @@ class RawMovie:
 
 
 @dataclass(frozen=True)
+class RawUpcoming:
+    """A movie a chain has announced but not scheduled yet. Movies without a date are left
+    out by the adapter: the site never shows a date the chain did not give."""
+
+    movie: RawMovie
+    release_date: date
+
+
+@dataclass(frozen=True)
 class RawShowtime:
     """One show as the cinema lists it. ``starts_at`` may be naive (cinema-local, PKT) or
     aware; the normalizer converts it to UTC (plan §10.3 step 2)."""
@@ -165,6 +174,17 @@ class RunContext:
         self._debug_bytes += len(body)
         self.log.info("debug.saved", file=str(path), bytes=len(body))
         return path
+
+
+@runtime_checkable
+class UpcomingAdapter(Protocol):
+    """An adapter whose chain publishes a coming-soon list (``cinema.upcoming_path``). The
+    list is the chain's, the same for every branch, so one cinema per chain asks for it."""
+
+    def list_upcoming(self, ctx: RunContext, cinema: CinemaConfig) -> list[RawUpcoming]:
+        """Every announced movie with a date. Raises drift when the list is not there, or has
+        movies but not one readable date; ``[]`` when the chain lists nothing."""
+        ...
 
 
 @runtime_checkable

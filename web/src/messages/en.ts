@@ -74,6 +74,33 @@ const en = {
   details: "Details",
   formats: "Formats",
 
+  /** Coming soon (design.md M34). */
+  soon: {
+    title: "Coming soon",
+    lead: "Movies that Pakistan's cinemas have announced but not scheduled yet. Dates come from each cinema and can change.",
+    later: "Later",
+    empty: "No movies are announced right now. New ones appear here as soon as cinemas list them.",
+    from: "In cinemas from {day}",
+    none: "No showtimes yet. They appear here as soon as cinemas publish them, usually a few days ahead.",
+    announced: "Announced so far",
+    dates: "Release dates",
+    day: "{day} {month}",
+    weekdays: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+    months: [
+      "January",
+      "February",
+      "March",
+      "April",
+      "May",
+      "June",
+      "July",
+      "August",
+      "September",
+      "October",
+      "November",
+      "December",
+    ],
+  },
   nav: {
     home: "{site}, home",
     primary: "Primary",

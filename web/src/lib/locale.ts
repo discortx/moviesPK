@@ -62,7 +62,16 @@ export function localPath(locale: Locale, href: string): string {
 export const MISSING = "missing";
 
 /** The pages with a fixed address, as `next.config.ts` maps them. */
-const FIXED_PAGES = ["movies", "cinemas", "search", "about", "privacy", "terms", "status"];
+const FIXED_PAGES = [
+  "movies",
+  "coming-soon",
+  "cinemas",
+  "search",
+  "about",
+  "privacy",
+  "terms",
+  "status",
+];
 
 /**
  * The home address's own rewrite, which must run before the others (`beforeFiles`). For a link's

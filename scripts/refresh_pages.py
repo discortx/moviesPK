@@ -9,8 +9,8 @@ the old copy, and the request makes the site build the new one.
 Every 4th hour: the three cities that list their cinemas' times, the Urdu home page and those
 cities in Urdu, and the sitemap. At 19:00 UTC (midnight PKT) also every other list page, so none
 starts the day with yesterday's movies. Each rebuild is about 30 of the 200,000 ISR write units a
-month that Vercel Hobby includes (plan 7.2): 62 pages a day are about 56,000, and the sitemap
-under 10,000. All 27 pages every 4th hour would be about 146,000, too many.
+month that Vercel Hobby includes (plan 7.2): 64 pages a day are about 58,000, and the sitemap
+under 10,000. All 29 pages every 4th hour would be about 157,000, too many.
 The English home page needs no help: the hourly health check asks for it.
 
     python scripts/refresh_pages.py --hour 19      # the UTC hour the scrape started
@@ -49,7 +49,7 @@ def pages_for(hour: int) -> list[str]:
     if hour != MIDNIGHT_PKT:
         return list(PAGES)
     cities = [f"/{city['slug']}" for city in json.loads(CITIES_FILE.read_text(encoding="utf-8"))]
-    lists = [*cities, "/movies", "/cinemas"]
+    lists = [*cities, "/movies", "/coming-soon", "/cinemas"]
     every = [*lists, *(f"/ur{page}" for page in lists)]
     return [*PAGES, *(page for page in every if page not in PAGES)]
 

@@ -65,7 +65,13 @@ for (const scheme of SCHEMES) {
       // The colours at rest: axe scrolls, and would catch the footer's words mid-fade.
       await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
       await page.setViewportSize({ width, height: 900 });
-      for (const path of ["/", "/e2e/tokens", "/no-such-page"]) {
+      for (const path of [
+        "/",
+        "/coming-soon",
+        "/movies/soon-film-03",
+        "/e2e/tokens",
+        "/no-such-page",
+      ]) {
         await page.goto(path);
         const results = await new AxeBuilder({ page }).withRules(["color-contrast"]).analyze();
         expect(results.violations, `${path}: ${JSON.stringify(results.violations)}`).toEqual([]);

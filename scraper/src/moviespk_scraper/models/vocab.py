@@ -47,6 +47,7 @@ RESERVED_PATHS: Final = (
     "search",
     "near-me",
     "movies",
+    "coming-soon",
     "cinemas",
     "api",
 )

@@ -16,6 +16,10 @@ used, and checked to be the listed day or the next. Every hall must be one of th
 step 1 returned for this branch: anything else means the session was mixed up and is drift,
 never published. No dates on the homepage (the branch choice did not stick) is drift too.
 
+Coming soon (``list_upcoming``): the homepage's ``#comingg`` carousel, which is there only after
+step 1. ``div.item`` holds ``h3`` (title), ``div.date`` ("Releasing on 08-Jan-2027"; absent
+when no date is known), ``span.bg_grey`` (genres) and ``span.bg_blue`` (language, format).
+
 The session cookie lives only in this cinema's requests: cinemas run in parallel on one
 shared client, so the client never stores nueplex cookies (``isolate_cookies``) and the
 adapter sends its own explicitly. Nothing is kept between runs (plan §10.2). Nueplex has
@@ -37,7 +41,15 @@ from selectolax.lexbor import LexborHTMLParser, LexborNode
 
 from ..core.config import CinemaConfig
 from ..core.errors import SchemaDriftError
-from .base import FetchMode, RawMovie, RawSeats, RawShowtime, RunContext, ShowRef
+from .base import (
+    FetchMode,
+    RawMovie,
+    RawSeats,
+    RawShowtime,
+    RawUpcoming,
+    RunContext,
+    ShowRef,
+)
 from .listing_seats import listing_count, listing_status
 
 BRANCH_PATH = "/branch"
@@ -51,6 +63,7 @@ _T = TypeVar("_T")
 _DATE_VALUE = re.compile(r"^\d{4}-[A-Z][a-z]{2}-\d{2}$")
 _LATE_LABEL = re.compile(r"^\*\s*[A-Za-z]{3}\s+(\d{1,2})(?:st|nd|rd|th)\s+([A-Za-z]+)\s+(\d{4})$")
 _FORMAT = re.compile(r"\b(2D|3D|IMAX|4DX)\b", re.I)
+_RELEASING = re.compile(r"^Releasing on (\d{1,2}-[A-Z][a-z]{2}-\d{4})$")
 _SHOW_NUMBER = re.compile(r"^\d+(?:st|nd|rd|th) Show$", re.I)
 
 
@@ -180,6 +193,36 @@ def parse_showtimes(payload: str, day: date, halls: frozenset[str], where: str) 
     return shows
 
 
+def parse_upcoming(page: str, where: str) -> list[RawUpcoming]:
+    """The homepage's coming-soon carousel. Raises drift when it is missing or undated."""
+    root = LexborHTMLParser(page).css_first("#comingg")
+    if root is None:
+        raise SchemaDriftError(f"nueplex: {where} homepage has no #comingg (branch not kept?)")
+    items = root.css("div.item")
+    found = []
+    for item in items:
+        title = _text(item.css_first("h3"))
+        m = _RELEASING.match(_text(item.css_first("div.date")))
+        if m is None:
+            continue  # announced without a date
+        if not title:
+            raise SchemaDriftError(f"nueplex: {where} has a coming-soon movie without a title")
+        labels = [_text(s) for s in item.css("span.bg_blue")]
+        movie = RawMovie(
+            title=title,
+            genres=tuple(g for s in item.css("span.bg_grey") if (g := _text(s))),
+            languages=tuple(x for x in labels if x and not _FORMAT.search(x)),
+            # Cut off in the middle of a sentence by the site itself.
+            synopsis=(_text(item.css_first("section p")).rstrip(" .,;:") + "…")
+            if _text(item.css_first("section p"))
+            else None,
+        )
+        found.append(RawUpcoming(movie, datetime.strptime(m.group(1), "%d-%b-%Y").date()))
+    if items and not found:
+        raise SchemaDriftError(f"nueplex: {where} lists coming-soon movies without a date")
+    return found
+
+
 class NueplexAdapter:
     adapter_id = "nueplex"
     fetch_mode: FetchMode = "html"
@@ -191,12 +234,7 @@ class NueplexAdapter:
         if not cinema.branch:
             raise SchemaDriftError(f"nueplex: cinema {cinema.id} has no branch id")
         base = cinema.base_url.rstrip("/")
-        # Cinemas run in parallel on one shared client: this cinema keeps its own session
-        # cookie and sends it explicitly; the shared client never stores nueplex cookies.
-        ctx.http.isolate_cookies(base)
-
-        resp = self._ok(ctx.post_form(cinema, base + BRANCH_PATH, {"branch": cinema.branch}))
-        session = {"Cookie": _session_cookie(resp, cinema.id)}
+        resp, session = self._open(ctx, cinema, base)
         halls = self._parsed(ctx, cinema, "branch", resp, lambda: parse_halls(resp.text, cinema.id))
         home = self._ok(ctx.fetch(cinema, base + "/", headers=session))
         listed = self._parsed(ctx, cinema, "home", home, lambda: parse_dates(home.text, cinema.id))
@@ -223,6 +261,25 @@ class NueplexAdapter:
         shows = [s for s in shows if s.starts_at >= earliest]
         ctx.extra[_CACHE_KEY] = shows
         return shows
+
+    def _open(
+        self, ctx: RunContext, cinema: CinemaConfig, base: str
+    ) -> tuple[httpx.Response, dict[str, str]]:
+        """Step 1: choose the branch; its answer, and the header that carries the choice."""
+        # Cinemas run in parallel on one shared client: this cinema keeps its own session
+        # cookie and sends it explicitly; the shared client never stores nueplex cookies.
+        ctx.http.isolate_cookies(base)
+        form = {"branch": cinema.branch or ""}
+        resp = self._ok(ctx.post_form(cinema, base + BRANCH_PATH, form))
+        return resp, {"Cookie": _session_cookie(resp, cinema.id)}
+
+    def list_upcoming(self, ctx: RunContext, cinema: CinemaConfig) -> list[RawUpcoming]:
+        base = cinema.base_url.rstrip("/")
+        _, session = self._open(ctx, cinema, base)
+        page = self._ok(ctx.fetch(cinema, base + (cinema.upcoming_path or "/"), headers=session))
+        return self._parsed(
+            ctx, cinema, "upcoming", page, lambda: parse_upcoming(page.text, cinema.id)
+        )
 
     @staticmethod
     def _ok(resp: httpx.Response) -> httpx.Response:

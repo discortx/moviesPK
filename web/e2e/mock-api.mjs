@@ -114,7 +114,40 @@ const MOVIES = Array.from({ length: 22 }, (_, i) => {
     nowShowing: true,
   };
 });
+// Announced, without showtimes (coming soon, M34): days ahead per chain. "Soon Film 05" is past
+// the six weeks of posters, so it is in the "Later" list; "Soon Film 04" has no poster.
+const SOON = [
+  { cinepax: 7, universal: 7 },
+  { cinepax: 7 },
+  { universal: 14, cinepax: 21 },
+  { cinepax: 14 },
+  { cinepax: 90 },
+].map((chains, i) => {
+  const n = 101 + i;
+  const title = `Soon Film ${String(i + 1).padStart(2, "0")}`;
+  const announced = Object.entries(chains)
+    .map(([chain, days]) => ({ chain, date: addDays(today(), days) }))
+    .sort((a, b) => a.date.localeCompare(b.date));
+  return {
+    id: hex(n, 24),
+    slug: title.toLowerCase().replaceAll(" ", "-"),
+    title,
+    synopsis: `A fixture synopsis for ${title}.`,
+    genres: [GENRES[i % GENRES.length]],
+    languages: [LANGS[i % LANGS.length]],
+    rating: {},
+    poster:
+      i === 3
+        ? null
+        : { key: `movies/${hex(n, 24)}/poster-${hex(n, 8)}`, width: 780, height: 1170 },
+    matchStatus: "matched",
+    nowShowing: false,
+    date: announced[0].date,
+    announced,
+  };
+});
 const movie = (slug) => MOVIES.find((m) => m.slug === slug);
+const soonMovie = (slug) => SOON.find((m) => m.slug === slug) ?? null;
 
 // Which movies play where: Lahore gets all 22 (to exercise the 18-poster cap), the others a few.
 const PROGRAMME = {
@@ -200,6 +233,7 @@ function route(path, q) {
     if (!listed(date)) return [];
     return date === today() ? list : list.slice(0, 3);
   }
+  if (path === "/api/v1/coming-soon") return SOON;
   if (path === "/api/v1/days") {
     const city = q.get("city");
     const open = CINEMAS.filter(
@@ -238,6 +272,8 @@ function route(path, q) {
   let m = path.match(/^\/api\/v1\/movies\/([a-z0-9-]+)\/showtimes$/);
   if (m) {
     const mv = movie(m[1]);
+    const soon = soonMovie(m[1]);
+    if (soon) return { movie: soon, date, cinemas: [] };
     if (!mv) return null;
     const city = q.get("city");
     const groups = CINEMAS.filter((c) => inCity(c, city) && PROGRAMME[c.id].includes(mv)).map(
@@ -246,7 +282,7 @@ function route(path, q) {
     return { movie: mv, ...(city ? { city } : {}), date, cinemas: groups };
   }
   m = path.match(/^\/api\/v1\/movies\/([a-z0-9-]+)$/);
-  if (m) return movie(m[1]) ?? null;
+  if (m) return movie(m[1]) ?? soonMovie(m[1]);
   m = path.match(/^\/api\/v1\/cinemas\/([a-z0-9-]+)\/showtimes$/);
   if (m) {
     const c = cinema(m[1]);

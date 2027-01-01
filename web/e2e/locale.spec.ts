@@ -15,6 +15,7 @@ const PAGES = [
   "/movies",
   "/movies/sanjog",
   "/cinemas",
+  "/coming-soon",
   "/search",
   "/about",
   "/privacy",

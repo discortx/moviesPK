@@ -130,6 +130,14 @@ def print_report(report: RunReport, out: TextIO) -> None:
             local = s.starts_at.astimezone(PKT).strftime("%Y-%m-%d %H:%M")
             hall = f" · {s.hall}" if s.hall else ""
             out.write(f"  {local} PKT  {s.movie_title}{hall} · {s.format} · {s.language}\n")
+    for u in report.upcoming:
+        out.write(
+            f"\n[coming soon] {u.chain}: "
+            + (u.error or f"{len(u.movies)} movies, {u.matched} matched")
+            + "\n"
+        )
+        for m in sorted(u.movies, key=lambda m: m.release_date):
+            out.write(f"  {m.release_date} {m.movie.title}\n")
     warned = [r.cinema_id for r in report.results if not r.ok and r.warning]
     failed = [r.cinema_id for r in report.results if not r.ok and not r.warning]
     ok = len(report.results) - len(warned) - len(failed)
@@ -411,6 +419,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 debug_dir=args.debug_dir,
                 now=now,
                 services=services,
+                upcoming=args.offline is None,  # a fixture holds one cinema's own pages
             )
     finally:
         if tmdb is not None:

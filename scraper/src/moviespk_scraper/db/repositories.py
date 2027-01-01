@@ -1,5 +1,5 @@
 """Collection access (plan §8.1, §8.4, P1-10). Writes are idempotent upserts by
-deterministic id; nothing here deletes documents."""
+deterministic id; nothing here deletes documents, except ``replace_upcoming``."""
 
 from __future__ import annotations
 
@@ -18,6 +18,8 @@ MOVIES = "movies"
 SHOWTIMES = "showtimes"
 ALIASES = "movie_aliases"
 SCRAPE_RUNS = "scrape_runs"
+#: Movies the chains have announced, one document per chain and title (pipeline/upcoming.py).
+UPCOMING = "upcoming"
 
 
 def bulk_upsert(db: DB, collection: str, ops: Sequence[UpdateOne]) -> BulkWriteResult | None:
@@ -82,6 +84,24 @@ def raise_last_showing(db: DB, latest: dict[Any, datetime]) -> None:
         UpdateOne({"_id": mid}, {"$max": {"lastShowingAt": when}}) for mid, when in latest.items()
     ]
     bulk_upsert(db, MOVIES, ops)
+
+
+# --- coming soon ---------------------------------------------------------------------------
+
+
+def replace_upcoming(db: DB, chain: str, docs: Sequence[Document]) -> int:
+    """Store the chain's whole coming-soon list; what it no longer lists goes. Returns how
+    many entries went."""
+    bulk_upsert(
+        db, UPCOMING, [UpdateOne({"_id": d["_id"]}, {"$set": d}, upsert=True) for d in docs]
+    )
+    gone = db[UPCOMING].delete_many({"chain": chain, "_id": {"$nin": [d["_id"] for d in docs]}})
+    return int(gone.deleted_count)
+
+
+def upcoming_movie_ids(db: DB) -> list[Any]:
+    """The movies some chain still announces (the TMDB purge leaves these alone)."""
+    return list(db[UPCOMING].distinct("movieId"))
 
 
 # --- aliases -------------------------------------------------------------------------------

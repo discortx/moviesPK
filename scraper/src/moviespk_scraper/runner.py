@@ -39,6 +39,7 @@ from .pipeline.normalize import (
     normalize_showtime,
 )
 from .pipeline.reconcile import MEDIAN_RUNS, guard_reason, reconcile
+from .pipeline.upcoming import UpcomingResult, run_upcoming
 from .pipeline.upsert import UpsertCounts, upsert_cinema
 from .pipeline.validate import validate
 from .services.alerts import Alert, Alerter, run_url
@@ -124,6 +125,8 @@ class RunReport:
     dry_run: bool
     started_at: datetime
     results: list[CinemaResult]
+    #: The chains' coming-soon lists. Never part of ``exit_code``: showtimes are the job.
+    upcoming: list[UpcomingResult] = field(default_factory=list)
 
     @property
     def exit_code(self) -> int:
@@ -465,6 +468,7 @@ def run_job(
     log: FilteringBoundLogger | None = None,
     debug_dir: Path | None = None,
     services: Services | None = None,
+    upcoming: bool = True,
 ) -> RunReport:
     started = now or datetime.now(UTC)
     with ThreadPoolExecutor(max_workers=MAX_PARALLEL_CINEMAS) as pool:
@@ -485,7 +489,46 @@ def run_job(
         )
     if services is not None and job == "full":
         report_image_failures(services, [c.id for c in cinemas], started)
-    return RunReport(job=job, dry_run=dry_run, started_at=started, results=results)
+    announced: list[UpcomingResult] = []
+    if upcoming and job == "full":
+        announced = run_upcoming(
+            http,
+            cinemas,
+            matcher=(services or Services()).matcher,
+            db=services.db if services is not None else None,
+            images=services.images if services is not None else None,
+            now=started,
+            clock=clock,
+            log=log or get_logger(),
+            debug_dir=debug_dir,
+        )
+        if services is not None and services.alerter is not None:
+            report_upcoming(services.alerter, announced, started)
+    return RunReport(
+        job=job, dry_run=dry_run, started_at=started, results=results, upcoming=announced
+    )
+
+
+def report_upcoming(alerter: Alerter, results: Sequence[UpcomingResult], now: datetime) -> None:
+    """``[alert] coming-soon-<chain>: upcoming``: the list could not be read for a reason on
+    our side (the page changed, a bug). A site that did not answer already has its cinema's
+    alert. Closed by the next run that reads the list."""
+    for result in results:
+        subject = f"coming-soon-{result.chain}"
+        if result.error is None:
+            alerter.resolve(subject, now, ("upcoming",))
+        elif result.error_type not in SITE_DOWN_ERRORS | {"CircuitOpenError"}:
+            alerter.raise_alert(
+                Alert(
+                    cinema_id=subject,
+                    type="upcoming",
+                    summary=f"{result.error} The chain's last coming-soon list stays up until "
+                    "its dates pass; showtimes are not affected.",
+                    state=f"upcoming:{result.error_type}",
+                    run_url=run_url(),
+                ),
+                now,
+            )
 
 
 def upload_cap_alert() -> Alert:

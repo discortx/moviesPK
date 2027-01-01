@@ -7,17 +7,19 @@ import { Link } from "./LocaleLink";
 import { useId, useRef, type ReactNode } from "react";
 import { featuredPicks, type NextShow } from "../features/movies/hero";
 import { nowShowing, themeRows, topCinemas } from "../features/movies/rows";
+import { homeSoon } from "../features/soon/soon";
 import { usePktToday } from "../features/time/usePktToday";
 import type { FilmTimes } from "../features/movies/cinemaTimes";
 import { browserGet } from "../lib/api";
 import { cityAnd, moviePageQuery } from "../lib/cities";
 import { areaLabel } from "../lib/area";
 import { addDays, formatPktDay } from "../lib/time";
-import type { Cinema, MovieListItem } from "../lib/types";
+import type { Cinema, ComingSoonMovie, MovieListItem } from "../lib/types";
 import { CinemaTimes } from "./CinemaTimes";
 import { Hero } from "./Hero";
 import { LocationBar } from "./LocationBar";
 import { SeeAll } from "./SeeAll";
+import { SoonCard } from "./SoonCard";
 import { CinemaTagline, Tagline } from "./Tagline";
 import { MovieCard } from "./MovieCard";
 import { MovieRow } from "./MovieRow";
@@ -39,6 +41,8 @@ interface Props {
   cinemas: readonly Cinema[] | null;
   /** The hero movies' coming shows on `serverDate`, by movie id. */
   shows: Readonly<Record<string, readonly NextShow[]>>;
+  /** The announced movies, on the home page; none on a city's. */
+  soon?: readonly ComingSoonMovie[];
   /** The server's clock when it rendered the page. */
   renderedAt: number;
   /** A city's coming shows on `serverDate` by cinema id; null where the page has tickets only. */
@@ -55,7 +59,7 @@ interface Props {
  * The home and city pages (design.md M19; owner, 2026-12-17): the hero, a headline, "Now
  * showing" (the page's h1) as two lines of posters, the themed rows (In Urdu and Punjabi, Horror
  * nights, Action; each slides sideways, and is left out on a day with none of its movies or with
- * none that "Now showing" lacks), then a second headline and a few cinemas: with their next times
+ * none that "Now showing" lacks), on the home page the next announced movies (M34), then a second headline and a few cinemas: with their next times
  * in a city that has several (CinemaTimes, M32), else as tickets. Each row's heading ends with a button to the full
  * list (M22). The day, genres and filters are on
  * `/movies`; these pages always show today, or tomorrow once today has no shows left.
@@ -72,6 +76,7 @@ export function HomeRows({
   movies,
   cinemas,
   shows,
+  soon = [],
   renderedAt,
   times = null,
   heading,
@@ -94,6 +99,7 @@ export function HomeRows({
   const rolled = day !== today;
   const inPlace = citySlug ? fill(msg.place.city, { city: cityName }) : msg.place.any;
 
+  const coming = homeSoon(soon, today);
   const featured = featuredPicks(list ?? []);
   const now = nowShowing(list ?? []);
   const rows = themeRows(list ?? []);
@@ -184,6 +190,29 @@ export function HomeRows({
             ))}
           </MovieRow>
         ))}
+
+        {coming.length > 0 ? (
+          <MovieRow
+            title={msg.soon.title}
+            action={
+              <SeeAll
+                href="/coming-soon"
+                text={msg.seeAll}
+                short={{ text: msg.seeAll, rest: msg.soon.title }}
+              />
+            }
+          >
+            {coming.map((m) => (
+              <SoonCard
+                key={m.id}
+                movie={m}
+                today={today}
+                flag={formatPktDay(m.date, msg)}
+                place="soon"
+              />
+            ))}
+          </MovieRow>
+        ) : null}
 
         {cinemaCount > 0 ? (
           <>

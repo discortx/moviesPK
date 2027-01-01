@@ -27,3 +27,11 @@
   local_key: "next-claus"
   poster_url: "https://cuecinemas.com/CDN/media/entity/get/FilmPosterGraphic/h-HO00001259?referenceScheme=HeadOffice&allowPlaceHolder=false"
   note: "Not on TMDB (37 min short, IMDb tt53992303). Owner approved using Cue's poster, 2026-12-26."
+
+- alias: "aakhri darwaza the last door"
+  local_key: "aakhri-darwaza"
+  note: "Cinepax's name for Nueplex's 'Aakhri Darwaza (Pakistani)' (8 Jan 2027); no TMDB page found, 2027-01-01."
+
+- alias: "spider-man: brand new day 2d eng extended version"
+  tmdb_id: 969681
+  note: "Cinepax's name for the extended cut, back in cinemas on 8 Jan 2027; the same film as Spider-Man: Brand New Day (2026), 2027-01-01."

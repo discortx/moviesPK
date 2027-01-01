@@ -44,6 +44,9 @@ export function tintBeam(genre: string | null | undefined) {
 
 /** Milliseconds between two worked-out positions. */
 const FRAME = 16;
+/** The middle of each tab, in widths of the beam: "Coming soon" is 1.42 wide (globals.css). */
+const SPOTS = [0, 1, 2.21, 3.42];
+
 /** `x`: the beam's place in tabs (0: the first); `v`: its speed. */
 interface Swing {
   x: number;
@@ -58,8 +61,9 @@ export interface Beam {
 
 /**
  * The beam glides to the tab under the pointer or the keyboard focus, and back to the current
- * one. A light spring: how fast it moves decides how far it leans. The tabs are equal columns, so
- * a place is a number of tabs and nothing has to be measured again when the window changes.
+ * one. A light spring: how fast it moves decides how far it leans. The tabs are fixed shares of
+ * their row, so a place is a number of beams ({@link SPOTS}) and nothing has to be measured again
+ * when the window changes.
  */
 export function createBeam(tabs: HTMLElement): Beam {
   const beam = tabs.querySelector<HTMLElement>(".nav-beam");
@@ -79,17 +83,18 @@ export function createBeam(tabs: HTMLElement): Beam {
     // No tab to light: it goes out where it is.
     if (to < 0 || !beam?.animate) return;
     const at = path[Math.min(path.length - 1, Math.round(Number(swing?.currentTime ?? 0) / FRAME))];
-    const end = { x: to, v: 0 };
+    const spot = SPOTS[to] ?? to;
+    const end = { x: spot, v: 0 };
     if (!at || calm()) path = [end];
     else {
       const p = { ...at };
       path = [at];
       while (path.length < 120) {
         for (let i = 0; i < 4; i++) {
-          p.v += (170 * (to - p.x) - 21 * p.v) * 0.004;
+          p.v += (170 * (spot - p.x) - 21 * p.v) * 0.004;
           p.x += p.v * 0.004;
         }
-        if (Math.abs(to - p.x) < 0.002 && Math.abs(p.v) < 0.02) break;
+        if (Math.abs(spot - p.x) < 0.002 && Math.abs(p.v) < 0.02) break;
         path.push({ ...p });
       }
       path.push(end);
@@ -236,7 +241,10 @@ export function createOpening(header: HTMLElement, done: () => void): Opening {
     row.forEach((el, i) => {
       const shut = { transform: `translateX(${was[i + 2]![start] - now[i + 2]![start]}px)` };
       // Out of the row in the wide layout: it fades where it was.
-      if (el.matches(".lang-switch, .site-brand") && getComputedStyle(el).position === "absolute")
+      if (
+        el.matches(".lang-switch, .site-brand, .nav-tabs") &&
+        getComputedStyle(el).position === "absolute"
+      )
         parts.push({
           el,
           folds: true,

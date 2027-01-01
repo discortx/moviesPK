@@ -27,7 +27,16 @@ Icons: Universal and CineStar put them on each show link. CUE puts them once abo
 links (``div.session-times > div.session-attributes-list``), and they describe every link in
 the group. A link with icons of its own ignores the group's.
 
-Films without sessions (coming soon) are skipped. Not used: posters (never mirrored, plan
+Films without sessions (coming soon) are skipped there. ``list_upcoming`` reads the chain's own
+list, ``GET /Browsing/Movies/ComingSoon``::
+
+    #movies.coming-soon > article#movies-list
+        div.list-item.movie
+            .item-title                         "Artificial"
+            .movie-opening-date                 "Friday, 08 January 2027"
+            .blurb                              the first lines of the story
+
+Not used: posters (never mirrored, plan
 D1), the film details pages, seat maps.
 """
 
@@ -43,7 +52,15 @@ from selectolax.lexbor import LexborHTMLParser, LexborNode
 from ..core.clock import pkt_date
 from ..core.config import CinemaConfig
 from ..core.errors import SchemaDriftError
-from .base import RawMovie, RawSeats, RawShowtime, RunContext, ShowRef, build_booking_url
+from .base import (
+    RawMovie,
+    RawSeats,
+    RawShowtime,
+    RawUpcoming,
+    RunContext,
+    ShowRef,
+    build_booking_url,
+)
 from .listing_seats import listing_count, listing_status, status_label
 
 DETAILS_PATH = "/browsing/Cinemas/Details/{branch}"
@@ -342,6 +359,38 @@ class VistaAdapter:
                 )
         shows.sort(key=lambda s: (s.starts_at, s.hall or "", s.movie_title))
         return shows
+
+    def list_upcoming(self, ctx: RunContext, cinema: CinemaConfig) -> list[RawUpcoming]:
+        resp = ctx.fetch(cinema, cinema.base_url.rstrip("/") + (cinema.upcoming_path or ""))
+        try:
+            return self._parse_upcoming(resp)
+        except SchemaDriftError:
+            ctx.save_debug(cinema, "upcoming", resp)
+            raise
+
+    @staticmethod
+    def _parse_upcoming(resp: httpx.Response) -> list[RawUpcoming]:
+        if resp.status_code != 200:
+            raise SchemaDriftError(f"vista: coming soon answered {resp.status_code}")
+        root = LexborHTMLParser(resp.text).css_first("#movies.coming-soon #movies-list")
+        if root is None:
+            raise SchemaDriftError("vista: no #movies-list on the coming-soon page")
+        items = root.css("div.list-item.movie")
+        found = []
+        for item in items:
+            title = _text(item.css_first(".item-title"))
+            opening = _text(item.css_first(".movie-opening-date"))
+            try:
+                opens = datetime.strptime(opening, "%A, %d %B %Y").date()
+            except ValueError:
+                continue  # announced without a date
+            if not title:
+                raise SchemaDriftError("vista: a coming-soon movie has no title")
+            synopsis = _text(item.css_first(".blurb")) or None
+            found.append(RawUpcoming(RawMovie(title=title, synopsis=synopsis), opens))
+        if items and not found:
+            raise SchemaDriftError("vista: the coming-soon page lists movies without a date")
+        return found
 
     def fetch_seat_status(
         self, ctx: RunContext, cinema: CinemaConfig, show: ShowRef

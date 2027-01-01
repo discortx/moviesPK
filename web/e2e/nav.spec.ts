@@ -50,7 +50,12 @@ test("wide: tabs, Search and city; the beam is on the current tab and follows th
   await page.goto("/movies?city=lahore");
   const tab = (name: string) => bar(page).getByRole("link", { name });
   await expect(tab("Movies")).toHaveAttribute("aria-current", "page");
-  await expect(bar(page).getByRole("link")).toHaveText(["Home", "Movies", "Cinemas"]);
+  await expect(bar(page).getByRole("link")).toHaveText([
+    "Home",
+    "Movies",
+    "Coming soon",
+    "Cinemas",
+  ]);
   await expect(header(page).getByRole("button", { name: "More" })).toHaveCount(0);
   await expect(pill(page)).toBeVisible();
   await expect(box(page)).toBeHidden();
@@ -58,9 +63,9 @@ test("wide: tabs, Search and city; the beam is on the current tab and follows th
   await expect(menuButton(page)).toBeHidden();
   await expect(menu(page)).toBeHidden();
   expect(await page.locator(".site-bar").boundingBox()).toEqual({
-    x: 184,
+    x: 140,
     y: 0,
-    width: 912,
+    width: 1000,
     height: 64,
   });
   const beam = page.locator(".nav-beam");
@@ -101,6 +106,7 @@ for (const width of [1920, 1280, 920, 800])
       "/",
       "/movies",
       "/cinemas",
+      "/coming-soon",
       "/movies/hexed",
       "/cinemas/cinestar-township-lahore",
       "/about",
@@ -251,7 +257,7 @@ test("wide: Search opens in its place and pushes the rest aside; Escape puts eve
   expect(open.tabs!.x).toBeLessThan(before.tabs!.x);
   expect(open.city!.x).toBeGreaterThan(before.city!.x);
   const field = (await page.locator(".nav-box").boundingBox())!;
-  expect(field.width).toBe(360); // 380 from 1300px
+  expect(field.width).toBe(380);
   expect(Math.abs(field.x - open.glass!.x)).toBeLessThanOrEqual(1); // the button is its start
   // Empty: the city's popular movies, in a panel as wide as the field, clear of the bar.
   await expect(page.getByRole("group", { name: "Popular in Lahore" })).toBeVisible();
@@ -260,7 +266,7 @@ test("wide: Search opens in its place and pushes the rest aside; Escape puts eve
     .poll(async () => (await panel.boundingBox())!.y)
     .toBeGreaterThan(open.bar!.y + open.bar!.height);
   const p = (await panel.boundingBox())!;
-  expect([Math.round(p.x), Math.round(p.width)]).toEqual([Math.round(field.x), 360]);
+  expect([Math.round(p.x), Math.round(p.width)]).toEqual([Math.round(field.x), 380]);
   await box(page).fill("sa");
   await expect(page.getByRole("option", { name: /Sanjog/ })).toBeVisible(); // not clipped
   await box(page).press("Escape"); // closes search
@@ -315,7 +321,7 @@ test("phone: a menu button, the name and Search; the menu has the pages, languag
   await menuButton(page).click();
   await expect(menuButton(page)).toHaveAttribute("aria-expanded", "true");
   await still(page);
-  for (const name of ["Home", "Movies", "Cinemas"]) {
+  for (const name of ["Home", "Movies", "Coming soon", "Cinemas"]) {
     const link = menu(page).getByRole("link", { name });
     await expect(link).toBeVisible();
     expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44); // touch target
@@ -488,7 +494,7 @@ test("without JavaScript the links work and Search goes to the search page", asy
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
   await page.goto("/lahore");
-  for (const name of ["Home", "Movies", "Cinemas"])
+  for (const name of ["Home", "Movies", "Coming soon", "Cinemas"])
     await expect(bar(page).getByRole("link", { name })).toBeVisible();
   await pill(page).click();
   await expect(page).toHaveURL(/\/search$/);

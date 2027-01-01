@@ -56,7 +56,18 @@ export interface Movie {
   releaseDate?: string;
   matchStatus: "matched" | "provisional" | "unmatched";
   nowShowing: boolean;
+  /** On the movie's own page only, while it has no showtimes: what the chains have announced. */
+  announced?: AnnouncedDate[];
 }
+
+/** The date a cinema chain has announced for a movie (PKT calendar date). */
+export interface AnnouncedDate {
+  chain: string;
+  date: string;
+}
+
+/** `/api/v1/coming-soon`: an announced movie without showtimes; `date` is its earliest. */
+export type ComingSoonMovie = Movie & { date: string; announced: AnnouncedDate[] };
 
 export type SeatStatusValue = "available" | "filling" | "sold_out" | "unknown";
 
