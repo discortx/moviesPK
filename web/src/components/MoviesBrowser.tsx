@@ -27,8 +27,8 @@ interface Props {
 }
 
 /**
- * `/movies` (owner, 2026-12-17): every movie on the chosen day, with the day strip, the top
- * genres, the Filters sheet and the poster grid (the home page's old programme, without the
+ * `/movies` (owner, 2026-12-17): every movie on the chosen day, with the day strip, the
+ * Filters card and the poster grid (the home page's old programme, without the
  * featured movie). The nav's Movies tab opens it.
  *
  * - Scope: `?city=` (shareable), else the city saved in this browser, else all cities, like
@@ -37,11 +37,11 @@ interface Props {
  *   The day, sort and filters are in the URL (`?date=&sort=&genre=&lang=&format=`).
  */
 export function MoviesBrowser(props: Props) {
-  const { query, ask, reader } = useUrlQuery();
+  const { query, latest, ask, reader } = useUrlQuery();
   return (
     <>
       {reader}
-      <Browser {...props} query={query} ask={ask} />
+      <Browser {...props} query={query} latest={latest} ask={ask} />
     </>
   );
 }
@@ -53,8 +53,9 @@ function Browser({
   days,
   next = null,
   query,
+  latest,
   ask,
-}: Props & { query: string; ask: AskQuery }) {
+}: Props & { query: string; latest: string; ask: AskQuery }) {
   const msg = useMessages();
   const router = useRouter();
   const pathname = usePathname();
@@ -100,6 +101,7 @@ function Browser({
         <PageHeader title={citySlug ? fill(msg.list.inCity, { city: cityName }) : msg.movies} />
       }
       query={query}
+      latest={latest}
       ask={ask}
     />
   );

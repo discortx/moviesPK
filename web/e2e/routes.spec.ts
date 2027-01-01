@@ -177,12 +177,10 @@ test.describe("real data", () => {
     await expect(sheet).toBeVisible();
     const lang = sheet.getByRole("group", { name: "Language" });
     test.skip((await lang.count()) === 0, "only one language today");
-    const choice = await lang
-      .getByRole("radio")
-      .evaluateAll((rs) => rs.map((r) => (r as HTMLInputElement).value).find(Boolean) ?? "");
+    const choice = await lang.getByRole("checkbox").first().inputValue();
     await lang.locator(`label:has(input[value="${choice}"])`).click();
     await expect(page).toHaveURL(new RegExp(`[?&]lang=${choice}`));
-    await sheet.getByRole("button", { name: "Done" }).click();
+    await sheet.getByRole("button", { name: /^Show/ }).click();
     const filtered = await cards.count();
     expect(filtered).toBeLessThanOrEqual(total);
 

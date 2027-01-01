@@ -186,6 +186,7 @@ const en = {
     remove: "Remove {name}",
     clearAll: "Clear all",
     clear: "Clear filters",
+    show: { one: "Show {n} movie", other: "Show {n} movies" },
     loading: "Loading showtimes {when}…",
     count: { one: "{n} movie {when}", other: "{n} movies {when}" },
     match: "{shown} of {n} movies match",

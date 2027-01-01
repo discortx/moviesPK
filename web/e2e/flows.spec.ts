@@ -216,42 +216,52 @@ test("flow 3: filters update the URL and the results; reload keeps them", async 
   await page.waitForTimeout(500);
   expectPosterBudget(traffic.posters, 18);
 
-  // The day's three biggest genres sit on the toolbar (Comedy and Horror 5, then Action 4).
-  const genres = page.getByRole("group", { name: "Genre" });
-  await expect(genres.getByRole("button")).toHaveText(["All", "Comedy", "Horror", "Action"]);
-  await genres.getByRole("button", { name: "Comedy" }).click();
-  await expect(page).toHaveURL(/\/movies\?city=lahore&genre=comedy$/);
-  await expect(page.getByText("5 of 22 movies match")).toBeAttached();
-  await expect(cards).toHaveCount(5);
-
-  await page.reload();
-  await expect(genres.getByRole("button", { name: "Comedy" })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
-  await expect(cards).toHaveCount(5);
-  await page.waitForLoadState("networkidle");
-
-  // The rest are in the sheet; a choice there shows as a removable chip.
-  await page.getByRole("button", { name: "Filters" }).click();
+  // The toolbar has one button; every choice is in its card, and several can be on at once.
+  const toolbar = page.locator(".city-filters");
+  await expect(toolbar.getByRole("button")).toHaveText(["Filters"]);
+  const filtersButton = page.getByRole("button", { name: /^Filters/ });
+  await filtersButton.click();
   const sheet = page.getByRole("dialog", { name: "Filters" });
   await expect(sheet).toBeVisible();
-  await sheet.getByRole("group", { name: "Language" }).getByText("Urdu").click();
-  await expect(page).toHaveURL(/\/movies\?city=lahore&genre=comedy&lang=ur$/);
-  await sheet.getByRole("button", { name: "Done" }).click();
-  await expect(sheet).toBeHidden();
-  await expect(page.getByRole("button", { name: /^Filters/ })).toBeFocused();
-  await expect(cards).toHaveCount(2);
-  const active = page.getByRole("group", { name: "Active filters" });
-  await active.getByRole("button", { name: "Remove Urdu" }).click();
+  const genre = sheet.getByRole("group", { name: "Genre" });
+  // Where every pill is: a choice (its tick, a count with fewer digits) must not move any.
+  const places = () =>
+    sheet.locator(".pick").evaluateAll((pills) =>
+      pills.map((p) => {
+        const label = p.parentElement!;
+        return [label.offsetLeft, label.offsetTop, label.offsetWidth].join();
+      }),
+    );
+  const before = await places();
+  await genre.getByText("Comedy", { exact: true }).click();
   await expect(page).toHaveURL(/\/movies\?city=lahore&genre=comedy$/);
+  await expect(genre.getByRole("checkbox", { name: "Comedy, 5 movies" })).toBeChecked();
+  expect(await places()).toEqual(before);
+  await expect(sheet.getByRole("button", { name: "Show 5 movies" })).toBeVisible();
+  await expect(cards).toHaveCount(5);
+  await genre.getByText("Horror", { exact: true }).click();
+  await expect(page).toHaveURL(/\/movies\?city=lahore&genre=comedy%2Chorror$/);
+  await sheet.getByRole("button", { name: "Show 10 movies" }).click();
+  await expect(sheet).toBeHidden();
+  await expect(filtersButton).toBeFocused();
+  await expect(page.getByText("10 of 22 movies match")).toBeAttached();
+  await expect(cards).toHaveCount(10);
 
-  // A genre off the toolbar, from the sheet, becomes a chip too.
-  await page.getByRole("button", { name: "Filters" }).click();
-  await sheet.getByRole("group", { name: "Genre" }).getByText("Drama").click();
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Filters, 2 active" })).toBeVisible();
+  await expect(cards).toHaveCount(10);
+  await page.waitForLoadState("networkidle");
+
+  // Each choice is a removable chip.
+  const active = page.getByRole("group", { name: "Active filters" });
+  await active.getByRole("button", { name: "Remove Horror" }).click();
+  await expect(page).toHaveURL(/\/movies\?city=lahore&genre=comedy$/);
+  await filtersButton.click();
+  await sheet.getByRole("group", { name: "Language" }).getByText("Urdu", { exact: true }).click();
+  await expect(page).toHaveURL(/\/movies\?city=lahore&genre=comedy&lang=ur$/);
   await page.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
-  await expect(active.getByRole("button", { name: "Remove Drama" })).toBeVisible();
+  await expect(cards).toHaveCount(2);
   await active.getByRole("button", { name: "Clear all" }).click();
   await expect(page).toHaveURL(/\/movies\?city=lahore$/);
   await page.getByRole("button", { name: /Show more \(10 more\)/ }).click();
@@ -326,19 +336,19 @@ test("quick filter choices on a slow connection are all kept", async ({ page }) 
   await pick("Genre", "Comedy");
   await pick("Genre", "Action");
   await pick("Language", "Urdu");
-  await pick("Language", "All");
+  await pick("Language", "Urdu");
   await pick("Format", "2D");
   await pick("Sort", "Newest");
-  await expect(page).toHaveURL(/\/movies\?format=2D&genre=action&sort=newest$/);
+  await expect(page).toHaveURL(/\/movies\?format=2D&genre=comedy%2Caction&sort=newest$/);
 
   // The arrow keys choose too: from Newest to the next order.
   await sheet.getByRole("radio", { name: "Newest" }).focus();
   await page.keyboard.press("ArrowDown");
-  await expect(page).toHaveURL(/\/movies\?format=2D&genre=action&sort=az$/);
-  await sheet.getByRole("button", { name: "Done" }).click();
+  await expect(page).toHaveURL(/\/movies\?format=2D&genre=comedy%2Caction&sort=az$/);
+  await sheet.getByRole("button", { name: /^Show/ }).click();
 
   await page.reload();
-  await expect(page.getByRole("button", { name: "Filters, 3 active" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Filters, 4 active" })).toBeVisible();
   // Filters replace the address, so Back leaves /movies.
   await page.goBack();
   await expect(page).toHaveURL(/127\.0\.0\.1:\d+\/$/);

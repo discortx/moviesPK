@@ -114,14 +114,47 @@ describe("filters", () => {
       format: ["2D", "3D"],
     });
     const parsed = filters.parseFilters(new URLSearchParams("genre=horror&lang=xx&x=1"), options);
-    expect(parsed).toEqual({ genre: "horror", lang: null, format: null });
+    expect(parsed).toEqual({ genre: ["horror"], lang: [], format: [] });
     expect(filters.applyFilters(SAMPLE, parsed).map((m) => m.title)).toEqual(["Resident Evil"]);
-    // A language can be a list: a movie in either (the "In Urdu and Punjabi" row's button).
+    // A filter can be a list: a movie with any of them (the "In Urdu and Punjabi" row's button).
     const both = filters.parseFilters(new URLSearchParams("lang=ur,pa,xx"), options);
-    expect(both.lang).toBe("ur,pa");
+    expect(both.lang).toEqual(["ur", "pa"]);
     expect(filters.applyFilters(SAMPLE, both).map((m) => m.title)).toEqual(["Sanjog", "Hexed"]);
     expect(filters.label("lang", "ur,pa", en)).toBe("Urdu or Punjabi");
     expect(filters.withFilter(new URLSearchParams("a=1&genre=x"), "genre", null)).toBe("?a=1");
+  });
+
+  it("several values widen one filter; each other filter narrows the list", () => {
+    const options = filters.filterOptions(SAMPLE, en);
+    const titles = (q: string) =>
+      filters
+        .applyFilters(SAMPLE, filters.parseFilters(new URLSearchParams(q), options))
+        .map((m) => m.title);
+    expect(titles("genre=horror,comedy")).toEqual(["Sanjog", "Resident Evil"]);
+    expect(titles("genre=horror,comedy&lang=pa")).toEqual(["Sanjog"]);
+    expect(titles("genre=horror,comedy&lang=ur")).toEqual([]);
+  });
+
+  it("toggleFilter adds a value, then takes it out; the last one out drops the parameter", () => {
+    const toggle = (q: string, v: string) =>
+      new URLSearchParams(filters.toggleFilter(new URLSearchParams(q), "genre", v)).toString();
+    expect(toggle("a=1", "horror")).toBe("a=1&genre=horror");
+    expect(toggle("genre=horror", "comedy")).toBe("genre=horror%2Ccomedy");
+    expect(toggle("genre=horror,comedy", "horror")).toBe("genre=comedy");
+    expect(toggle("a=1&genre=comedy", "comedy")).toBe("a=1");
+  });
+
+  it("counts follow the other filters, not the filter's own choices", () => {
+    const options = filters.filterOptions(SAMPLE, en);
+    const counts = (q: string, key: "genre" | "lang") =>
+      Object.fromEntries(
+        filters.valueCounts(SAMPLE, filters.parseFilters(new URLSearchParams(q), options), key),
+      );
+    const all = { animation: 1, comedy: 1, horror: 1, romance: 1 };
+    expect(counts("", "genre")).toEqual(all);
+    expect(counts("genre=horror", "genre")).toEqual(all);
+    expect(counts("genre=horror", "lang")).toEqual({ en: 1 });
+    expect(counts("lang=pa", "genre")).toEqual({ comedy: 1, romance: 1 });
   });
 });
 
@@ -398,7 +431,7 @@ describe("city programme (design.md §0.6)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Filters" }));
     expect(sheet().hasAttribute("open")).toBe(true);
     const format = within(sheet()).getByRole("group", { name: "Format" });
-    fireEvent.click(within(format).getByRole("radio", { name: "3D" }));
+    fireEvent.click(within(format).getByRole("checkbox", { name: "3D, 1 movie" }));
     expect(nav.replace).toHaveBeenLastCalledWith("/lahore?format=3D");
     cleanup();
     const again = show(SAMPLE); // the router re-renders with the new URL
@@ -410,12 +443,16 @@ describe("city programme (design.md §0.6)", () => {
     expect(nav.replace).toHaveBeenLastCalledWith("/lahore");
   });
 
-  it("Done closes the sheet and returns focus to Filters", () => {
+  it("the button at the foot says how many movies are left, closes, and returns focus", () => {
     show(SAMPLE);
     const button = screen.getByRole("button", { name: "Filters" });
     fireEvent.click(button);
     expect(sheet().hasAttribute("open")).toBe(true);
-    fireEvent.click(within(sheet()).getByRole("button", { name: "Done" }));
+    fireEvent.click(within(sheet()).getByRole("button", { name: "Show 3 movies" }));
+    expect(sheet().hasAttribute("open")).toBe(false);
+    expect(document.activeElement).toBe(button);
+    fireEvent.click(button);
+    fireEvent.click(within(sheet()).getByRole("button", { name: "Close" }));
     expect(sheet().hasAttribute("open")).toBe(false);
     expect(document.activeElement).toBe(button);
   });
@@ -434,53 +471,49 @@ describe("city programme (design.md §0.6)", () => {
     expect(nav.replace).toHaveBeenLastCalledWith("/lahore");
   });
 
-  it("genre row: All and the day's 3 biggest genres (never 'other'); the rest in Filters", () => {
-    const g = (genres: string[]) => ({ genres });
+  it("no genre buttons on the toolbar; several genres at once in the card, each a chip", () => {
+    const g = (genres: string[], languages = ["ur"]) => ({ genres, languages });
     const list = [
       movie(1, g(["horror"])),
-      movie(2, g(["horror"])),
-      movie(3, g(["horror", "action"])),
-      movie(4, g(["comedy", "other"])),
-      movie(5, g(["comedy", "other"])),
-      movie(6, g(["action", "other"])),
-      movie(7, g(["drama", "other"])),
+      movie(2, g(["horror", "action"])),
+      movie(3, g(["comedy"], ["pa"])),
+      movie(4, g(["drama"])),
     ];
-    show(list);
-    const group = screen.getByRole("group", { name: "Genre" });
+    const { container } = show(list);
+    const toolbar = container.querySelector(".city-filters") as HTMLElement;
     expect(
-      within(group)
+      within(toolbar)
         .getAllByRole("button")
         .map((b) => b.textContent),
-    ).toEqual(["All", "Horror", "Action", "Comedy"]);
-    expect(within(group).getByRole("button", { name: "All" }).getAttribute("aria-pressed")).toBe(
-      "true",
-    );
-    fireEvent.click(within(group).getByRole("button", { name: "Horror" }));
-    expect(nav.replace).toHaveBeenLastCalledWith("/lahore?genre=horror");
-    cleanup();
+    ).toEqual(["Filters"]);
 
-    const { container } = show(list);
+    fireEvent.click(screen.getByRole("button", { name: "Filters" }));
+    const box = (name: string) =>
+      within(sheet()).getByRole("checkbox", { name }) as HTMLInputElement;
+    fireEvent.click(box("Horror, 2 movies"));
+    fireEvent.click(box("Comedy, 1 movie"));
+    expect(nav.replace).toHaveBeenLastCalledWith("/lahore?genre=horror%2Ccomedy");
+    // Drawn at once, before the address has changed.
+    expect(box("Horror, 2 movies").checked).toBe(true);
+    expect(box("Comedy, 1 movie").checked).toBe(true);
     expect(gridTitles(container)).toEqual(["Film 01", "Film 02", "Film 03"]);
-    expect(screen.getByRole("button", { name: "Horror" }).getAttribute("aria-pressed")).toBe(
-      "true",
-    );
-    // A genre on the toolbar is not repeated as an active chip.
-    expect(screen.queryByRole("group", { name: "Active filters" })).toBeNull();
-    // Every genre is in the Filters sheet, the chosen one checked.
-    fireEvent.click(screen.getByRole("button", { name: /^Filters/ }));
-    expect(sheet().hasAttribute("open")).toBe(true);
-    expect(
-      (within(sheet()).getByRole("radio", { name: "Horror" }) as HTMLInputElement).checked,
-    ).toBe(true);
-    const genres = within(sheet()).getByRole("group", { name: "Genre" });
-    fireEvent.click(within(genres).getByRole("radio", { name: "Drama" }));
-    expect(nav.replace).toHaveBeenLastCalledWith("/lahore?genre=drama");
-    cleanup();
+    expect(within(sheet()).getByRole("button", { name: "Show 3 movies" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Filters, 2 active" })).toBeTruthy();
+    expect(activeChips()).toEqual(["Horror", "Comedy", "Clear all"]);
 
-    show(list);
-    expect(activeChips()).toEqual(["Drama", "Clear all"]);
-    fireEvent.click(screen.getByRole("button", { name: "All" }));
+    // Punjabi leaves one comedy: the genres with none are switched off, the chosen ones stay.
+    fireEvent.click(box("Punjabi, 1 movie"));
+    expect(box("Drama, 0 movies").getAttribute("aria-disabled")).toBe("true");
+    expect(box("Horror, 0 movies").getAttribute("aria-disabled")).toBeNull();
+    nav.replace.mockClear();
+    fireEvent.click(box("Drama, 0 movies"));
+    expect(nav.replace).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Remove Horror" }));
+    expect(activeChips()).toEqual(["Comedy", "Punjabi", "Clear all"]);
+    fireEvent.click(within(sheet()).getByRole("button", { name: "Clear all" }));
     expect(nav.replace).toHaveBeenLastCalledWith("/lahore");
+    expect(screen.queryByRole("group", { name: "Active filters" })).toBeNull();
   });
 
   it("no match → a message and Clear filters, not an empty grid", () => {

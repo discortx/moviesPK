@@ -34,10 +34,17 @@ export type AskQuery = (change: (params: URLSearchParams) => URLSearchParams | s
  * To change the query, build it with `ask` and pass it to `router.replace`. A replace reaches
  * `query` only after a trip to the server, so a second choice made before then must start from
  * the first one, not from the query on screen, or the first is lost. `ask` remembers the
- * queries asked for and not shown yet, oldest first.
+ * queries asked for and not shown yet, oldest first. `latest` is the newest of them (`query`
+ * when none is waiting): controls drawn from it answer a tap at once.
  */
-export function useUrlQuery(): { query: string; ask: AskQuery; reader: ReactNode } {
+export function useUrlQuery(): {
+  query: string;
+  latest: string;
+  ask: AskQuery;
+  reader: ReactNode;
+} {
   const [query, setQuery] = useState("");
+  const [latest, setLatest] = useState("");
   const shown = useRef("");
   const asked = useRef<string[]>([]);
 
@@ -47,12 +54,14 @@ export function useUrlQuery(): { query: string; ask: AskQuery; reader: ReactNode
     asked.current = at < 0 ? [] : asked.current.slice(at + 1);
     shown.current = now;
     setQuery(now);
+    setLatest(asked.current.at(-1) ?? now);
   }, []);
 
   const ask = useCallback<AskQuery>((change) => {
     const base = asked.current.at(-1) ?? shown.current;
     const next = new URLSearchParams(change(new URLSearchParams(base))).toString();
     if (next !== base) asked.current.push(next);
+    setLatest(next);
     return next ? `?${next}` : "";
   }, []);
 
@@ -61,6 +70,7 @@ export function useUrlQuery(): { query: string; ask: AskQuery; reader: ReactNode
   useEffect(() => {
     const forget = () => {
       asked.current = [];
+      setLatest(shown.current);
     };
     const onClick = (e: MouseEvent) => {
       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -77,6 +87,7 @@ export function useUrlQuery(): { query: string; ask: AskQuery; reader: ReactNode
 
   return {
     query,
+    latest,
     ask,
     reader: (
       <Suspense fallback={null}>

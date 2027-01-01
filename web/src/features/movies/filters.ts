@@ -1,20 +1,20 @@
 /**
  * Client-side movie filters (plan §9.3 "Filters"): genre, language and format, kept in the
- * URL query (`?genre=horror&lang=ur&format=3D`) and applied in the browser to the city/date
- * payload already loaded. Unknown values in the URL are ignored, never an error.
+ * URL query (`?genre=horror,action&lang=ur&format=3D`) and applied in the browser to the
+ * city/date payload already loaded. Each can hold several values: a movie matches a filter when
+ * it has any of them, and it must match every filter. Unknown values in the URL are ignored,
+ * never an error.
  */
 
 import type { Messages } from "../../messages/en";
 import type { MovieListItem } from "../../lib/types";
 
-export interface Filters {
-  genre: string | null;
-  lang: string | null;
-  format: string | null;
-}
-
 export const FILTER_KEYS = ["genre", "lang", "format"] as const;
 export type FilterKey = (typeof FILTER_KEYS)[number];
+
+/** The chosen values, in the order they were chosen; none means no filter. */
+export type Filters = Record<FilterKey, string[]>;
+export const NO_FILTERS: Filters = { genre: [], lang: [], format: [] };
 
 /**
  * The genres worth showing on a movie: "other" is the scraper's catch-all and says nothing
@@ -34,11 +34,7 @@ export const label = (key: FilterKey, value: string, msg: Messages): string =>
       ? (msg.genres[value] ?? value.replace(/-/g, " ").replace(/^\w/, (c) => c.toUpperCase()))
       : value;
 
-export interface FilterOptions {
-  genre: string[];
-  lang: string[];
-  format: string[];
-}
+export type FilterOptions = Record<FilterKey, string[]>;
 
 /** The values present in the payload, sorted, for each filter. */
 export function filterOptions(movies: readonly MovieListItem[], msg: Messages): FilterOptions {
@@ -55,37 +51,65 @@ export function filterOptions(movies: readonly MovieListItem[], msg: Messages): 
   };
 }
 
-/**
- * Filters from a query string, keeping only values that exist in the options. A language can
- * be a list (`?lang=ur,pa`: a movie in either), the link of the "In Urdu and Punjabi" row.
- */
+const valuesOf = (m: MovieListItem, key: FilterKey): readonly string[] =>
+  key === "genre" ? m.genres : key === "lang" ? m.languages : m.formats;
+
+const listed = (value: string | null): string[] => [
+  ...new Set((value ?? "").split(",").filter(Boolean)),
+];
+
+/** Filters from a query string, keeping only values that exist in the options. */
 export function parseFilters(params: URLSearchParams, options: FilterOptions): Filters {
-  const pick = (key: FilterKey): string | null => {
-    const value = params.get(key);
-    return value !== null && options[key].includes(value) ? value : null;
-  };
-  const langs = (params.get("lang") ?? "").split(",").filter((l) => options.lang.includes(l));
-  return { genre: pick("genre"), lang: langs.join(",") || null, format: pick("format") };
+  const pick = (key: FilterKey) => listed(params.get(key)).filter((v) => options[key].includes(v));
+  return { genre: pick("genre"), lang: pick("lang"), format: pick("format") };
 }
 
-export function applyFilters(movies: readonly MovieListItem[], filters: Filters): MovieListItem[] {
-  return movies.filter(
-    (m) =>
-      (filters.genre === null || m.genres.includes(filters.genre)) &&
-      (filters.lang === null || filters.lang.split(",").some((l) => m.languages.includes(l))) &&
-      (filters.format === null || m.formats.includes(filters.format)),
+/** The movies that match; `except` leaves one filter out. */
+export function applyFilters(
+  movies: readonly MovieListItem[],
+  filters: Filters,
+  except?: FilterKey,
+): MovieListItem[] {
+  return movies.filter((m) =>
+    FILTER_KEYS.every(
+      (key) =>
+        key === except ||
+        filters[key].length === 0 ||
+        filters[key].some((v) => valuesOf(m, key).includes(v)),
+    ),
   );
+}
+
+/**
+ * How many movies each of a filter's values has, given what is chosen in the other filters. The
+ * filter's own choices do not count: a second genre adds movies, it does not narrow them.
+ */
+export function valueCounts(
+  movies: readonly MovieListItem[],
+  filters: Filters,
+  key: FilterKey,
+): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const m of applyFilters(movies, filters, key))
+    for (const v of new Set(valuesOf(m, key))) counts.set(v, (counts.get(v) ?? 0) + 1);
+  return counts;
 }
 
 /** The query string after setting one parameter (null removes it); others are kept. */
 export function withFilter(params: URLSearchParams, key: string, value: string | null): string {
   const next = new URLSearchParams(params);
-  if (value === null) next.delete(key);
-  else if (key === "lang") next.set(key, [...new Set(value.split(",").filter(Boolean))].join(","));
-  else next.set(key, value);
+  if (value) next.set(key, value);
+  else next.delete(key);
   next.sort();
   const qs = next.toString();
   return qs ? `?${qs}` : "";
+}
+
+/** The query string after switching one of a filter's values on or off. */
+export function toggleFilter(params: URLSearchParams, key: FilterKey, value: string): string {
+  const now = listed(params.get(key));
+  const next = now.includes(value) ? now.filter((v) => v !== value) : [...now, value];
+  return withFilter(params, key, next.join(","));
 }
 
 /**

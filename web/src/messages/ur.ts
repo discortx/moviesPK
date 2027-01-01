@@ -217,6 +217,7 @@ const ur: Messages = {
     remove: "{name} ہٹائیں",
     clearAll: "سب ہٹائیں",
     clear: "فلٹر ہٹائیں",
+    show: { one: "{n} فلم دکھائیں", other: "{n} فلمیں دکھائیں" },
     loading: "شو کے اوقات آ رہے ہیں ({when})…",
     count: { one: "{when} {n} فلم", other: "{when} {n} فلمیں" },
     match: "{n} میں سے {shown} فلمیں ملیں",

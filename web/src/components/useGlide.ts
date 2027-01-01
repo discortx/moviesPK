@@ -5,10 +5,10 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 /**
  * The sliding fill of a pill group (owner, 2026-12-17): instead of each chosen pill drawing
  * its own fill, one shape (`.glider`, the group's first child) sits behind the pills and
- * slides to the chosen one, taking its size and corners in the genre row. The nav uses CSS alone
- * for equal columns. Genre pills differ in width, so their place is measured here.
+ * slides to the chosen one, taking its size and corners: the filter card's Sort bar. The nav uses CSS alone
+ * for equal columns. Here the place is measured, so the pills can differ in width.
  *
- * Layout offsets keep the glider aligned inside the scrolling row. It is measured
+ * Layout offsets keep the glider aligned inside a scrolling row. It is measured
  * after every render and when the group changes size (fonts, viewport). Only the
  * first placement is without motion. Until it is placed, and without JavaScript, the chosen
  * pill keeps its own fill: the CSS hands the fill to the glider only under `[data-glide]`.

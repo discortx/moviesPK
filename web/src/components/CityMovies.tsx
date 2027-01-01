@@ -8,6 +8,7 @@ import { usePathname, useRouter } from "../features/locale/navigation";
 import { useRef, useState, type ReactNode } from "react";
 import {
   FILTER_KEYS,
+  NO_FILTERS,
   SORTS,
   applyFilters,
   filterOptions,
@@ -15,7 +16,10 @@ import {
   parseFilters,
   parseSort,
   sortMovies,
+  toggleFilter,
+  valueCounts,
   withFilter,
+  type FilterKey,
 } from "../features/movies/filters";
 import { usePktToday } from "../features/time/usePktToday";
 import { useUrlQuery, type AskQuery } from "../features/url/useUrlQuery";
@@ -28,11 +32,8 @@ import { MovieCard } from "./MovieCard";
 import { MovieRow } from "./MovieRow";
 import { SeeAll } from "./SeeAll";
 import { FilterSheet, type FilterSheetHandle } from "./FilterSheet";
-import { useGlide } from "./useGlide";
+import { usePillMotion } from "./usePillMotion";
 import { FIRST_PAGE, MORE_PAGE, MovieGrid } from "./MovieGrid";
-
-/** How many genres sit in the toolbar; the rest are in the filter sheet (design.md M6). */
-export const TOP_GENRES = 3;
 
 /** The row under the grid: movies on `date` that the grid's own day does not have. */
 export interface NextDay {
@@ -67,10 +68,10 @@ interface Props {
 
 /**
  * The programme on `/movies` (design.md §0.6, M6–M9, M19): the page's heading (passed in), the
- * toolbar (day strip; All, the day's top genres and a Filters button; the active filters as
- * removable chips), the poster grid, and one link to the scope's cinemas. The day, sort and
- * filters live in the URL (`?date=&sort=&genre=&lang=&format=`), so a reload or a shared link
- * keeps them.
+ * toolbar (day strip; the active filters as removable chips, and the Filters button), the
+ * poster grid, and one link to the scope's cinemas. The day, sort and filters live in the URL (`?date=&sort=&genre=&lang=&format=`), so a reload or a shared link
+ * keeps them. The filters and the order only rearrange the list already here, so they are drawn
+ * from `latest`, without waiting for the address to change.
  *
  * The server render (ISR, every 5 min) carries the list for the PKT day it was built on
  * (`serverDate`); other days load from the same-origin API by date. Just after midnight the
@@ -82,11 +83,11 @@ interface Props {
  * (`useUrlQuery`) arrives just after, so the server's HTML is reused instead of rebuilt.
  */
 export function CityProgramme(props: Props) {
-  const { query, ask, reader } = useUrlQuery();
+  const { query, latest, ask, reader } = useUrlQuery();
   return (
     <>
       {reader}
-      <Programme {...props} query={query} ask={ask} />
+      <Programme {...props} query={query} latest={latest} ask={ask} />
     </>
   );
 }
@@ -103,15 +104,15 @@ export function Programme({
   next = null,
   header,
   query,
+  latest,
   ask,
-}: Props & { query: string; ask: AskQuery }) {
+}: Props & { query: string; latest: string; ask: AskQuery }) {
   const msg = useMessages();
   const router = useRouter();
   const pathname = usePathname();
   const params = new URLSearchParams(query);
   const sheet = useRef<FilterSheetHandle>(null);
-  // The chosen genre's fill slides along the row (useGlide).
-  const genreRow = useGlide<HTMLDivElement>('.chip[aria-pressed="true"]');
+  const activeRow = usePillMotion<HTMLDivElement>();
 
   const clientToday = usePktToday(serverToday);
   const today = clientToday === addDays(serverToday, 1) ? clientToday : serverToday;
@@ -140,31 +141,31 @@ export function Programme({
   const when = dayPhrase(day, today, msg);
 
   const options = filterOptions(list ?? [], msg);
-  const filters = parseFilters(params, options);
-  const sort = parseSort(params);
+  const chosen = new URLSearchParams(latest);
+  const filters = parseFilters(chosen, options);
+  const sort = parseSort(chosen);
   const shown = sortMovies(applyFilters(list ?? [], filters), sort);
-  const topGenres = genreCounts(list ?? [])
-    .filter(([g]) => g !== "other")
-    .slice(0, TOP_GENRES)
-    .map(([g]) => g);
-  // The active filters shown as removable chips: a genre already on the toolbar is not repeated.
-  const active: { key: string; text: string }[] = [
-    ...(filters.genre && !topGenres.includes(filters.genre)
-      ? [{ key: "genre", text: label("genre", filters.genre, msg) }]
-      : []),
-    ...(filters.lang ? [{ key: "lang", text: label("lang", filters.lang, msg) }] : []),
-    ...(filters.format ? [{ key: "format", text: filters.format }] : []),
-    ...(sort !== "cinemas" ? [{ key: "sort", text: msg.list.sorts[sort] }] : []),
-  ];
-  const setCount =
-    FILTER_KEYS.filter((k) => filters[k] !== null).length + (sort !== "cinemas" ? 1 : 0);
+  // Everything set, each as a chip that removes it.
+  const active: { key: string; text: string; remove: () => void }[] = FILTER_KEYS.flatMap((key) =>
+    filters[key].map((value) => ({
+      key: `${key}:${value}`,
+      text: label(key, value, msg),
+      remove: () => toggle(key, value),
+    })),
+  );
+  if (sort !== "cinemas")
+    active.push({ key: "sort", text: msg.list.sorts[sort], remove: () => toSort("cinemas") });
 
-  // "Show more" pages reset whenever the day, sort or filters change.
-  const [paging, setPaging] = useState({ key: query, limit: FIRST_PAGE });
-  const limit = paging.key === query ? paging.limit : FIRST_PAGE;
+  // "Show more" pages reset whenever the city, day, sort or filters change.
+  const view = [citySlug, day, sort, ...FILTER_KEYS.map((k) => filters[k].join())].join("|");
+  const [paging, setPaging] = useState({ key: view, limit: FIRST_PAGE });
+  const limit = paging.key === view ? paging.limit : FIRST_PAGE;
 
   const setParam = (key: string, value: string | null) =>
     router.replace(`${pathname}${ask((p) => withFilter(p, key, value))}`, { scroll: false });
+  const toggle = (key: FilterKey, value: string) =>
+    router.replace(`${pathname}${ask((p) => toggleFilter(p, key, value))}`, { scroll: false });
+  const toSort = (value: string) => setParam("sort", value === "cinemas" ? null : value);
   const clearAll = () => {
     const cleared = ask((p) => {
       for (const k of [...FILTER_KEYS, "sort"]) p.delete(k);
@@ -176,18 +177,6 @@ export function Programme({
     const next = d ?? today;
     setParam("date", next === defaultDay ? null : next);
   };
-
-  const genreChip = (value: string | null, text: string) => (
-    <button
-      key={value ?? ""}
-      type="button"
-      aria-pressed={filters.genre === value}
-      onClick={() => setParam("genre", value)}
-      className="chip"
-    >
-      {text}
-    </button>
-  );
 
   const cinemasHref = `/cinemas${citySlug ? `?city=${citySlug}` : ""}${
     day !== today ? `${citySlug ? "&" : "?"}date=${day}` : ""
@@ -203,16 +192,43 @@ export function Programme({
             <div className="min-h-11" aria-hidden="true" />
           ) : (list?.length ?? 0) > 0 ? (
             <div className="city-filters">
-              {topGenres.length > 1 ? (
+              {active.length > 0 ? (
                 <div
-                  ref={genreRow}
+                  ref={activeRow}
+                  className="city-active"
                   role="group"
-                  aria-label={msg.list.genre}
-                  className="city-genres glide"
+                  aria-label={msg.list.active}
                 >
-                  <span className="glider" aria-hidden="true" />
-                  {genreChip(null, msg.list.all)}
-                  {topGenres.map((g) => genreChip(g, label("genre", g, msg)))}
+                  {active.map((a) => (
+                    <button
+                      key={a.key}
+                      type="button"
+                      className="chip chip-remove"
+                      aria-label={fill(msg.list.remove, { name: a.text })}
+                      onClick={a.remove}
+                    >
+                      {a.text}
+                      <svg
+                        width="14"
+                        height="14"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.5"
+                        strokeLinecap="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M18 6L6 18M6 6l12 12" />
+                      </svg>
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={clearAll}
+                    className="min-h-11 shrink-0 px-2 text-sm underline"
+                  >
+                    {msg.list.clearAll}
+                  </button>
                 </div>
               ) : null}
               <button
@@ -220,7 +236,7 @@ export function Programme({
                 className="chip filters-btn"
                 aria-haspopup="dialog"
                 aria-label={
-                  setCount > 0 ? fill(msg.list.filtersActive, { n: setCount }) : undefined
+                  active.length > 0 ? fill(msg.list.filtersActive, { n: active.length }) : undefined
                 }
                 onClick={(e) => sheet.current?.open(e.currentTarget)}
               >
@@ -237,41 +253,7 @@ export function Programme({
                   <path d="M4 6h16M7 12h10M10 18h4" />
                 </svg>
                 {msg.list.filters}
-                {setCount > 0 ? <span className="chip-count">{setCount}</span> : null}
-              </button>
-            </div>
-          ) : null}
-          {active.length > 0 ? (
-            <div className="city-active" role="group" aria-label={msg.list.active}>
-              {active.map((a) => (
-                <button
-                  key={a.key}
-                  type="button"
-                  className="chip chip-remove"
-                  aria-label={fill(msg.list.remove, { name: a.text })}
-                  onClick={() => setParam(a.key, null)}
-                >
-                  {a.text}
-                  <svg
-                    width="14"
-                    height="14"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M18 6L6 18M6 6l12 12" />
-                  </svg>
-                </button>
-              ))}
-              <button
-                type="button"
-                onClick={clearAll}
-                className="min-h-11 shrink-0 px-2 text-sm underline"
-              >
-                {msg.list.clearAll}
+                {active.length > 0 ? <span className="chip-count">{active.length}</span> : null}
               </button>
             </div>
           ) : null}
@@ -332,12 +314,12 @@ export function Programme({
               limit={limit}
               day={day}
               linkDay={day === defaultDay ? null : day}
-              onMore={() => setPaging({ key: query, limit: limit + MORE_PAGE })}
+              onMore={() => setPaging({ key: view, limit: limit + MORE_PAGE })}
             />
           )}
         </section>
 
-        {next && fromServer && day === today && setCount === 0 ? (
+        {next && fromServer && day === today && active.length === 0 ? (
           <MovieRow
             title={next.title}
             action={
@@ -369,42 +351,28 @@ export function Programme({
 
       <FilterSheet
         ref={sheet}
-        onChange={setParam}
-        onClear={active.length > 0 || filters.genre ? clearAll : undefined}
-        groups={[
-          {
-            key: "genre",
-            legend: msg.list.genre,
-            value: filters.genre ?? "",
-            choices: [
-              ["", msg.list.all],
-              ...options.genre.map((g) => [g, label("genre", g, msg)] as const),
-            ],
-          },
-          ...(["lang", "format"] as const).map((key) => ({
+        groups={FILTER_KEYS.map((key) => {
+          const counts = valueCounts(list ?? [], filters, key);
+          const most = valueCounts(list ?? [], NO_FILTERS, key);
+          return {
             key,
             legend: msg.list[key],
-            value: filters[key] ?? "",
-            choices: [
-              ["", msg.list.all],
-              ...options[key].map((v) => [v, label(key, v, msg)] as const),
-            ] as const,
-          })),
-          {
-            key: "sort",
-            legend: msg.list.sort,
-            value: sort === "cinemas" ? "" : sort,
-            choices: SORTS.map((s) => [s === "cinemas" ? "" : s, msg.list.sorts[s]] as const),
-          },
-        ]}
+            choices: options[key].map((value) => ({
+              value,
+              text: label(key, value, msg),
+              count: counts.get(value) ?? 0,
+              most: most.get(value) ?? 0,
+              on: filters[key].includes(value),
+            })),
+          };
+        })}
+        sort={{ value: sort, choices: SORTS.map((s) => [s, msg.list.sorts[s]] as const) }}
+        found={shown.length}
+        canClear={active.length > 0}
+        onToggle={(key, value) => toggle(key as FilterKey, value)}
+        onSort={toSort}
+        onClear={clearAll}
       />
     </>
   );
-}
-
-/** The day's genres with how many movies each, most first (then A–Z). */
-export function genreCounts(movies: readonly MovieListItem[]): [string, number][] {
-  const counts = new Map<string, number>();
-  for (const m of movies) for (const g of m.genres) counts.set(g, (counts.get(g) ?? 0) + 1);
-  return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 }

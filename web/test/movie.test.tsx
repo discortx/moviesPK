@@ -556,7 +556,9 @@ describe("MovieShowtimes (client)", () => {
     const navButton = await screen.findByRole("button", { name: "Nav: scope lahore" });
     fireEvent.click(navButton);
     expect(nav.replace).toHaveBeenLastCalledWith("/movies/sanjog-2026?city=karachi");
-    expect(document.activeElement?.textContent).toBe("Showtimes in Lahore");
+    // The heading itself; its city follows once the router has the new address.
+    expect(document.activeElement?.tagName).toBe("H2");
+    expect(document.activeElement?.textContent).toMatch(/^Showtimes in /);
   });
 
   it("without a location: earliest show first; no filters or midnight line; one note line", async () => {
