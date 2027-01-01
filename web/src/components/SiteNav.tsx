@@ -16,7 +16,7 @@ import {
   type MouseEvent,
   type ReactNode,
 } from "react";
-import { useCityMenuOpener, usePageScope } from "../features/location/PageScope";
+import { useCityMenuOpener, useOpenFilters, usePageScope } from "../features/location/PageScope";
 import { useLocation } from "../features/location/useLocation";
 import { normalizeQuery, searchable, wordPrefixMatch } from "../features/search/match";
 import { useSearchableMovies } from "../features/movies/useSearchableMovies";
@@ -28,6 +28,7 @@ import { browserGet } from "../lib/api";
 import { CITIES, cityParam } from "../lib/cities";
 import { SITE_NAME } from "../lib/site";
 import type { Cinema, Movie } from "../lib/types";
+import { useSearchFilters } from "./useSearchFilters";
 import { createBeam, createOpening, type Beam, type Opening } from "./navMotion";
 
 /**
@@ -51,7 +52,8 @@ import { createBeam, createOpening, type Beam, type Opening } from "./navMotion"
  * pauses. The dropdown shows popular movies while the box is empty, grouped
  * matches with small poster thumbnails (w185) and cinema addresses, and "Nothing matches"
  * with suggestions that fill the box. Enter goes to /search?q=, the page with every match (on that page the box opens
- * with its query). `/` opens it from anywhere but a text field. Without
+ * with its query). The field's Filters button opens the filter card (M33): on /movies that page's
+ * own, elsewhere one that leads there. `/` opens it from anywhere but a text field. Without
  * JavaScript the links work and the Search link goes to the /search page.
  */
 
@@ -402,6 +404,15 @@ export function SiteNav({ languages = false }: { languages?: boolean }) {
     queryFn: () => browserGet<Cinema[]>(`cinemas${cityParam(slug, "?")}`),
     enabled: engaged,
   });
+  // The filter card for /movies, in the city that page will show: this one, else the saved one.
+  const onMovies = pathname === "/movies";
+  const openPageFilters = useOpenFilters();
+  const searchFilters = useSearchFilters(slug ?? loc.city?.slug ?? null, engaged && !onMovies);
+  const openFilters = () => {
+    closeSearch(false);
+    if (onMovies) openPageFilters();
+    else searchFilters.open(searchPill.current);
+  };
   const ready = searchable(q);
   // The city the dropdown searched goes along, so the results page searches it too.
   const allHref = `/search?q=${encodeURIComponent(normalizeQuery(q))}${cityParam(slug)}`;
@@ -684,7 +695,7 @@ export function SiteNav({ languages = false }: { languages?: boolean }) {
       </Link>
     ));
 
-  return (
+  const bar = (
     <header ref={header} className="site-header" data-search={searching ? "" : undefined}>
       <div className="site-bar">
         <span className="bar-shape" aria-hidden="true">
@@ -800,7 +811,7 @@ export function SiteNav({ languages = false }: { languages?: boolean }) {
                   name="q"
                   role="combobox"
                   aria-label={msg.nav.searchLabel}
-                  placeholder={msg.nav.placeholder}
+                  placeholder={narrow ? msg.search.placeholder : msg.nav.placeholder}
                   autoComplete="off"
                   spellCheck={false}
                   aria-autocomplete="list"
@@ -816,6 +827,17 @@ export function SiteNav({ languages = false }: { languages?: boolean }) {
                   }}
                   onKeyDown={onSearchKey}
                 />
+                <button
+                  type="button"
+                  className="nav-filter"
+                  aria-label={msg.list.filters}
+                  title={msg.list.filters}
+                  aria-haspopup="dialog"
+                  disabled={!onMovies && !searchFilters.ready}
+                  onClick={openFilters}
+                >
+                  <Icon d={<path d="M4 6h16M7 12h10M10 18h4" />} size={18} />
+                </button>
                 <button
                   type="button"
                   className="nav-close"
@@ -908,6 +930,12 @@ export function SiteNav({ languages = false }: { languages?: boolean }) {
         </div>
       </div>
     </header>
+  );
+  return (
+    <>
+      {bar}
+      {onMovies ? null : searchFilters.card}
+    </>
   );
 }
 

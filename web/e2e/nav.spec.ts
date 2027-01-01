@@ -674,6 +674,50 @@ test("toolbar and the open filter sheet: no axe violations; Escape returns focus
   await expect(filtersButton).toBeFocused();
 });
 
+for (const [width, height] of [
+  [1280, 800],
+  [375, 800],
+] as const) {
+  test(`${width}px: the search field's Filters opens the card, which opens the movies`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize({ width, height });
+    await page.goto("/lahore");
+    await page.waitForLoadState("networkidle");
+    await page.getByRole("link", { name: "Search", exact: true }).click();
+    const filters = page.locator(".nav-filter");
+    await expect(filters).toBeEnabled();
+    await expect(page.locator(".nav-results")).toBeVisible();
+    const field = (await page.locator(".nav-field input").boundingBox())!;
+    const button = (await filters.boundingBox())!;
+    expect(Math.min(button.width, button.height)).toBeGreaterThanOrEqual(44);
+    expect(field.x + field.width).toBeLessThanOrEqual(button.x);
+    expect(field.width).toBeGreaterThanOrEqual(120); // room to type, and for the hint
+    await page.screenshot({ path: `test-results/screenshots/search-filters-${width}.png` });
+    await filters.click();
+    const card = page.getByRole("dialog", { name: "Filters" });
+    await expect(card).toBeVisible();
+    const r = await new AxeBuilder({ page }).include(".sheet[open]").analyze();
+    expect(r.violations.map((v) => v.id)).toEqual([]);
+    await card.getByText("Comedy", { exact: true }).click();
+    await card.getByText("Horror", { exact: true }).click();
+    await page.screenshot({ path: `test-results/screenshots/search-card-${width}.png` });
+    await card.getByRole("button", { name: "Show 10 movies" }).click();
+    await expect(page).toHaveURL(/\/movies\?city=lahore&genre=comedy%2Chorror$/);
+    await expect(page.locator("[data-grid] > li")).toHaveCount(10);
+
+    // Here the same button opens the page's own card, with those choices on.
+    await page.waitForLoadState("networkidle");
+    await page.getByRole("link", { name: "Search", exact: true }).click();
+    await filters.click();
+    await expect(card).toHaveCount(1);
+    await expect(card.getByRole("checkbox", { name: /^Comedy/ })).toBeChecked();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("button", { name: "Filters, 2 active" })).toBeFocused();
+  });
+}
+
 test("phone: many active filters wrap beside Filters, which stays in view", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto("/movies?city=lahore&genre=comedy,horror,action&lang=ur&sort=az");

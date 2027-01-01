@@ -1,6 +1,7 @@
 "use client";
 
 import { useMessages } from "../features/locale/LocaleProvider";
+import type { FilterGroup, FilterKey } from "../features/movies/filters";
 import { plural } from "../messages/format";
 import { forwardRef, useId, useImperativeHandle } from "react";
 import { useGlide } from "./useGlide";
@@ -16,42 +17,27 @@ import { useSheetDialog } from "./useSheetDialog";
  * A pill keeps its width: the room for its tick and its longest count is always there, and only
  * transforms and colours move, so the pills around it never jump (globals.css, `.pick`).
  */
-export interface SheetChoice {
-  value: string;
-  text: string;
-  /** How many movies it has with the other groups' choices. */
-  count: number;
-  /** How many it has with nothing chosen, its highest count: the pill keeps room for it. */
-  most: number;
-  on: boolean;
-}
-
-export interface SheetGroup {
-  /** The URL key (`genre`, `lang`, `format`). */
-  key: string;
-  legend: string;
-  choices: readonly SheetChoice[];
-}
-
 export interface FilterSheetHandle {
   /** Remembers the trigger for focus restoration. */
   open: (from?: HTMLElement | null) => void;
 }
 
 interface Props {
-  groups: readonly SheetGroup[];
+  groups: readonly FilterGroup[];
   sort: { value: string; choices: readonly (readonly [value: string, text: string])[] };
   /** How many movies match now. */
   found: number;
   /** Something is set, so there is something to clear. */
   canClear: boolean;
-  onToggle: (key: string, value: string) => void;
+  onToggle: (key: FilterKey, value: string) => void;
   onSort: (value: string) => void;
   onClear: () => void;
+  /** After "Show N movies" has closed the card, when the movies are on another page. */
+  onShow?: () => void;
 }
 
 export const FilterSheet = forwardRef<FilterSheetHandle, Props>(function FilterSheet(
-  { groups, sort, found, canClear, onToggle, onSort, onClear },
+  { groups, sort, found, canClear, onToggle, onSort, onClear, onShow },
   ref,
 ) {
   const id = useId();
@@ -163,7 +149,14 @@ export const FilterSheet = forwardRef<FilterSheetHandle, Props>(function FilterS
             >
               {msg.list.clearAll}
             </button>
-            <button type="button" className="btn btn-primary" onClick={close}>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => {
+                close();
+                onShow?.();
+              }}
+            >
               {plural(msg.list.show, found)}
             </button>
           </div>

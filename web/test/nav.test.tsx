@@ -18,8 +18,9 @@ vi.mock("next/navigation", () => ({
 const { CITIES } = await import("../src/lib/cities");
 const { LocationProvider } = await import("../src/features/location/LocationProvider");
 const { SiteNav } = await import("../src/components/SiteNav");
-const { PageScopeProvider, useOpenCityMenu, useRegisterPageScope } =
+const { PageScopeProvider, useFilterOpener, useOpenCityMenu, useRegisterPageScope } =
   await import("../src/features/location/PageScope");
+const { save } = await import("../src/features/location/storage");
 const { useLocation } = await import("../src/features/location/useLocation");
 const { addDays, pktDate } = await import("../src/lib/time");
 
@@ -442,5 +443,91 @@ describe("search", () => {
     expect(open()).toBe(false);
     expect(document.activeElement).toBe(other);
     other.remove();
+  });
+});
+
+describe("the Filters button in the search field (M33)", () => {
+  const filtersButton = () => screen.getByRole("button", { name: "Filters" }) as HTMLButtonElement;
+  const card = () => screen.getByRole("dialog", { name: "Filters" });
+  const openCard = async () => {
+    slash();
+    await waitFor(() => expect(filtersButton().disabled).toBe(false));
+    fireEvent.click(filtersButton());
+  };
+
+  it("no card until search opens; then its choices open /movies, in the page's city", async () => {
+    setup();
+    expect(document.querySelector("dialog")).toBeNull();
+    expect(filtersButton().disabled).toBe(true);
+    await openCard();
+    expect(open()).toBe(false); // the card takes the field's place
+    fireEvent.click(within(card()).getByRole("checkbox", { name: "Comedy, 1 movie" }));
+    fireEvent.click(within(card()).getByRole("checkbox", { name: "Action, 1 movie" }));
+    fireEvent.click(within(card()).getByRole("radio", { name: "Newest" }));
+    expect(nav.push).not.toHaveBeenCalled();
+    fireEvent.click(within(card()).getByRole("button", { name: "Show 2 movies" }));
+    expect(nav.push).toHaveBeenCalledExactlyOnceWith(
+      "/movies?city=lahore&genre=comedy%2Caction&sort=newest",
+    );
+  });
+
+  it("closing the card goes nowhere and gives focus back to Search", async () => {
+    setup();
+    await openCard();
+    fireEvent.click(within(card()).getByRole("button", { name: "Close" }));
+    expect(nav.push).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(pill());
+  });
+
+  it("nothing left today: counts and opens tomorrow, like the page", async () => {
+    const lists = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation((url) =>
+      url.startsWith("/api/v1/movies") && !url.includes("date=")
+        ? Promise.resolve(Response.json({ data: [], meta: {} }))
+        : lists(url),
+    );
+    setup();
+    await openCard();
+    fireEvent.click(within(card()).getByRole("button", { name: "Show 2 movies" }));
+    expect(nav.push).toHaveBeenCalledWith(`/movies?city=lahore&date=${addDays(pktDate(), 1)}`);
+  });
+
+  it("on the home page, the saved city: the one /movies will show", async () => {
+    nav.path = "/";
+    save({
+      point: { lat: 24.86, lng: 67.01 },
+      citySlug: "karachi",
+      source: "city",
+      savedAt: new Date().toISOString(),
+    });
+    setup();
+    await openCard();
+    fireEvent.click(within(card()).getByRole("button", { name: "Show 2 movies" }));
+    expect(fetchMock.mock.calls.map(([url]) => url)).toContain("/api/v1/movies?city=karachi");
+    expect(nav.push).toHaveBeenCalledWith("/movies?city=karachi");
+  });
+
+  it("on /movies it opens that page's own card", async () => {
+    nav.path = "/movies";
+    const opened = vi.fn();
+    function Page() {
+      useFilterOpener(opened);
+      return null;
+    }
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <LocationProvider cities={CITIES}>
+          <PageScopeProvider>
+            <SiteNav />
+            <Page />
+          </PageScopeProvider>
+        </LocationProvider>
+      </QueryClientProvider>,
+    );
+    slash();
+    fireEvent.click(filtersButton());
+    expect(opened).toHaveBeenCalledOnce();
+    expect(open()).toBe(false);
+    expect(document.querySelector("dialog")).toBeNull();
   });
 });
