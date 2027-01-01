@@ -76,11 +76,22 @@ function before(a: MovieListItem, b: MovieListItem): boolean {
 }
 
 /**
- * A backdrop wide enough to stay sharp across the hero card or the movie page's header
- * (up to 1472px of image on a wide screen). TMDB has only a 1280px one for some films.
+ * A backdrop wide enough to stay sharp across the hero card (up to 1472px of image on a wide
+ * screen). TMDB has only a 1280px one for some films: those take no extra slide.
  */
 export const HERO_BACKDROP_MIN_WIDTH = 1600;
 
 export function hasSharpBackdrop(backdrop: BackdropRef | undefined): backdrop is BackdropRef {
   return backdrop !== undefined && backdrop.width >= HERO_BACKDROP_MIN_WIDTH;
+}
+
+/**
+ * The movie page's header takes a narrower backdrop than the extra slides: the film is already
+ * chosen, and its real picture, a little soft on a wide screen, says more than a blurred
+ * poster. It is also the picture the first slide shows for the same film, whatever its width.
+ */
+export const DETAIL_BACKDROP_MIN_WIDTH = 1280;
+
+export function hasDetailBackdrop(backdrop: BackdropRef | undefined): backdrop is BackdropRef {
+  return backdrop !== undefined && backdrop.width >= DETAIL_BACKDROP_MIN_WIDTH;
 }

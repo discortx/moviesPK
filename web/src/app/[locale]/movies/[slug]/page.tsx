@@ -16,7 +16,7 @@ import { posterTransitionName, runtimeLabel } from "../../../../features/movies/
 import { BackLink, ShareButton } from "../../../../components/MovieHeroActions";
 import { Poster } from "../../../../components/Poster";
 import { label, shownGenres } from "../../../../features/movies/filters";
-import { hasSharpBackdrop } from "../../../../features/movies/hero";
+import { hasDetailBackdrop } from "../../../../features/movies/hero";
 import { ApiRequestError, FRESH, serverGet, serverGetOrNull } from "../../../../lib/api";
 import { posterUrl } from "../../../../lib/images";
 import { alternatesOf, metaDescription, movieJsonLd } from "../../../../lib/seo";
@@ -153,13 +153,13 @@ export default async function MoviePage({ params }: PageProps<"/[locale]/movies/
   // The title word by word (CSS staggers them; spaces stay text, so it reads as one line).
   const words = movie.title.split(/(\s+)/).filter(Boolean);
 
-  const sharpBackdrop = hasSharpBackdrop(movie.backdrop);
+  const showsBackdrop = hasDetailBackdrop(movie.backdrop);
 
   return (
     <main id={MAIN_ID} tabIndex={-1} className="flex w-full flex-col pb-8">
       <JsonLdScript data={movieJsonLd(movie)} />
       {/* The cinematic header (design.md §0.6 M20): up behind the floating nav; the picture
-          fills its top (DetailBackdrop: the backdrop when sharp, else the blurred poster). */}
+          fills its top (DetailBackdrop: the backdrop when wide enough, else the blurred poster). */}
       <section aria-labelledby="movie-title" className="detail-hero" data-movie={movie.slug}>
         <div className="detail-art" aria-hidden="true">
           <DetailBackdrop
@@ -184,7 +184,7 @@ export default async function MoviePage({ params }: PageProps<"/[locale]/movies/
                 title={movie.title}
                 set="hero"
                 sizes={HERO_POSTER_SIZES}
-                priority={!sharpBackdrop}
+                priority={!showsBackdrop}
                 eager
               />
             </ViewTransition>

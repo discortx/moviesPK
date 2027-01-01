@@ -3057,7 +3057,7 @@ a.lang-side:active {
 /*
  * Movie page header (design.md §0.6 M20; the owner's design preview, 2026-12-17). Up behind
  * the floating nav. Its picture (`.detail-art`) fills the top, full width, min(78svh, 760px)
- * tall (62svh on a phone): the TMDB backdrop when it is sharp (1600px or wider), else the
+ * tall (62svh on a phone): the TMDB backdrop when it is 1280px or wider, else the
  * poster's own file, blurred. It fades into the page behind the title, with a
  * light shade at the top. "← Back" sits under the nav; the poster (300px from 768px) sits low
  * on the left, bottom-aligned with the text beside it. On a phone a 116px poster sits beside

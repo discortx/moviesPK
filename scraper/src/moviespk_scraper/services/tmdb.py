@@ -45,7 +45,7 @@ POSTER_SIZE = "w780"
 BACKDROP_SIZE = "original"
 #: Used when the original is refused (over 5 MB, or an unexpected type or status).
 BACKDROP_FALLBACK_SIZE = "w1280"
-#: Narrower backdrops are too soft for the movie page's header and the hero's extra slides
+#: Narrower backdrops look soft in the movie page's header and get no extra slide in the hero
 #: (web ``HERO_BACKDROP_MIN_WIDTH``), so a wider one replaces a default below this.
 SHARP_BACKDROP_WIDTH = 1600
 #: Added to a details call: the textless backdrops with their sizes, in the same request.
