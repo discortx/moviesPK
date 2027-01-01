@@ -6,6 +6,7 @@ import os
 import shutil
 import subprocess
 import uuid
+import warnings
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -19,12 +20,37 @@ from moviespk_scraper.db.client import DB, DbSettings, connect
 ROOT = Path(__file__).resolve().parents[3]
 
 
+def stop_ttl_monitor(client: MongoClient[dict[str, Any]]) -> None:
+    """Keep MongoDB from deleting the tests' showtimes in the middle of a test.
+
+    The fixtures are captures from past dates, so their showtimes (``expireAt`` = start +
+    7 days) are expired when they are written, and the server's TTL monitor deletes them at
+    its next pass (every 60 s). The TTL indexes stay as in production; only the deleting
+    stops. It is not switched on again afterwards: another test run may be using the same
+    server. A server restart switches it on. For that reason only a local server is changed.
+    """
+    try:
+        host = client.address[0] if client.address else None
+        if host in ("localhost", "127.0.0.1", "::1"):
+            client.admin.command({"setParameter": 1, "ttlMonitorEnabled": False})
+            return
+        reason = f"{host} is not a local server"
+    except PyMongoError as exc:
+        reason = str(exc)
+    warnings.warn(
+        f"MongoDB's TTL monitor is still on ({reason}): tests may lose showtimes at random. "
+        "Start the test server with --setParameter ttlMonitorEnabled=false.",
+        stacklevel=2,
+    )
+
+
 @pytest.fixture(scope="session")
 def mongo_uri() -> str:
     uri = os.environ.get("MONGODB_URI_SCRAPER", "mongodb://localhost:27017")
     try:
         with MongoClient(uri, serverSelectionTimeoutMS=2_000) as client:
             client.admin.command("ping")
+            stop_ttl_monitor(client)
     except PyMongoError:
         pytest.skip("MongoDB not reachable; integration tests skipped")
     return uri
