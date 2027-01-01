@@ -119,7 +119,16 @@ describe("/coming-soon", () => {
     await show([soon("Saraab", "2027-01-08", { poster: null })]);
     const frame = screen.getByRole("img", { name: "Saraab (no poster)" });
     expect(frame.textContent).toBe("Saraab");
+    expect(frame.querySelector("svg")).not.toBeNull();
     expect(document.querySelector("main img")).toBeNull();
+  });
+
+  it("under Later the date has the corner to itself: no icon beneath it", async () => {
+    await show([soon("Khan Tumhara", "2027-03-08", { poster: null })]);
+    const frame = screen.getByRole("img", { name: "Khan Tumhara (no poster)" });
+    expect(frame.textContent).toBe("Khan Tumhara");
+    expect(frame.querySelector("svg")).toBeNull();
+    expect(screen.getByText("8 March")).toBeTruthy();
   });
 
   it("a card has its genre and languages, no cinemas and no New flag", async () => {

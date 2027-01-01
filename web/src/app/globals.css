@@ -4449,7 +4449,6 @@ a.lang-side:active {
 .poster-titled {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
   gap: 12px;
   aspect-ratio: 2 / 3;
   width: 100%;
@@ -4464,6 +4463,7 @@ a.lang-side:active {
 }
 .poster-titled span {
   display: -webkit-box;
+  margin-top: auto;
   overflow: hidden;
   font-size: clamp(1.25rem, 0.9rem + 1.1vw, 1.75rem);
   font-weight: 800;
