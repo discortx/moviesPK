@@ -26,6 +26,8 @@ export interface PosterProps {
   /** Load at once without raising priority (posters in the first row). */
   eager?: boolean;
   className?: string;
+  /** The placeholder is the movie's name set large, not "No poster" (Coming soon, M34). */
+  titled?: boolean;
 }
 
 const RATIO = 1.5; // a poster's usual height/width when the stored size is unknown
@@ -38,6 +40,7 @@ export function Poster({
   priority = false,
   eager = false,
   className,
+  titled = false,
 }: PosterProps) {
   const msg = useMessages();
   const [failed, setFailed] = useState(false);
@@ -57,6 +60,32 @@ export function Poster({
       `aspect-[2/3] h-auto w-full rounded-md bg-surface object-cover ${className ?? ""}`.trim(),
   };
   if (sources === null) {
+    const icon = (
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 48 44"
+        className="w-1/3 max-w-14"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="3"
+        strokeLinejoin="round"
+      >
+        <rect x="4" y="14" width="40" height="28" rx="4" />
+        <path d="M16 14 11 4M32 14l5-10" />
+      </svg>
+    );
+    if (titled)
+      return (
+        <div
+          role="img"
+          aria-label={fill(msg.card.noPosterFor, { title })}
+          data-placeholder=""
+          className={`poster-titled ${className ?? ""}`.trim()}
+        >
+          {icon}
+          <span dir="auto">{title}</span>
+        </div>
+      );
     return (
       <div
         role="img"
@@ -66,18 +95,7 @@ export function Poster({
         // attribute, and the placeholder then lost its poster shape (audit F-017).
         className={`flex aspect-[2/3] w-full flex-col items-center justify-center gap-2 rounded-md bg-foreground/8 text-muted ${className ?? ""}`.trim()}
       >
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 48 44"
-          className="w-1/3 max-w-14"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="3"
-          strokeLinejoin="round"
-        >
-          <rect x="4" y="14" width="40" height="28" rx="4" />
-          <path d="M16 14 11 4M32 14l5-10" />
-        </svg>
+        {icon}
         <span className="text-xs">{msg.card.noPoster}</span>
       </div>
     );

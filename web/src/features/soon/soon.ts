@@ -5,7 +5,7 @@ import type { AnnouncedDate, ComingSoonMovie } from "../../lib/types";
 
 /** Coming soon (design.md M34): the dates and groups its pages show. */
 
-/** Movies this many days ahead have poster cards; the ones after them are the "Later" list. */
+/** Movies this many days ahead are under their own date; the ones after them under "Later". */
 export const CARD_DAYS = 42;
 /** Posters in the home page's row. */
 export const HOME_SOON = 10;

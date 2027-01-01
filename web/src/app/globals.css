@@ -713,7 +713,7 @@ html {
 .nav-tabs {
   position: relative;
   display: none;
-  grid-template-columns: 1fr 1fr 1.42fr 1fr;
+  grid-template-columns: 1fr 1fr 1fr 1.42fr;
   align-self: stretch;
   margin-inline-start: 20px;
 }
@@ -779,10 +779,10 @@ html {
   transform: translateX(calc(var(--dir) * 100%));
 }
 .nav-tabs:has(> :nth-child(3)[aria-current="page"]) .nav-beam {
-  transform: translateX(calc(var(--dir) * 221%));
+  transform: translateX(calc(var(--dir) * 200%));
 }
 .nav-tabs:has(> :nth-child(4)[aria-current="page"]) .nav-beam {
-  transform: translateX(calc(var(--dir) * 342%));
+  transform: translateX(calc(var(--dir) * 321%));
 }
 .nav-glow {
   position: absolute;
@@ -4417,15 +4417,21 @@ a.lang-side:active {
   margin-top: 8px;
 }
 /*
- * Coming soon (design.md M34): one section per date, its heading beside the posters from
- * 900px and over them below that; "Later" is a list of short rows. And the movie page's
- * panel of announced dates.
+ * Coming soon (design.md M34): one section per date, its heading over a full row of posters
+ * (the movies page's own grid), and "Later" the same with the date on each poster. And the
+ * movie page's panel of announced dates.
  */
 .soon-group {
   display: grid;
-  gap: 16px 32px;
-  padding-top: 20px;
+  gap: 20px;
+  padding-top: 24px;
   border-top: 1px solid var(--border);
+}
+.soon-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  align-items: baseline;
 }
 .soon-day {
   margin: 0;
@@ -4435,58 +4441,37 @@ a.lang-side:active {
   letter-spacing: -0.03em;
 }
 .soon-sub {
-  margin: 6px 0 0;
+  margin: 0;
   color: var(--muted);
   font-size: 0.875rem;
 }
-.soon-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 24px 16px;
-}
-.soon-later {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
-  gap: 0 32px;
-}
-.soon-later a {
+/* A movie without a poster: its name set large in its place (Poster, `titled`). */
+.poster-titled {
   display: flex;
-  gap: 16px;
-  align-items: baseline;
-  min-height: 44px;
-  padding: 10px 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--border) 45%, transparent);
-  color: var(--foreground);
-  font-weight: 700;
-  text-decoration: none;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  aspect-ratio: 2 / 3;
+  width: 100%;
+  padding: 14px;
+  overflow: hidden;
+  background: linear-gradient(200deg, var(--olive-green), var(--dark-olive) 62%);
+  color: var(--sandstone);
 }
-.soon-later a:hover bdi {
-  text-decoration: underline;
+.poster-titled svg {
+  width: 28px;
+  opacity: 0.7;
 }
-.soon-later time {
-  flex: 0 0 6.5em;
-  color: var(--accent);
-}
-@media (min-width: 640px) {
-  .soon-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-@media (min-width: 900px) {
-  .soon-group {
-    grid-template-columns: 200px minmax(0, 1fr);
-    padding-top: 24px;
-  }
-}
-@media (min-width: 1100px) {
-  .soon-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-@media (min-width: 1280px) {
-  .soon-grid {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
+.poster-titled span {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: clamp(1.25rem, 0.9rem + 1.1vw, 1.75rem);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  overflow-wrap: break-word;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
 }
 .movies-switch {
   display: none;
@@ -6504,6 +6489,10 @@ a.time-chip:hover .time-chip-arrow {
 [dir="rtl"] time {
   direction: ltr;
   unicode-bidi: isolate;
+}
+/* A date in words ("8 جنوری") reads from the right like the text around it. */
+[dir="rtl"] :is(.soon-day, .announced) time {
+  direction: rtl;
 }
 /* No capitals to set in this script, and no Urdu in a typewriter face. */
 [dir="rtl"] .footer-intro .footer-tag {

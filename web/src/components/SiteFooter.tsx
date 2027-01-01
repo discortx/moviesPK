@@ -88,8 +88,8 @@ export function SiteFooter({
         <Column title={t.browse}>
           {item("/movies", t.allMovies)}
           {item("/", t.now)}
-          {item("/coming-soon", msg.soon.title)}
           {item("/cinemas", t.allCinemas)}
+          {item("/coming-soon", msg.soon.title)}
           <li>
             <TomorrowLink className={LINK}>{t.tomorrow}</TomorrowLink>
           </li>

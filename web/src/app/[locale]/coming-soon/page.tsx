@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Link } from "../../../components/LocaleLink";
 import { MoviesSwitch } from "../../../components/MoviesSwitch";
 import { PageHeader } from "../../../components/PageHeader";
 import { SoonCard } from "../../../components/SoonCard";
@@ -16,10 +15,14 @@ import { plural } from "../../../messages/format";
 /**
  * `/coming-soon` (design.md M34; owner, 2027-01-01): every movie the cinema chains have
  * announced that has no showtimes yet. The next six weeks as posters under their date, the
- * rest as a short list, "Later". The chains and their own dates are on each movie's page. The
+ * rest as posters under "Later", each with its date on it. The chains and their own dates are on each movie's page. The
  * same for every city: chains announce for all their branches.
  */
 export const revalidate = 300;
+
+/** The movies page's grid (MovieGrid.tsx), so posters are the same size on both. */
+const GRID =
+  "grid grid-cols-2 gap-x-4 gap-y-6 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6";
 
 export async function generateMetadata({
   params,
@@ -51,7 +54,7 @@ export default async function ComingSoonPage({ params }: PageProps<"/[locale]/co
       ) : null}
       {groups.map((g, i) => (
         <section key={g.date} aria-labelledby={`soon-${g.date}`} className="soon-group">
-          <div>
+          <div className="soon-head">
             <h2 id={`soon-${g.date}`} className="soon-day">
               <time dateTime={g.date}>{releaseDay(g.date, today, msg)}</time>
             </h2>
@@ -59,7 +62,7 @@ export default async function ComingSoonPage({ params }: PageProps<"/[locale]/co
               {weekday(g.date, msg)} · {plural(msg.movieCount, g.movies.length)}
             </p>
           </div>
-          <ul data-grid className="soon-grid">
+          <ul data-grid className={GRID}>
             {g.movies.map((m, k) => (
               <SoonCard
                 key={m.id}
@@ -74,20 +77,15 @@ export default async function ComingSoonPage({ params }: PageProps<"/[locale]/co
       ))}
       {later.length > 0 ? (
         <section aria-labelledby="soon-later" className="soon-group">
-          <div>
+          <div className="soon-head">
             <h2 id="soon-later" className="soon-day">
               {msg.soon.later}
             </h2>
             <p className="soon-sub">{plural(msg.movieCount, later.length)}</p>
           </div>
-          <ul className="soon-later">
+          <ul data-grid className={GRID}>
             {later.map((m) => (
-              <li key={m.id}>
-                <Link href={`/movies/${m.slug}`}>
-                  <time dateTime={m.date}>{releaseDay(m.date, today, msg)}</time>
-                  <bdi>{m.title}</bdi>
-                </Link>
-              </li>
+              <SoonCard key={m.id} movie={m} today={today} flag={releaseDay(m.date, today, msg)} />
             ))}
           </ul>
         </section>

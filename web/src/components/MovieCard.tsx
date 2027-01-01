@@ -45,6 +45,7 @@ export function MovieCard({
   later = false,
   chips,
   flag,
+  titled = false,
 }: {
   movie: MovieListItem;
   /** The movie page, with the city page's `?city=` when there is one. */
@@ -61,6 +62,8 @@ export function MovieCard({
   chips?: readonly string[];
   /** The flag on the poster, in place of "New"; null for none. */
   flag?: string | null;
+  /** Without a poster, show the movie's name in its place (Poster). */
+  titled?: boolean;
 }) {
   const msg = useMessages();
   const genre = shownGenres(movie.genres)[0];
@@ -85,6 +88,7 @@ export function MovieCard({
         sizes="(min-width: 1280px) 240px, (min-width: 1024px) 22vw, (min-width: 768px) 30vw, 45vw"
         eager={eager}
         priority={lcp}
+        titled={titled}
       />
       {onPoster ? (
         <span className="absolute start-2 top-2 rounded-full bg-background px-2.5 py-0.5 text-xs font-bold text-foreground">
