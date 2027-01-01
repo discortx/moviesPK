@@ -18,7 +18,7 @@ vi.mock("next/navigation", () => ({
 const { CITIES } = await import("../src/lib/cities");
 const { LocationProvider } = await import("../src/features/location/LocationProvider");
 const { SiteNav } = await import("../src/components/SiteNav");
-const { PageScopeProvider, useFilterOpener, useOpenCityMenu, useRegisterPageScope } =
+const { PageScopeProvider, useOpenCityMenu, useRegisterPageScope } =
   await import("../src/features/location/PageScope");
 const { save } = await import("../src/features/location/storage");
 const { useLocation } = await import("../src/features/location/useLocation");
@@ -446,40 +446,115 @@ describe("search", () => {
   });
 });
 
-describe("the Filters button in the search field (M33)", () => {
-  const filtersButton = () => screen.getByRole("button", { name: "Filters" }) as HTMLButtonElement;
-  const card = () => screen.getByRole("dialog", { name: "Filters" });
-  const openCard = async () => {
+describe("filters in the search panel (M33)", () => {
+  const filtersButton = () => screen.getByRole("button", { name: /^Filters/ }) as HTMLButtonElement;
+  const tab = (name: RegExp) => screen.getByRole("button", { name });
+  const pick = (name: string) => fireEvent.click(screen.getByRole("checkbox", { name }));
+  const titles = () =>
+    within(screen.getByRole("listbox", { name: "Search results" }))
+      .getAllByRole("option")
+      .map((o) => o.querySelector(".nav-title")!.textContent);
+  const openFilters = async () => {
     slash();
     await waitFor(() => expect(filtersButton().disabled).toBe(false));
     fireEvent.click(filtersButton());
   };
 
-  it("no card until search opens; then its choices open /movies, in the page's city", async () => {
+  it("nothing in the page until search opens; then the button unfolds Genre, in the panel", async () => {
     setup();
-    expect(document.querySelector("dialog")).toBeNull();
+    expect(screen.queryByRole("checkbox")).toBeNull();
     expect(filtersButton().disabled).toBe(true);
-    await openCard();
-    expect(open()).toBe(false); // the card takes the field's place
-    fireEvent.click(within(card()).getByRole("checkbox", { name: "Comedy, 1 movie" }));
-    fireEvent.click(within(card()).getByRole("checkbox", { name: "Action, 1 movie" }));
-    fireEvent.click(within(card()).getByRole("radio", { name: "Newest" }));
-    expect(nav.push).not.toHaveBeenCalled();
-    fireEvent.click(within(card()).getByRole("button", { name: "Show 2 movies" }));
-    expect(nav.push).toHaveBeenCalledExactlyOnceWith(
-      "/movies?city=lahore&genre=comedy%2Caction&sort=newest",
-    );
+    await openFilters();
+    expect(open()).toBe(true); // search stays open
+    expect(filtersButton().getAttribute("aria-expanded")).toBe("true");
+    expect(tab(/^Genre/).getAttribute("aria-expanded")).toBe("true");
+    // Every movie here is 2D and none has a language: nothing to choose there.
+    expect(screen.queryByRole("button", { name: /^(Language|Format)/ })).toBeNull();
+    fireEvent.click(filtersButton());
+    expect(filtersButton().getAttribute("aria-expanded")).toBe("false");
+    expect(tab(/^Genre/).getAttribute("aria-expanded")).toBe("false");
   });
 
-  it("closing the card goes nowhere and gives focus back to Search", async () => {
+  it("filters alone list their movies, and the last line opens /movies with them", async () => {
     setup();
-    await openCard();
-    fireEvent.click(within(card()).getByRole("button", { name: "Close" }));
-    expect(nav.push).not.toHaveBeenCalled();
-    expect(document.activeElement).toBe(pill());
+    await openFilters();
+    pick("Comedy, 1 movie");
+    expect(titles()).toEqual(["Sanjog", "Show 1 movie"]);
+    expect(screen.getByRole("group", { name: "Movies in Lahore" })).toBeTruthy();
+    pick("Action, 1 movie"); // several at once: either one matches
+    expect(titles()).toEqual(["Sanjog", "Superman", "Show 2 movies"]);
+    expect(filtersButton().getAttribute("aria-label")).toBe("Filters, 2 active");
+    expect(screen.getByRole("option", { name: "Show 2 movies" }).getAttribute("href")).toBe(
+      "/movies?city=lahore&genre=comedy%2Caction",
+    );
+    fireEvent.keyDown(box(), { key: "Enter" });
+    expect(nav.push).toHaveBeenCalledExactlyOnceWith("/movies?city=lahore&genre=comedy%2Caction");
   });
 
-  it("nothing left today: counts and opens tomorrow, like the page", async () => {
+  it("words and filters together: both narrow the list, and both go to the results page", async () => {
+    setup();
+    await openFilters();
+    fireEvent.change(box(), { target: { value: "s" } });
+    expect(tab(/^Genre/).getAttribute("aria-expanded")).toBe("false"); // room for the matches
+    fireEvent.change(box(), { target: { value: "su" } });
+    expect(titles()).toEqual(["Superman", "See all results"]);
+    fireEvent.change(box(), { target: { value: "sa" } });
+    pick("Comedy, 1 movie");
+    expect(titles()).toEqual(["Sanjog", "See all results"]);
+    fireEvent.keyDown(box(), { key: "Enter" });
+    expect(nav.push).toHaveBeenCalledExactlyOnceWith("/search?q=sa&city=lahore&genre=comedy");
+  });
+
+  it("with a filter on no cinema is listed; Clear all brings them back", async () => {
+    setup();
+    await openFilters();
+    pick("Action, 1 movie");
+    fireEvent.change(box(), { target: { value: "township" } });
+    await waitFor(() => expect(screen.getByText("No movies match these filters.")).toBeTruthy());
+    expect(screen.queryByRole("option", { name: /CineStar Township/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(screen.getByRole("option", { name: /CineStar Township/ })).toBeTruthy();
+    expect(filtersButton().getAttribute("aria-label")).toBe("Filters");
+  });
+
+  it("a movie with shows on later days (from the API) must match the filters too", async () => {
+    const lists = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation((url) =>
+      url.startsWith("/api/v1/search")
+        ? Promise.resolve(
+            Response.json({
+              data: {
+                movies: [
+                  movie("8", "Moana", undefined, ["comedy"]),
+                  movie("9", "Morbius", undefined, ["horror"]),
+                ],
+                cinemas: [],
+              },
+              meta: {},
+            }),
+          )
+        : lists(url),
+    );
+    setup();
+    await openFilters();
+    pick("Comedy, 1 movie");
+    fireEvent.change(box(), { target: { value: "mo" } });
+    await waitFor(() => expect(titles()).toEqual(["Moana", "See all results"]));
+  });
+
+  it("Escape in the filters closes search; the next search starts without them", async () => {
+    setup();
+    await openFilters();
+    pick("Comedy, 1 movie");
+    fireEvent.keyDown(screen.getByRole("checkbox", { name: /^Comedy/ }), { key: "Escape" });
+    expect(open()).toBe(false);
+    expect(document.activeElement).toBe(pill());
+    slash();
+    expect(filtersButton().getAttribute("aria-label")).toBe("Filters");
+    expect(filtersButton().getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("nothing left today: lists and opens tomorrow, like the page", async () => {
     const lists = fetchMock.getMockImplementation()!;
     fetchMock.mockImplementation((url) =>
       url.startsWith("/api/v1/movies") && !url.includes("date=")
@@ -487,12 +562,14 @@ describe("the Filters button in the search field (M33)", () => {
         : lists(url),
     );
     setup();
-    await openCard();
-    fireEvent.click(within(card()).getByRole("button", { name: "Show 2 movies" }));
-    expect(nav.push).toHaveBeenCalledWith(`/movies?city=lahore&date=${addDays(pktDate(), 1)}`);
+    await openFilters();
+    pick("Comedy, 1 movie");
+    expect(screen.getByRole("option", { name: "Show 1 movie" }).getAttribute("href")).toBe(
+      `/movies?city=lahore&date=${addDays(pktDate(), 1)}&genre=comedy`,
+    );
   });
 
-  it("on the home page, the saved city: the one /movies will show", async () => {
+  it("on the home page, filters alone use the saved city: the one /movies will show", async () => {
     nav.path = "/";
     save({
       point: { lat: 24.86, lng: 67.01 },
@@ -501,33 +578,38 @@ describe("the Filters button in the search field (M33)", () => {
       savedAt: new Date().toISOString(),
     });
     setup();
-    await openCard();
-    fireEvent.click(within(card()).getByRole("button", { name: "Show 2 movies" }));
+    await openFilters();
+    pick("Comedy, 1 movie");
     expect(fetchMock.mock.calls.map(([url]) => url)).toContain("/api/v1/movies?city=karachi");
-    expect(nav.push).toHaveBeenCalledWith("/movies?city=karachi");
+    expect(screen.getByRole("group", { name: "Movies in Karachi" })).toBeTruthy();
+    expect(screen.getByRole("option", { name: "Show 1 movie" }).getAttribute("href")).toBe(
+      "/movies?city=karachi&genre=comedy",
+    );
   });
 
-  it("on /movies it opens that page's own card", async () => {
+  it("on /movies, Enter shows the choices there and closes search", async () => {
     nav.path = "/movies";
-    const opened = vi.fn();
-    function Page() {
-      useFilterOpener(opened);
-      return null;
-    }
-    render(
-      <QueryClientProvider client={new QueryClient()}>
-        <LocationProvider cities={CITIES}>
-          <PageScopeProvider>
-            <SiteNav />
-            <Page />
-          </PageScopeProvider>
-        </LocationProvider>
-      </QueryClientProvider>,
-    );
-    slash();
-    fireEvent.click(filtersButton());
-    expect(opened).toHaveBeenCalledOnce();
+    setup();
+    await openFilters();
+    pick("Comedy, 1 movie");
+    fireEvent.keyDown(box(), { key: "Enter" });
+    expect(nav.push).toHaveBeenCalledExactlyOnceWith("/movies?genre=comedy");
     expect(open()).toBe(false);
-    expect(document.querySelector("dialog")).toBeNull();
+  });
+
+  it("on the results page search opens with that page's filters", async () => {
+    nav.path = "/search";
+    window.history.replaceState(null, "", "/search?q=sa&genre=comedy");
+    try {
+      setup();
+      slash();
+      await waitFor(() =>
+        expect(filtersButton().getAttribute("aria-label")).toBe("Filters, 1 active"),
+      );
+      expect(titles()).toEqual(["Sanjog", "See all results"]);
+      expect(tab(/^Genre/)).toBeTruthy();
+    } finally {
+      window.history.replaceState(null, "", "/");
+    }
   });
 });

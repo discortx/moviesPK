@@ -23,8 +23,7 @@ import {
  * nav goes to the chosen city's page.
  *
  * The nav, in turn, registers `openCityMenu`, so a page can send someone to the one selector
- * ("Choose a city" on Near me) instead of drawing a second one. And `/movies` registers its
- * filter card, so the Filters button in the nav's search field opens that one there.
+ * ("Choose a city" on Near me) instead of drawing a second one.
  */
 export interface PageScope {
   city: string | null;
@@ -36,8 +35,6 @@ interface PageScopeValue {
   setScope: (scope: PageScope | null) => void;
   openCityMenu: () => void;
   setCityMenuOpener: (open: (() => void) | null) => void;
-  openFilters: () => void;
-  setFilterOpener: (open: (() => void) | null) => void;
 }
 
 /** Outside the provider there is no nav to tell: registering and opening do nothing. */
@@ -46,8 +43,6 @@ const NO_NAV: PageScopeValue = {
   setScope: () => undefined,
   openCityMenu: () => undefined,
   setCityMenuOpener: () => undefined,
-  openFilters: () => undefined,
-  setFilterOpener: () => undefined,
 };
 
 const PageScopeContext = createContext<PageScopeValue>(NO_NAV);
@@ -59,21 +54,9 @@ export function PageScopeProvider({ children }: { children: ReactNode }) {
     opener.current = open;
   }, []);
   const openCityMenu = useCallback(() => opener.current?.(), []);
-  const filterOpener = useRef<(() => void) | null>(null);
-  const setFilterOpener = useCallback((open: (() => void) | null) => {
-    filterOpener.current = open;
-  }, []);
-  const openFilters = useCallback(() => filterOpener.current?.(), []);
   const value = useMemo(
-    () => ({
-      scope,
-      setScope,
-      openCityMenu,
-      setCityMenuOpener,
-      openFilters,
-      setFilterOpener,
-    }),
-    [scope, openCityMenu, setCityMenuOpener, openFilters, setFilterOpener],
+    () => ({ scope, setScope, openCityMenu, setCityMenuOpener }),
+    [scope, openCityMenu, setCityMenuOpener],
   );
   return <PageScopeContext.Provider value={value}>{children}</PageScopeContext.Provider>;
 }
@@ -108,29 +91,15 @@ export function useOpenCityMenu(): () => void {
   return usePageScopeContext().openCityMenu;
 }
 
-/** Calls the latest `open` while mounted, whichever side registers it. */
-function useOpener(open: () => void, register: (open: (() => void) | null) => void) {
+/** For the nav: how other components open its city menu. */
+export function useCityMenuOpener(open: () => void) {
+  const { setCityMenuOpener } = usePageScopeContext();
   const latest = useRef(open);
   useEffect(() => {
     latest.current = open;
   });
   useEffect(() => {
-    register(() => latest.current());
-    return () => register(null);
-  }, [register]);
-}
-
-/** For the nav: how other components open its city menu. */
-export function useCityMenuOpener(open: () => void) {
-  useOpener(open, usePageScopeContext().setCityMenuOpener);
-}
-
-/** Opens the page's own filter card (`/movies`), for the nav. */
-export function useOpenFilters(): () => void {
-  return usePageScopeContext().openFilters;
-}
-
-/** For `/movies`: how the nav opens its filter card. */
-export function useFilterOpener(open: () => void) {
-  useOpener(open, usePageScopeContext().setFilterOpener);
+    setCityMenuOpener(() => latest.current());
+    return () => setCityMenuOpener(null);
+  }, [setCityMenuOpener]);
 }

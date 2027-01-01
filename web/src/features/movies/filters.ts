@@ -7,7 +7,7 @@
  */
 
 import type { Messages } from "../../messages/en";
-import type { MovieListItem } from "../../lib/types";
+import type { Movie, MovieListItem } from "../../lib/types";
 
 export const FILTER_KEYS = ["genre", "lang", "format"] as const;
 export type FilterKey = (typeof FILTER_KEYS)[number];
@@ -150,6 +150,26 @@ export function toggleFilter(params: URLSearchParams, key: FilterKey, value: str
   const now = listed(params.get(key));
   const next = now.includes(value) ? now.filter((v) => v !== value) : [...now, value];
   return withFilter(params, key, next.join(","));
+}
+
+/** The filters in a query string as parameters to add to another: "&genre=comedy%2Chorror&lang=ur". */
+export const filterParams = (params: URLSearchParams): string =>
+  FILTER_KEYS.map((key) => {
+    const value = params.get(key);
+    return value ? `&${key}=${encodeURIComponent(value)}` : "";
+  }).join("");
+
+/**
+ * The search API's movies as list items, so the filters apply to them too. It does not say in
+ * which formats a movie shows: that comes from the city's list, and a movie that is not in it
+ * (its shows are on later days) matches no format.
+ */
+export function asListed(
+  found: readonly Movie[],
+  listed: readonly MovieListItem[],
+): MovieListItem[] {
+  const known = new Map(listed.map((m) => [m.id, m]));
+  return found.map((m) => known.get(m.id) ?? { ...m, formats: [], cinemaIds: [] });
 }
 
 /**

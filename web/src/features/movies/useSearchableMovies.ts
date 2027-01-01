@@ -39,13 +39,13 @@ export function useSearchableMovies(citySlug: string | null, enabled = true) {
 }
 
 /**
- * The one day `/movies` opens on, for the filter card in the nav's search, so its counts are the
+ * The one day `/movies` opens on, for the filters in the nav's search, so its counts are the
  * page's: today's list, or tomorrow's (with its `date`) once today has no shows left.
  */
 export function useBrowsableMovies(citySlug: string | null, enabled: boolean) {
   const { today, tomorrow, date } = useTwoDays(citySlug, enabled);
   const now = today.data?.data;
   return now?.length === 0
-    ? { movies: tomorrow.data?.data ?? [], date }
-    : { movies: now ?? [], date: null };
+    ? { movies: tomorrow.data?.data ?? [], date, isPending: tomorrow.isPending }
+    : { movies: now ?? [], date: null, isPending: today.isPending };
 }

@@ -1122,8 +1122,30 @@ a.lang-side:active {
   color: var(--foreground);
 }
 .nav-filter {
+  position: relative;
   cursor: pointer;
-  transition: opacity var(--motion-fast) var(--motion-ease);
+  transition:
+    opacity var(--motion-fast) var(--motion-ease),
+    background-color var(--motion-fast) var(--motion-ease);
+}
+.nav-filter[aria-expanded="true"] {
+  background-color: var(--hover-fill);
+}
+/* How many filters are on. */
+.nav-filter-count {
+  position: absolute;
+  top: 3px;
+  inset-inline-end: 1px;
+  min-width: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--foreground);
+  color: var(--background);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 17px;
+  text-align: center;
 }
 .nav-filter:disabled {
   opacity: 0.5; /* until the city's movies have loaded */
@@ -1586,6 +1608,99 @@ a.lang-side:active {
   display: flex;
   flex-direction: column;
   gap: 2px;
+}
+/*
+ * The search's filters (M33): a fold at the top of the panel holds a row of dropdowns, and a fold
+ * under the row each one's pills. A fold opens to its content's height; closed, nothing in it
+ * can take focus.
+ */
+.nav-fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    grid-template-rows var(--motion-base) var(--motion-ease),
+    opacity var(--motion-fast) var(--motion-ease),
+    visibility 0s var(--motion-base);
+}
+.nav-fold[data-open] {
+  grid-template-rows: 1fr;
+  visibility: inherit;
+  opacity: 1;
+  transition:
+    grid-template-rows var(--motion-base) var(--motion-ease),
+    opacity var(--motion-base) var(--motion-ease),
+    visibility 0s;
+}
+.nav-fold > div {
+  min-height: 0;
+  overflow: hidden;
+}
+.nav-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px;
+}
+.nav-filters-tab {
+  flex: 1 1 auto;
+  justify-content: center;
+  gap: 5px;
+  min-height: 40px;
+  padding: 0 8px;
+  box-shadow: none;
+  font-size: 0.8125rem;
+}
+@media (max-width: 559px) {
+  /* The three stay on one line: the number takes the arrow's place. */
+  .nav-filters-tab .chip-count + svg {
+    display: none;
+  }
+}
+.nav-filters-tab svg {
+  transition: transform var(--motion-base) var(--motion-ease);
+}
+.nav-filters-tab[aria-expanded="true"] {
+  border-color: var(--accent);
+  background: var(--hover-fill);
+  color: var(--foreground);
+}
+.nav-filters-tab[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.nav-filters-tab .chip-count {
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--foreground);
+  color: var(--background);
+  font-size: 0.75rem;
+  line-height: 18px;
+  text-align: center;
+}
+/* With a filter on, over the list: how many movies, and Clear all. */
+.nav-filters-sum {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: 12px 6px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.nav-filters-sum button {
+  min-height: 40px;
+  padding: 0 8px;
+  color: var(--foreground);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.nav-fold .sheet-options {
+  gap: 6px;
+  padding: 4px 6px 8px;
+}
+.nav-fold .pick {
+  min-height: 40px;
 }
 .nav-results .nav-group {
   padding: 10px 12px 4px;

@@ -4,6 +4,7 @@ import { useMessages } from "../features/locale/LocaleProvider";
 import type { FilterGroup, FilterKey } from "../features/movies/filters";
 import { plural } from "../messages/format";
 import { forwardRef, useId, useImperativeHandle } from "react";
+import { FilterPills } from "./FilterPills";
 import { useGlide } from "./useGlide";
 import { useSheetDialog } from "./useSheetDialog";
 
@@ -13,9 +14,6 @@ import { useSheetDialog } from "./useSheetDialog";
  * modal `<dialog>`: a bottom sheet on a phone, a centred panel from 640px. Each choice applies
  * at once (a URL change), so the button at the foot says how many movies are left; it, the
  * cross and Escape close the card, and focus returns to the button that opened it.
- *
- * A pill keeps its width: the room for its tick and its longest count is always there, and only
- * transforms and colours move, so the pills around it never jump (globals.css, `.pick`).
  */
 export interface FilterSheetHandle {
   /** Remembers the trigger for focus restoration. */
@@ -32,12 +30,10 @@ interface Props {
   onToggle: (key: FilterKey, value: string) => void;
   onSort: (value: string) => void;
   onClear: () => void;
-  /** After "Show N movies" has closed the card, when the movies are on another page. */
-  onShow?: () => void;
 }
 
 export const FilterSheet = forwardRef<FilterSheetHandle, Props>(function FilterSheet(
-  { groups, sort, found, canClear, onToggle, onSort, onClear, onShow },
+  { groups, sort, found, canClear, onToggle, onSort, onClear },
   ref,
 ) {
   const id = useId();
@@ -75,48 +71,7 @@ export const FilterSheet = forwardRef<FilterSheetHandle, Props>(function FilterS
               .map((g) => (
                 <fieldset key={g.key} data-group={g.key}>
                   <legend>{g.legend}</legend>
-                  <div className="sheet-options">
-                    {g.choices.map((c) => {
-                      // Not `disabled`: a pill switched off here could lose the focus it has.
-                      const empty = c.count === 0 && !c.on;
-                      return (
-                        <label key={c.value} className="sheet-option">
-                          <input
-                            type="checkbox"
-                            value={c.value}
-                            checked={c.on}
-                            aria-label={`${c.text}${msg.listComma}${plural(msg.movieCount, c.count)}`}
-                            aria-disabled={empty || undefined}
-                            onChange={() => {
-                              if (!empty) onToggle(g.key, c.value);
-                            }}
-                          />
-                          <span className="pick">
-                            <span className="pick-in">
-                              <svg
-                                className="pick-tick"
-                                width="14"
-                                height="14"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth="3"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                aria-hidden="true"
-                              >
-                                <path pathLength="1" d="M5 12.5l4.5 4.5L19 7.5" />
-                              </svg>
-                              <span>{c.text}</span>
-                              <span className="pick-count" data-most={c.most} aria-hidden="true">
-                                {c.count}
-                              </span>
-                            </span>
-                          </span>
-                        </label>
-                      );
-                    })}
-                  </div>
+                  <FilterPills group={g} onToggle={onToggle} />
                 </fieldset>
               ))}
             <fieldset data-group="sort">
@@ -149,14 +104,7 @@ export const FilterSheet = forwardRef<FilterSheetHandle, Props>(function FilterS
             >
               {msg.list.clearAll}
             </button>
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={() => {
-                close();
-                onShow?.();
-              }}
-            >
+            <button type="button" className="btn btn-primary" onClick={close}>
               {plural(msg.list.show, found)}
             </button>
           </div>

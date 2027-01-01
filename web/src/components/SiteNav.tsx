@@ -1,6 +1,6 @@
 "use client";
 
-import { fill, rich } from "../messages/format";
+import { fill, plural, rich } from "../messages/format";
 import { useQuery } from "@tanstack/react-query";
 import { LanguageSwitch } from "./LanguageSwitch";
 import { Link } from "./LocaleLink";
@@ -16,11 +16,23 @@ import {
   type MouseEvent,
   type ReactNode,
 } from "react";
-import { useCityMenuOpener, useOpenFilters, usePageScope } from "../features/location/PageScope";
+import { useCityMenuOpener, usePageScope } from "../features/location/PageScope";
 import { useLocation } from "../features/location/useLocation";
 import { normalizeQuery, searchable, wordPrefixMatch } from "../features/search/match";
-import { useSearchableMovies } from "../features/movies/useSearchableMovies";
-import { label, shownGenres } from "../features/movies/filters";
+import { useBrowsableMovies, useSearchableMovies } from "../features/movies/useSearchableMovies";
+import {
+  applyFilters,
+  asListed,
+  filterGroups,
+  filterOptions,
+  filterParams,
+  label,
+  parseFilters,
+  shownGenres,
+  sortMovies,
+  toggleFilter,
+  type FilterKey,
+} from "../features/movies/filters";
 import { localPath } from "../lib/locale";
 import { useLocale, useMessages } from "../features/locale/LocaleProvider";
 import { posterUrl } from "../lib/images";
@@ -28,7 +40,7 @@ import { browserGet } from "../lib/api";
 import { CITIES, cityParam } from "../lib/cities";
 import { SITE_NAME } from "../lib/site";
 import type { Cinema, Movie } from "../lib/types";
-import { useSearchFilters } from "./useSearchFilters";
+import { SearchFilters } from "./SearchFilters";
 import { createBeam, createOpening, type Beam, type Opening } from "./navMotion";
 
 /**
@@ -52,8 +64,9 @@ import { createBeam, createOpening, type Beam, type Opening } from "./navMotion"
  * pauses. The dropdown shows popular movies while the box is empty, grouped
  * matches with small poster thumbnails (w185) and cinema addresses, and "Nothing matches"
  * with suggestions that fill the box. Enter goes to /search?q=, the page with every match (on that page the box opens
- * with its query). The field's Filters button opens the filter card (M33): on /movies that page's
- * own, elsewhere one that leads there. `/` opens it from anywhere but a text field. Without
+ * with its query). The field's Filters button opens Genre, Language and Format at the top of the dropdown
+ * (M33): the movies below are the ones that match both the words and the filters, and both go
+ * along to the next page. `/` opens it from anywhere but a text field. Without
  * JavaScript the links work and the Search link goes to the /search page.
  */
 
@@ -61,6 +74,8 @@ const MAX_MOVIES = 5;
 /** Pause in typing before the nav asks the search API (only when nothing local matches). */
 export const API_SEARCH_DELAY_MS = 300;
 const MAX_CINEMAS = 3;
+/** With filters on there are no cinemas in the list, and more room for movies. */
+const MAX_FILTERED = 8;
 
 type Pop = "city" | null;
 
@@ -172,6 +187,10 @@ export function SiteNav({ languages = false }: { languages?: boolean }) {
   const [panel, setPanel] = useState(true);
   const [active, setActive] = useState(-1);
   const engaged = searching;
+  /** The search's filters, as in an address ("?genre=comedy%2Chorror"); each search starts anew. */
+  const [chosen, setChosen] = useState("");
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [filterGroup, setFilterGroup] = useState<FilterKey | null>(null);
 
   // A new page closes search and menus.
   const [page, setPage] = useState(pathname);
@@ -203,10 +222,12 @@ export function SiteNav({ languages = false }: { languages?: boolean }) {
       return;
     }
     typeAhead.current ??= "";
-    // On the results page the box opens with that page's query in it, to change it.
-    setQ(
-      pathname === "/search" ? (new URLSearchParams(window.location.search).get("q") ?? "") : "",
-    );
+    // On the results page the box opens with that page's query and filters in it, to change them.
+    const now = new URLSearchParams(pathname === "/search" ? window.location.search : "");
+    setQ(now.get("q") ?? "");
+    setChosen(filterParams(now));
+    setFiltersOpen(filterParams(now) !== "");
+    setFilterGroup(null);
     setSearching(true);
   };
 
@@ -404,18 +425,14 @@ export function SiteNav({ languages = false }: { languages?: boolean }) {
     queryFn: () => browserGet<Cinema[]>(`cinemas${cityParam(slug, "?")}`),
     enabled: engaged,
   });
-  // The filter card for /movies, in the city that page will show: this one, else the saved one.
-  const onMovies = pathname === "/movies";
-  const openPageFilters = useOpenFilters();
-  const searchFilters = useSearchFilters(slug ?? loc.city?.slug ?? null, engaged && !onMovies);
-  const openFilters = () => {
-    closeSearch(false);
-    if (onMovies) openPageFilters();
-    else searchFilters.open(searchPill.current);
-  };
+  // Filters without words: the movies of /movies, in the city that page will show (this one, else
+  // the saved one).
+  const browseCity = city ?? loc.city;
+  const browse = useBrowsableMovies(browseCity?.slug ?? null, engaged);
   const ready = searchable(q);
   // The city the dropdown searched goes along, so the results page searches it too.
-  const allHref = `/search?q=${encodeURIComponent(normalizeQuery(q))}${cityParam(slug)}`;
+  const params = new URLSearchParams(chosen);
+  const allHref = `/search?q=${encodeURIComponent(normalizeQuery(q))}${cityParam(slug)}${filterParams(params)}`;
   const toOption = (m: Pick<Movie, "slug" | "title" | "year" | "genres" | "poster">): Option => ({
     href: `/movies/${m.slug}`,
     title: m.title,
@@ -435,14 +452,25 @@ export function SiteNav({ languages = false }: { languages?: boolean }) {
   const byTitle = (m: Movie) => wordPrefixMatch(m.title, q) || wordPrefixMatch(m.originalTitle, q);
   const byGenre = (m: Movie) =>
     shownGenres(m.genres).some((g) => wordPrefixMatch(label("genre", g, msg), q));
-  const localMovies: Option[] = ready
+  const inReach = ready
     ? [
         ...moviesQ.movies.filter(byTitle),
         ...moviesQ.movies.filter((m) => !byTitle(m) && byGenre(m)),
       ]
-        .slice(0, MAX_MOVIES)
-        .map(toOption)
-    : [];
+    : browse.movies;
+  const filterValues = filterOptions(ready ? moviesQ.movies : browse.movies, msg);
+  const filters = parseFilters(params, filterValues);
+  const filterCount = Object.values(filters).flat().length;
+  const filtering = filterCount > 0;
+  const most = filtering ? MAX_FILTERED : MAX_MOVIES;
+  const groups = filterGroups(inReach, filters, filterValues, msg)
+    // One value or fewer: nothing to choose.
+    .filter((g) => g.choices.length > 1 || g.choices.some((c) => c.on));
+  const matching = applyFilters(ready ? inReach : sortMovies(inReach, "cinemas"), filters);
+  const localMovies: Option[] = ready || filtering ? matching.slice(0, most).map(toOption) : [];
+  const browseHref = `/movies${`${cityParam(browseCity?.slug)}${
+    browse.date ? `&date=${browse.date}` : ""
+  }${filterParams(params)}`.replace("&", "?")}`;
   // No movie showing today or tomorrow matches: after a pause in typing, ask the API, which
   // also finds movies with shows on later days (one request per settled query, edge-cached).
   const term = normalizeQuery(q);
@@ -465,47 +493,54 @@ export function SiteNav({ languages = false }: { languages?: boolean }) {
   const movies: Option[] =
     localMovies.length > 0 || !askApi
       ? localMovies
-      : (apiQ.data?.data.movies ?? []).slice(0, MAX_MOVIES).map(toOption);
-  const cinemas: Option[] = ready
-    ? (cinemasQ.data?.data ?? [])
-        .filter(
-          (c) =>
-            wordPrefixMatch(c.name, q) ||
-            (locale === "ur" && wordPrefixMatch(msg.cities[c.city], q)),
-        )
-        .slice(0, MAX_CINEMAS)
-        .map((c) => ({ href: `/cinemas/${c.id}`, title: c.name, sub: c.address }))
-    : [];
-  const loading =
-    moviesQ.isPending ||
-    cinemasQ.isPending ||
-    (localMovies.length === 0 && (settled !== term || (askApi && apiQ.isPending)));
+      : applyFilters(asListed(apiQ.data?.data.movies ?? [], moviesQ.movies), filters)
+          .slice(0, most)
+          .map(toOption);
+  // A cinema has no genre, language or format: with a filter on, only movies can match.
+  const cinemas: Option[] =
+    ready && !filtering
+      ? (cinemasQ.data?.data ?? [])
+          .filter(
+            (c) =>
+              wordPrefixMatch(c.name, q) ||
+              (locale === "ur" && wordPrefixMatch(msg.cities[c.city], q)),
+          )
+          .slice(0, MAX_CINEMAS)
+          .map((c) => ({ href: `/cinemas/${c.id}`, title: c.name, sub: c.address }))
+      : [];
+  const loading = !ready
+    ? browse.isPending
+    : moviesQ.isPending ||
+      (cinemasQ.isPending && !filtering) ||
+      (localMovies.length === 0 && (settled !== term || (askApi && apiQ.isPending)));
   // An empty box: the movies on at the most cinemas.
-  const popular: Option[] = ready
-    ? []
-    : [...moviesQ.movies]
-        .sort((a, b) => b.cinemaIds.length - a.cinemaIds.length)
-        .slice(0, MAX_POPULAR)
-        .map(toOption);
+  const popular: Option[] =
+    ready || filtering
+      ? []
+      : [...moviesQ.movies]
+          .sort((a, b) => b.cinemaIds.length - a.cinemaIds.length)
+          .slice(0, MAX_POPULAR)
+          .map(toOption);
   const found = movies.length + cinemas.length > 0;
-  const mode: PanelMode = !ready
-    ? moviesQ.isPending
-      ? "loading"
-      : popular.length > 0
-        ? "popular"
-        : "none"
-    : found
-      ? "results"
-      : loading
+  const mode: PanelMode =
+    !ready && !filtering
+      ? moviesQ.isPending
         ? "loading"
-        : "empty";
-  const showPanel = engaged && panel && mode !== "none";
+        : popular.length > 0
+          ? "popular"
+          : "none"
+      : found
+        ? "results"
+        : loading
+          ? "loading"
+          : "empty";
+  const showPanel = engaged && panel && (mode !== "none" || filtersOpen);
+  // The way to everything that matches: the words' results page, or /movies for filters alone.
+  const more: Option = ready
+    ? { href: allHref, title: msg.nav.seeAll }
+    : { href: browseHref, title: plural(msg.list.show, matching.length) };
   const options: Option[] =
-    mode === "popular"
-      ? popular
-      : mode === "results"
-        ? [...movies, ...cinemas, { href: allHref, title: msg.nav.seeAll }]
-        : [];
+    mode === "popular" ? popular : mode === "results" ? [...movies, ...cinemas, more] : [];
   // "Nothing matches": the day's two biggest genres and a cinema chain, to try instead.
   const suggestions = (() => {
     const count = new Map<string, number>();
@@ -527,6 +562,16 @@ export function SiteNav({ languages = false }: { languages?: boolean }) {
     input.current?.focus();
   };
 
+  const toggleFilters = () => {
+    setPanel(true);
+    setFiltersOpen(!filtersOpen);
+    setFilterGroup(filtersOpen ? null : (groups[0]?.key ?? null));
+  };
+  const filterBy = (next: string) => {
+    setChosen(next);
+    setActive(-1);
+  };
+
   const optId = (i: number) => `${id}-opt-${i}`;
 
   const onSearchKey = (e: KeyboardEvent<HTMLInputElement>) => {
@@ -539,20 +584,20 @@ export function SiteNav({ languages = false }: { languages?: boolean }) {
       setActive((a) => (e.key === "ArrowDown" ? (a + 1) % n : (a - 1 + n) % n));
     } else if (e.key === "Enter") {
       e.preventDefault();
-      const chosen = showPanel && active >= 0 ? options[active] : null;
-      const href = chosen ? chosen.href : ready ? allHref : null;
-      if (!href) return;
-      router.push(href);
-      if (href === allHref) toResults();
+      const option = showPanel && active >= 0 ? options[active] : null;
+      const to = option ?? (ready || filtering ? more : null);
+      if (!to) return;
+      router.push(to.href);
+      if (to.href === more.href) onMore();
     }
   };
 
   /**
-   * Going to the results page closes search; on that page the path stays the same, so the
-   * "new page" reset above doesn't. The page moves focus to its heading.
+   * Going to the results page or /movies closes search; on that page itself the path stays the
+   * same, so the "new page" reset above doesn't. The results page moves focus to its heading.
    */
-  const toResults = () => {
-    if (pathname === "/search") closeSearch(false);
+  const onMore = () => {
+    if (pathname === (ready ? "/search" : "/movies")) closeSearch(!ready);
   };
 
   /** The Search link opens the field in place (on /search too, with the page's query). */
@@ -571,7 +616,7 @@ export function SiteNav({ languages = false }: { languages?: boolean }) {
       aria-selected={i === active}
       className={o.thumb === undefined ? "nav-item" : "nav-item nav-item-movie"}
       tabIndex={-1}
-      onClick={o.href === allHref ? toResults : undefined}
+      onClick={o.href === more.href ? onMore : undefined}
     >
       {o.thumb === undefined ? null : (
         <span className="nav-thumb" aria-hidden="true">
@@ -695,7 +740,7 @@ export function SiteNav({ languages = false }: { languages?: boolean }) {
       </Link>
     ));
 
-  const bar = (
+  return (
     <header ref={header} className="site-header" data-search={searching ? "" : undefined}>
       <div className="site-bar">
         <span className="bar-shape" aria-hidden="true">
@@ -776,6 +821,12 @@ export function SiteNav({ languages = false }: { languages?: boolean }) {
               if (searching && to && !e.currentTarget.contains(to) && media(WIDE))
                 closeSearch(false);
             }}
+            onKeyDown={(e) => {
+              // From a filter or a button; the field handles its own.
+              if (e.key !== "Escape" || e.defaultPrevented || !searching) return;
+              e.preventDefault();
+              closeSearch();
+            }}
           >
             <div className="nav-box">
               <span className="field-shape" aria-hidden="true">
@@ -824,19 +875,24 @@ export function SiteNav({ languages = false }: { languages?: boolean }) {
                     setQ(e.target.value);
                     setPanel(true);
                     setActive(-1);
+                    setFilterGroup(null); // the pills make room for the matches
                   }}
                   onKeyDown={onSearchKey}
                 />
                 <button
                   type="button"
                   className="nav-filter"
-                  aria-label={msg.list.filters}
+                  aria-label={
+                    filtering ? fill(msg.list.filtersActive, { n: filterCount }) : msg.list.filters
+                  }
                   title={msg.list.filters}
-                  aria-haspopup="dialog"
-                  disabled={!onMovies && !searchFilters.ready}
-                  onClick={openFilters}
+                  aria-expanded={filtersOpen}
+                  aria-controls={`${id}-filters`}
+                  disabled={groups.length === 0}
+                  onClick={toggleFilters}
                 >
                   <Icon d={<path d="M4 6h16M7 12h10M10 18h4" />} size={18} />
+                  {filtering ? <span className="nav-filter-count">{filterCount}</span> : null}
                 </button>
                 <button
                   type="button"
@@ -854,6 +910,35 @@ export function SiteNav({ languages = false }: { languages?: boolean }) {
             </div>
             <div className="nav-pop nav-results" hidden={!showPanel}>
               <div className="nav-results-view">
+                {groups.length > 0 ? (
+                  <SearchFilters
+                    id={`${id}-filters`}
+                    groups={groups}
+                    open={filtersOpen}
+                    group={filterGroup}
+                    onGroup={setFilterGroup}
+                    onToggle={(key, value) => filterBy(toggleFilter(params, key, value))}
+                  />
+                ) : null}
+                <div className="nav-filters-sum">
+                  {/* How many movies a choice leaves, read out too. */}
+                  <p role="status">
+                    {filtering && localMovies.length > 0
+                      ? plural(msg.movieCount, matching.length)
+                      : ""}
+                  </p>
+                  {filtering && mode === "results" ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        filterBy("");
+                        input.current?.focus();
+                      }}
+                    >
+                      {msg.list.clearAll}
+                    </button>
+                  ) : null}
+                </div>
                 {mode === "loading" ? (
                   <p className="nav-note" role="status">
                     {city
@@ -868,11 +953,30 @@ export function SiteNav({ languages = false }: { languages?: boolean }) {
                     </span>
                     <div role="status">
                       <p className="nav-empty-title">
-                        {rich(msg.nav.nothing, { q: <bdi>{q.trim()}</bdi> })}
+                        {ready
+                          ? rich(msg.nav.nothing, { q: <bdi>{q.trim()}</bdi> })
+                          : msg.list.noMatch}
                       </p>
-                      <p className="nav-empty-help">{msg.nav.help}</p>
+                      {ready ? (
+                        <p className="nav-empty-help">
+                          {filtering ? msg.list.noMatch : msg.nav.help}
+                        </p>
+                      ) : null}
                     </div>
-                    {suggestions.length > 0 ? (
+                    {filtering ? (
+                      <div className="nav-suggest">
+                        <button
+                          type="button"
+                          className="chip"
+                          onClick={() => {
+                            filterBy("");
+                            input.current?.focus();
+                          }}
+                        >
+                          {msg.list.clear}
+                        </button>
+                      </div>
+                    ) : suggestions.length > 0 ? (
                       <div className="nav-suggest" aria-label={msg.nav.suggestions} role="group">
                         {suggestions.map((s) => (
                           <button key={s} type="button" className="chip" onClick={() => suggest(s)}>
@@ -903,7 +1007,9 @@ export function SiteNav({ languages = false }: { languages?: boolean }) {
                   {mode === "results" && movies.length > 0 ? (
                     <div role="group" aria-labelledby={`${id}-gm`}>
                       <p id={`${id}-gm`} className="nav-group">
-                        {msg.movies}
+                        {ready || !browseCity
+                          ? msg.movies
+                          : fill(msg.list.inCity, { city: cityName(browseCity) })}
                       </p>
                       {movies.map((o, i) => option(o, i))}
                     </div>
@@ -930,12 +1036,6 @@ export function SiteNav({ languages = false }: { languages?: boolean }) {
         </div>
       </div>
     </header>
-  );
-  return (
-    <>
-      {bar}
-      {onMovies ? null : searchFilters.card}
-    </>
   );
 }
 
