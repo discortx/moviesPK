@@ -105,7 +105,8 @@ tokens, personal data or images. Add a line to `scraper/tests/fixtures/README.md
 Run everything from `scraper\` with the local Mongo up (`npm run mongo:dev` in `api\`):
 `.venv\Scripts\python -m pytest`. Then the other CI checks, from `scraper\` with the
 virtual environment active: `ruff check . ../scripts`, `ruff format --check . ../scripts`,
-`mypy`.
+`mypy`. The integration tests switch off the local server's TTL monitor (their fixtures hold
+expired showtimes), and it stays off until that server restarts.
 
 ## 7. Dry runs
 

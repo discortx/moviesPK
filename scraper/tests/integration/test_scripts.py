@@ -51,6 +51,15 @@ def test_index_script_is_idempotent(mongo_uri: str, db_name: str) -> None:
         assert {"tmdbId_unique", "localKey_unique", "slug_unique", "title_text"} <= names
 
 
+def test_ttl_monitor_is_off_during_tests(mongo_uri: str) -> None:
+    """The fixtures' showtimes are already expired: a TTL pass would delete them mid-test."""
+    with MongoClient(mongo_uri) as client:
+        if (client.address or ("",))[0] not in ("localhost", "127.0.0.1", "::1"):
+            pytest.skip("only a local server's TTL monitor is switched off")
+        param = client.admin.command({"getParameter": 1, "ttlMonitorEnabled": 1})
+    assert param["ttlMonitorEnabled"] is False
+
+
 def _snapshot(uri: str, db: str) -> str:
     with MongoClient(uri) as client:
         data: dict[str, Any] = {}
