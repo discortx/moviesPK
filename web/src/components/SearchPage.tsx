@@ -1,7 +1,17 @@
 "use client";
 
 import { fill, plural, rich } from "../messages/format";
-import { label, shownGenres } from "../features/movies/filters";
+import {
+  FILTER_KEYS,
+  applyFilters,
+  asListed,
+  filterOptions,
+  filterParams,
+  label,
+  parseFilters,
+  shownGenres,
+  toggleFilter,
+} from "../features/movies/filters";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "./LocaleLink";
 import { useSearchParams } from "next/navigation";
@@ -24,6 +34,7 @@ import { areaLabel } from "../lib/area";
 import { cityParam } from "../lib/cities";
 import { localPath } from "../lib/locale";
 import type { Cinema, Movie } from "../lib/types";
+import { ActiveFilters } from "./ActiveFilters";
 import { CinemaFlight } from "./CinemaFlight";
 import { FlightPoster } from "./FlightPoster";
 import { Poster } from "./Poster";
@@ -36,7 +47,8 @@ import { armRecede } from "./cardMotion";
  * The page has no search box of its own; on this page the nav's box opens with the query in
  * it. The nav's link carries its city (`?city=`). Without a query (no JavaScript, or a typed URL) it shows one plain form that works
  * without JavaScript. While the API answers, the matches among the movies and cinemas already
- * loaded for the city show at once. At most 18 posters at w185 (§11.3.4).
+ * loaded for the city show at once. The filters chosen in the nav's search come along
+ * (`&genre=&lang=&format=`, as on /movies): each is a chip that removes it, and only movies show. At most 18 posters at w185 (§11.3.4).
  */
 export const SEARCH_POSTERS = 18;
 
@@ -61,7 +73,12 @@ export function SearchPage() {
   // A city chosen in the nav re-scopes the search here instead of leaving the page (design.md
   // §G.2): the nav saves the choice, this sets `?city=` (or drops it for every city).
   useRegisterPageScope(slug, (to) => {
-    router.replace(`/search?q=${encodeURIComponent(query)}${cityParam(to)}`, { scroll: false });
+    router.replace(
+      `/search?q=${encodeURIComponent(query)}${cityParam(to)}${filterParams(params)}`,
+      {
+        scroll: false,
+      },
+    );
   });
 
   const ready = searchable(query);
@@ -99,9 +116,32 @@ export function SearchPage() {
   );
   // The API knows names in Latin script only: an Urdu genre or city is matched here.
   const found = apiQuery.data?.data;
-  const results =
+  const unfiltered =
     !found || (locale === "ur" && found.movies.length + found.cinemas.length === 0) ? local : found;
-  const pending = apiQuery.isPending && local.movies.length + local.cinemas.length === 0;
+  const filters = parseFilters(params, filterOptions(moviesQuery.movies, msg));
+  const active = FILTER_KEYS.flatMap((key) =>
+    filters[key].map((value) => ({
+      key: `${key}:${value}`,
+      text: label(key, value, msg),
+      remove: () => router.replace(`/search${toggleFilter(params, key, value)}`, { scroll: false }),
+    })),
+  );
+  const filtering = active.length > 0;
+  // A cinema has no genre, language or format: with a filter on, only movies can match.
+  const results = filtering
+    ? {
+        movies: applyFilters(asListed(unfiltered.movies, moviesQuery.movies), filters),
+        cinemas: [],
+      }
+    : unfiltered;
+  const total = results.movies.length + results.cinemas.length;
+  const clearFilters = () =>
+    router.replace(`/search?q=${encodeURIComponent(query)}${cityParam(urlCity)}`, {
+      scroll: false,
+    });
+  // The address's filters are known once the city's list is here: no unfiltered flash before it.
+  const pending =
+    (apiQuery.isPending && total === 0) || (filterParams(params) !== "" && moviesQuery.isPending);
 
   // A new query (from the nav's box) moves focus to the heading, so a screen reader reads the
   // new results' title; not on the first visit.
@@ -127,7 +167,6 @@ export function SearchPage() {
     );
   }
 
-  const total = results.movies.length + results.cinemas.length;
   return (
     <div className="flex flex-col gap-8">
       <h1 ref={heading} tabIndex={-1} className="page-title">
@@ -145,7 +184,15 @@ export function SearchPage() {
           {pending ? msg.search.searching : plural(msg.search.count, total)}
         </p>
       )}
-      {pending ? null : (
+      <ActiveFilters active={active} onClear={clearFilters} />
+      {pending ? null : filtering && total === 0 ? (
+        <div className="flex flex-col items-start gap-3">
+          <p className="m-0">{msg.list.noMatch}</p>
+          <button type="button" className="btn btn-secondary" onClick={clearFilters}>
+            {msg.list.clear}
+          </button>
+        </div>
+      ) : (
         <Results movies={results.movies} cinemas={results.cinemas} query={query} city={city} />
       )}
     </div>

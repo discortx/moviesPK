@@ -277,6 +277,61 @@ describe("SearchPage", () => {
     expect(screen.getByRole("link", { name: "Sanjog" })).toBeTruthy();
   });
 
+  describe("filters from the nav's search (M33)", () => {
+    const LISTED = [
+      { ...movie("1", "Sanjog", { genres: ["comedy"] }), formats: ["3D"] },
+      movie("2", "Santa", { genres: ["horror"] }),
+    ];
+    beforeEach(() => {
+      fetchMock.mockImplementation((url) => {
+        if (url.startsWith("/api/v1/movies"))
+          return Promise.resolve(Response.json({ data: LISTED, meta: {} }));
+        if (url.startsWith("/api/v1/cinemas"))
+          return Promise.resolve(Response.json({ data: LAHORE_CINEMAS, meta: {} }));
+        // The API's movies do not say their formats.
+        const movies = [...LISTED, movie("3", "Sand", { genres: ["comedy"] })].map((m) => ({
+          ...m,
+          formats: undefined,
+        }));
+        return Promise.resolve(
+          Response.json({ data: { query: "san", movies, cinemas: LAHORE_CINEMAS }, meta: {} }),
+        );
+      });
+    });
+    const found = () =>
+      screen.queryAllByRole("listitem").map((li) => li.querySelector("a")!.textContent);
+
+    it("only the movies that match, later days included; no cinemas", async () => {
+      nav.search = "q=san&city=lahore&genre=comedy";
+      renderSearch();
+      await waitFor(() => expect(found()).toEqual(["Sanjog", "Sand"]));
+      expect(screen.queryByRole("heading", { name: /^Cinemas/ })).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Remove Comedy" }));
+      expect(nav.replace).toHaveBeenLastCalledWith("/search?city=lahore&q=san");
+    });
+
+    it("a format comes from the city's list", async () => {
+      nav.search = "q=san&format=3D";
+      renderSearch();
+      await waitFor(() => expect(found()).toEqual(["Sanjog"]));
+    });
+
+    it("nothing matches: says so, and Clear filters keeps the words and the city", async () => {
+      nav.search = "q=san&city=lahore&genre=horror&format=3D";
+      renderSearch();
+      expect(await screen.findByText("No movies match these filters.")).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+      expect(nav.replace).toHaveBeenLastCalledWith("/search?q=san&city=lahore");
+    });
+
+    it("a value no movie has is ignored", async () => {
+      nav.search = "q=san&genre=nonsense";
+      renderSearch();
+      await waitFor(() => expect(found()).toHaveLength(5));
+      expect(screen.queryByRole("group", { name: "Active filters" })).toBeNull();
+    });
+  });
+
   it("matchParts splits around the first word-start match", () => {
     expect(match.matchParts("Avengers: Endgame", "endg")).toEqual([
       { text: "Avengers: ", match: false },

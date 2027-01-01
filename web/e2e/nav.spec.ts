@@ -678,7 +678,7 @@ for (const [width, height] of [
   [1280, 800],
   [375, 800],
 ] as const) {
-  test(`${width}px: the search field's Filters opens the card, which opens the movies`, async ({
+  test(`${width}px: filters in the search panel narrow it, alone and with words`, async ({
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
@@ -687,34 +687,62 @@ for (const [width, height] of [
     await page.waitForLoadState("networkidle");
     await page.getByRole("link", { name: "Search", exact: true }).click();
     const filters = page.locator(".nav-filter");
+    const panel = page.locator(".nav-results");
     await expect(filters).toBeEnabled();
-    await expect(page.locator(".nav-results")).toBeVisible();
+    await expect(panel).toBeVisible();
     const field = (await page.locator(".nav-field input").boundingBox())!;
     const button = (await filters.boundingBox())!;
     expect(Math.min(button.width, button.height)).toBeGreaterThanOrEqual(44);
     expect(field.x + field.width).toBeLessThanOrEqual(button.x);
     expect(field.width).toBeGreaterThanOrEqual(120); // room to type, and for the hint
-    await page.screenshot({ path: `test-results/screenshots/search-filters-${width}.png` });
+
     await filters.click();
-    const card = page.getByRole("dialog", { name: "Filters" });
-    await expect(card).toBeVisible();
-    const r = await new AxeBuilder({ page }).include(".sheet[open]").analyze();
+    const comedy = panel.getByRole("checkbox", { name: /^Comedy/ });
+    await expect(panel.getByText("Comedy", { exact: true })).toBeVisible();
+    await expect(comedy).not.toBeChecked();
+    await panel.getByText("Comedy", { exact: true }).click();
+    await panel.getByText("Horror", { exact: true }).click();
+    await expect(comedy).toBeChecked();
+    await expect(filters).toHaveAccessibleName("Filters, 2 active");
+    await page.screenshot({ path: `test-results/screenshots/search-filters-${width}.png` });
+    expect(await panel.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+    const r = await new AxeBuilder({ page }).include(".site-header").analyze();
     expect(r.violations.map((v) => v.id)).toEqual([]);
-    await card.getByText("Comedy", { exact: true }).click();
-    await card.getByText("Horror", { exact: true }).click();
-    await page.screenshot({ path: `test-results/screenshots/search-card-${width}.png` });
-    await card.getByRole("button", { name: "Show 10 movies" }).click();
+
+    // Another dropdown takes the first one's place; its pills can't be reached when folded.
+    await panel.getByRole("button", { name: /^Language/ }).click();
+    await expect(comedy).toBeHidden();
+    await expect(panel.getByRole("checkbox").first()).toBeVisible();
+    await page.screenshot({ path: `test-results/screenshots/search-language-${width}.png` });
+
+    // Words and filters together; typing folds the pills.
+    await box(page).fill("sa");
+    await expect(panel.getByRole("checkbox")).toHaveCount(0);
+    await page.screenshot({ path: `test-results/screenshots/search-words-${width}.png` });
+    await panel.getByRole("option", { name: "See all results" }).click();
+    await expect(page).toHaveURL(/\/search\?q=sa&city=lahore&genre=comedy%2Chorror$/);
+    await expect(box(page)).toBeHidden();
+    await expect(page.getByRole("button", { name: "Remove Comedy" })).toBeVisible();
+    await page.screenshot({ path: `test-results/screenshots/search-page-${width}.png` });
+
+    // On that page search opens with both; without the words, the filters lead to /movies.
+    await page.getByRole("link", { name: "Search", exact: true }).click();
+    await expect(box(page)).toHaveValue("sa");
+    await expect(filters).toHaveAccessibleName("Filters, 2 active");
+    await box(page).fill("");
+    await panel.getByRole("option", { name: "Show 10 movies" }).click();
     await expect(page).toHaveURL(/\/movies\?city=lahore&genre=comedy%2Chorror$/);
     await expect(page.locator("[data-grid] > li")).toHaveCount(10);
 
-    // Here the same button opens the page's own card, with those choices on.
+    // On /movies the address changes in place, and the list with it.
     await page.waitForLoadState("networkidle");
     await page.getByRole("link", { name: "Search", exact: true }).click();
     await filters.click();
-    await expect(card).toHaveCount(1);
-    await expect(card.getByRole("checkbox", { name: /^Comedy/ })).toBeChecked();
-    await page.keyboard.press("Escape");
-    await expect(page.getByRole("button", { name: "Filters, 2 active" })).toBeFocused();
+    await panel.getByText("Horror", { exact: true }).click();
+    await panel.getByRole("option", { name: /^Show \d+ movies?$/ }).click();
+    await expect(page).toHaveURL(/\/movies\?city=lahore&genre=horror$/);
+    await expect(box(page)).toBeHidden();
+    await expect(page.getByRole("button", { name: "Filters, 1 active" })).toBeVisible();
   });
 }
 
