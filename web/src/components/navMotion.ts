@@ -235,7 +235,8 @@ export function createOpening(header: HTMLElement, done: () => void): Opening {
     const start = getComputedStyle(header).direction === "rtl" ? "right" : "left";
     row.forEach((el, i) => {
       const shut = { transform: `translateX(${was[i + 2]![start] - now[i + 2]![start]}px)` };
-      if (el.matches(".lang-switch") && getComputedStyle(el).position === "absolute")
+      // Out of the row in the wide layout: it fades where it was.
+      if (el.matches(".lang-switch, .site-brand") && getComputedStyle(el).position === "absolute")
         parts.push({
           el,
           folds: true,

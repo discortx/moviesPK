@@ -95,6 +95,46 @@ export function valueCounts(
   return counts;
 }
 
+/** One of the filter card's pills. */
+export interface FilterChoice {
+  value: string;
+  text: string;
+  /** How many movies it has with the other groups' choices. */
+  count: number;
+  /** How many it has with nothing chosen, its highest count: the pill keeps room for it. */
+  most: number;
+  on: boolean;
+}
+
+export interface FilterGroup {
+  key: FilterKey;
+  legend: string;
+  choices: readonly FilterChoice[];
+}
+
+/** The filter card's groups for a list of movies. */
+export const filterGroups = (
+  movies: readonly MovieListItem[],
+  filters: Filters,
+  options: FilterOptions,
+  msg: Messages,
+): FilterGroup[] =>
+  FILTER_KEYS.map((key) => {
+    const counts = valueCounts(movies, filters, key);
+    const most = valueCounts(movies, NO_FILTERS, key);
+    return {
+      key,
+      legend: msg.list[key],
+      choices: options[key].map((value) => ({
+        value,
+        text: label(key, value, msg),
+        count: counts.get(value) ?? 0,
+        most: most.get(value) ?? 0,
+        on: filters[key].includes(value),
+      })),
+    };
+  });
+
 /** The query string after setting one parameter (null removes it); others are kept. */
 export function withFilter(params: URLSearchParams, key: string, value: string | null): string {
   const next = new URLSearchParams(params);
@@ -118,6 +158,9 @@ export function toggleFilter(params: URLSearchParams, key: FilterKey, value: str
  */
 export const SORTS = ["cinemas", "newest", "az"] as const;
 export type Sort = (typeof SORTS)[number];
+
+/** The filter card's orders, in the page's language. */
+export const sortChoices = (msg: Messages) => SORTS.map((s) => [s, msg.list.sorts[s]] as const);
 
 export function parseSort(params: URLSearchParams): Sort {
   const value = params.get("sort");

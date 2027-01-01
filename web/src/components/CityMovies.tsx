@@ -8,19 +8,19 @@ import { usePathname, useRouter } from "../features/locale/navigation";
 import { useRef, useState, type ReactNode } from "react";
 import {
   FILTER_KEYS,
-  NO_FILTERS,
-  SORTS,
   applyFilters,
+  filterGroups,
   filterOptions,
   label,
   parseFilters,
   parseSort,
   sortMovies,
+  sortChoices,
   toggleFilter,
-  valueCounts,
   withFilter,
   type FilterKey,
 } from "../features/movies/filters";
+import { useFilterOpener } from "../features/location/PageScope";
 import { usePktToday } from "../features/time/usePktToday";
 import { useUrlQuery, type AskQuery } from "../features/url/useUrlQuery";
 import { browserGet } from "../lib/api";
@@ -112,6 +112,9 @@ export function Programme({
   const pathname = usePathname();
   const params = new URLSearchParams(query);
   const sheet = useRef<FilterSheetHandle>(null);
+  const filtersBtn = useRef<HTMLButtonElement>(null);
+  // The Filters button in the nav's search field opens this card here.
+  useFilterOpener(() => sheet.current?.open(filtersBtn.current));
   const activeRow = usePillMotion<HTMLDivElement>();
 
   const clientToday = usePktToday(serverToday);
@@ -232,6 +235,7 @@ export function Programme({
                 </div>
               ) : null}
               <button
+                ref={filtersBtn}
                 type="button"
                 className="chip filters-btn"
                 aria-haspopup="dialog"
@@ -351,25 +355,11 @@ export function Programme({
 
       <FilterSheet
         ref={sheet}
-        groups={FILTER_KEYS.map((key) => {
-          const counts = valueCounts(list ?? [], filters, key);
-          const most = valueCounts(list ?? [], NO_FILTERS, key);
-          return {
-            key,
-            legend: msg.list[key],
-            choices: options[key].map((value) => ({
-              value,
-              text: label(key, value, msg),
-              count: counts.get(value) ?? 0,
-              most: most.get(value) ?? 0,
-              on: filters[key].includes(value),
-            })),
-          };
-        })}
-        sort={{ value: sort, choices: SORTS.map((s) => [s, msg.list.sorts[s]] as const) }}
+        groups={filterGroups(list ?? [], filters, options, msg)}
+        sort={{ value: sort, choices: sortChoices(msg) }}
         found={shown.length}
         canClear={active.length > 0}
-        onToggle={(key, value) => toggle(key as FilterKey, value)}
+        onToggle={toggle}
         onSort={toSort}
         onClear={clearAll}
       />

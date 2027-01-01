@@ -1111,6 +1111,7 @@ a.lang-side:active {
 .nav-field input::-webkit-search-cancel-button {
   appearance: none;
 }
+.nav-filter,
 .nav-close {
   display: grid;
   flex: none;
@@ -1119,6 +1120,14 @@ a.lang-side:active {
   height: 44px;
   border-radius: 999px;
   color: var(--foreground);
+}
+.nav-filter {
+  cursor: pointer;
+  transition: opacity var(--motion-fast) var(--motion-ease);
+}
+.nav-filter:disabled {
+  opacity: 0.5; /* until the city's movies have loaded */
+  cursor: default;
 }
 .site-header[data-search] {
   .field-shape {
@@ -1224,6 +1233,12 @@ a.lang-side:active {
   }
   .site-header[data-wide] .nav-box {
     width: 100%;
+  }
+  /* A phone: the mark leaves the row too, so there is room to type beside the field's buttons. */
+  @media (max-width: 559px) {
+    .site-header[data-wide] .site-brand {
+      position: absolute;
+    }
   }
 
   .nav-menu-btn i {
@@ -1374,11 +1389,21 @@ a.lang-side:active {
     color var(--nav-feedback);
 }
 @media (hover: hover) and (pointer: fine) {
-  :is(.nav-item:not([aria-selected="true"]), .nav-suggest .chip, .nav-close):hover {
+  :is(
+    .nav-item:not([aria-selected="true"]),
+    .nav-suggest .chip,
+    .nav-filter:enabled,
+    .nav-close
+  ):hover {
     background-color: var(--hover-fill);
   }
 }
-:is(.nav-item:not([aria-selected="true"]), .nav-suggest .chip, .nav-close):active {
+:is(
+  .nav-item:not([aria-selected="true"]),
+  .nav-suggest .chip,
+  .nav-filter:enabled,
+  .nav-close
+):active {
   background-color: color-mix(in srgb, var(--foreground) 14%, transparent);
 }
 .nav-item[aria-selected="true"] {
