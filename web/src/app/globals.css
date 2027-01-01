@@ -2774,42 +2774,32 @@ a.lang-side:active {
 }
 
 /*
- * The programme's toolbar (design.md §0.6, M6): the day strip; then "All", the day's top 3
- * genres and one Filters button (every genre is in its sheet); then, only when set, the active filters as
- * removable chips. Every other choice is in the filter sheet.
+ * The programme's toolbar (design.md §0.6, M6): the day strip; then one row with the active
+ * filters as removable chips (they wrap) and, at its end, the Filters button. Every choice is
+ * in the filter card.
  */
 .city-toolbar {
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
-.city-filters,
-.city-active {
+.city-filters {
   display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.city-active {
+  position: relative; /* usePillMotion measures from here */
+  display: flex;
+  flex: 1 1 auto;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-}
-/* One row: the genre chips scroll sideways when they do not fit (a phone), and Filters stays
-   at the row's end, always in view. The padding keeps focus rings from being clipped. */
-.city-filters {
-  flex-wrap: nowrap;
-}
-.city-genres {
-  display: flex;
-  flex: 1 1 auto;
-  gap: 8px;
   min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
-  padding: 4px;
-  margin: -4px;
-}
-.city-genres > * {
-  flex-shrink: 0;
 }
 .filters-btn {
   flex-shrink: 0;
+  margin-inline-start: auto;
   gap: 6px;
 }
 .filters-btn .chip-count {
@@ -2943,24 +2933,164 @@ a.lang-side:active {
   flex-wrap: wrap;
   gap: 8px;
 }
-/* A choice: a native radio, drawn as a chip. */
+/* A choice: a native checkbox or radio, drawn as the span after it. */
 .sheet-option {
   position: relative;
+  cursor: pointer;
 }
 .sheet-option input {
   position: absolute;
   opacity: 0;
   pointer-events: none;
 }
-.sheet-option span {
+.sheet-option input:focus-visible + span {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+/*
+ * A filter pill, on or off. The tick's room is always there, so the pill is as wide on as off:
+ * the words sit in the middle while it is off and step aside as the tick is drawn. The fill is
+ * a layer that grows behind the words. Nothing here changes the layout, so no pill around it
+ * moves. Reduced motion makes it instant (the motion tokens are 1ms then).
+ */
+.pick {
+  --tick: 14px;
+  --tick-gap: 5px;
+  position: relative;
+  isolation: isolate;
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
-  padding: 0 16px;
+  min-height: var(--touch-min);
+  padding: 0 11px;
   border: 1px solid var(--control);
   border-radius: 999px;
   font-size: 0.875rem;
   font-weight: 600;
+  white-space: nowrap;
+  transition:
+    color var(--motion-fast) var(--motion-ease),
+    background-color var(--motion-fast) var(--motion-ease),
+    border-color var(--motion-fast) var(--motion-ease),
+    opacity var(--motion-base) var(--motion-ease),
+    transform var(--motion-fast) var(--motion-ease);
+}
+.pick::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--foreground);
+  opacity: 0;
+  transform: scale(0.7);
+  transition:
+    opacity var(--motion-fast) var(--motion-ease),
+    transform var(--motion-slow) var(--motion-ease);
+}
+.pick-in {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tick-gap);
+  transform: translateX(calc((var(--tick) + var(--tick-gap)) / -2 * var(--dir)));
+  transition: transform var(--motion-slow) var(--motion-ease);
+}
+.pick-tick {
+  flex: none;
+  width: var(--tick);
+  height: var(--tick);
+  opacity: 0;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition:
+    opacity var(--motion-fast) var(--motion-ease),
+    stroke-dashoffset var(--motion-slow) var(--motion-ease);
+}
+.pick-count {
+  display: inline-grid;
+  color: var(--muted);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  transition: color var(--motion-fast) var(--motion-ease);
+}
+/* Room for the pill's highest count, so a shorter one does not narrow it. Not an inline style:
+   the CSP refuses those in the server's HTML. */
+.pick-count::after {
+  content: attr(data-most);
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+.sheet-option input:checked + .pick {
+  border-color: var(--accent);
+  color: var(--background);
+}
+.sheet-option input:checked + .pick::before {
+  opacity: 1;
+  transform: none;
+}
+.sheet-option input:checked + .pick .pick-in {
+  transform: none;
+}
+.sheet-option input:checked + .pick .pick-tick {
+  opacity: 1;
+  stroke-dashoffset: 0;
+}
+.sheet-option input:checked + .pick .pick-count {
+  color: inherit;
+}
+.sheet-option input[aria-disabled="true"] + .pick {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+@media (hover: hover) and (pointer: fine) {
+  .sheet-option:hover input:not([aria-disabled="true"]) + .pick {
+    border-color: var(--accent);
+    background-color: color-mix(in srgb, var(--foreground) 9%, transparent);
+  }
+}
+.sheet-option:active input:not([aria-disabled="true"]) + .pick {
+  transform: scale(0.97);
+  transition-duration: var(--motion-press);
+}
+/* Sort: one bar, one choice; its fill (`.glider`, useGlide) slides to the order picked. */
+.sheet-sort {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 3px;
+  border: 1px solid var(--control);
+  border-radius: 999px;
+}
+.sheet-sort .sheet-option > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch-min);
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  transition: color var(--motion-base) var(--motion-ease);
+}
+.sheet-sort input:checked + span {
+  background: var(--foreground);
+  color: var(--background);
+}
+/* The bar has no size while the card is closed: on opening, the fill is there at once. */
+.sheet-sort[data-glide-ready] > .glider {
+  transition-property: transform, width, height, border-radius;
+}
+.sheet-sort[data-glide-on] input:checked + span {
+  background: transparent;
+}
+.sheet-close {
+  display: grid;
+  place-items: center;
+  width: var(--touch-min);
+  height: var(--touch-min);
+  margin-inline-end: -12px;
+  border-radius: var(--radius-control);
   cursor: pointer;
 }
 /* Swap the contrasting ink and base together. Only interpolate a small tint
@@ -2972,8 +3102,8 @@ a.lang-side:active {
 }
 .day-tab,
 .day-list-item,
-.sheet-option span,
 .sheet-clear,
+.sheet-close,
 .filters-btn,
 .sheet .btn-primary {
   --choice-tint: 0%;
@@ -2994,7 +3124,6 @@ a.lang-side:active {
 }
 .day-tab[aria-pressed="true"],
 .day-list-item[aria-pressed="true"],
-.sheet-option input:checked + span,
 .sheet .btn-primary {
   --choice-base: var(--foreground);
   --choice-ink: var(--background);
@@ -3003,25 +3132,33 @@ a.lang-side:active {
   border-color: var(--accent);
 }
 @media (hover: hover) and (pointer: fine) {
-  :is(.day-tab, .day-list-item, .sheet-clear, .filters-btn, .sheet .btn-primary):enabled:hover,
-  .sheet-option:hover input:enabled + span {
+  :is(
+      .day-tab,
+      .day-list-item,
+      .sheet-clear,
+      .sheet-close,
+      .filters-btn,
+      .sheet .btn-primary
+    ):enabled:hover {
     --choice-tint: 9%;
     border-color: var(--accent);
   }
 }
-:is(.day-tab, .day-list-item, .sheet-clear, .filters-btn, .sheet .btn-primary):enabled:active,
-.sheet-option:active input:enabled + span {
+:is(
+    .day-tab,
+    .day-list-item,
+    .sheet-clear,
+    .sheet-close,
+    .filters-btn,
+    .sheet .btn-primary
+  ):enabled:active {
   --choice-tint: 16%;
   transition-duration: var(--motion-press);
 }
 :is(.day-tab, .day-list-item):disabled,
-.sheet-option input:disabled + span {
+.sheet-clear[aria-disabled="true"] {
   opacity: 0.55;
   cursor: not-allowed;
-}
-.sheet-option input:focus-visible + span {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
 }
 @media (min-width: 640px) {
   .sheet {
@@ -4912,12 +5049,10 @@ a.ticket:active {
 }
 
 /*
- * Genre row (useGlide). One shape (`.glider`) behind the pills
- * slides to the chosen one and takes its size and corners; the chosen pill hands its own fill
- * to it only once the glider is placed (`data-glide-on`), so the server's HTML and a page
- * without JavaScript still show the fill on the pill. The first placement is without motion
- * (`data-glide-ready` comes a frame later). The pill's text colour changes with its usual
- * transition while the fill arrives.
+ * The Sort bar (useGlide). One shape (`.glider`) behind the pills slides to the chosen one and
+ * takes its size and corners; the chosen pill hands its own fill to it only once the glider is
+ * placed (`data-glide-on`), so a page without it still shows the fill on the pill. The first
+ * placement is without motion (`data-glide-ready` comes a frame later).
  */
 .glide {
   position: relative;
@@ -4948,28 +5083,6 @@ a.ticket:active {
     border-radius var(--motion-slow) var(--motion-ease),
     opacity var(--motion-base) var(--motion-ease);
 }
-.glide[data-glide-on] .chip[aria-pressed="true"] {
-  border-color: var(--accent);
-  background: transparent;
-}
-.glide[data-glide-on] .chip[aria-pressed="true"]:hover {
-  transform: none;
-  box-shadow: none;
-}
-/*
- * The text of the newly chosen pill turns light as the fill reaches it, not before: its colour
- * change waits about a third of the slide. The pill left behind turns dark at once.
- */
-.glide[data-glide-ready] .chip {
-  transition-property: color, background-color, border-color, box-shadow, transform;
-  transition-duration: var(--motion-base);
-  transition-timing-function: var(--motion-ease);
-  transition-delay: 0s;
-}
-.glide[data-glide-ready] .chip[aria-pressed="true"] {
-  transition-delay: calc(var(--motion-slow) * 0.35), 0s, 0s, 0s, 0s;
-}
-
 /*
  * Intro (Intro.tsx; owner, 2026-12-17): the opening animation, on a tab's first load. Shown only
  * while <html> has `data-intro` (set by the intro's inline script before the first paint).
@@ -5347,8 +5460,7 @@ html[data-nav] {
       .showtime-card-times,
       .directory-list,
       .result-list,
-      nav.glide > ul,
-      .city-genres
+      nav.glide > ul
     )
     > * {
     --i: 12;
@@ -5360,8 +5472,7 @@ html[data-nav] {
       .showtime-card-times,
       .directory-list,
       .result-list,
-      nav.glide > ul,
-      .city-genres
+      nav.glide > ul
     )
     > :nth-child(1) {
     --i: 0;
@@ -5373,8 +5484,7 @@ html[data-nav] {
       .showtime-card-times,
       .directory-list,
       .result-list,
-      nav.glide > ul,
-      .city-genres
+      nav.glide > ul
     )
     > :nth-child(2) {
     --i: 1;
@@ -5386,8 +5496,7 @@ html[data-nav] {
       .showtime-card-times,
       .directory-list,
       .result-list,
-      nav.glide > ul,
-      .city-genres
+      nav.glide > ul
     )
     > :nth-child(3) {
     --i: 2;
@@ -5399,8 +5508,7 @@ html[data-nav] {
       .showtime-card-times,
       .directory-list,
       .result-list,
-      nav.glide > ul,
-      .city-genres
+      nav.glide > ul
     )
     > :nth-child(4) {
     --i: 3;
@@ -5412,8 +5520,7 @@ html[data-nav] {
       .showtime-card-times,
       .directory-list,
       .result-list,
-      nav.glide > ul,
-      .city-genres
+      nav.glide > ul
     )
     > :nth-child(5) {
     --i: 4;
@@ -5425,8 +5532,7 @@ html[data-nav] {
       .showtime-card-times,
       .directory-list,
       .result-list,
-      nav.glide > ul,
-      .city-genres
+      nav.glide > ul
     )
     > :nth-child(6) {
     --i: 5;
@@ -5438,8 +5544,7 @@ html[data-nav] {
       .showtime-card-times,
       .directory-list,
       .result-list,
-      nav.glide > ul,
-      .city-genres
+      nav.glide > ul
     )
     > :nth-child(7) {
     --i: 6;
@@ -5451,8 +5556,7 @@ html[data-nav] {
       .showtime-card-times,
       .directory-list,
       .result-list,
-      nav.glide > ul,
-      .city-genres
+      nav.glide > ul
     )
     > :nth-child(8) {
     --i: 7;
@@ -5464,8 +5568,7 @@ html[data-nav] {
       .showtime-card-times,
       .directory-list,
       .result-list,
-      nav.glide > ul,
-      .city-genres
+      nav.glide > ul
     )
     > :nth-child(9) {
     --i: 8;
@@ -5477,8 +5580,7 @@ html[data-nav] {
       .showtime-card-times,
       .directory-list,
       .result-list,
-      nav.glide > ul,
-      .city-genres
+      nav.glide > ul
     )
     > :nth-child(10) {
     --i: 9;
@@ -5490,8 +5592,7 @@ html[data-nav] {
       .showtime-card-times,
       .directory-list,
       .result-list,
-      nav.glide > ul,
-      .city-genres
+      nav.glide > ul
     )
     > :nth-child(11) {
     --i: 10;
@@ -5503,8 +5604,7 @@ html[data-nav] {
       .showtime-card-times,
       .directory-list,
       .result-list,
-      nav.glide > ul,
-      .city-genres
+      nav.glide > ul
     )
     > :nth-child(12) {
     --i: 11;
@@ -5530,14 +5630,13 @@ html[data-nav] {
   }
 
   /* Reveal labels over an already solid selection so the light text stays readable. */
-  nav.glide > ul > li,
-  .city-genres > :not(.glider) {
+  nav.glide > ul > li {
     animation: enter-pill calc(500ms * var(--enter-k)) var(--motion-ease)
       calc(var(--enter-at) + (300ms + var(--i) * 50ms) * var(--enter-k)) backwards;
   }
 
   /* Not for a reader who has just changed language here (LanguageScript.tsx): these come late. */
-  html[data-here] :is(nav.glide > ul > li, .city-genres > :not(.glider)) {
+  html[data-here] nav.glide > ul > li {
     animation: none;
   }
 
@@ -5672,7 +5771,6 @@ html[data-nav] {
 
   /* Never clip the keyboard focus ring while a row is entering. */
   nav.glide li:focus-within,
-  .city-genres > :focus-visible,
   :is(.cine-cards, .directory-list, .result-list) > li:focus-within,
   .detail-hero :focus-within,
   .detail-body:focus-within {

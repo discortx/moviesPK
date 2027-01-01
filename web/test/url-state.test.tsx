@@ -259,7 +259,8 @@ describe("quick choices are all kept (QA-09)", () => {
     const box = [...document.querySelectorAll("dialog.sheet fieldset")].find(
       (f) => f.querySelector("legend")?.textContent === group,
     ) as HTMLElement;
-    fireEvent.click(within(box).getByRole("radio", { name, hidden: true }));
+    const role = group === "Sort" ? "radio" : "checkbox";
+    fireEvent.click(within(box).getByRole(role, { name: new RegExp(`^${name}`), hidden: true }));
   };
 
   it("four filters before the page draws again", async () => {
@@ -275,8 +276,17 @@ describe("quick choices are all kept (QA-09)", () => {
     await draw(movies());
     pick("Language", "English");
     pick("Genre", "Action");
-    pick("Genre", "All");
+    pick("Genre", "Action");
     expect(lastAddress()).toBe("/movies?lang=en");
+  });
+
+  it("two genres, and one taken out again", async () => {
+    await draw(movies());
+    pick("Genre", "Action");
+    pick("Genre", "Comedy");
+    expect(lastAddress()).toBe("/movies?genre=action%2Ccomedy");
+    pick("Genre", "Action");
+    expect(lastAddress()).toBe("/movies?genre=comedy");
   });
 
   it("Clear all, then a new choice", async () => {
@@ -340,7 +350,9 @@ describe("useUrlQuery", () => {
     set("c", "3");
     arrive("a=1&b=2");
     expect(url.query).toBe("a=1&b=2");
-    expect(set("d", "4")).toBe("?a=1&b=2&c=3&d=4");
+    expect(url.latest).toBe("a=1&b=2&c=3");
+    act(() => void expect(set("d", "4")).toBe("?a=1&b=2&c=3&d=4"));
+    expect(url.latest).toBe("a=1&b=2&c=3&d=4");
   });
 
   it("an address from elsewhere wins over what was pending", () => {

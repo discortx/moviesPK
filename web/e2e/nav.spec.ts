@@ -657,34 +657,36 @@ test("toolbar and the open filter sheet: no axe violations; Escape returns focus
   const r = await new AxeBuilder({ page }).include(".city-toolbar").include(".sheet").analyze();
   expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" ")}`)).toEqual([]);
   await page.screenshot({ path: "test-results/screenshots/filter-sheet-375.png" });
-  const first = sheet.getByRole("radio").first();
+  const first = sheet.getByRole("checkbox").first();
   await first.focus();
-  await page.keyboard.press("ArrowRight");
-  await expect(first).not.toBeChecked();
-  await page.keyboard.press("Shift+Tab");
-  await expect(sheet.getByRole("button", { name: "Clear all" })).toBeFocused();
-  await page.keyboard.press("Enter");
+  await page.keyboard.press("Space");
   await expect(first).toBeChecked();
-  await expect(first).toBeFocused();
+  const chosen = await new AxeBuilder({ page }).include(".sheet").analyze();
+  expect(chosen.violations.map((v) => v.id)).toEqual([]);
+  await page.screenshot({ path: "test-results/screenshots/filter-sheet-chosen-375.png" });
+  const clear = sheet.getByRole("button", { name: "Clear all" });
+  await clear.focus();
+  await page.keyboard.press("Enter");
+  await expect(first).not.toBeChecked();
+  await expect(clear).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
   await expect(filtersButton).toBeFocused();
 });
 
-test("phone: the genre chips and Filters share one row; the chips scroll, Filters stays in view", async ({
-  page,
-}) => {
+test("phone: many active filters wrap beside Filters, which stays in view", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
-  await page.goto("/movies?city=lahore");
+  await page.goto("/movies?city=lahore&genre=comedy,horror,action&lang=ur&sort=az");
   // Lahore's list loads in the browser (the HTML is all cities): measure once it is in.
   await page.waitForLoadState("networkidle");
-  const filtersButton = page.getByRole("button", { name: "Filters" });
-  const genres = page.getByRole("group", { name: "Genre" });
-  const f = (await filtersButton.boundingBox())!;
-  const g = (await genres.boundingBox())!;
-  expect(Math.abs(f.y - g.y)).toBeLessThanOrEqual(4); // one row
+  const active = page.getByRole("group", { name: "Active filters" });
+  await expect(active.getByRole("button")).toHaveCount(6); // five and Clear all
+  const f = (await page.getByRole("button", { name: "Filters, 5 active" }).boundingBox())!;
+  const a = (await active.boundingBox())!;
+  expect(Math.abs(f.y - a.y)).toBeLessThanOrEqual(4); // level with the first line
+  expect(a.x + a.width).toBeLessThanOrEqual(f.x);
   expect(f.x + f.width).toBeLessThanOrEqual(360);
-  expect(await genres.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
   await page.evaluate(() => window.scrollBy(0, 100)); // clear of the bar
   await page
     .locator(".city-toolbar")
