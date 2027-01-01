@@ -28,6 +28,8 @@ export interface PosterProps {
   className?: string;
   /** The placeholder is the movie's name set large, not "No poster" (Coming soon, M34). */
   titled?: boolean;
+  /** A flag lies on the poster's corner: the `titled` placeholder leaves its icon out. */
+  flagged?: boolean;
 }
 
 const RATIO = 1.5; // a poster's usual height/width when the stored size is unknown
@@ -41,6 +43,7 @@ export function Poster({
   eager = false,
   className,
   titled = false,
+  flagged = false,
 }: PosterProps) {
   const msg = useMessages();
   const [failed, setFailed] = useState(false);
@@ -82,7 +85,7 @@ export function Poster({
           data-placeholder=""
           className={`poster-titled ${className ?? ""}`.trim()}
         >
-          {icon}
+          {flagged ? null : icon}
           <span dir="auto">{title}</span>
         </div>
       );

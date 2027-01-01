@@ -89,6 +89,7 @@ export function MovieCard({
         eager={eager}
         priority={lcp}
         titled={titled}
+        flagged={Boolean(onPoster)}
       />
       {onPoster ? (
         <span className="absolute start-2 top-2 rounded-full bg-background px-2.5 py-0.5 text-xs font-bold text-foreground">
