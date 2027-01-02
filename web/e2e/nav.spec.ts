@@ -8,7 +8,7 @@ import { expect, test, type Page } from "@playwright/test";
  * the same on every page, always on screen. From 900px it holds the tabs (Home, Movies, Cinemas)
  * with a projector beam on the current one, Search, the language and the city; under 900px a menu
  * button, the name and Search, and the menu has the rest. Search opens in the bar and pushes the
- * other parts aside. No More menu.
+ * other parts aside; under 900px it covers the whole bar. No More menu.
  */
 
 const header = (page: Page) => page.locator(".site-header");
@@ -113,6 +113,8 @@ for (const width of [1920, 1280, 920, 800])
     ]) {
       await page.goto(path);
       await expect(pill(page)).toBeVisible();
+      // The page's script has moved the city into the menu.
+      if (width < 900) await expect(page.locator(".nav-tools .nav-city")).toHaveCount(0);
       looks.add(
         await page.evaluate(() =>
           JSON.stringify(
@@ -167,7 +169,21 @@ for (const width of [320, 360, 768, 900, 1000, 1024, 1100, 1240, 1300, 1440])
           ),
         );
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
-      if (width < 900) continue;
+      if (width < 900) {
+        // The field is the whole bar: only its 3px ring is round it, and nothing else is left.
+        expect(
+          boxes.map((b) => b.s),
+          path,
+        ).toEqual([".nav-box"]);
+        expect(await page.locator(".nav-box").boundingBox(), path).toEqual({
+          x: inside.x + 3,
+          y: inside.y + 3,
+          width: inside.width - 6,
+          height: inside.height - 6,
+        });
+        await expect(page.locator(".bar-shape b")).toHaveCSS("opacity", "0"); // no square corners
+        continue;
+      }
       // Some room to spare, for a device that draws the letters wider than this one.
       const gaps = boxes.slice(1).map((b, i) => b.left - boxes[i]!.right);
       expect(Math.max(...gaps), path).toBeGreaterThanOrEqual(12 + 12);
@@ -353,10 +369,13 @@ test("phone: a menu button, the name and Search; the menu has the pages, languag
   await pill(page).click();
   await expect(box(page)).toBeFocused();
   await still(page);
-  expect((await page.locator(".nav-box").boundingBox())!.width).toBeGreaterThan(220);
+  await expect(page.locator(".nav-menu-btn")).toHaveCSS("opacity", "0"); // under the field
   await page.getByRole("button", { name: "Close search" }).click();
   await expect(box(page)).toBeHidden();
   await expect(pill(page)).toBeFocused();
+  await expect(header(page)).not.toHaveAttribute("data-wide", "");
+  await menuButton(page).click(); // it works again
+  await expect(menu(page)).toBeVisible();
 });
 
 test("phone: choosing a city in the menu goes to its page; a short screen can reach every city", async ({

@@ -216,13 +216,17 @@ export function createOpening(header: HTMLElement, done: () => void): Opening {
   const fieldParts = (was: DOMRect, now: DOMRect): Part[] => {
     const left = was.left - now.left;
     const right = was.right - now.right;
-    return all(".field-shape span").flatMap((el) => [
-      { el, shut: { transform: `translateX(${right}px)` } },
-      {
-        el: el.firstElementChild as HTMLElement,
-        shut: { transform: `translateX(${left - right}px)` },
-      },
-    ]);
+    return [
+      // Under 900px it also grows to the bar's height.
+      { el: find(".field-shape")!, shut: { transform: `scaleY(${was.height / now.height})` } },
+      ...all(".field-shape span").flatMap((el) => [
+        { el, shut: { transform: `translateX(${right}px)` } },
+        {
+          el: el.firstElementChild as HTMLElement,
+          shut: { transform: `translateX(${left - right}px)` },
+        },
+      ]),
+    ];
   };
   const widen = () => {
     const bar = find(".site-bar")!;
@@ -242,7 +246,7 @@ export function createOpening(header: HTMLElement, done: () => void): Opening {
       const shut = { transform: `translateX(${was[i + 2]![start] - now[i + 2]![start]}px)` };
       // Out of the row in the wide layout: it fades where it was.
       if (
-        el.matches(".lang-switch, .site-brand, .nav-tabs") &&
+        el.matches(".nav-menu-btn, .lang-switch, .site-brand, .nav-tabs") &&
         getComputedStyle(el).position === "absolute"
       )
         parts.push({

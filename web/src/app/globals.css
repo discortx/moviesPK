@@ -1034,6 +1034,7 @@ a.lang-side:active {
   position: relative;
 }
 .nav-box {
+  --field-r: 22px;
   position: relative;
   isolation: isolate;
   display: flex;
@@ -1054,20 +1055,20 @@ a.lang-side:active {
   position: absolute;
   inset: 0;
   overflow: hidden;
-  border-radius: 0 22px 22px 0;
+  border-radius: 0 var(--field-r) var(--field-r) 0;
 }
 .field-shape i {
   position: absolute;
   inset: 0;
-  border-radius: 22px 0 0 22px;
+  border-radius: var(--field-r) 0 0 var(--field-r);
   background: var(--surface);
 }
 .field-shape .field-ring {
   inset: -3px;
-  border-radius: 0 25px 25px 0;
+  border-radius: 0 calc(var(--field-r) + 3px) calc(var(--field-r) + 3px) 0;
 }
 .field-ring i {
-  border-radius: 25px 0 0 25px;
+  border-radius: calc(var(--field-r) + 3px) 0 0 calc(var(--field-r) + 3px);
   background: color-mix(in srgb, var(--beam) 75%, var(--dark-olive));
 }
 /* Closing: it is a button again once the box has gone. */
@@ -1263,18 +1264,26 @@ a.lang-side:active {
     flex: 1;
     min-width: 0;
   }
-  /* Takes the free space, which pushes the mark to the menu button. */
+  /* Search covers the whole bar: the menu button and the name leave the row, and the field with
+     its 3px ring is as large as the bar. */
+  .site-header[data-wide] .site-bar {
+    padding-inline: 3px;
+  }
+  .site-header[data-wide] :is(.nav-menu-btn, .site-brand) {
+    position: absolute;
+  }
+  /* At the top of a page, the bar's squared corners would show behind the field's round ones. */
+  .site-header[data-search] .bar-shape b {
+    opacity: 0;
+  }
   .site-header[data-wide] .nav-tools {
     flex: 1;
   }
   .site-header[data-wide] .nav-box {
+    --field-r: calc(var(--bar-h) / 2 - 3px);
     width: 100%;
-  }
-  /* A phone: the mark leaves the row too, so there is room to type beside the field's buttons. */
-  @media (max-width: 559px) {
-    .site-header[data-wide] .site-brand {
-      position: absolute;
-    }
+    height: calc(var(--bar-h) - 6px);
+    padding-inline: 5px;
   }
 
   .nav-menu-btn i {
@@ -1571,7 +1580,7 @@ a.lang-side:active {
     transform: scale(0.97);
   }
 }
-/* As wide as the field, or on a phone as the bar's inside. */
+/* As wide as the field. */
 .nav-results {
   display: block;
   inset-inline: 0;
@@ -1597,7 +1606,6 @@ a.lang-side:active {
 }
 @media (max-width: 899px) {
   .nav-results {
-    inset-inline: var(--bar-pad);
     top: calc(100% + 10px);
   }
   /* The city list in the phone's menu: part of the panel, in two columns. */
