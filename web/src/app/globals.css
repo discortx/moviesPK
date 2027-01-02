@@ -5577,15 +5577,19 @@ html[data-intro] .intro {
     transform: rotate(1turn);
   }
 }
-/* The iris's edge: a glowing ring that sits on the hole's rim as it grows. */
+/*
+ * The iris's edge: a glowing ring that sits on the hole's rim as it grows. Placed from the
+ * reading side: browsers measure layout shift from there, so a ring placed from the left
+ * counted as a shift of 2.6 on Urdu pages (PageSpeed, 2027-01-01).
+ */
 .intro-ring {
   position: absolute;
   top: 50%;
-  left: 50%;
+  inset-inline-start: 50%;
   width: calc(var(--iris) * 2);
   height: calc(var(--iris) * 2);
   border-radius: 50%;
-  translate: -50% -50%;
+  translate: calc(-50% * var(--dir)) -50%;
   box-shadow:
     0 0 0 2px color-mix(in srgb, var(--accent) 90%, transparent),
     0 0 48px 10px color-mix(in srgb, var(--accent) 45%, transparent);
