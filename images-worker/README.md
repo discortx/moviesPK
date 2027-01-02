@@ -9,7 +9,7 @@ the R2 binding in `wrangler.jsonc` is the only access, one bucket per environmen
 | production  | `moviespk-img`     | `moviespk-prod` | `deploy-images-worker.yml` after owner approval (P1-20) |
 | dev         | `moviespk-img-dev` | `moviespk-dev`  | `deploy-images-worker.yml`, automatically (P1-20)       |
 
-URLs: `https://moviespk-img.moviespk.workers.dev/img/movies/<movieId>/poster-<hash8>-w<185|342|780>.webp`
+URLs: `https://moviespk-img.moviespk.workers.dev/img/movies/<movieId>/poster-<hash8>-w<185|342|640|780>.webp`
 and `…/backdrop-<hash8>-w<640|780|1280|1920>.webp`
 (dev: `moviespk-img-dev.moviespk.workers.dev`). The web reads the base only from
 `NEXT_PUBLIC_IMAGE_BASE`.

@@ -875,7 +875,7 @@ Mapping:
 | Plan and URL | Workers Free. `workers_dev = true`, `preview_urls = false`, no `routes`. URL `https://moviespk-img.<account-subdomain>.workers.dev` [V D-2, D-3]. |
 | Bindings | Exactly one: `IMAGES` → `moviespk-prod` (env `dev`: `moviespk-dev`). Never a backups bucket or any other bucket. No secrets, no environment variables, no KV/D1. |
 | Methods | `GET` and `HEAD`. Anything else → **405** with `Allow: GET, HEAD`, without touching R2. |
-| Path allow-list | Only `^/img/movies/[a-f0-9]{24}/poster-[a-f0-9]{8}-w(185\|342\|780)\.webp$`. Anything else → **404** without touching R2. No listing, no index. The `/img` prefix maps to the object key by dropping `/img/`. |
+| Path allow-list | Only `^/img/movies/[a-f0-9]{24}/poster-[a-f0-9]{8}-w(185\|342\|640\|780)\.webp$`. Anything else → **404** without touching R2. No listing, no index. The `/img` prefix maps to the object key by dropping `/img/`. |
 | Query strings | **Rejected.** Any non-empty query string → **404** without touching R2. The cache key includes the query [V C-7], so this stops cache-busting from reaching R2. |
 | Read | `env.IMAGES.get(key)` (or `head(key)` for HEAD). `null` → **404**. The body streams straight from `object.body` [V B-2, B-3]. An R2 exception → **503** with `Cache-Control: no-store`. |
 | 200 headers | `Content-Type: image/webp`; `Cache-Control: public, max-age=31536000, immutable`; `ETag: object.httpEtag`; `Content-Length`; `X-Content-Type-Options: nosniff`. No `Set-Cookie` (it would bypass the cache [V C-8]). |

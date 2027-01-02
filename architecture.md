@@ -607,7 +607,7 @@ movies/{movieId}/backdrop-{hash8}-w1920.webp
 - **Serving:** Worker `moviespk-img` on `*.workers.dev` (Workers **Free**), fronted by **Workers Caching** (`cache.enabled = true`, `cross_version_cache = true`).
   - **One** R2 binding (`IMAGES`) to the images bucket of its environment.
   - GET/HEAD only (else 405).
-  - Path allow-list `^/img/movies/[a-f0-9]{24}/(?:poster-[a-f0-9]{8}-w(?:185|342|780)|backdrop-[a-f0-9]{8}-w(?:640|780|1280|1920))\.webp$`. Anything else, and any query string, gets a 404 without touching R2.
+  - Path allow-list `^/img/movies/[a-f0-9]{24}/(?:poster-[a-f0-9]{8}-w(?:185|342|640|780)|backdrop-[a-f0-9]{8}-w(?:640|780|1280|1920))\.webp$`. Anything else, and any query string, gets a 404 without touching R2.
   - 200 responses carry `image/webp`, the immutable `Cache-Control` and the R2 ETag. 404 responses carry `Cache-Control: public, max-age=60`.
   - Cache hits do not run the Worker (§10.7), and R2 is read only on a miss.
   - The old Cache API is not used. No Referer check: hits bypass the Worker.
