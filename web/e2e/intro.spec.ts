@@ -101,6 +101,42 @@ test("without sessionStorage it plays on every load rather than never", async ({
   await expect(playing(page)).toHaveCount(1);
 });
 
+for (const path of ["/", "/ur"])
+  test(`${path}: the ring opens from the middle and counts as no layout shift`, async ({
+    page,
+  }) => {
+    await human(page);
+    await page.addInitScript(() => {
+      const seen = { shift: 0, centres: [] as number[] };
+      Object.assign(window, { seen });
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries() as (PerformanceEntry & {
+          value: number;
+          sources: { node: Node | null }[];
+        })[])
+          // The ring only: the web fonts arriving nudge text all over the page, the name included.
+          if (entry.sources.some((s) => (s.node as Element | null)?.matches?.(".intro-ring")))
+            seen.shift += entry.value;
+      }).observe({ type: "layout-shift", buffered: true });
+      const look = () => {
+        const ring = document.querySelector(".intro-ring")?.getBoundingClientRect();
+        if (ring && ring.width > 20) seen.centres.push(ring.left + ring.width / 2);
+        requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+    });
+    await page.goto(path);
+    await expect(playing(page)).toHaveCount(1);
+    await expect(playing(page)).toHaveCount(0, { timeout: 5_000 });
+    const { seen, middle } = await page.evaluate(() => ({
+      seen: (window as unknown as { seen: { shift: number; centres: number[] } }).seen,
+      middle: document.documentElement.clientWidth / 2,
+    }));
+    expect(seen.centres.length).toBeGreaterThan(0);
+    for (const centre of seen.centres) expect(Math.abs(centre - middle)).toBeLessThan(2);
+    expect(seen.shift).toBeLessThan(0.01);
+  });
+
 test("never plays with reduced motion", async ({ page }) => {
   await human(page);
   await page.emulateMedia({ reducedMotion: "reduce" });
