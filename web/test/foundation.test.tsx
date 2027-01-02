@@ -12,6 +12,7 @@ import {
   backdropSources,
   backdropUrl,
   imagesEnabled,
+  phonePosterSrcSet,
   posterSources,
   posterUrl,
 } from "../src/lib/images";
@@ -49,6 +50,18 @@ describe("lib/images", () => {
     expect(posterSources(KEY, "small")?.srcSet).toBe(`${BASE}/${KEY}-w185.webp 185w`);
     expect(posterSources(KEY, "hero")?.srcSet).toContain("-w780.webp 780w");
     expect(posterSources(KEY, "list")?.srcSet).not.toContain("780");
+    for (const set of ["list", "small", "feature", "hero"] as const)
+      expect(posterSources(KEY, set)?.srcSet).not.toContain("w640"); // a source of its own
+  });
+
+  it("a phone's hero poster: the w640 copy alone when it exists, else w342 and w780", () => {
+    images("true");
+    const poster = { key: KEY, width: 780, height: 1170 };
+    expect(phonePosterSrcSet({ ...poster, phone: true })).toBe(`${BASE}/${KEY}-w640.webp 640w`);
+    expect(phonePosterSrcSet(poster)).toBe(posterSources(KEY, "hero")?.srcSet);
+    images("false");
+    expect(phonePosterSrcSet({ ...poster, phone: true })).toBeNull();
+    expect(phonePosterSrcSet(poster)).toBeNull();
   });
 
   it("kill switch, missing base or a bad key: no URL at all", () => {

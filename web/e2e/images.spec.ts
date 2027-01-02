@@ -174,7 +174,7 @@ test("/movies/[slug]: its own poster and sharp backdrop; the backdrop has fetchp
   );
 });
 
-// The phone copy (audit F-007): Sanjog and Fixture Film 03 have it in the mock API, Hexed and
+// The phone copies (audit F-007): Sanjog and Fixture Film 03 have them in the mock API, Hexed and
 // Fixture Film 04 do not. On a phone the movie page's backdrop is the LCP image, so it must be the
 // small file only. The city page's featured card shows the poster on a phone instead.
 const PHONE = { viewport: { width: 360, height: 780 }, deviceScaleFactor: 3 };
@@ -192,8 +192,9 @@ test("/lahore (phone): the featured movie's card shows its poster, and no backdr
   const first = page.locator("img.hero-backdrop").first();
   await expect.poll(() => first.evaluate(decoded)).toBeGreaterThan(0);
   const src = await first.evaluate((img: HTMLImageElement) => img.currentSrc);
-  // 360px at 3x: the w780 poster.
-  expect(src).toMatch(/\/poster-00000003-w780\.webp$/);
+  // The w640 phone copy even at 3x, and no larger poster.
+  expect(src).toMatch(/\/poster-00000003-w640\.webp$/);
+  expect(posters(t).filter((u) => u.endsWith("/poster-00000003-w780.webp"))).toEqual([]);
   expect(backdrops(t)).toEqual([]);
   await context.close();
 });

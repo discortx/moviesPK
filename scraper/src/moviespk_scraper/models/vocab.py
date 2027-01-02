@@ -51,7 +51,9 @@ RESERVED_PATHS: Final = (
     "cinemas",
     "api",
 )
-POSTER_WIDTHS: Final = (185, 342, 780)
+POSTER_WIDTHS: Final = (185, 342, 640, 780)
+#: The phone copy of a poster: the home and city hero's image on narrow screens.
+POSTER_PHONE_WIDTH: Final = 640
 POSTER_KEY_PATTERN: Final = r"^movies/[0-9a-f]{24}/poster-[0-9a-f]{8}$"
 BACKDROP_WIDTHS: Final = (640, 780, 1280, 1920)
 #: The phone copy of a backdrop (audit F-007): the hero's image on narrow screens.

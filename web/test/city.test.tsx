@@ -289,6 +289,20 @@ describe("the hero (design.md M22)", () => {
     expect(phone?.getAttribute("srcset")).toContain(`${key(1, "poster")}-w780.webp 780w`);
   });
 
+  it.each([[[1]], [[]]])(
+    "a poster with a phone copy: a phone gets only that (backdrops %j)",
+    (b) => {
+      images();
+      const [first] = withPosters(1, b);
+      draw([{ ...first!, poster: { ...first!.poster!, phone: true } }]);
+      const phone = region().querySelector("picture > source");
+      expect(phone?.getAttribute("media")).toBe("(max-width: 639px)");
+      expect(phone?.getAttribute("srcset")).toBe(
+        `https://img.example.test/img/${key(1, "poster")}-w640.webp 640w`,
+      );
+    },
+  );
+
   it("no backdrop, or a failed one: the poster over its blurred copy", () => {
     images();
     const poster = `https://img.example.test/img/${key(1, "poster")}-w342.webp`;

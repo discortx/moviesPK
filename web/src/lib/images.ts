@@ -3,7 +3,7 @@
  * file contains the Worker host (a unit test checks this).
  *
  * - `NEXT_PUBLIC_IMAGE_BASE` = `https://<worker host>/img` (environment configuration).
- * - `posterUrl(key, w)` = `<base>/<key>-w<w>.webp`, w ∈ {185, 342, 780}.
+ * - `posterUrl(key, w)` = `<base>/<key>-w<w>.webp`, w ∈ {185, 342, 640, 780}.
  * - `backdropSources(backdrop)`: the wide TMDB still for the city hero, w780, w1280 and,
  *   for backdrops stored with it, w1920; plus the w640 phone copy when it exists.
  * - Kill switch `NEXT_PUBLIC_IMAGES_ENABLED=false`: no poster or backdrop URL is ever
@@ -13,13 +13,15 @@
  * names below (a computed `process.env[name]` would not be inlined).
  */
 
-export const POSTER_WIDTHS = [185, 342, 780] as const;
+export const POSTER_WIDTHS = [185, 342, 640, 780] as const;
 export type PosterWidth = (typeof POSTER_WIDTHS)[number];
 
 export interface PosterRef {
   key: string;
   width: number;
   height: number;
+  /** The w640 phone copy exists (absent on images the scraper has not given one yet). */
+  phone?: true;
 }
 
 /** Width sets per use (the per-page budget in plan §11.3.4: w780 only on the movie hero). */
@@ -46,12 +48,9 @@ const KEY = /^movies\/[0-9a-f]{24}\/poster-[0-9a-f]{8}$/;
 /**
  * A movie's wide still (API `backdrop`): {key, width, height} of its largest variant. That is
  * w1920, at its actual size (under 1920 when TMDB's original is smaller). Backdrops stored
- * before w1920 existed have only w780 and w1280, and a width of 1280 at most. `phone`: the
- * w640 phone copy exists (absent on backdrops the scraper has not given one yet).
+ * before w1920 existed have only w780 and w1280, and a width of 1280 at most.
  */
-export interface BackdropRef extends PosterRef {
-  phone?: true;
-}
+export type BackdropRef = PosterRef;
 
 export const BACKDROP_WIDTHS = [640, 780, 1280, 1920] as const;
 export type BackdropWidth = (typeof BACKDROP_WIDTHS)[number];
@@ -122,4 +121,15 @@ export function posterSources(key: string, set: PosterSet): PosterSources | null
   const main = widths.find((w) => w >= 342) ?? widths[widths.length - 1];
   const src = main === undefined ? null : posterUrl(key, main);
   return src === null ? null : { src, srcSet: parts.join(", ") };
+}
+
+/**
+ * The `srcSet` of the home and city hero's poster on a phone (`BACKDROP_PHONE_MEDIA`), or null.
+ * The w640 phone copy alone when the poster has one: by width times pixel density every phone
+ * would choose w780, over 200 KB for a detailed poster, and this is the page's LCP image.
+ */
+export function phonePosterSrcSet(poster: PosterRef): string | null {
+  if (!poster.phone) return posterSources(poster.key, "hero")?.srcSet ?? null;
+  const url = posterUrl(poster.key, 640);
+  return url && `${url} 640w`;
 }

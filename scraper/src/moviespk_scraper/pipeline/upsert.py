@@ -84,6 +84,8 @@ class StoredMovie:
     genres: list[str]
     runtime_min: int | None
     poster_key: str | None
+    #: The stored poster has its w640 phone copy.
+    poster_phone: bool = False
     backdrop_key: str | None = None
     #: True once the image step has looked for a backdrop (the field exists, maybe null).
     backdrop_checked: bool = False
@@ -313,6 +315,7 @@ def _upsert_movie(
         genres=list(stored.get("genres") or []),
         runtime_min=stored.get("runtimeMin"),
         poster_key=poster.get("key") if isinstance(poster, dict) else None,
+        poster_phone=isinstance(poster, dict) and poster.get("phone") is True,
         backdrop_key=backdrop.get("key") if isinstance(backdrop, dict) else None,
         backdrop_checked="backdrop" in stored,
         backdrop_phone=isinstance(backdrop, dict) and backdrop.get("phone") is True,

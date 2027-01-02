@@ -79,7 +79,14 @@ def run(s3: Any, tmdb: FakeTmdb, db: Any) -> tuple[int, ImageStep]:
     puts = 0
     for movie in MOVIES:
         current = (db.movies.find_one({"_id": movie}) or {}).get("poster") or {}
-        outcome, n = step.poster_for(str(movie), 1, f"/{movie}.jpg", current.get("key"), NOW)
+        outcome, n = step.poster_for(
+            str(movie),
+            1,
+            f"/{movie}.jpg",
+            current.get("key"),
+            NOW,
+            has_phone=current.get("phone") is True,
+        )
         assert outcome in ("uploaded", "unchanged")
         puts += n
     return puts, step
@@ -92,9 +99,9 @@ def test_second_run_creates_no_objects_and_changes_get_new_keys(s3: Any) -> None
     tmdb = FakeTmdb()
     tmdb.posters = {f"/{m}.jpg": poster((10 * i, 120, 200)) for i, m in enumerate(MOVIES)}
 
-    # First run: three new objects per movie.
+    # First run: every width of each poster is new.
     puts, _ = run(s3, tmdb, db)
-    assert puts == 3 * len(MOVIES)
+    assert puts == len(WIDTHS) * len(MOVIES)
     first = {m: keys(s3, m) for m in MOVIES}
     for m in MOVIES:
         stem = db.movies.find_one({"_id": m})["poster"]["key"]
@@ -118,7 +125,7 @@ def test_second_run_creates_no_objects_and_changes_get_new_keys(s3: Any) -> None
     tmdb.posters[f"/{changed}.jpg"] = poster((250, 250, 0), height=1400)
     new_stem = process_poster(tmdb.posters[f"/{changed}.jpg"]).stem(str(changed))
     puts, _ = run(s3, tmdb, db)
-    assert puts == 3
+    assert puts == len(WIDTHS)
     after = keys(s3, changed)
     assert first[changed] < after  # the old objects are still there
     assert after - first[changed] == {f"{new_stem}-w{w}.webp" for w in WIDTHS}

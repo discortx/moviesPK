@@ -1,16 +1,21 @@
 """Poster image step (plan §10.3 step 5a, §11.3, P1-23).
 
 For each matched movie touched in a run, at most once per run, and only when it has no
-poster, its TMDB data was refreshed this run, or `--rebuild-images` is set:
+poster, its poster has no phone copy yet, its TMDB data was refreshed this run, or
+`--rebuild-images` is set:
 
 1. Download the TMDB `w780` poster (TMDB throttle, 10 s, JPEG/PNG/WebP, ≤ 5 MB).
-2. Process with Pillow: pixel limit, decode, RGB, metadata stripped; widths 185, 342, 780
-   (aspect kept, never upscaled); WebP quality 80.
+2. Process with Pillow: pixel limit, decode, RGB, metadata stripped; widths 185, 342, 640,
+   780 (aspect kept, never upscaled); WebP quality 80, but 65 for w640. That is the phone copy:
+   on narrow screens the home and city hero shows the poster, and it is the page's LCP image.
+   At w780 a detailed poster is over 200 KB and made it late; w640 at 65 is under half that.
 3. `hash8` = first 8 hex characters of SHA-256 of the w780 WebP bytes; key stem
    `movies/{movieId}/poster-{hash8}`.
-4. Stem equal to `movies.poster.key` → stop (no R2 call), unless rebuilding. Otherwise
+4. Stem equal to `movies.poster.key`, and its `phone` set → stop (no R2 call), unless
+   rebuilding. Otherwise
    HEAD each variant and PUT the missing ones (1 MB and 200-per-run caps, `services/r2.py`).
-5. Only after all three variants exist: `movies.poster = {key, width, height}` (w780 size)
+5. Only after all four variants exist: `movies.poster = {key, width, height, phone: true}`
+   (w780 size; the web asks for w640 only when `phone` is set, so older posters keep working)
    and `showtimes.movie.posterKey`. Old objects become orphans for the monthly cleanup.
 6. Any failure is logged and counted (`imagesFailed`); the previous poster is kept; the
    cinema run never fails because of an image.
@@ -55,14 +60,19 @@ from structlog.typing import FilteringBoundLogger
 from ..core.logging import get_logger
 from ..db import repositories as repo
 from ..db.client import DB
-from ..models.vocab import BACKDROP_PHONE_WIDTH, BACKDROP_WIDTHS
+from ..models.vocab import (
+    BACKDROP_PHONE_WIDTH,
+    BACKDROP_WIDTHS,
+    POSTER_PHONE_WIDTH,
+    POSTER_WIDTHS,
+)
 from .r2 import R2Error, R2Store, UploadCapReached
 from .tmdb import TmdbClient, TmdbError, TmdbMovie
 
-WIDTHS = (185, 342, 780)
+WIDTHS = POSTER_WIDTHS
 WEBP_QUALITY = 80
-#: The backdrop's phone copy only (see the module docstring).
-BACKDROP_PHONE_QUALITY = 65
+#: The phone copies only, poster and backdrop (see the module docstring).
+PHONE_QUALITY = 65
 #: Decompression-bomb guard: no TMDB poster is anywhere near this (w780 is about 780 x 1170).
 MAX_PIXELS = 20_000_000
 
@@ -86,15 +96,13 @@ class Processed:
 
 
 def process_poster(data: bytes) -> Processed:
-    """Decode, strip metadata, resize to the three widths and encode WebP."""
-    return _process(data, WIDTHS, 780, "poster")
+    """Decode, strip metadata, resize to the four widths and encode WebP."""
+    return _process(data, WIDTHS, 780, "poster", {POSTER_PHONE_WIDTH: PHONE_QUALITY})
 
 
 def process_backdrop(data: bytes) -> Processed:
     """The same for a backdrop: four widths, named and hashed by the w1920 variant."""
-    return _process(
-        data, BACKDROP_WIDTHS, 1920, "backdrop", {BACKDROP_PHONE_WIDTH: BACKDROP_PHONE_QUALITY}
-    )
+    return _process(data, BACKDROP_WIDTHS, 1920, "backdrop", {BACKDROP_PHONE_WIDTH: PHONE_QUALITY})
 
 
 def _process(
@@ -172,8 +180,11 @@ class ImageStep:
         poster_path: str | None,
         current_key: str | None,
         now: datetime,
+        *,
+        has_phone: bool = False,
     ) -> tuple[Outcome, int]:
-        """Run steps 1-5 for one movie. Returns (outcome, PUT count). Never raises."""
+        """Run steps 1-5 for one movie. ``has_phone``: the stored poster is marked as having
+        its w640 copy. Returns (outcome, PUT count). Never raises."""
         with self._lock:
             if self._done.get(movie_id, 0) == tmdb_id:
                 return "skipped", 0
@@ -186,12 +197,18 @@ class ImageStep:
                 log.info("images.no_poster", tmdbId=tmdb_id)
                 return "skipped", 0
             data = self.tmdb.download_poster(self._base(), poster_path)
-            return self._save_poster(movie_id, data, current_key, now, log)
+            return self._save_poster(movie_id, data, current_key, has_phone, now, log)
         except (TmdbError, PosterProcessingError, R2Error, UploadCapReached) as exc:
             return self._poster_failed(exc, log)
 
     def local_poster_for(
-        self, movie_id: str, url: str, current_key: str | None, now: datetime
+        self,
+        movie_id: str,
+        url: str,
+        current_key: str | None,
+        now: datetime,
+        *,
+        has_phone: bool = False,
     ) -> tuple[Outcome, int]:
         """The same for a film TMDB does not have, from its approved URL. Never raises."""
         with self._lock:
@@ -201,7 +218,7 @@ class ImageStep:
         log = self.log.bind(phase="images", movieId=movie_id)
         try:
             data = self.tmdb.download_external_poster(url, self.user_agent)
-            return self._save_poster(movie_id, data, current_key, now, log)
+            return self._save_poster(movie_id, data, current_key, has_phone, now, log)
         except (TmdbError, PosterProcessingError, R2Error, UploadCapReached) as exc:
             return self._poster_failed(exc, log)
 
@@ -218,12 +235,13 @@ class ImageStep:
         movie_id: str,
         data: bytes,
         current_key: str | None,
+        has_phone: bool,
         now: datetime,
         log: FilteringBoundLogger,
     ) -> tuple[Outcome, int]:
         processed = process_poster(data)
         stem = processed.stem(movie_id)
-        if stem == current_key and not self.rebuild:
+        if stem == current_key and has_phone and not self.rebuild:
             log.info("images.unchanged", key=stem)
             return "unchanged", 0
         puts = 0
@@ -310,14 +328,9 @@ class ImageStep:
 
     def _store_key(self, movie_id: str, stem: str, processed: Processed, now: datetime) -> None:
         oid = ObjectId(movie_id)
+        poster = {"key": stem, "width": processed.width, "height": processed.height, "phone": True}
         self.db[repo.MOVIES].update_one(
-            {"_id": oid},
-            {
-                "$set": {
-                    "poster": {"key": stem, "width": processed.width, "height": processed.height},
-                    "updatedAt": now,
-                }
-            },
+            {"_id": oid}, {"$set": {"poster": poster, "updatedAt": now}}
         )
         self.db[repo.SHOWTIMES].update_many({"movieId": oid}, {"$set": {"movie.posterKey": stem}})
 

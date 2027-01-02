@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import io
 from collections.abc import Iterator
 from datetime import UTC, datetime
@@ -63,9 +64,9 @@ def jpeg(width: int = 1000, height: int = 1500, exif: bool = False) -> bytes:
 # --- processing ---------------------------------------------------------------------------
 
 
-def test_three_webp_widths_keep_the_aspect_ratio() -> None:
+def test_four_webp_widths_keep_the_aspect_ratio() -> None:
     p = process_poster(jpeg(1000, 1500))
-    assert set(p.variants) == set(WIDTHS)
+    assert set(p.variants) == set(WIDTHS) == {185, 342, 640, 780}
     for width, data in p.variants.items():
         with Image.open(io.BytesIO(data)) as img:
             assert img.format == "WEBP"
@@ -123,15 +124,27 @@ def test_backdrop_phone_copy_is_encoded_at_a_lower_quality() -> None:
         src.save(out, format="WEBP", quality=q)
         at[q] = out.getvalue()
     p = process_backdrop(wide(3840, 2160))
-    assert images_module.BACKDROP_PHONE_QUALITY == 65
+    assert images_module.PHONE_QUALITY == 65
     assert p.variants[640] == at[65] != at[80]
+
+
+def test_poster_phone_copy_is_encoded_at_a_lower_quality_and_keeps_the_key() -> None:
+    p = process_poster(jpeg())
+    with Image.open(io.BytesIO(jpeg())) as src:
+        small = src.convert("RGB").resize((640, 960), Image.Resampling.LANCZOS)
+    at = {}
+    for quality in (65, 80):
+        out = io.BytesIO()
+        small.save(out, format="WEBP", quality=quality)
+        at[quality] = out.getvalue()
+    assert p.variants[640] == at[65] != at[80]
+    # The key stays the hash of the w780, so posters stored before the copy keep theirs.
+    assert p.hash8 == hashlib.sha256(p.variants[780]).hexdigest()[:8]
 
 
 def test_the_phone_copy_does_not_change_the_backdrop_key() -> None:
     # The stem is the hash of the w1920 bytes, so a stored backdrop keeps its key when the
     # phone copy is added: the existing three objects are reused.
-    import hashlib
-
     p = process_backdrop(wide(3840, 2160))
     assert p.hash8 == hashlib.sha256(p.variants[1920]).hexdigest()[:8]
 
@@ -399,7 +412,7 @@ def step(tmdb: FakeTmdb, client: Any, db: Any, **kw: Any) -> ImageStep:
     return ImageStep(tmdb=tmdb, store=R2Store(client, BUCKET), db=db, **kw)  # type: ignore[arg-type]
 
 
-def test_uploads_three_variants_then_stores_the_key(s3: tuple[Any, Stubber], db: Any) -> None:
+def test_uploads_four_variants_then_stores_the_key(s3: tuple[Any, Stubber], db: Any) -> None:
     client, stubber = s3
     data = jpeg()
     stem = process_poster(data).stem(str(MOVIE))
@@ -407,11 +420,12 @@ def test_uploads_three_variants_then_stores_the_key(s3: tuple[Any, Stubber], db:
         missing(stubber, f"{stem}-w{w}.webp")
         put(stubber, f"{stem}-w{w}.webp")
     outcome, puts = step(FakeTmdb(data), client, db).poster_for(str(MOVIE), 7, "/p.jpg", None, NOW)
-    assert (outcome, puts) == ("uploaded", 3)
+    assert (outcome, puts) == ("uploaded", 4)
     assert db.movies.find_one({"_id": MOVIE})["poster"] == {
         "key": stem,
         "width": 780,
         "height": 1170,
+        "phone": True,
     }
     assert db.showtimes.find_one({"_id": "s1"})["movie"]["posterKey"] == stem
 
@@ -420,8 +434,31 @@ def test_unchanged_poster_makes_zero_r2_calls(s3: tuple[Any, Stubber], db: Any) 
     client, _ = s3  # no stubbed responses: any S3 call fails the test
     data = jpeg()
     stem = process_poster(data).stem(str(MOVIE))
-    outcome, puts = step(FakeTmdb(data), client, db).poster_for(str(MOVIE), 7, "/p.jpg", stem, NOW)
-    assert (outcome, puts) == ("unchanged", 0)
+    images = step(FakeTmdb(data), client, db)
+    unchanged = images.poster_for(str(MOVIE), 7, "/p.jpg", stem, NOW, has_phone=True)
+    assert unchanged == ("unchanged", 0)
+
+
+def test_same_poster_without_the_phone_copy_gets_only_the_w640(
+    s3: tuple[Any, Stubber], db: Any
+) -> None:
+    # A poster stored before the phone copy existed: the three objects it has are found (HEAD)
+    # and kept; only the w640 is uploaded, then the flag is set.
+    client, stubber = s3
+    data = jpeg()
+    stem = process_poster(data).stem(str(MOVIE))
+    old = {"key": stem, "width": 780, "height": 1170}
+    db.movies.update_one({"_id": MOVIE}, {"$set": {"poster": old}})
+    for w in WIDTHS:
+        if w == 640:
+            missing(stubber, f"{stem}-w{w}.webp")
+            put(stubber, f"{stem}-w{w}.webp")
+        else:
+            stubber.add_response("head_object", {}, {"Bucket": BUCKET, "Key": f"{stem}-w{w}.webp"})
+    images = step(FakeTmdb(data), client, db)
+    assert images.poster_for(str(MOVIE), 7, "/p.jpg", stem, NOW) == ("uploaded", 1)
+    assert db.movies.find_one({"_id": MOVIE})["poster"] == {**old, "phone": True}
+    stubber.assert_no_pending_responses()
 
 
 def test_rebuild_ignores_the_shortcut_but_never_reuploads(s3: tuple[Any, Stubber], db: Any) -> None:
@@ -442,7 +479,7 @@ def test_failed_upload_keeps_the_previous_poster(s3: tuple[Any, Stubber], db: An
     stubber.add_client_error("put_object", "InternalError", "boom", 500)
     outcome, _ = step(FakeTmdb(data), client, db).poster_for(str(MOVIE), 7, "/p.jpg", None, NOW)
     assert outcome == "failed"
-    assert db.movies.find_one({"_id": MOVIE})["poster"] is None  # only after all three exist
+    assert db.movies.find_one({"_id": MOVIE})["poster"] is None  # only after all four exist
 
 
 def test_bad_image_counts_as_failed_without_r2(s3: tuple[Any, Stubber], db: Any) -> None:
@@ -458,7 +495,7 @@ def test_each_movie_at_most_once_per_run(s3: tuple[Any, Stubber], db: Any) -> No
     fake = FakeTmdb(jpeg())
     images = step(fake, client, db)
     stem = process_poster(fake.data).stem(str(MOVIE))
-    images.poster_for(str(MOVIE), 7, "/p.jpg", stem, NOW)
+    images.poster_for(str(MOVIE), 7, "/p.jpg", stem, NOW, has_phone=True)
     assert images.poster_for(str(MOVIE), 7, "/p.jpg", stem, NOW) == ("skipped", 0)
     assert fake.downloads == 1
 
@@ -680,11 +717,11 @@ class RecordingImages:
         self.local_posters: dict[str, str] = {}
         self.calls: list[str] = []
 
-    def local_poster_for(self, _movie_id: str, url: str, *_a: Any) -> tuple[str, int]:
+    def local_poster_for(self, _movie_id: str, url: str, *_a: Any, **_kw: Any) -> tuple[str, int]:
         self.calls.append(url)
         return "uploaded", 3
 
-    def poster_for(self, *_a: Any) -> tuple[str, int]:
+    def poster_for(self, *_a: Any, **_kw: Any) -> tuple[str, int]:
         self.calls.append("poster")
         return "uploaded", 3
 
@@ -705,10 +742,17 @@ def run_images(images: RecordingImages, stored: Any, details: Any = None) -> Any
     return result
 
 
-def stored(poster: str | None, backdrop: str | None, checked: bool, phone: bool = True) -> Any:
+def stored(
+    poster: str | None,
+    backdrop: str | None,
+    checked: bool,
+    phone: bool = True,
+    poster_phone: bool = True,
+) -> Any:
     return SimpleNamespace(
         id=MOVIE,
         poster_key=poster,
+        poster_phone=poster_phone and poster is not None,
         backdrop_key=backdrop,
         backdrop_checked=checked,
         backdrop_phone=phone and backdrop is not None,
@@ -725,6 +769,8 @@ def stored(poster: str | None, backdrop: str | None, checked: bool, phone: bool 
         (stored("p", "b", True), None, False, []),
         # A backdrop from before the phone copy (audit F-007): asked again until it has one.
         (stored("p", "b", True, phone=False), None, False, ["backdrop"]),
+        # The same for a poster from before its phone copy.
+        (stored("p", "b", True, poster_phone=False), None, False, ["poster"]),
         (stored(None, None, True), None, False, ["poster"]),
         # Refreshed from TMDB this run, or --rebuild-images: both.
         (stored("p", "b", True), object(), False, ["poster", "backdrop"]),
@@ -889,7 +935,7 @@ def test_approved_poster_is_stored_like_a_tmdb_one(s3: tuple[Any, Stubber], db: 
         images = ImageStep(
             tmdb=tmdb_client, store=R2Store(client, BUCKET), db=db, user_agent="TestBot/1"
         )
-        assert images.local_poster_for(str(MOVIE), POSTER_URL, None, NOW) == ("uploaded", 3)
+        assert images.local_poster_for(str(MOVIE), POSTER_URL, None, NOW) == ("uploaded", 4)
     assert db.movies.find_one({"_id": MOVIE})["poster"]["key"] == stem
     assert db.showtimes.find_one({"_id": "s1"})["movie"]["posterKey"] == stem
     request = route.calls.last.request

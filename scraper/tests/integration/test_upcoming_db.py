@@ -124,11 +124,13 @@ class RecordingImages:
         self.local_posters = load_config().local_posters
         self.calls: list[tuple[str, Any]] = []
 
-    def poster_for(self, _movie_id: str, tmdb_id: int, *_rest: Any) -> tuple[str, int]:
+    def poster_for(self, _movie_id: str, tmdb_id: int, *_rest: Any, **_kw: Any) -> tuple[str, int]:
         self.calls.append(("tmdb", tmdb_id))
         return "uploaded", 3
 
-    def local_poster_for(self, _movie_id: str, url: str, *_rest: Any) -> tuple[str, int]:
+    def local_poster_for(
+        self, _movie_id: str, url: str, *_rest: Any, **_kw: Any
+    ) -> tuple[str, int]:
         self.calls.append(("cinema", url.rsplit("/", 1)[1]))
         return "uploaded", 3
 
@@ -162,6 +164,13 @@ def test_the_six_films_tmdb_did_not_find_get_a_poster(db: DB) -> None:
         ("tmdb", 1567791),
         ("tmdb", 1579442),
     ]
+    # Stored posters: asked again only while one lacks its w640 phone copy.
+    poster = {"key": "movies/x/poster-1", "width": 780, "height": 1170}
+    db.movies.update_many({}, {"$set": {"poster": {**poster, "phone": True}}})
+    db.movies.update_one({"slug": "saraab"}, {"$set": {"poster": poster}})
+    again: Any = RecordingImages()
+    _store(db, again, load_config().cinema("cinepax-packages-mall"), films, matches, NOW)
+    assert len(again.calls) == 1
     slugs = {d["_id"]: d["slug"] for d in db.movies.find()}
     slugs.pop(next(i for i, s in slugs.items() if s == "aakhri-darwaza"))
     assert slugs.items() <= before.items()  # the same pages at the same addresses

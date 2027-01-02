@@ -188,6 +188,8 @@ class Poster(ContractModel):
     key: PosterKey
     width: Annotated[int, Field(ge=1)]
     height: Annotated[int, Field(ge=1)]
+    #: The w640 phone copy exists; absent until it does.
+    phone: Literal[True] | None = None
 
 
 class Backdrop(ContractModel):
