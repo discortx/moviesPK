@@ -747,15 +747,15 @@ Adapters only parse. Fetching goes through `ctx.http`, which owns robots checks,
       - Abort above **5 MB** (Content-Length check plus streaming cap).
    2. **Process** with Pillow:
       - set the pixel limit (`Image.MAX_IMAGE_PIXELS`), decode, convert to RGB and strip metadata;
-      - resize to widths **185, 342 and 780**, keeping the aspect ratio and never upscaling;
-      - encode WebP at quality 80.
+      - resize to widths **185, 342, 640 and 780**, keeping the aspect ratio and never upscaling;
+      - encode WebP at quality 80; w640, the phone copy, at 65.
    3. **Hash:** `hash8` = first 8 hex chars of SHA-256 of the **w780 WebP bytes**. Key stem `movies/{movieId}/poster-{hash8}`.
    4. **If the stem equals `movies.poster.key`, stop** (no R2 call). Otherwise, for each variant:
       - `HEAD` the object (Class B);
       - if it is absent, `PUT` it with `ContentType: image/webp` and `CacheControl: public, max-age=31536000, immutable`;
       - refuse objects over **1 MB**;
       - respect the 200-uploads-per-run cap (§7.4.3).
-   5. **Store:** only after all three variants exist, set `movies.poster = {key, width, height}` and the denormalized `showtimes.movie.posterKey`. The old objects become orphans for the monthly cleanup (§11.3.5).
+   5. **Store:** only after all four variants exist, set `movies.poster = {key, width, height, phone: true}` and the denormalized `showtimes.movie.posterKey`. The old objects become orphans for the monthly cleanup (§11.3.5).
    6. **Failure** (download, decode, cap or upload): log it, increment `counts.imagesFailed`, keep the previous `poster` value (or null), and retry on the next run. **An image failure never fails the cinema run** or changes its status.
    7. `--rebuild-images` (manual dispatch only) ignores step 4's shortcut and re-checks every matched movie. It is used for recovery (§19).
 6. **Reconcile:** only on `ok` (§8.4).
@@ -862,7 +862,7 @@ Mapping:
 #### 11.3.1 Storage
 
 - **Bucket `moviespk-prod`: PRIVATE.** No `r2.dev`, no custom domain, no public access of any kind [V R2-15].
-- Objects: `movies/{movieId}/poster-{hash8}-w185.webp`, `…-w342.webp`, `…-w780.webp`. `movieId` is the 24-hex ObjectId; `hash8` is defined in §10.3 step 5a. Names are immutable.
+- Objects: `movies/{movieId}/poster-{hash8}-w185.webp`, `…-w342.webp`, `…-w640.webp` (the phone copy), `…-w780.webp`. `movieId` is the 24-hex ObjectId; `hash8` is defined in §10.3 step 5a. Names are immutable.
 - Each object has HTTP metadata `Content-Type: image/webp` and `Cache-Control: public, max-age=31536000, immutable`, set at upload [V R2-12].
 - Cinema images are **not** stored (Q12, default no; the one exception is a film poster the owner approved, `poster_url` in `aliases.yml`). If they are ever kept, the key pattern `cinemas/{cinemaId}/cover-{hash8}-w{342|780}.webp` and a matching Worker pattern would be added.
 - **Backups are not stored in R2** (§19, Q11). If that ever changes, a **separate** private bucket that is **never** bound to the image Worker is required.
@@ -899,7 +899,7 @@ Mapping:
 
 - **Database:** `movies.poster = {key, width, height}` (key = stem) and `showtimes.movie.posterKey` (§8.1).
 - **URL builder** (`web/src/lib/images.ts`, the only file that reads the image base):
-  - `url(key, w) = NEXT_PUBLIC_IMAGE_BASE + "/" + key + "-w" + w + ".webp"`, for w ∈ {185, 342, 780}.
+  - `url(key, w) = NEXT_PUBLIC_IMAGE_BASE + "/" + key + "-w" + w + ".webp"`, for w ∈ {185, 342, 640, 780}.
   - `NEXT_PUBLIC_IMAGE_BASE` = `https://moviespk-img.<account>.workers.dev/img` (recorded after deployment). No other file contains the host.
   - `next.config.js` derives the CSP origin from the same variable.
 - **Kill switch:** `NEXT_PUBLIC_IMAGES_ENABLED` (renamed from v2.0's `NEXT_PUBLIC_POSTERS_ENABLED`). With `false`, every poster renders the placeholder and **no image request is made**. `NEXT_PUBLIC_TMDB_IMAGE_BASE` and all TMDB hotlinking logic are removed.

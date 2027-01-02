@@ -121,16 +121,23 @@ def _store(
         # have (``poster_url``), like every movie's. The wide picture waits for showtimes.
         url = images.local_posters.get(match.local_key or "") if images is not None else None
         if images is not None and match.status == "unmatched" and url is not None:
-            if stored.poster_key is None or images.rebuild:
-                images.local_poster_for(str(stored.id), url, stored.poster_key, now)
+            if not stored.poster_phone or images.rebuild:
+                images.local_poster_for(
+                    str(stored.id), url, stored.poster_key, now, has_phone=stored.poster_phone
+                )
         elif (
             images is not None
             and match.status == "matched"
             and match.tmdb_id is not None
-            and (stored.poster_key is None or match.details is not None)
+            and (not stored.poster_phone or match.details is not None)
         ):
             images.poster_for(
-                str(stored.id), match.tmdb_id, match.poster_path, stored.poster_key, now
+                str(stored.id),
+                match.tmdb_id,
+                match.poster_path,
+                stored.poster_key,
+                now,
+                has_phone=stored.poster_phone,
             )
     repo.bulk_upsert(db, repo.ALIASES, alias_ops(db, matches, now))
     return repo.replace_upcoming(db, cinema.chain, docs)

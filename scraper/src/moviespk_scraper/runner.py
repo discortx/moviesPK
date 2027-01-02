@@ -272,20 +272,20 @@ def _run_full(ctx: RunContext, cinema: CinemaConfig, services: Services) -> Cine
 def _run_images(
     images: ImageStep, result: CinemaResult, counts: UpsertCounts, ctx: RunContext
 ) -> None:
-    """Posters for matched movies that have none, were refreshed from TMDB this run, or on
-    --rebuild-images (plan §10.3 step 5a); backdrops on the same terms, with "not checked
-    yet" in place of "has none" (a movie TMDB has no backdrop for is not asked every run),
-    and also when the stored backdrop has no phone copy yet (audit F-007), or when there is
-    none and the film may borrow its TV series' art (``series_art_id``).
+    """Posters for matched movies that have none, or none with a phone copy yet, were refreshed
+    from TMDB this run, or on --rebuild-images (plan §10.3 step 5a); backdrops on the same terms,
+    with "not checked yet" in place of "has none" (a movie TMDB has no backdrop for is not asked
+    every run), and also when there is none and the film may borrow its TV series' art
+    (``series_art_id``).
     A film TMDB does not have gets its approved poster, if one is set (``poster_url``).
     Failures are counted, never raised."""
     for key, match in result.matches.items():
         stored = counts.stored.get(key)
         url = images.local_posters.get(match.local_key or "")
         if match.status == "unmatched" and stored is not None and url is not None:
-            if stored.poster_key is None or images.rebuild:
+            if not stored.poster_phone or images.rebuild:
                 local_outcome, puts = images.local_poster_for(
-                    str(stored.id), url, stored.poster_key, ctx.now
+                    str(stored.id), url, stored.poster_key, ctx.now, has_phone=stored.poster_phone
                 )
                 result.images_uploaded += puts
                 result.images_failed += local_outcome == "failed"
@@ -295,9 +295,16 @@ def _run_images(
         movie_id, tmdb_id = str(stored.id), match.tmdb_id
         refresh = match.details is not None or images.rebuild
         outcomes: list[tuple[str, int]] = []
-        if stored.poster_key is None or refresh:
+        if not stored.poster_phone or refresh:  # no poster, or one without its phone copy
             outcomes.append(
-                images.poster_for(movie_id, tmdb_id, match.poster_path, stored.poster_key, ctx.now)
+                images.poster_for(
+                    movie_id,
+                    tmdb_id,
+                    match.poster_path,
+                    stored.poster_key,
+                    ctx.now,
+                    has_phone=stored.poster_phone,
+                )
             )
         no_phone = stored.backdrop_key is not None and not stored.backdrop_phone
         borrow = stored.backdrop_key is None and tmdb_id in images.tmdb.series_art

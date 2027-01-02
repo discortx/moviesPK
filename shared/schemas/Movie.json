@@ -45,7 +45,8 @@
           "properties": {
             "key": { "$ref": "common.json#/$defs/PosterKey" },
             "width": { "type": "integer", "minimum": 1 },
-            "height": { "type": "integer", "minimum": 1 }
+            "height": { "type": "integer", "minimum": 1 },
+            "phone": { "const": true }
           }
         }
       ]

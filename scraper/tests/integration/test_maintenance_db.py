@@ -83,7 +83,7 @@ def test_91_days_is_purged_89_days_untouched(db: DB) -> None:
     counts = MaintenanceCounts()
     purge_tmdb(db, bucket, NOW, counts, dry_run=False)
 
-    assert (counts.purged_movies, counts.purged_objects) == (1, 3)
+    assert (counts.purged_movies, counts.purged_objects) == (1, 4)
     purged = db.movies.find_one({"_id": old["_id"]})
     assert purged is not None and purged["poster"] is None and purged["genres"] == []
     for name in PURGED_FIELDS:
@@ -123,13 +123,13 @@ def test_orphans_only_on_day_one(db: DB) -> None:
     bucket.put(ORPHAN_NEW, NOW - timedelta(days=1))
 
     day2 = run_maintenance(db, bucket, None, NOW + timedelta(days=1), dry_run=False)
-    assert not day2.orphan_cleanup_ran and len(bucket.objects) == 5
+    assert not day2.orphan_cleanup_ran and len(bucket.objects) == 6
 
     day1 = run_maintenance(db, bucket, None, NOW, dry_run=False)
     assert day1.orphan_cleanup_ran and day1.orphans_deleted == 1
     assert ORPHAN_OLD not in bucket.objects and ORPHAN_NEW in bucket.objects
     assert all(k in bucket.objects for k in variant_keys(kept["poster"]["key"]))
-    assert day1.r2_objects == 4 and day1.as_document()["r2Bytes"] == 400
+    assert day1.r2_objects == 5 and day1.as_document()["r2Bytes"] == 500
 
 
 def test_purge_deletes_the_backdrop_and_forgets_it(db: DB) -> None:
@@ -138,7 +138,7 @@ def test_purge_deletes_the_backdrop_and_forgets_it(db: DB) -> None:
     counts = MaintenanceCounts()
     purge_tmdb(db, bucket, NOW, counts, dry_run=False)
 
-    assert (counts.purged_movies, counts.purged_objects) == (1, 7)  # 3 poster + 4 backdrop
+    assert (counts.purged_movies, counts.purged_objects) == (1, 8)  # 4 poster + 4 backdrop
     assert bucket.objects == {}
     purged = db.movies.find_one({"_id": old["_id"]})
     # Removed, not null: if the movie shows again, the scraper looks for a backdrop again.

@@ -95,11 +95,16 @@ const MOVIES = Array.from({ length: 22 }, (_, i) => {
     runtimeMin: 100 + i,
     languages: [LANGS[i % LANGS.length]],
     rating: { certification: "U" },
-    poster: { key: `movies/${hex(n, 24)}/poster-${hex(n, 8)}`, width: 780, height: 1170 },
+    poster: {
+      key: `movies/${hex(n, 24)}/poster-${hex(n, 8)}`,
+      width: 780,
+      height: 1170,
+      ...(n === 1 || n === 3 ? { phone: true } : {}),
+    },
     // A TMDB backdrop for the first four; Fixture Film 05 and later have none. Fixture Film 03
     // is the featured movie on / and /lahore (at the most cinemas, then first A–Z). Sanjog and
-    // Fixture Film 03 have the w640 phone copy (audit F-007); Hexed and Fixture Film 04 are
-    // backdrops from before it existed.
+    // Fixture Film 03 have the w640 phone copy of both images (audit F-007); the others are
+    // from before it existed.
     ...(n <= 4
       ? {
           backdrop: {
@@ -304,7 +309,7 @@ function route(path, q) {
 // `.invalid` base and route interception instead.
 const POSTER = readFileSync(new URL("./fixtures/poster.webp", import.meta.url));
 const POSTER_PATH =
-  /^\/img\/movies\/[0-9a-f]{24}\/(poster-[0-9a-f]{8}-w(185|342|780)|backdrop-[0-9a-f]{8}-w(640|780|1280|1920))\.webp$/;
+  /^\/img\/movies\/[0-9a-f]{24}\/(poster-[0-9a-f]{8}-w(185|342|640|780)|backdrop-[0-9a-f]{8}-w(640|780|1280|1920))\.webp$/;
 
 createServer((req, res) => {
   const url = new URL(req.url ?? "/", `http://127.0.0.1:${PORT}`);

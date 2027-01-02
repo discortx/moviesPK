@@ -7,7 +7,13 @@ import { useEffect, useRef, useState } from "react";
 import { label, shownGenres } from "../features/movies/filters";
 import type { NextShow } from "../features/movies/hero";
 import { moviePageQuery } from "../lib/cities";
-import { BACKDROP_PHONE_MEDIA, backdropSources, posterSources, posterUrl } from "../lib/images";
+import {
+  BACKDROP_PHONE_MEDIA,
+  backdropSources,
+  phonePosterSrcSet,
+  posterSources,
+  posterUrl,
+} from "../lib/images";
 import { certification } from "../lib/schedule";
 import { useScheduleClock } from "../features/time/useScheduleClock";
 import { addDays, formatPktDay, formatPktTime, pktDate } from "../lib/time";
@@ -57,7 +63,7 @@ const lessMotion = () =>
 /** The backdrop, or the poster fallback. */
 function HeroImage({ movie, priority }: { movie: MovieListItem; priority: boolean }) {
   const backdrop = movie.backdrop ? backdropSources(movie.backdrop) : null;
-  const phonePoster = movie.poster ? posterSources(movie.poster.key, "hero") : null;
+  const phonePoster = movie.poster ? phonePosterSrcSet(movie.poster) : null;
   const [failed, setFailed] = useState(false);
   const [posterFailed, setPosterFailed] = useState(false);
   const img = useRef<HTMLImageElement>(null);
@@ -71,7 +77,7 @@ function HeroImage({ movie, priority }: { movie: MovieListItem; priority: boolea
   if (backdrop && !failed && phonePoster)
     return (
       <picture className="backdrop-picture">
-        <source media={BACKDROP_PHONE_MEDIA} srcSet={phonePoster.srcSet} sizes={PHONE_SIZES} />
+        <source media={BACKDROP_PHONE_MEDIA} srcSet={phonePoster} sizes={PHONE_SIZES} />
         <img
           src={backdrop.src}
           srcSet={backdrop.srcSet}
@@ -100,20 +106,21 @@ function HeroImage({ movie, priority }: { movie: MovieListItem; priority: boolea
       />
     );
   const poster = movie.poster ? posterUrl(movie.poster.key, 342) : null;
+  const sharp = movie.poster ? posterSources(movie.poster.key, "hero") : null;
   if (!poster || posterFailed) return null;
   return (
     <>
       <picture className="backdrop-picture">
         {phonePoster ? (
-          <source media={BACKDROP_PHONE_MEDIA} srcSet={phonePoster.srcSet} sizes={PHONE_SIZES} />
+          <source media={BACKDROP_PHONE_MEDIA} srcSet={phonePoster} sizes={PHONE_SIZES} />
         ) : null}
         <img src={poster} alt="" loading="eager" decoding="async" className="hero-blur" />
       </picture>
       {/* eslint-disable-next-line @next/next/no-img-element -- plan §11.3: never next/image */}
       <img
         src={poster}
-        srcSet={phonePoster?.srcSet}
-        sizes={phonePoster ? POSTER_SIZES : undefined}
+        srcSet={sharp?.srcSet}
+        sizes={sharp ? POSTER_SIZES : undefined}
         alt=""
         loading="eager"
         fetchPriority={priority ? "high" : "low"}

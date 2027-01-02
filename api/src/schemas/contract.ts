@@ -106,6 +106,8 @@ export const Poster = z.strictObject({
   key: PosterKey,
   width: z.int().min(1),
   height: z.int().min(1),
+  /** The w640 phone copy exists; absent until it does. */
+  phone: z.literal(true).optional(),
 });
 
 export const Backdrop = z.strictObject({

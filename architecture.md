@@ -320,10 +320,10 @@ Notes:
 6. **Upsert**: natural-key upserts (see section 6). `updatedAt`, `lastSeenAt` and `movies.lastShowingAt` are set.
 7. **Images** (`plan.md` §10.3 step 5a). This step runs for matched movies with no poster, or whose 7-day TMDB refresh is due:
    - download the TMDB `w780` poster, with a content-type check and a 5 MB cap;
-   - resize to 185/342/780, convert to WebP and strip metadata;
+   - resize to 185/342/640/780, convert to WebP and strip metadata (w640 is the phone copy for the home and city hero, at quality 65);
    - `hash8` = first 8 hex of SHA-256 of the w780 WebP bytes;
    - if the key stem is unchanged, do nothing; otherwise HEAD then PUT each missing variant, with `Content-Type` and immutable `Cache-Control` metadata, a 1 MB object cap and 200 uploads per run;
-   - store the key only after all three exist.
+   - store the key, with `phone: true`, only after all four exist. A poster stored without `phone` is processed once more (only the w640 is uploaded; the key does not change).
    A failure leaves the movie without a new poster and is retried next run. **It never fails the cinema run.**
 
    **Backdrops** (the wide still for the city hero) take the same path in their own step: the TMDB `original` backdrop (`w1280` if the original is refused, for example over 5 MB) → WebP at 640, 780, 1280 and 1920, never upscaled, stem `movies/{movieId}/backdrop-{hash8}` (hash of the w1920 bytes), `movies.backdrop` set once all four exist. The hero runs edge to edge, so w1280 alone looked soft on wide and high-density screens. w640 is the phone copy (audit F-007), encoded at quality 65 instead of 80; the web sends screens under 640px to it through a `<picture>` source, because a srcset choice multiplies by pixel density and gave phones w780 to w1920 for the LCP image. The step runs for movies whose backdrop was never checked, whose TMDB data was refreshed, or whose stored backdrop has no phone copy yet (then only the w640 is uploaded; the key does not change). When TMDB has none, `backdrop` is set to `null` ("checked, none"), replacing any earlier one; when the art of the film's TV series could not be read, the stored backdrop stays. The backdrop is TMDB's default, unless that is under 1600 px wide and TMDB has a textless one of at least 1600: then the one nearest 1920 px, the widest stored copy (asked for in the details call, `append_to_response=images`). A movie whose `tmdbId` changes loses the old film's poster and backdrop. A backdrop failure never affects the poster.
@@ -469,7 +469,7 @@ Example:
 | `runtimeMin` | number | |
 | `languages` | string[] | |
 | `rating` | `{certification?, tmdbScore?}` | Local certification such as U/UA/A if the cinema provides it |
-| `poster` | `{key, width, height}` or null | `key` = stem `movies/{movieId}/poster-{hash8}`; the variants are `{key}-w185.webp`, `-w342.webp` and `-w780.webp`; `width`/`height` = w780 intrinsic size (aspect ratio) |
+| `poster` | `{key, width, height, phone?}` or null | `key` = stem `movies/{movieId}/poster-{hash8}`; the variants are `{key}-w185.webp`, `-w342.webp`, `-w640.webp` and `-w780.webp`; `width`/`height` = w780 intrinsic size (aspect ratio). `phone: true` = the w640 phone copy exists; the web asks for w640 only then |
 | `trailerUrl` | string? | |
 | `releaseDate` | date? | |
 | `matchStatus` | enum | `matched` / `provisional` / `unmatched` |
@@ -596,14 +596,15 @@ Decision record: ADR-18 / `docs/adr/0009-reinstate-r2-and-worker-image-delivery.
 ```
 movies/{movieId}/poster-{hash8}-w185.webp
 movies/{movieId}/poster-{hash8}-w342.webp
+movies/{movieId}/poster-{hash8}-w640.webp
 movies/{movieId}/poster-{hash8}-w780.webp
 movies/{movieId}/backdrop-{hash8}-w640.webp
 movies/{movieId}/backdrop-{hash8}-w780.webp
 movies/{movieId}/backdrop-{hash8}-w1280.webp
 movies/{movieId}/backdrop-{hash8}-w1920.webp
 ```
-- **Naming:** `hash8` is the first 8 hex chars of the SHA-256 of the processed w780 WebP bytes, shared by the three variants. Filenames are immutable. Each object stores `Content-Type: image/webp` and `Cache-Control: public, max-age=31536000, immutable` as HTTP metadata. A changed image gets a new key.
-- **Referencing:** MongoDB stores keys only (`poster.key` = stem). The frontend builds `NEXT_PUBLIC_IMAGE_BASE + "/" + key + "-w{185|342|780}.webp"`, with `NEXT_PUBLIC_IMAGE_BASE = https://moviespk-img.<account>.workers.dev/img`. Changing the delivery host needs no data migration.
+- **Naming:** `hash8` is the first 8 hex chars of the SHA-256 of the processed w780 WebP bytes, shared by all variants. Filenames are immutable. Each object stores `Content-Type: image/webp` and `Cache-Control: public, max-age=31536000, immutable` as HTTP metadata. A changed image gets a new key.
+- **Referencing:** MongoDB stores keys only (`poster.key` = stem). The frontend builds `NEXT_PUBLIC_IMAGE_BASE + "/" + key + "-w{185|342|640|780}.webp"`, with `NEXT_PUBLIC_IMAGE_BASE = https://moviespk-img.<account>.workers.dev/img`. Changing the delivery host needs no data migration.
 - **Serving:** Worker `moviespk-img` on `*.workers.dev` (Workers **Free**), fronted by **Workers Caching** (`cache.enabled = true`, `cross_version_cache = true`).
   - **One** R2 binding (`IMAGES`) to the images bucket of its environment.
   - GET/HEAD only (else 405).
@@ -812,7 +813,7 @@ flowchart TD
 ### 8.6 Performance Strategy
 - ISR for public pages and a Vercel-edge-cached API with a bounded key space.
 - **Posters:**
-  - pre-sized WebP variants (w185, w342, w780) served by the image Worker;
+  - pre-sized WebP variants (w185, w342, w640, w780) served by the image Worker;
   - cached by **Workers Caching** on the Worker's `workers.dev` URL and in the user's browser (`max-age=31536000, immutable`);
   - `srcset` with explicit width/height, `loading="lazy"` below the fold and `decoding="async"`;
   - `fetchpriority="high"` only for the single hero poster;

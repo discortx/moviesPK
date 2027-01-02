@@ -44,6 +44,7 @@ function cinema(id: string, city: string, enabled = true): Record<string, unknow
 }
 
 const BELKIS_BACKDROP = `movies/${"a".repeat(24)}/backdrop-0a1b2c3d`;
+const BELKIS_POSTER = `movies/${"a".repeat(24)}/poster-0a1b2c3d`;
 
 function movie(_id: ObjectId, slug: string, title: string, extra: object = {}): object {
   return {
@@ -105,6 +106,7 @@ beforeAll(async () => {
       runtimeMin: 85,
       // With its w640 phone copy (audit F-007): the flag is part of the contract.
       backdrop: { key: BELKIS_BACKDROP, width: 1280, height: 720, phone: true },
+      poster: { key: BELKIS_POSTER, width: 780, height: 1170, phone: true },
     }) as never,
     // `backdrop: null` = the scraper checked and TMDB has none: not sent.
     movie(LOCAL, "carry-on-jatta-4", "Carry On Jatta 4", {
@@ -254,6 +256,7 @@ describe("GET /api/v1/movies", () => {
       height: 720,
       phone: true,
     });
+    expect(belkis.poster).toEqual({ key: BELKIS_POSTER, width: 780, height: 1170, phone: true });
     expect(items[1]).not.toHaveProperty("backdrop");
     expect(res.headers["vercel-cdn-cache-control"]).toBe(
       "max-age=300, stale-while-revalidate=600, stale-if-error=86400",
