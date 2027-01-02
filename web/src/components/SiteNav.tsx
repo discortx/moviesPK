@@ -54,7 +54,7 @@ import { createBeam, createOpening, type Beam, type Opening } from "./navMotion"
  *   lights the current one and follows the pointer), Search, the language and the city.
  * - Under 900px: a menu button, the mark and name, and Search. The menu slides out from behind the
  *   bar with the same pages, the language and the city.
- * - Search opens in the bar and pushes the rest aside.
+ * - Search opens in the bar and pushes the rest aside; under 900px it covers the whole bar.
  * - About, Privacy, Status and Contact are in the footer only (design.md §0.6: no More menu).
  *   Near me is part of Cinemas: "Use my location" is in the city menu and on /cinemas.
  *
