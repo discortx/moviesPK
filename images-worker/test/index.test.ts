@@ -11,7 +11,7 @@ const BACKDROP = `movies/${ID}/backdrop-5e6f7a8b`;
 const BYTES = new Uint8Array([0x52, 0x49, 0x46, 0x46, 1, 2, 3, 4, 0x57, 0x45, 0x42, 0x50]);
 
 beforeAll(async () => {
-  for (const w of [185, 342, 780]) await env.IMAGES.put(`${STEM}-w${w}.webp`, BYTES);
+  for (const w of [185, 342, 640, 780]) await env.IMAGES.put(`${STEM}-w${w}.webp`, BYTES);
   for (const w of [640, 780, 1280, 1920]) await env.IMAGES.put(`${BACKDROP}-w${w}.webp`, BYTES);
 });
 
@@ -34,7 +34,7 @@ function spyEnv(impl: Partial<R2Bucket> = {}): { env: Env; calls: string[] } {
 }
 
 describe("valid poster (real local R2)", () => {
-  it.each([185, 342, 780])("GET w%i → 200 with the poster bytes and headers", async (w) => {
+  it.each([185, 342, 640, 780])("GET w%i → 200 with the poster bytes and headers", async (w) => {
     const res = await SELF.fetch(url(`/img/${STEM}-w${w}.webp`));
     expect(res.status).toBe(200);
     expect(new Uint8Array(await res.arrayBuffer())).toEqual(BYTES);
@@ -96,7 +96,6 @@ describe("rejected without touching R2", () => {
     ["poster at the w1920 backdrop width", `/img/${STEM}-w1920.webp`],
     ["backdrop wider than w1920", `/img/${BACKDROP}-w3840.webp`],
     ["backdrop at a poster-only width", `/img/${BACKDROP}-w342.webp`],
-    ["poster at the w640 backdrop width", `/img/${STEM}-w640.webp`],
     ["unknown kind", `/img/movies/${ID}/still-1a2b3c4d-w780.webp`],
     ["width missing", `/img/${STEM}.webp`],
     ["wrong extension", `/img/${STEM}-w342.jpg`],
